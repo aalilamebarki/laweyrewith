@@ -120,13 +120,149 @@ logging.basicConfig(
 log = logging.getLogger("mahakim-api")
 
 # ── الثوابت ───────────────────────────────────────────────────────
-MAHAKIM_URL = "https://www.mahakim.ma/#/suivi/dossier-suivi"
+MAHAKIM_URL  = "https://www.mahakim.ma/#/suivi/dossier-suivi"
 PROXY_SERVER = os.getenv("WARP_PROXY", "socks5://127.0.0.1:4000")
-USE_PROXY = os.getenv("USE_PROXY", "false").lower() == "true"
-TIMEOUT_MS = int(os.getenv("SCRAPER_TIMEOUT_MS", "60000"))
-MAX_RETRIES = int(os.getenv("SCRAPER_MAX_RETRIES", "3"))
+USE_PROXY    = os.getenv("USE_PROXY", "false").lower() == "true"
+TIMEOUT_MS   = int(os.getenv("SCRAPER_TIMEOUT_MS", "60000"))
+MAX_RETRIES  = int(os.getenv("SCRAPER_MAX_RETRIES", "3"))
+GAS_BRIDGE_URL = os.getenv("GAS_BRIDGE_URL", "").strip()
 SCREENSHOTS_DIR = Path("/tmp/mahakim_screenshots")
 SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# ══════════════════════════════════════════════════════════════════
+# GAS Bridge — جسر Google Apps Script
+# (بديل مجاني لـ Playwright يعمل من أي IP جغرافي)
+# ══════════════════════════════════════════════════════════════════
+
+def _gas_extract(ci: dict, *keys: str, default: str = "") -> str:
+    """استخراج قيمة من dict بقائمة مفاتيح محتملة"""
+    for k in keys:
+        v = ci.get(k)
+        if v and str(v).strip():
+            return str(v).strip()
+    return default
+
+
+def normalize_gas_response(gas: dict, numero: str, code: str, annee: str) -> dict:
+    """تحويل استجابة GAS إلى نفس صيغة استجابة Playwright"""
+    ci = gas.get("caseInfo") or {}
+
+    judge = _gas_extract(
+        ci, "juge", "magistrat", "juge_instructeur", "rapporteur",
+        "judge", "القاضي", "المقرر", "المستشار"
+    )
+    case_type = _gas_extract(
+        ci, "typeAffaire", "typeDossier", "type_affaire", "type",
+        "نوع", "نوع الملف"
+    )
+    subject = _gas_extract(
+        ci, "objet", "subject", "description", "الموضوع"
+    )
+    registration_date = _gas_extract(
+        ci, "dateEnregistrement", "date_enregistrement", "تاريخ التسجيل"
+    )
+    national_number = _gas_extract(
+        ci, "numeroNational", "numero_national", "الرقم الوطني", "الرقم الوطني للملف"
+    )
+    last_judgment = _gas_extract(
+        ci, "dernierJugement", "dernierDecision", "decision",
+        "آخر حكم", "آخر قرار"
+    )
+    department = _gas_extract(ci, "section", "chambre", "الشعبة", "div")
+    session_time = _gas_extract(ci, "heure", "الساعة")
+    court_room   = _gas_extract(ci, "salle", "القاعة")
+
+    raw_procs = gas.get("procedures") or []
+    procedures = []
+    for i, p in enumerate(raw_procs):
+        procedures.append({
+            "date":             p.get("date") or "",
+            "hearing_date":     p.get("date") or "",
+            "session_type":     p.get("action") or "",
+            "action_type":      p.get("action") or "",
+            "decision":         p.get("decision") or "",
+            "next_session_date": p.get("nextDate") or "",
+            "sort_order":       i + 1,
+        })
+
+    # الجلسة المقبلة
+    next_date = gas.get("nextSessionDate") or ""
+
+    return {
+        "status":         "success",
+        "source":         gas.get("source", "gas_bridge"),
+        "session_id":     str(uuid.uuid4())[:8],
+        "case_number":    f"{numero}/{code}/{annee}",
+        "timestamp":      datetime.utcnow().isoformat(),
+        "case_info":      ci,
+        "case_card": {
+            "department":        department,
+            "national_number":   national_number,
+            "last_judgment":     last_judgment,
+            "judge":             judge,
+            "case_type":         case_type,
+            "subject":           subject,
+            "registration_date": registration_date,
+            "session_time":      session_time,
+            "court_room":        court_room,
+        },
+        "procedures":          procedures,
+        "parties":             [],
+        "structured_parties":  [],
+        "next_session_date":   next_date,
+        "next_session_time":   session_time,
+        "next_session_room":   court_room,
+        "participation_type":  _gas_extract(ci, "typeParticipation", "participation_type", "نوع المشاركة"),
+        "api_responses":       [{"url": "gas_bridge", "status": 200, "body": json.dumps(ci)[:800]}],
+        "screenshots":         [],
+        "error":               None,
+        "gas_logs":            gas.get("logs", []),
+    }
+
+
+async def call_gas_bridge(
+    numero: str, code: str, annee: str,
+    court: str = "", primary_court: str = "", search_primary: bool = False
+) -> dict:
+    """استدعاء Google Apps Script Bridge وإرجاع نتيجة منظّمة"""
+    if not GAS_BRIDGE_URL:
+        raise RuntimeError("GAS_BRIDGE_URL غير مضبوط")
+
+    payload: dict = {
+        "action": "search",
+        "numero": numero,
+        "code":   code,
+        "annee":  annee,
+    }
+    if search_primary and primary_court:
+        payload["appealCourt"]  = court
+        payload["primaryCourt"] = primary_court
+    else:
+        payload["appealCourt"] = court
+
+    log.info(f"[GAS] ▶ Bridge call: {numero}/{code}/{annee} court={court}")
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        resp = await client.post(
+            GAS_BRIDGE_URL,
+            json=payload,
+            headers={"Content-Type": "application/json"},
+        )
+
+    if resp.status_code != 200:
+        raise RuntimeError(f"GAS Bridge HTTP {resp.status_code}: {resp.text[:300]}")
+
+    gas_result = resp.json()
+    log.info(f"[GAS] ◀ status={gas_result.get('status')} source={gas_result.get('source')}")
+    if gas_result.get("logs"):
+        log.info(f"[GAS] logs: {' | '.join(gas_result['logs'][-5:])}")
+
+    if gas_result.get("status") == "success":
+        return normalize_gas_response(gas_result, numero, code, annee)
+
+    reason = gas_result.get("error") or gas_result.get("reason") or "no_data"
+    logs   = " | ".join((gas_result.get("logs") or [])[-3:])
+    raise RuntimeError(f"GAS: {reason} — {logs}")
 
 # ── نماذج البيانات ────────────────────────────────────────────────
 
@@ -1300,12 +1436,52 @@ async def health():
         "status": "ok",
         "service": "mahakim-proxy",
         "timestamp": datetime.now().isoformat(),
+        "gas_bridge_configured": bool(GAS_BRIDGE_URL),
+        "gas_bridge_url_preview": GAS_BRIDGE_URL[:60] + "..." if GAS_BRIDGE_URL else None,
         "proxy_enabled": USE_PROXY,
         "proxy_server": PROXY_SERVER if USE_PROXY else None,
         "screenshots_dir": str(SCREENSHOTS_DIR),
         "max_retries": MAX_RETRIES,
         "timeout_ms": TIMEOUT_MS,
     }
+
+
+@app.get("/api/gas-status")
+async def gas_status():
+    """حالة اتصال GAS Bridge"""
+    if not GAS_BRIDGE_URL:
+        return {
+            "configured": False,
+            "message": "GAS_BRIDGE_URL غير مضبوط — أضفه في إعدادات Secrets",
+        }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            r = await client.post(
+                GAS_BRIDGE_URL,
+                json={"action": "ping"},
+                headers={"Content-Type": "application/json"},
+            )
+        data = r.json() if r.status_code == 200 else {}
+        return {"configured": True, "reachable": r.status_code == 200, "http_status": r.status_code, "response": data}
+    except Exception as e:
+        return {"configured": True, "reachable": False, "error": str(e)}
+
+
+@app.post("/api/gas-diagnose")
+async def gas_diagnose():
+    """تشخيص وصول GAS لـ mahakim.ma"""
+    if not GAS_BRIDGE_URL:
+        raise HTTPException(status_code=400, detail="GAS_BRIDGE_URL غير مضبوط")
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            r = await client.post(
+                GAS_BRIDGE_URL,
+                json={"action": "diagnose"},
+                headers={"Content-Type": "application/json"},
+            )
+        return r.json()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/diagnose")
@@ -1439,9 +1615,35 @@ async def search(req: SearchRequest):
     - case_id: معرف القضية (للـ webhook)
     - use_proxy: استخدام WARP proxy (اختياري، يتجاوز الإعداد العام)
     """
-    use_proxy = req.use_proxy if req.use_proxy is not None else USE_PROXY
     session_id = str(uuid.uuid4())[:8]
 
+    # ── الأولوية: GAS Bridge (يعمل من أي IP) ──
+    if GAS_BRIDGE_URL:
+        try:
+            log.info(f"[GAS] 🚀 Using GAS Bridge for {req.numero}/{req.code}/{req.annee}")
+            result = await call_gas_bridge(
+                numero=req.numero,
+                code=req.code,
+                annee=req.annee,
+                court=req.court or "",
+                primary_court=req.primary_court or "",
+                search_primary=req.search_primary or bool(req.primary_court),
+            )
+            log.info(f"[GAS] ✅ Success: {len(result.get('procedures', []))} procedures")
+            if req.webhook_url and result.get("status") == "success":
+                asyncio.create_task(send_webhook(req.webhook_url, {
+                    "case_id": req.case_id,
+                    "case_number": f"{req.numero}/{req.code}/{req.annee}",
+                    "session_id": session_id,
+                    **{k: v for k, v in result.items() if k not in ("api_responses",)},
+                }))
+            return result
+        except Exception as e:
+            log.error(f"[GAS] ❌ Bridge failed: {e} — falling back to Playwright")
+            # لا نوقف — نحاول Playwright كاحتياطي
+
+    # ── احتياطي: Playwright (يحتاج IP مغربي أو بروكسي) ──
+    use_proxy = req.use_proxy if req.use_proxy is not None else USE_PROXY
     result = await run_search_with_retry(
         numero=req.numero,
         code=req.code,
