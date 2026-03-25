@@ -1,0 +1,23 @@
+# تجاهل الملفات غير الضرورية في Docker
+node_modules
+.pythonlibs
+dist
+.env
+.git
+.gitignore
+*.log
+logs/
+/tmp
+__pycache__
+*.pyc
+*.pyo
+.playwright
+supabase/
+migrations/
+scripts/*.sh
+*.md
+.replit
+replit.nix
+attached_assets/
+.local/
+.cache/

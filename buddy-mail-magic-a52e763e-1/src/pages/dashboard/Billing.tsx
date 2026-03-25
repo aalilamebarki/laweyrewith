@@ -1,0 +1,754 @@
+import { useState, useRef, Component, type ReactNode, type ErrorInfo } from 'react';
+import { Link } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  Receipt, FileText, Plus, Download, Loader2, QrCode, Search, Pencil,
+  BookOpen, TrendingUp, Eye, Scale, Banknote, Building2,
+  CreditCard, Calculator, PiggyBank, ChevronDown, CalendarDays,
+  User, Briefcase, ChevronLeft, ShieldCheck,
+} from 'lucide-react';
+import { useInvoices, type InvoiceRecord } from '@/hooks/useInvoices';
+import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
+import { useAccountingEntries } from '@/hooks/useAccounting';
+import { useToast } from '@/hooks/use-toast';
+import { formatDateShort } from '@/lib/formatters';
+import DocxPreview, { type DocxPreviewHandle } from '@/components/DocxPreview';
+import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
+import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
+
+/* ── Error Boundary ──────────────────────────────── */
+class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  constructor(props: { children: ReactNode }) { super(props); this.state = { error: null }; }
+  static getDerivedStateFromError(error: Error) { return { error: error.message }; }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error('[Billing crash]', error, info); }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-6 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800 text-center space-y-3">
+          <p className="font-bold text-red-700 dark:text-red-400">خطأ في تحميل صفحة الفوترة</p>
+          <p className="text-xs text-red-600 dark:text-red-300 font-mono break-all" dir="ltr">{this.state.error}</p>
+          <button onClick={() => this.setState({ error: null })} className="text-xs text-red-700 dark:text-red-400 underline">إعادة المحاولة</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/* ── helpers ─────────────────────────────────────── */
+const fmt = (n: number) => n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const PAYMENT_META: Record<string, { label: string; color: string }> = {
+  cash:     { label: 'نقداً',        color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
+  check:    { label: 'شيك',          color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800' },
+  transfer: { label: 'تحويل بنكي',  color: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800' },
+  card:     { label: 'بطاقة بنكية', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800' },
+};
+
+const ENTRY_TYPE_META: Record<string, { label: string; dot: string }> = {
+  invoice:       { label: 'وصل أداء',    dot: 'bg-emerald-500' },
+  fee_statement: { label: 'بيان الأتعاب', dot: 'bg-blue-500'    },
+};
+
+const getCaseNums = (s: FeeStatementRecord) => {
+  if (s.fee_statement_cases && s.fee_statement_cases.length > 0)
+    return s.fee_statement_cases.map(fc => fc.cases?.case_number).filter(Boolean).join(' / ');
+  return s.cases?.case_number || null;
+};
+
+const currentYear = new Date().getFullYear();
+const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
+
+/* ── Skeleton ─────────────────────────────────────── */
+const BillingSkeleton = () => (
+  <div className="space-y-5">
+    <div className="flex items-center justify-between">
+      <div className="space-y-2"><Skeleton className="h-7 w-48" /><Skeleton className="h-4 w-64" /></div>
+      <Skeleton className="h-9 w-32" />
+    </div>
+    <Skeleton className="h-10 w-full sm:w-80" />
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {[1,2,3,4].map(i => <Card key={i}><CardContent className="pt-4 pb-4"><Skeleton className="h-3 w-20 mb-2" /><Skeleton className="h-6 w-16" /></CardContent></Card>)}
+    </div>
+    <div className="space-y-2">
+      {[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
+    </div>
+  </div>
+);
+
+/* ════════════════════════════════════════════════════ */
+const Billing = () => {
+  const { invoices, loading: invLoading, refetch: refetchInv } = useInvoices();
+  const { statements, loading: fsLoading, refetch: refetchFs } = useFeeStatements();
+  const { toast } = useToast();
+
+  const [activeTab, setActiveTab]         = useState('invoices');
+  const [invDialogOpen, setInvDialogOpen] = useState(false);
+  const [fsDialogOpen, setFsDialogOpen]   = useState(false);
+  const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
+  const [search, setSearch]               = useState('');
+  const [downloading, setDownloading]     = useState<string | null>(null);
+  const [previewing, setPreviewing]       = useState<string | null>(null);
+  const docxPreviewRef                    = useRef<DocxPreviewHandle>(null);
+
+  const [accYear, setAccYear] = useState(currentYear);
+  const { entries, loading: accLoading, stats } = useAccountingEntries(accYear);
+
+  const filteredInvoices = invoices.filter(inv =>
+    !search ||
+    inv.invoice_number.toLowerCase().includes(search.toLowerCase()) ||
+    inv.clients?.full_name?.includes(search) ||
+    inv.cases?.title?.includes(search)
+  );
+
+  const filteredStatements = statements.filter(s =>
+    !search ||
+    s.statement_number.toLowerCase().includes(search.toLowerCase()) ||
+    s.clients?.full_name?.includes(search) ||
+    s.cases?.title?.includes(search)
+  );
+
+  const totalInvoices   = filteredInvoices.reduce((acc, i) => acc + Number(i.amount), 0);
+  const totalStatements = filteredStatements.reduce((acc, s) => acc + Number(s.total_amount), 0);
+
+  /* ── async actions ── */
+  const dlInvoicePdf = async (inv: InvoiceRecord) => {
+    setDownloading(inv.id);
+    try {
+      const { downloadInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
+      await downloadInvoicePdf(inv);
+    }
+    catch (e: any) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setDownloading(null); }
+  };
+
+  const previewInv = async (inv: InvoiceRecord) => {
+    setPreviewing(inv.id);
+    try {
+      const { previewInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
+      await previewInvoicePdf(inv);
+    }
+    catch (e: any) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setPreviewing(null); }
+  };
+
+  const dlFsPdf = async (s: FeeStatementRecord) => {
+    setDownloading(`pdf-${s.id}`);
+    try {
+      const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
+      await downloadFeeStatementPdf(s);
+    }
+    catch (e: any) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setDownloading(null); }
+  };
+
+  const dlFsDocx = async (s: FeeStatementRecord) => {
+    setDownloading(`docx-${s.id}`);
+    try {
+      const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx');
+      await exportFeeStatementDocx(s);
+    }
+    catch (e: any) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setDownloading(null); }
+  };
+
+  const previewFs = async (s: FeeStatementRecord) => {
+    setPreviewing(s.id);
+    try {
+      const { generateFeeStatementDocxBlob } = await import('@/lib/export-fee-statement-docx');
+      const blob = await generateFeeStatementDocxBlob(s);
+      await docxPreviewRef.current?.previewBlob(blob);
+    }
+    catch (e: any) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setPreviewing(null); }
+  };
+
+  const openEditFs    = (s: FeeStatementRecord) => { setEditStatement(s); setFsDialogOpen(true); };
+  const openCreateFs  = () => { setEditStatement(null); setFsDialogOpen(true); };
+  const closeFsDialog = (open: boolean) => { setFsDialogOpen(open); if (!open) setEditStatement(null); };
+
+  if (invLoading || fsLoading || accLoading) return <BillingSkeleton />;
+
+  /* ── KPI aggregates (after loading guard) ── */
+  const cashTotal     = filteredInvoices.filter(i => i.payment_method === 'cash').reduce((acc, i) => acc + Number(i.amount), 0);
+  const transferTotal = filteredInvoices.filter(i => i.payment_method === 'transfer').reduce((acc, i) => acc + Number(i.amount), 0);
+  const fsTaxTotal    = filteredStatements.reduce((acc, s) => acc + Number(s.tax_amount), 0);
+  const fsFeesTotal   = filteredStatements.reduce((acc, s) => acc + Number(s.lawyer_fees), 0);
+  const taxRateLabel  = stats.totalHT > 0 ? Math.round((stats.totalTax / stats.totalHT) * 100) + '%' : '0%';
+
+  return (
+    <div className="space-y-5" dir="rtl">
+
+      {/* ── Header ── */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Scale className="h-4 w-4 text-primary" />
+            </div>
+            الفوترة والمالية
+          </h1>
+          <p className="text-muted-foreground text-xs mt-1 mr-10">إدارة الوصولات وبيانات الأتعاب والسجل المحاسبي</p>
+        </div>
+        {activeTab === 'invoices' && (
+          <Button onClick={() => setInvDialogOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+            <Plus className="h-4 w-4" /> وصل جديد
+          </Button>
+        )}
+        {activeTab === 'fee-statements' && (
+          <Button onClick={openCreateFs} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
+            <Plus className="h-4 w-4" /> بيان جديد
+          </Button>
+        )}
+      </div>
+
+      {/* ── Tabs ── */}
+      <Tabs value={activeTab} onValueChange={v => { setActiveTab(v); setSearch(''); }} dir="rtl">
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="invoices" className="gap-1.5 flex-1 sm:flex-none">
+            <Receipt className="h-4 w-4" />
+            الوصولات
+            <Badge variant="secondary" className="text-[10px] h-4 px-1">{invoices.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="fee-statements" className="gap-1.5 flex-1 sm:flex-none">
+            <FileText className="h-4 w-4" />
+            بيانات الأتعاب
+            <Badge variant="secondary" className="text-[10px] h-4 px-1">{statements.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="accounting" className="gap-1.5 flex-1 sm:flex-none">
+            <BookOpen className="h-4 w-4" />
+            السجل المحاسبي
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ══ TAB 1 — وصولات الأداء ══ */}
+        <TabsContent value="invoices" className="space-y-4 mt-4">
+
+          {/* KPIs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Card className="border-0 bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-md col-span-2 sm:col-span-1">
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] font-medium text-emerald-100 uppercase tracking-wide">المجموع الكلي</p>
+                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmt(totalInvoices)}</p>
+                <p className="text-[11px] text-emerald-100 mt-0.5">درهم</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] text-muted-foreground">عدد الوصولات</p>
+                <p className="text-2xl font-extrabold text-foreground">{filteredInvoices.length}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">وصل مؤرشف</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Banknote className="h-3.5 w-3.5 text-emerald-500" />
+                  <p className="text-[10px] text-muted-foreground">نقداً</p>
+                </div>
+                <p className="text-lg font-bold" dir="ltr">{fmt(cashTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Building2 className="h-3.5 w-3.5 text-violet-500" />
+                  <p className="text-[10px] text-muted-foreground">تحويل بنكي</p>
+                </div>
+                <p className="text-lg font-bold" dir="ltr">{fmt(transferTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Search */}
+          <div className="relative max-w-sm">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="بحث برقم الوصل أو اسم الموكل..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pr-9 text-sm"
+            />
+          </div>
+
+          {/* Invoice Cards */}
+          {filteredInvoices.length === 0 ? (
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <Receipt className="h-8 w-8 opacity-30" />
+                </div>
+                <p className="font-medium text-sm">لا توجد وصولات بعد</p>
+                <p className="text-xs mt-1">ابدأ بإنشاء أول وصل أداء</p>
+                <Button onClick={() => setInvDialogOpen(true)} size="sm" className="mt-4 gap-1.5">
+                  <Plus className="h-3.5 w-3.5" /> وصل جديد
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {filteredInvoices.map(inv => {
+                const pm = PAYMENT_META[inv.payment_method] || { label: inv.payment_method, color: '' };
+                return (
+                  <Card key={inv.id} className="border border-border hover:shadow-sm transition-shadow">
+                    <CardContent className="p-0">
+                      <div className="flex items-stretch">
+                        <div className="w-1 rounded-r-lg bg-emerald-500 flex-shrink-0" />
+                        <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 p-3">
+
+                          <div className="min-w-[90px]">
+                            <p className="text-[10px] text-muted-foreground">رقم الوصل</p>
+                            <p className="text-sm font-bold font-mono" dir="ltr">{inv.invoice_number}</p>
+                          </div>
+
+                          <div className="flex-1 min-w-[120px]">
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> الموكل</p>
+                            <p className="text-sm font-semibold">{inv.clients?.full_name || '—'}</p>
+                            {inv.cases?.title && <p className="text-[10px] text-muted-foreground truncate max-w-[180px]">{inv.cases.title}</p>}
+                          </div>
+
+                          <div className="min-w-[100px]">
+                            <p className="text-[10px] text-muted-foreground">المبلغ</p>
+                            <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                              {fmt(Number(inv.amount))} <span className="text-xs font-normal text-muted-foreground">د</span>
+                            </p>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <Badge variant="outline" className={`text-xs ${pm.color}`}>{pm.label}</Badge>
+                            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                              <CalendarDays className="h-3 w-3" />{formatDateShort(inv.created_at)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1 mr-auto">
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="معاينة" onClick={() => previewInv(inv)} disabled={previewing === inv.id}>
+                              {previewing === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            </Button>
+                            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoicePdf(inv)} disabled={downloading === inv.id} title="تحميل PDF">
+                              {downloading === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                              <span className="hidden sm:inline">PDF</span>
+                            </Button>
+                            <Link to={`/verify/${inv.signature_uuid}`}>
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="التحقق من الوصل">
+                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                              </Button>
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ══ TAB 2 — بيانات الأتعاب ══ */}
+        <TabsContent value="fee-statements" className="space-y-4 mt-4">
+
+          {/* KPIs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md col-span-2 sm:col-span-1">
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">الإجمالي TTC</p>
+                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmt(totalStatements)}</p>
+                <p className="text-[11px] text-blue-100 mt-0.5">درهم مغربي</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] text-muted-foreground">عدد البيانات</p>
+                <p className="text-2xl font-extrabold text-foreground">{filteredStatements.length}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">بيان أتعاب</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] text-muted-foreground">الأتعاب HT</p>
+                <p className="text-lg font-bold" dir="ltr">{fmt(fsFeesTotal)}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">قبل الضريبة</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-[10px] text-muted-foreground">الضريبة TVA</p>
+                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(fsTaxTotal)}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">مجموع الضريبة</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Search */}
+          <div className="relative max-w-sm">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="بحث برقم البيان أو اسم الموكل..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="pr-9 text-sm"
+            />
+          </div>
+
+          {/* Statement Cards */}
+          {filteredStatements.length === 0 ? (
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                  <Scale className="h-8 w-8 opacity-30" />
+                </div>
+                <p className="font-medium text-sm">لا توجد بيانات أتعاب بعد</p>
+                <p className="text-xs mt-1">ابدأ بإنشاء أول بيان أتعاب</p>
+                <Button onClick={openCreateFs} size="sm" className="mt-4 gap-1.5">
+                  <Plus className="h-3.5 w-3.5" /> بيان جديد
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {filteredStatements.map(s => {
+                const caseNums  = getCaseNums(s);
+                const expTotal  = (s.fee_statement_items || []).reduce((acc, i) => acc + Number(i.amount), 0);
+                const caseCount = s.fee_statement_cases?.length || (s.case_id ? 1 : 0);
+
+                return (
+                  <Card key={s.id} className="border border-border hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-md transition-all overflow-hidden">
+                    <CardContent className="p-0">
+
+                      {/* Header */}
+                      <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-border/60 bg-muted/20">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-md bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center flex-shrink-0">
+                              <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div>
+                              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">رقم البيان</p>
+                              <p className="text-sm font-bold font-mono" dir="ltr">{s.statement_number}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <User className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="text-sm font-semibold">{s.clients?.full_name || '—'}</span>
+                          </div>
+                          {caseCount > 0 && (
+                            <Badge variant="secondary" className="text-[10px] gap-1">
+                              <Briefcase className="h-2.5 w-2.5" />
+                              {caseCount} {caseCount === 1 ? 'ملف' : 'ملفات'}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          {formatDateShort(s.created_at)}
+                        </div>
+                      </div>
+
+                      {/* Body */}
+                      <div className="flex flex-wrap">
+                        {caseNums && (
+                          <div className="px-4 py-3 border-l border-border/60 min-w-[160px] flex-1">
+                            <p className="text-[10px] text-muted-foreground mb-1">أرقام الملفات</p>
+                            {s.fee_statement_cases && s.fee_statement_cases.length > 0 ? (
+                              <div className="space-y-0.5">
+                                {s.fee_statement_cases.slice(0, 3).map(fc => (
+                                  <p key={fc.id} className="text-xs font-medium" dir="ltr">
+                                    {fc.cases?.case_number || '—'}
+                                    {fc.cases?.court && <span className="text-muted-foreground text-[10px] mr-1">— {fc.cases.court}</span>}
+                                  </p>
+                                ))}
+                                {s.fee_statement_cases.length > 3 && (
+                                  <p className="text-[10px] text-muted-foreground">+{s.fee_statement_cases.length - 3} أخرى</p>
+                                )}
+                              </div>
+                            ) : (
+                              <p className="text-xs font-medium" dir="ltr">{caseNums}</p>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex flex-1 flex-wrap">
+                          {expTotal > 0 && (
+                            <div className="px-4 py-3 border-l border-border/60 text-center">
+                              <p className="text-[10px] text-muted-foreground">مصاريف</p>
+                              <p className="text-sm font-semibold" dir="ltr">{fmt(expTotal)}</p>
+                              <p className="text-[9px] text-muted-foreground">د</p>
+                            </div>
+                          )}
+                          <div className="px-4 py-3 border-l border-border/60 text-center">
+                            <p className="text-[10px] text-muted-foreground">أتعاب HT</p>
+                            <p className="text-sm font-semibold" dir="ltr">{fmt(Number(s.lawyer_fees))}</p>
+                            <p className="text-[9px] text-muted-foreground">د</p>
+                          </div>
+                          <div className="px-4 py-3 border-l border-border/60 text-center">
+                            <p className="text-[10px] text-muted-foreground">TVA {s.tax_rate}%</p>
+                            <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(Number(s.tax_amount))}</p>
+                            <p className="text-[9px] text-muted-foreground">د</p>
+                          </div>
+                          <div className="px-4 py-3 text-center bg-blue-50 dark:bg-blue-950/30">
+                            <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">المجموع TTC</p>
+                            <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmt(Number(s.total_amount))}</p>
+                            <p className="text-[9px] text-blue-500">درهم</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Footer */}
+                      <div className="flex items-center justify-between px-4 py-2 border-t border-border/60 bg-muted/10">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => openEditFs(s)}>
+                            <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">تعديل</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950" onClick={() => previewFs(s)} disabled={previewing === s.id}>
+                            {previewing === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            <span className="hidden sm:inline">معاينة</span>
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => dlFsPdf(s)} disabled={downloading === `pdf-${s.id}`}>
+                            {downloading === `pdf-${s.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}PDF
+                          </Button>
+                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => dlFsDocx(s)} disabled={downloading === `docx-${s.id}`}>
+                            {downloading === `docx-${s.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Word
+                          </Button>
+                        </div>
+                        <Link to={`/fee-statement-preview/${s.id}`}>
+                          <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400">
+                            <span className="hidden sm:inline">معاينة كاملة</span>
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                          </Button>
+                        </Link>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ══ TAB 3 — السجل المحاسبي ══ */}
+        <TabsContent value="accounting" className="space-y-4 mt-4">
+
+          {/* Controls */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Select value={String(accYear)} onValueChange={v => setAccYear(Number(v))}>
+                <SelectTrigger className="w-28 h-8 text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <span className="text-xs text-muted-foreground">السنة المالية</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={async () => { const { exportAccountingExcel } = await import('@/lib/export-accounting'); exportAccountingExcel(entries, accYear); }} disabled={entries.length === 0}>
+                <Download className="h-3.5 w-3.5" /> Excel
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={async () => { const { exportAccountingPDF } = await import('@/lib/export-accounting'); exportAccountingPDF(entries, accYear); }} disabled={entries.length === 0}>
+                <Download className="h-3.5 w-3.5" /> PDF
+              </Button>
+            </div>
+          </div>
+
+          {/* KPIs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <Card className="border-0 bg-gradient-to-br from-slate-700 to-slate-900 text-white shadow-md col-span-2 sm:col-span-1">
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">الإجمالي TTC</p>
+                  <TrendingUp className="h-4 w-4 text-emerald-400" />
+                </div>
+                <p className="text-2xl font-extrabold" dir="ltr">{fmt(stats.totalTTC)}</p>
+                <p className="text-[11px] text-slate-300 mt-0.5">درهم مغربي</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] text-muted-foreground">HT قبل الضريبة</p>
+                  <Calculator className="h-3.5 w-3.5 text-muted-foreground" />
+                </div>
+                <p className="text-lg font-bold" dir="ltr">{fmt(stats.totalHT)}</p>
+                <p className="text-[10px] text-muted-foreground">درهم</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] text-muted-foreground">TVA {taxRateLabel}</p>
+                  <Receipt className="h-3.5 w-3.5 text-orange-400" />
+                </div>
+                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(stats.totalTax)}</p>
+                <p className="text-[10px] text-muted-foreground">درهم</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] text-muted-foreground">عدد القيود</p>
+                  <PiggyBank className="h-3.5 w-3.5 text-muted-foreground" />
+                </div>
+                <p className="text-2xl font-extrabold">{stats.count}</p>
+                <p className="text-[10px] text-muted-foreground">قيد</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Breakdown cards */}
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="border border-emerald-200 dark:border-emerald-800">
+              <CardContent className="pt-3 pb-3 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center flex-shrink-0">
+                  <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">وصولات الأداء</p>
+                  <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmt(stats.totalInvoices)}</p>
+                </div>
+                <div className="mr-auto text-left">
+                  <p className="text-[10px] text-muted-foreground">النسبة</p>
+                  <p className="text-sm font-semibold">
+                    {stats.totalTTC > 0 ? Math.round((stats.totalInvoices / stats.totalTTC) * 100) : 0}%
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border border-blue-200 dark:border-blue-800">
+              <CardContent className="pt-3 pb-3 flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center flex-shrink-0">
+                  <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">بيانات الأتعاب</p>
+                  <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmt(stats.totalFeeStatements)}</p>
+                </div>
+                <div className="mr-auto text-left">
+                  <p className="text-[10px] text-muted-foreground">النسبة</p>
+                  <p className="text-sm font-semibold">
+                    {stats.totalTTC > 0 ? Math.round((stats.totalFeeStatements / stats.totalTTC) * 100) : 0}%
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Ledger Table */}
+          <Card>
+            <CardHeader className="pb-2 pt-4 px-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <Banknote className="h-4 w-4 text-muted-foreground" />
+                  دفتر القيود — {accYear}
+                </CardTitle>
+                {entries.length > 0 && <Badge variant="secondary" className="text-xs">{entries.length} قيد</Badge>}
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {entries.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                  <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
+                    <BookOpen className="h-8 w-8 opacity-30" />
+                  </div>
+                  <p className="text-sm font-medium">لا توجد قيود لسنة {accYear}</p>
+                  <p className="text-xs mt-1">تُسجَّل القيود تلقائياً عند إنشاء الوصولات والبيانات</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="text-right text-xs">#</TableHead>
+                        <TableHead className="text-right text-xs">الرقم</TableHead>
+                        <TableHead className="text-right text-xs">النوع</TableHead>
+                        <TableHead className="text-right text-xs">الموكل</TableHead>
+                        <TableHead className="text-right text-xs">البيان</TableHead>
+                        <TableHead className="text-right text-xs">HT</TableHead>
+                        <TableHead className="text-right text-xs">TVA</TableHead>
+                        <TableHead className="text-right text-xs">TTC</TableHead>
+                        <TableHead className="text-right text-xs">الأداء</TableHead>
+                        <TableHead className="text-right text-xs">التاريخ</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {entries.map((entry, idx) => {
+                        const meta = ENTRY_TYPE_META[entry.entry_type] || { label: entry.entry_type, dot: 'bg-gray-400' };
+                        const pmLabel = PAYMENT_META[entry.payment_method || '']?.label || entry.payment_method || '—';
+                        return (
+                          <TableRow key={entry.id} className="hover:bg-muted/30">
+                            <TableCell className="text-xs text-muted-foreground py-2.5">{idx + 1}</TableCell>
+                            <TableCell className="py-2.5">
+                              <p className="text-xs font-bold font-mono" dir="ltr">{entry.entry_number}</p>
+                            </TableCell>
+                            <TableCell className="py-2.5">
+                              <Badge variant="outline" className="text-[10px] gap-1">
+                                <div className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
+                                {meta.label}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm py-2.5 font-medium">{entry.clients?.full_name || '—'}</TableCell>
+                            <TableCell className="py-2.5 max-w-[130px]">
+                              <p className="text-xs text-muted-foreground truncate">{entry.description || '—'}</p>
+                            </TableCell>
+                            <TableCell className="text-xs py-2.5 text-right" dir="ltr">{fmt(Number(entry.amount_ht))}</TableCell>
+                            <TableCell className="text-xs py-2.5 text-right text-orange-600 dark:text-orange-400" dir="ltr">{fmt(Number(entry.tax_amount))}</TableCell>
+                            <TableCell className="py-2.5 text-right">
+                              <p className="text-sm font-extrabold" dir="ltr">{fmt(Number(entry.amount_ttc))}</p>
+                            </TableCell>
+                            <TableCell className="py-2.5">
+                              <Badge variant="outline" className="text-[10px]">{pmLabel}</Badge>
+                            </TableCell>
+                            <TableCell className="text-xs py-2.5 text-muted-foreground whitespace-nowrap">
+                              {formatDateShort(entry.entry_date)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+
+                  {/* Totals row */}
+                  <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/30">
+                    <p className="text-sm font-semibold text-muted-foreground">المجموع — {accYear}</p>
+                    <div className="flex items-center gap-6">
+                      <div className="text-right">
+                        <p className="text-[10px] text-muted-foreground">HT</p>
+                        <p className="text-sm font-bold" dir="ltr">{fmt(stats.totalHT)} د</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-muted-foreground">TVA</p>
+                        <p className="text-sm font-bold text-orange-600" dir="ltr">{fmt(stats.totalTax)} د</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] text-muted-foreground">TTC</p>
+                        <p className="text-base font-extrabold" dir="ltr">{fmt(stats.totalTTC)} د</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <CreateInvoiceDialog open={invDialogOpen} onOpenChange={setInvDialogOpen} onCreated={refetchInv} />
+      <CreateFeeStatementDialog open={fsDialogOpen} onOpenChange={closeFsDialog} onCreated={refetchFs} editData={editStatement} />
+      <DocxPreview ref={docxPreviewRef} title="معاينة بيان الأتعاب" />
+    </div>
+  );
+};
+
+const BillingWithBoundary = () => (
+  <BillingErrorBoundary>
+    <Billing />
+  </BillingErrorBoundary>
+);
+
+export default BillingWithBoundary;

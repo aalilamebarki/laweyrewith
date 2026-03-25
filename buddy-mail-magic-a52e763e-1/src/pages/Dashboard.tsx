@@ -1,0 +1,45 @@
+import { Suspense } from 'react';
+import { Outlet } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import DashboardSidebar from '@/components/DashboardSidebar';
+import { SyncIndicator } from '@/components/SyncIndicator';
+import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
+import { useAuth } from '@/hooks/useAuth';
+import { useSyncQueue } from '@/hooks/useSyncQueue';
+
+const PageLoader = () => (
+  <div className="flex items-center justify-center min-h-[50vh]">
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-7 w-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+      <p className="text-xs text-muted-foreground">جاري التحميل...</p>
+    </div>
+  </div>
+);
+
+const Dashboard = () => {
+  const { role } = useAuth();
+  const syncState = useSyncQueue();
+
+  return (
+    <>
+      <Helmet>
+        <title>{role === 'client' ? 'لوحة الموكل' : 'لوحة التحكم'} — محاماة ذكية</title>
+      </Helmet>
+
+      <div className="min-h-screen bg-muted/10 flex" dir="rtl">
+        <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
+
+        <main className="flex-1 overflow-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
+          <div className="flex-1 p-4 md:p-6 max-w-screen-xl mx-auto w-full">
+            <SyncFailureNotifier state={syncState} />
+            <Suspense fallback={<PageLoader />}>
+              <Outlet />
+            </Suspense>
+          </div>
+        </main>
+      </div>
+    </>
+  );
+};
+
+export default Dashboard;

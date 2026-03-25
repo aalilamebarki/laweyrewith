@@ -1,0 +1,171 @@
+# محاماة ذكية — Moroccan Legal Practice Management System
+
+## Overview
+A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Drizzle ORM on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
+
+## Architecture
+
+### Frontend (port 5000)
+- **Framework**: React 18 + Vite 5
+- **Routing**: React Router v6
+- **State**: TanStack Query (React Query)
+- **UI**: Shadcn/ui + Tailwind CSS (RTL Arabic layout)
+- **Auth**: Supabase Auth (client-side)
+
+### Backend — Express (port 3001)
+- **Server**: Express.js (TypeScript, tsx) — `npm run server`
+- **ORM**: Drizzle ORM
+- **Database**: Neon PostgreSQL (provisioned via Replit)
+- **Schema**: `shared/schema.ts`
+- **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
+- **Mahakim sync API**: `server/routes/mahakim.ts`
+  - `POST /api/mahakim/sync/:caseId` — مزامنة ملف واحد
+  - `POST /api/mahakim/sync-all` — مزامنة جميع الملفات المسجّلة
+  - `GET /api/mahakim/jobs` — سجل مهام المزامنة
+  - `GET /api/mahakim/case/:caseId/procedures` — إجراءات ملف
+
+### Mahakim Scraper — TypeScript/Node.js (integrated in Express 3001)
+- **Engine**: Playwright + Chromium (NixOS bundled at `/nix/store/*/bin/chromium`)
+- **Integration**: `server/scraper/mahakim.ts` — direct `runSearch()` import (no HTTP overhead)
+- **Router**: `server/routes/scraperNode.ts` — `/scraper/api/search`, `/scraper/api/health`, `/scraper/api/diagnose`
+- **Python scraper (port 8000)**: Still running as optional fallback (not used by default)
+- **Chromium detection**: `which chromium` → cached in `_chromiumPathCache` (no blocking /nix/store glob)
+
+## Features
+- Case management (ملفات القضايا)
+- Client management (إدارة الموكلين)
+- Court session tracking with Google Calendar integration
+- AI legal chat (RAG with Moroccan law corpus)
+- AI document generation (letters, motions, fee statements)
+- Automated court data scraping from mahakime.justice.gov.ma
+- Legal document scraping from adala.justice.gov.ma
+- Financial management (invoices, fee statements, accounting entries)
+- Automated notification system
+- Knowledge base of Moroccan laws and rulings
+
+## Scraper API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/health` | Server health check |
+| GET | `/api/diagnose` | Test connection to mahakim.ma + screenshot |
+| POST | `/api/search` | Synchronous case search |
+| POST | `/api/search/async` | Async search with webhook callback |
+| GET | `/api/screenshots` | List saved screenshots |
+| GET | `/api/screenshot/{name}` | View a saved screenshot |
+
+### POST /api/search — Request Body
+```json
+{
+  "numero": "123",
+  "code": "1401",
+  "annee": "2024",
+  "court": "الدار البيضاء",
+  "webhook_url": "https://...",
+  "case_id": "uuid",
+  "use_proxy": false
+}
+```
+
+### Response
+```json
+{
+  "status": "success|no_results|blocked|error|no_data_extracted",
+  "case_number": "123/1401/2024",
+  "case_info": { "القاضي": "...", "الشعبة": "..." },
+  "procedures": [{ "التاريخ": "...", "الإجراء": "..." }],
+  "next_session_date": "2025-03-15",
+  "screenshots": ["/tmp/..."]
+}
+```
+
+## Project Structure
+```
+├── src/               # React frontend
+│   ├── components/    # UI components
+│   ├── hooks/         # React Query data hooks
+│   ├── pages/         # Route pages
+│   ├── lib/           # Utilities (PDF, DOCX, formatters)
+│   └── integrations/supabase/  # Supabase auth client
+├── server/            # Express backend
+│   ├── index.ts       # Server entry + scraper proxy
+│   └── db.ts          # Drizzle + Neon connection
+├── scraper/           # Python FastAPI scraper service
+│   ├── main.py        # FastAPI app (Playwright + stealth)
+│   └── requirements.txt  # Python dependencies
+├── shared/
+│   └── schema.ts      # Drizzle schema (all tables)
+├── scripts/           # Python scraping scripts (CLI tools)
+│   ├── mahakim_scraper.py   # Core scraper (CLI)
+│   ├── sync_mahakim.py      # Selenium-based sync
+│   ├── scrape_adala.py      # Adala.ma scraper
+│   ├── download_legal_pdfs.py
+│   └── setup.sh       # One-shot server setup (Ubuntu/Debian)
+├── supabase/
+│   ├── functions/     # Original Edge Functions (reference)
+│   └── migrations/    # Original SQL migrations (reference)
+├── .env.example       # All required env vars with comments
+├── ecosystem.config.js  # PM2 config (production)
+├── drizzle.config.ts
+└── vite.config.ts
+```
+
+## Environment Variables
+- `DATABASE_URL` — Neon PostgreSQL (required)
+- `VITE_SUPABASE_URL` — Supabase project URL (required)
+- `VITE_SUPABASE_PUBLISHABLE_KEY` — Supabase anon key (required)
+- `PORT` — Express server port (default: 3001)
+- `SCRAPER_URL` — FastAPI scraper URL (default: http://localhost:8000)
+- `CHROMIUM_PATH` — Override Chrome path (auto-detected if empty)
+- `USE_PROXY` — `false` (set to `true` + WARP for Cloud IP bypass)
+- `WARP_PROXY` — `socks5://127.0.0.1:4000` (Cloudflare WARP address)
+- `SCRAPER_TIMEOUT_MS` — `60000`
+- `SCRAPER_MAX_RETRIES` — `3`
+- `DEPLOY_SECRET` — Secret key for the admin deploy endpoint
+
+## Chromium Detection (priority order)
+1. `CHROMIUM_PATH` env var (explicit override)
+2. `google-chrome-stable` / `chromium-browser` from PATH
+3. Fixed paths: `/usr/bin/google-chrome`, `/opt/google/chrome/…`
+4. Playwright bundled Chromium (`~/.cache/ms-playwright/`)
+5. Replit NixOS dynamic glob (no hardcoded version hash)
+
+## Workflows
+1. **Start application** — `npm run dev` (Vite on port 5000)
+2. **Express API Server** — `npm run server` (Express on port 3001)
+3. **Mahakim Scraper API** — `python3 scraper/main.py` (FastAPI on port 8000)
+
+## Development Commands
+- `npm run dev` — Start Vite frontend dev server
+- `npm run server` — Start Express API server
+- `npm run db:push` — Sync Drizzle schema to Neon DB
+- `npm run db:studio` — Open Drizzle visual DB browser
+- `npm run build` — Build frontend to `dist/`
+
+## Production Deployment (Ubuntu/Debian VPS)
+```bash
+# First time only:
+sudo bash scripts/setup.sh
+
+# Start all services:
+npm run start:prod
+
+# Monitor:
+npm run logs
+npm run restart
+```
+
+## WARP Proxy Setup (for production scraping)
+If mahakim.ma blocks Cloud IPs, enable Cloudflare WARP:
+```bash
+curl -fsSL https://pkg.cloudflareclient.com/install.sh | sudo bash
+warp-cli connect
+# Then set USE_PROXY=true in environment variables
+```
+
+## Migration Notes
+- Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)
+- `lovable-tagger` removed; `@vitejs/plugin-react` only
+- Database schema recreated in Drizzle ORM (`shared/schema.ts`)
+- Supabase Edge Functions preserved as reference in `supabase/functions/`
+- Chromium installed at `/tmp/playwright` (persistent across restarts with env var)

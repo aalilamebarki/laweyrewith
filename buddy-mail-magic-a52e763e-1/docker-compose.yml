@@ -1,0 +1,71 @@
+version: "3.9"
+
+# ════════════════════════════════════════════════
+#  docker-compose.yml — محاماة ذكية
+#  الاستخدام:
+#    docker compose up -d
+#    docker compose logs -f
+#    docker compose down
+# ════════════════════════════════════════════════
+
+services:
+
+  # ── خادم Express (API + Frontend) ─────────────
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
+    container_name: mahamah-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: ${DATABASE_URL}
+      VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY}
+      DEPLOY_SECRET: ${DEPLOY_SECRET}
+      # السكريبر في نفس الشبكة الداخلية
+      SCRAPER_URL: http://scraper:8000
+    depends_on:
+      scraper:
+        condition: service_healthy
+    networks:
+      - mahamah-net
+    volumes:
+      - server-logs:/app/logs
+
+  # ── سكريبر Python (FastAPI + Playwright) ───────
+  scraper:
+    build:
+      context: .
+      dockerfile: Dockerfile.scraper
+    container_name: mahamah-scraper
+    restart: unless-stopped
+    # لا يُكشف للخارج — يتواصل معه Express داخلياً فقط
+    expose:
+      - "8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      USE_PROXY: ${USE_PROXY:-false}
+      WARP_PROXY: ${WARP_PROXY:-socks5://127.0.0.1:4000}
+      SCRAPER_TIMEOUT_MS: ${SCRAPER_TIMEOUT_MS:-60000}
+      SCRAPER_MAX_RETRIES: ${SCRAPER_MAX_RETRIES:-3}
+    networks:
+      - mahamah-net
+    # ذاكرة مشتركة ضرورية لـ Chrome
+    shm_size: "1gb"
+    volumes:
+      - scraper-screenshots:/tmp/mahakim_screenshots
+
+networks:
+  mahamah-net:
+    driver: bridge
+
+volumes:
+  server-logs:
+  scraper-screenshots:

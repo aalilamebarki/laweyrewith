@@ -1,0 +1,713 @@
+import { useState, useEffect } from 'react';
+import { displayCaseNumber } from '@/lib/formatters';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MahakimSyncStatus } from '@/components/cases/MahakimSyncStatus';
+import { useMahakimSync } from '@/hooks/useMahakimSync';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
+  Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
+  Gavel, RefreshCw, Phone, Building2
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import { format, differenceInDays, isPast, isToday } from 'date-fns';
+import { ar } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+import CaseParties from '@/components/cases/CaseParties';
+import type { Party } from '@/components/cases/CaseParties';
+
+const SESSION_ACTIONS = [
+  { value: 'attend', label: 'الحضور' },
+  { value: 'prepare_memo', label: 'تحضير مذكرة' },
+  { value: 'prepare_docs', label: 'تحضير وثائق' },
+  { value: 'pay_fees', label: 'أداء الرسوم' },
+  { value: 'other', label: 'أخرى' },
+];
+
+const getSessionStatus = (dateStr: string) => {
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isToday(d)) return { label: 'اليوم', color: 'bg-primary text-primary-foreground', urgent: true };
+  if (isPast(d)) return { label: 'منتهية', color: 'bg-muted text-muted-foreground', urgent: false };
+  const days = differenceInDays(d, new Date());
+  if (days <= 7) return { label: `بعد ${days} أيام`, color: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300', urgent: true };
+  if (days <= 30) return { label: `بعد ${days} يوماً`, color: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300', urgent: false };
+  return { label: 'قادمة', color: 'bg-secondary text-secondary-foreground', urgent: false };
+};
+
+const CaseDetail = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+
+  const [caseData, setCaseData] = useState<any>(null);
+  const [documents, setDocuments] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [opponents, setOpponents] = useState<Party[]>([]);
+  const [procedures, setProcedures] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<any>(null);
+  const [sessionDate, setSessionDate] = useState<Date | undefined>(undefined);
+  const [sessionNotes, setSessionNotes] = useState('');
+  const [sessionAction, setSessionAction] = useState('attend');
+  const [sessionTime, setSessionTime] = useState('');
+  const [sessionRoom, setSessionRoom] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [editingCaseNumber, setEditingCaseNumber] = useState(false);
+  const [caseNumberEdit, setCaseNumberEdit] = useState('');
+  const [expandedProc, setExpandedProc] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('info');
+
+  const { latestJob, syncing, startSync, openPortal } = useMahakimSync(id);
+
+  const fetchData = async () => {
+    if (!id) return;
+    const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes] = await Promise.all([
+      supabase.from('cases').select('*, clients(full_name, phone, email, cin, address)').eq('id', id).single(),
+      supabase.from('generated_documents').select('id, title, doc_type, status, created_at, next_court').eq('case_id', id).order('created_at', { ascending: false }),
+      supabase.from('court_sessions').select('*').eq('case_id', id).order('session_date', { ascending: true }),
+      supabase.from('case_opponents').select('*').eq('case_id', id).order('sort_order'),
+      supabase.from('case_procedures').select('*').eq('case_id', id).order('created_at', { ascending: true }),
+    ]);
+    if (caseRes.error) {
+      toast.error('لم يتم العثور على الملف');
+      navigate('/dashboard/cases');
+      return;
+    }
+    setCaseData(caseRes.data);
+    if (docsRes.data) setDocuments(docsRes.data);
+    if (sessionsRes.data) setSessions(sessionsRes.data);
+    if (opponentsRes.data) setOpponents(opponentsRes.data as Party[]);
+    if (procsRes.data) setProcedures(procsRes.data);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchData(); }, [id, navigate]);
+
+  useEffect(() => {
+    if (latestJob?.status === 'completed') {
+      fetchData();
+    }
+  }, [latestJob?.status, latestJob?.id]);
+
+  useEffect(() => {
+    if (!loading && caseData && (location.state as any)?.openAddSession) {
+      openAddSession();
+      window.history.replaceState({}, '');
+    }
+  }, [loading, caseData, location.state]);
+
+  const upcomingSessions = sessions.filter(s => !isPast(new Date(s.session_date + 'T23:59:59')));
+  const nextSession = upcomingSessions[0];
+
+  const openEditSession = (session: any) => {
+    setEditingSession(session);
+    setSessionDate(new Date(session.session_date + 'T00:00:00'));
+    setSessionNotes(session.notes || '');
+    setSessionAction(session.required_action || 'attend');
+    setSessionTime(session.session_time || '');
+    setSessionRoom(session.court_room || '');
+    setSessionDialogOpen(true);
+  };
+
+  const openAddSession = () => {
+    setEditingSession(null);
+    setSessionDate(undefined);
+    setSessionNotes('');
+    setSessionAction('attend');
+    setSessionTime('');
+    setSessionRoom('');
+    setSessionDialogOpen(true);
+  };
+
+  const handleSaveSession = async () => {
+    if (!sessionDate || !user || !id) { toast.error('يرجى اختيار تاريخ الجلسة'); return; }
+    setSaving(true);
+    try {
+      const payload: any = {
+        session_date: format(sessionDate, 'yyyy-MM-dd'),
+        notes: sessionNotes || null,
+        required_action: sessionAction,
+        session_time: sessionTime || null,
+        court_room: sessionRoom || null,
+        status: 'scheduled',
+      };
+      if (editingSession) {
+        const { error } = await supabase.from('court_sessions').update(payload).eq('id', editingSession.id);
+        if (error) throw error;
+        toast.success('تم تعديل الجلسة');
+      } else {
+        const { error } = await supabase.from('court_sessions').insert({ ...payload, case_id: id, user_id: user.id });
+        if (error) throw error;
+        toast.success('تمت إضافة الجلسة');
+      }
+      setSessionDialogOpen(false);
+      fetchData();
+    } catch { toast.error('خطأ في حفظ الجلسة'); }
+    setSaving(false);
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    if (!confirm('هل تريد حذف هذه الجلسة؟')) return;
+    const { error } = await supabase.from('court_sessions').delete().eq('id', sessionId);
+    if (error) { toast.error('خطأ في حذف الجلسة'); return; }
+    toast.success('تم حذف الجلسة');
+    fetchData();
+  };
+
+  if (loading) return (
+    <div className="flex items-center justify-center py-20">
+      <div className="space-y-2 text-center">
+        <div className="h-8 w-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
+        <p className="text-sm text-muted-foreground">جاري تحميل الملف...</p>
+      </div>
+    </div>
+  );
+  if (!caseData) return null;
+
+  const clientName = caseData.clients?.full_name || '—';
+  const clientRole: string | null = null;
+
+  return (
+    <div className="space-y-4 md:space-y-5">
+      {/* ── Header ── */}
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate('/dashboard/cases')}>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+            <div className="min-w-0">
+              <h1 className="text-xl md:text-2xl font-bold text-foreground truncate">
+                لفائدة: {clientName}
+              </h1>
+              <p className="text-sm text-muted-foreground mr-0">
+                ضد: {opponents.filter(o => o.party_type === 'defendant').map(o => o.name).join(' و ') || caseData.opposing_party || '—'}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {caseData.case_type && <Badge variant="secondary">{caseData.case_type}</Badge>}
+          <Badge className={caseData.status === 'active' ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300' : ''}>
+            {caseData.status === 'active' ? 'نشط' : caseData.status}
+          </Badge>
+          <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${id}`)} className="gap-1">
+            <FileText className="h-4 w-4" /> مستند جديد
+          </Button>
+        </div>
+      </div>
+
+      {/* ── الجلسة القادمة banner ── */}
+      {nextSession && (() => {
+        const s = getSessionStatus(nextSession.session_date);
+        return (
+          <div className={cn(
+            "flex items-center gap-3 p-3 rounded-lg border",
+            s.urgent ? "bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800"
+          )}>
+            <CalendarDays className={cn("h-5 w-5 shrink-0", s.urgent ? "text-orange-600" : "text-emerald-600")} />
+            <div className="flex-1 min-w-0">
+              <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
+                الجلسة القادمة — {new Date(nextSession.session_date + 'T00:00:00').toLocaleDateString('ar-MA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                {nextSession.session_time && <span dir="ltr"> — الساعة {nextSession.session_time}</span>}
+                {(nextSession as any).court_room && <span> — القاعة {(nextSession as any).court_room}</span>}
+              </p>
+              {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5">{nextSession.notes}</p>}
+            </div>
+            <Badge className={s.color}>{s.label}</Badge>
+          </div>
+        );
+      })()}
+
+      {/* ── Tabs ── */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="w-full grid grid-cols-4 md:grid-cols-5 h-auto">
+          <TabsTrigger value="info" className="text-xs py-2">
+            <MapPin className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+            تفاصيل الملف
+          </TabsTrigger>
+          <TabsTrigger value="parties" className="text-xs py-2">
+            <Scale className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+            الأطراف {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="sessions" className="text-xs py-2">
+            <CalendarDays className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+            الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="procedures" className="text-xs py-2">
+            <ClipboardList className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+            محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
+          </TabsTrigger>
+          <TabsTrigger value="documents" className="text-xs py-2 hidden md:flex">
+            <FileText className="h-3.5 w-3.5 ml-1" />
+            الوثائق {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ────────── TAB: تفاصيل ────────── */}
+        <TabsContent value="info" className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* بيانات الموكل */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
+                  <User className="h-4 w-4" /> بيانات الموكل
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-sm">
+                <div className="flex flex-row-reverse justify-between items-center gap-2">
+                  <span className="text-muted-foreground shrink-0">الاسم:</span>
+                  <span className="font-medium">{clientName}</span>
+                </div>
+                {caseData.clients?.phone && (
+                  <div className="flex flex-row-reverse justify-between items-center gap-2">
+                    <span className="text-muted-foreground shrink-0">الهاتف:</span>
+                    <a href={`tel:${caseData.clients.phone}`} className="text-primary font-mono" dir="ltr">{caseData.clients.phone}</a>
+                  </div>
+                )}
+                {caseData.clients?.email && (
+                  <div className="flex flex-row-reverse justify-between items-center gap-2">
+                    <span className="text-muted-foreground shrink-0">البريد:</span>
+                    <span className="truncate font-mono text-xs" dir="ltr">{caseData.clients.email}</span>
+                  </div>
+                )}
+                {caseData.clients?.cin && (
+                  <div className="flex flex-row-reverse justify-between items-center gap-2">
+                    <span className="text-muted-foreground shrink-0">رقم البطاقة:</span>
+                    <span className="font-mono" dir="ltr">{caseData.clients.cin}</span>
+                  </div>
+                )}
+                {caseData.clients?.address && (
+                  <div className="flex flex-row-reverse justify-between items-start gap-2">
+                    <span className="text-muted-foreground shrink-0">العنوان:</span>
+                    <span className="text-xs text-left">{caseData.clients.address}</span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* بيانات الملف */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
+                  <Gavel className="h-4 w-4" /> بيانات الملف
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2.5 text-sm">
+                {caseData.title && (
+                  <div className="flex flex-row-reverse justify-between items-start gap-2">
+                    <span className="text-muted-foreground shrink-0">العنوان:</span>
+                    <span className="text-xs">{caseData.title}</span>
+                  </div>
+                )}
+                <div className="flex flex-row-reverse justify-between items-center gap-2">
+                  <span className="text-muted-foreground shrink-0">المحكمة:</span>
+                  <span className="font-medium">{caseData.court || '—'}</span>
+                </div>
+                <div className="flex flex-row-reverse justify-between items-center gap-2">
+                  <span className="text-muted-foreground shrink-0">رقم الملف:</span>
+                  {editingCaseNumber ? (
+                    <div className="flex items-center gap-1" dir="ltr">
+                      <Input
+                        value={caseNumberEdit}
+                        onChange={e => setCaseNumberEdit(e.target.value)}
+                        className="h-7 w-32 text-xs text-center font-mono"
+                        placeholder="1/1234/2025"
+                        autoFocus
+                      />
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
+                        if (!caseNumberEdit.trim()) { toast.error('رقم الملف مطلوب'); return; }
+                        await supabase.from('cases').update({ case_number: caseNumberEdit.trim() }).eq('id', id);
+                        toast.success('تم تحديث رقم الملف');
+                        setEditingCaseNumber(false);
+                        fetchData();
+                      }}>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingCaseNumber(false)}>
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-semibold text-primary" dir="ltr">{displayCaseNumber(caseData.case_number)}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-row-reverse justify-between items-center gap-2">
+                  <span className="text-muted-foreground shrink-0">تاريخ التسجيل:</span>
+                  <span>{new Date(caseData.created_at).toLocaleDateString('ar-MA')}</span>
+                </div>
+                {caseData.description && (
+                  <div className="pt-2 border-t border-border/60 mt-1">
+                    <p className="text-xs text-muted-foreground leading-relaxed">{caseData.description}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* بيانات محاكم */}
+          {(caseData.mahakim_judge || caseData.mahakim_department || caseData.mahakim_status) && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
+                  <Building2 className="h-4 w-4" /> بيانات بوابة محاكم
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                {caseData.mahakim_judge && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">القاضي / المستشار المقرر</p>
+                    <p className="font-medium">{caseData.mahakim_judge}</p>
+                  </div>
+                )}
+                {caseData.mahakim_department && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">الشعبة / الغرفة</p>
+                    <p className="font-medium">{caseData.mahakim_department}</p>
+                  </div>
+                )}
+                {caseData.mahakim_status && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">آخر حكم / قرار</p>
+                    <p className="text-xs">{caseData.mahakim_status}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* مزامنة محاكم */}
+          {caseData.case_number && (
+            <Card>
+              <CardContent className="pt-4">
+                <MahakimSyncStatus
+                  caseNumber={caseData.case_number}
+                  courtName={caseData.court}
+                  courtLevel={caseData.court_level}
+                  latestJob={latestJob}
+                  syncing={syncing}
+                  onSync={(appealCourt, firstInstanceCourt) => startSync(caseData.case_number, appealCourt, firstInstanceCourt)}
+                  onOpenPortal={() => openPortal(caseData.case_number)}
+                />
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* ────────── TAB: الأطراف ────────── */}
+        <TabsContent value="parties" className="mt-4">
+          <CaseParties
+            caseId={id!}
+            parties={opponents}
+            onRefresh={fetchData}
+            clientName={clientName}
+            clientRole={clientRole}
+          />
+        </TabsContent>
+
+        {/* ────────── TAB: الجلسات ────────── */}
+        <TabsContent value="sessions" className="mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <CalendarDays className="h-4 w-4" />
+                الجلسات
+                <span className="text-muted-foreground font-normal text-sm">({sessions.length})</span>
+              </CardTitle>
+              <Button size="sm" onClick={openAddSession} className="gap-1">
+                <Plus className="h-4 w-4" /> إضافة جلسة
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {sessions.length === 0 ? (
+                <div className="text-center py-10 space-y-2">
+                  <CalendarDays className="h-10 w-10 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">لا توجد جلسات مسجلة</p>
+                  <Button variant="outline" size="sm" onClick={openAddSession} className="gap-1">
+                    <Plus className="h-4 w-4" /> إضافة جلسة
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {sessions.map(s => {
+                    const status = getSessionStatus(s.session_date);
+                    const daysLeft = differenceInDays(new Date(s.session_date + 'T00:00:00'), new Date());
+                    return (
+                      <div key={s.id} className={cn(
+                        "p-4 rounded-lg border transition-colors",
+                        status.urgent && !isPast(new Date(s.session_date + 'T00:00:00'))
+                          ? "border-orange-200 bg-orange-50/50 dark:bg-orange-900/10 dark:border-orange-800/50"
+                          : "hover:bg-muted/30"
+                      )}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap mb-1">
+                              <p className="font-semibold text-sm">
+                                {new Date(s.session_date + 'T00:00:00').toLocaleDateString('ar-MA', {
+                                  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                                })}
+                              </p>
+                              {s.session_time && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <Clock className="h-3 w-3" /> {s.session_time}
+                                </span>
+                              )}
+                              {(s as any).court_room && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  🏛️ القاعة {(s as any).court_room}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge className={status.color}>{status.label}</Badge>
+                              {s.required_action && s.required_action !== 'attend' && (
+                                <Badge variant="outline" className="text-xs">
+                                  {SESSION_ACTIONS.find(a => a.value === s.required_action)?.label || s.required_action}
+                                </Badge>
+                              )}
+                            </div>
+                            {s.notes && (
+                              <p className="text-xs text-muted-foreground mt-1.5">{s.notes}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditSession(s)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDeleteSession(s.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ────────── TAB: الإجراءات من محاكم ────────── */}
+        <TabsContent value="procedures" className="mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Scale className="h-4 w-4" />
+                سجل إجراءات بوابة محاكم
+                <span className="text-muted-foreground font-normal text-sm">({procedures.length})</span>
+              </CardTitle>
+              {caseData.case_number && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="gap-1"
+                  disabled={syncing}
+                  onClick={() => startSync(caseData.case_number, undefined, undefined)}
+                >
+                  <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
+                  {syncing ? 'جاري التحديث...' : 'تحديث'}
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              {procedures.length === 0 ? (
+                <div className="text-center py-10 space-y-2">
+                  <Scale className="h-10 w-10 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">لا توجد إجراءات مستوردة من بوابة محاكم</p>
+                  {caseData.case_number && (
+                    <Button variant="outline" size="sm" onClick={() => startSync(caseData.case_number)}>
+                      <RefreshCw className="h-4 w-4 ml-2" /> مزامنة الآن
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {procedures.map(p => (
+                    <div key={p.id} className="border rounded-lg overflow-hidden">
+                      <button
+                        className="w-full text-right p-3 hover:bg-muted/30 flex items-center gap-3"
+                        onClick={() => setExpandedProc(expandedProc === p.id ? null : p.id)}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs text-muted-foreground whitespace-nowrap" dir="ltr">
+                              {p.action_date || '—'}
+                            </span>
+                            <span className="font-medium text-sm truncate">{p.action_type}</span>
+                          </div>
+                          {p.next_session_date && (
+                            <p className="text-xs text-emerald-600 mt-0.5">📅 الجلسة التالية: {p.next_session_date}</p>
+                          )}
+                        </div>
+                        {p.decision ? (
+                          expandedProc === p.id ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                        ) : null}
+                      </button>
+                      {expandedProc === p.id && p.decision && (
+                        <div className="px-3 pb-3 pt-0 border-t bg-muted/20">
+                          <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{p.decision}</p>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ────────── TAB: الوثائق ────────── */}
+        <TabsContent value="documents" className="mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <ClipboardList className="h-4 w-4" />
+                سجل الوثائق والإجراءات
+                <span className="text-muted-foreground font-normal text-sm">({documents.length})</span>
+              </CardTitle>
+              <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
+                <FileText className="h-4 w-4 ml-1" /> إنشاء مستند
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {documents.length === 0 ? (
+                <div className="text-center py-10 space-y-2">
+                  <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">لا توجد وثائق بعد</p>
+                  <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
+                    إنشاء مستند جديد
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-right">التاريخ</TableHead>
+                        <TableHead className="text-right">نوع الإجراء</TableHead>
+                        <TableHead className="text-right">العنوان</TableHead>
+                        <TableHead className="text-right">الجلسة المقبلة</TableHead>
+                        <TableHead className="text-right">الحالة</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {documents.map(doc => (
+                        <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/document-generator?doc_id=${doc.id}`)}>
+                          <TableCell className="text-sm whitespace-nowrap">{new Date(doc.created_at).toLocaleDateString('ar-MA')}</TableCell>
+                          <TableCell><Badge variant="outline" className="text-xs">{doc.doc_type}</Badge></TableCell>
+                          <TableCell className="text-sm font-medium">{doc.title}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{doc.next_court || '—'}</TableCell>
+                          <TableCell><Badge variant="secondary" className="text-xs">{doc.status}</Badge></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* ────────── Session Dialog ────────── */}
+      <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) setEditingSession(null); }}>
+        <DialogContent className="sm:max-w-md" dir="rtl">
+          <DialogHeader>
+            <DialogTitle>{editingSession ? 'تعديل الجلسة' : 'إضافة جلسة جديدة'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>تاريخ الجلسة *</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className={cn("w-full justify-start font-normal", !sessionDate && "text-muted-foreground")}>
+                    <CalendarDays className="h-4 w-4 ml-2" />
+                    {sessionDate ? format(sessionDate, 'PPP', { locale: ar }) : 'اختر التاريخ'}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar mode="single" selected={sessionDate} onSelect={setSessionDate} locale={ar} />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>ساعة الجلسة</Label>
+                <Input
+                  type="time"
+                  value={sessionTime}
+                  onChange={e => setSessionTime(e.target.value)}
+                  className="w-full"
+                  dir="ltr"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>القاعة</Label>
+                <Input
+                  placeholder="مثال: قاعة 3"
+                  value={sessionRoom}
+                  onChange={e => setSessionRoom(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>الإجراء المطلوب</Label>
+              <Select value={sessionAction} onValueChange={setSessionAction}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SESSION_ACTIONS.map(a => (
+                    <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>ملاحظات</Label>
+              <Input
+                value={sessionNotes}
+                onChange={e => setSessionNotes(e.target.value)}
+                placeholder="مثال: تقديم مذكرة جوابية"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>إلغاء</Button>
+            <Button onClick={handleSaveSession} disabled={saving || !sessionDate}>
+              {saving ? 'جاري الحفظ...' : editingSession ? 'تعديل' : 'إضافة'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default CaseDetail;

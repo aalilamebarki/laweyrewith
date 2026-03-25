@@ -1,0 +1,19 @@
+project_id = "kebtjgedbwqrdqdjoqze"
+
+[functions.check-pending-sessions]
+verify_jwt = false
+
+[functions.scrape-mahakim]
+verify_jwt = false
+
+[functions.mahakim-webhook]
+verify_jwt = false
+
+[functions.fetch-dossier]
+verify_jwt = false
+
+[functions.google-calendar-callback]
+verify_jwt = false
+
+[functions.apify-mahakim-webhook]
+verify_jwt = false

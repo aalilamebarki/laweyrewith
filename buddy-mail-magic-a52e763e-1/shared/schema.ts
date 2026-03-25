@@ -1,0 +1,396 @@
+import { pgTable, text, uuid, boolean, integer, numeric, timestamp, jsonb, pgEnum } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+export const appRoleEnum = pgEnum("app_role", ["director", "partner", "clerk", "content_writer", "client"]);
+
+export const profiles = pgTable("profiles", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  full_name: text("full_name"),
+  phone: text("phone"),
+  avatar_url: text("avatar_url"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const userRoles = pgTable("user_roles", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  role: appRoleEnum("role").notNull(),
+});
+
+export const clients = pgTable("clients", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id"),
+  full_name: text("full_name").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  address: text("address"),
+  cin: text("cin"),
+  notes: text("notes"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const cases = pgTable("cases", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  case_number: text("case_number"),
+  case_type: text("case_type"),
+  court: text("court"),
+  court_level: text("court_level").default("first_instance").notNull(),
+  status: text("status").default("active").notNull(),
+  description: text("description"),
+  client_id: uuid("client_id").references(() => clients.id),
+  assigned_to: uuid("assigned_to"),
+  opposing_party: text("opposing_party"),
+  opposing_party_address: text("opposing_party_address"),
+  opposing_party_phone: text("opposing_party_phone"),
+  mahakim_judge: text("mahakim_judge"),
+  mahakim_department: text("mahakim_department"),
+  mahakim_status: text("mahakim_status"),
+  mahakim_appellate_court: text("mahakim_appellate_court"),
+  mahakim_national_number: text("mahakim_national_number"),
+  last_synced_at: timestamp("last_synced_at", { withTimezone: true }),
+  last_sync_result: jsonb("last_sync_result"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const caseOpponents = pgTable("case_opponents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  name: text("name").notNull(),
+  party_type: text("party_type").default("defendant").notNull(),
+  phone: text("phone"),
+  address: text("address"),
+  sort_order: integer("sort_order").default(0).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const courtSessions = pgTable("court_sessions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  user_id: uuid("user_id").notNull(),
+  session_date: text("session_date").notNull(),
+  session_time: text("session_time"),
+  court_room: text("court_room"),
+  required_action: text("required_action").default("attend").notNull(),
+  status: text("status").default("scheduled").notNull(),
+  notes: text("notes"),
+  gcal_event_id: text("gcal_event_id"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const caseProcedures = pgTable("case_procedures", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  action_type: text("action_type").notNull(),
+  action_date: text("action_date"),
+  decision: text("decision"),
+  next_session_date: text("next_session_date"),
+  source: text("source").default("manual").notNull(),
+  is_manual: boolean("is_manual").default(true).notNull(),
+  conflict_log: jsonb("conflict_log"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  session_id: uuid("session_id").references(() => courtSessions.id),
+  message: text("message").notNull(),
+  is_read: boolean("is_read").default(false).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const mahakim_sync_jobs = pgTable("mahakim_sync_jobs", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  user_id: uuid("user_id").notNull(),
+  case_number: text("case_number").notNull(),
+  status: text("status").default("pending").notNull(),
+  retry_count: integer("retry_count").default(0).notNull(),
+  max_retries: integer("max_retries").default(3).notNull(),
+  result_data: jsonb("result_data"),
+  error_message: text("error_message"),
+  request_payload: jsonb("request_payload"),
+  next_session_date: text("next_session_date"),
+  completed_at: timestamp("completed_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const legalDocuments = pgTable("legal_documents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  doc_type: text("doc_type").default("law").notNull(),
+  category: text("category"),
+  source: text("source"),
+  reference_number: text("reference_number"),
+  year_issued: integer("year_issued"),
+  signing_date: text("signing_date"),
+  official_gazette_date: text("official_gazette_date"),
+  official_gazette_number: text("official_gazette_number"),
+  decision_date: text("decision_date"),
+  court_chamber: text("court_chamber"),
+  issuing_authority: text("issuing_authority"),
+  subject: text("subject"),
+  pdf_url: text("pdf_url"),
+  local_pdf_path: text("local_pdf_path"),
+  resource_page_id: integer("resource_page_id"),
+  embedding: text("embedding"),
+  ai_summary: text("ai_summary"),
+  ai_classification: jsonb("ai_classification"),
+  metadata: jsonb("metadata"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const generatedDocuments = pgTable("generated_documents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  title: text("title").notNull(),
+  doc_type: text("doc_type").notNull(),
+  content: text("content"),
+  status: text("status").default("draft").notNull(),
+  case_id: uuid("case_id").references(() => cases.id),
+  client_id: uuid("client_id").references(() => clients.id),
+  client_name: text("client_name"),
+  case_number: text("case_number"),
+  court: text("court"),
+  opposing_party: text("opposing_party"),
+  next_court: text("next_court"),
+  opponent_memo: text("opponent_memo"),
+  thread_id: text("thread_id"),
+  parent_id: uuid("parent_id"),
+  step_number: integer("step_number"),
+  metadata: jsonb("metadata"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const documentAttachments = pgTable("document_attachments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  document_id: uuid("document_id").notNull().references(() => generatedDocuments.id),
+  file_name: text("file_name").notNull(),
+  file_path: text("file_path").notNull(),
+  file_type: text("file_type"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const letterheads = pgTable("letterheads", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  lawyer_name: text("lawyer_name").notNull(),
+  name_fr: text("name_fr"),
+  title_ar: text("title_ar"),
+  title_fr: text("title_fr"),
+  bar_name_ar: text("bar_name_ar"),
+  bar_name_fr: text("bar_name_fr"),
+  city: text("city"),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
+  header_image_path: text("header_image_path"),
+  footer_image_path: text("footer_image_path"),
+  template_path: text("template_path"),
+  header_data: jsonb("header_data"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const invoices = pgTable("invoices", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  invoice_number: text("invoice_number").notNull(),
+  client_id: uuid("client_id").references(() => clients.id),
+  case_id: uuid("case_id").references(() => cases.id),
+  fee_statement_id: uuid("fee_statement_id"),
+  letterhead_id: uuid("letterhead_id").references(() => letterheads.id),
+  amount: numeric("amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  description: text("description"),
+  status: text("status").default("draft").notNull(),
+  payment_method: text("payment_method"),
+  signature_uuid: uuid("signature_uuid").default(sql`gen_random_uuid()`).notNull(),
+  pdf_path: text("pdf_path"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const feeStatements = pgTable("fee_statements", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  statement_number: text("statement_number").notNull(),
+  client_id: uuid("client_id").references(() => clients.id),
+  case_id: uuid("case_id").references(() => cases.id),
+  letterhead_id: uuid("letterhead_id").references(() => letterheads.id),
+  lawyer_fees: numeric("lawyer_fees", { precision: 12, scale: 2 }).default("0").notNull(),
+  subtotal: numeric("subtotal", { precision: 12, scale: 2 }).default("0").notNull(),
+  tax_rate: numeric("tax_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+  tax_amount: numeric("tax_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  total_amount: numeric("total_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  notes: text("notes"),
+  status: text("status").default("draft").notNull(),
+  power_of_attorney_date: text("power_of_attorney_date"),
+  signature_uuid: uuid("signature_uuid").default(sql`gen_random_uuid()`).notNull(),
+  pdf_path: text("pdf_path"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const feeStatementCases = pgTable("fee_statement_cases", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  fee_statement_id: uuid("fee_statement_id").notNull().references(() => feeStatements.id),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  lawyer_fees: numeric("lawyer_fees", { precision: 12, scale: 2 }).default("0").notNull(),
+  subtotal: numeric("subtotal", { precision: 12, scale: 2 }).default("0").notNull(),
+  tax_rate: numeric("tax_rate", { precision: 5, scale: 2 }).default("0").notNull(),
+  tax_amount: numeric("tax_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  total_amount: numeric("total_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const feeStatementItems = pgTable("fee_statement_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  fee_statement_id: uuid("fee_statement_id").notNull().references(() => feeStatements.id),
+  case_id: uuid("case_id").references(() => cases.id),
+  description: text("description").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  sort_order: integer("sort_order").default(0).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const accountingCounters = pgTable("accounting_counters", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  fiscal_year: integer("fiscal_year").notNull(),
+  last_invoice_number: integer("last_invoice_number").default(0).notNull(),
+  last_fee_statement_number: integer("last_fee_statement_number").default(0).notNull(),
+});
+
+export const accountingEntries = pgTable("accounting_entries", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  entry_number: text("entry_number").notNull(),
+  entry_type: text("entry_type").notNull(),
+  entry_date: text("entry_date").default(sql`CURRENT_DATE`).notNull(),
+  reference_id: uuid("reference_id").notNull(),
+  client_id: uuid("client_id").references(() => clients.id),
+  amount_ht: numeric("amount_ht", { precision: 12, scale: 2 }).default("0").notNull(),
+  tax_amount: numeric("tax_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  amount_ttc: numeric("amount_ttc", { precision: 12, scale: 2 }).default("0").notNull(),
+  payment_method: text("payment_method"),
+  description: text("description"),
+  fiscal_year: integer("fiscal_year").default(sql`EXTRACT(YEAR FROM CURRENT_DATE)`).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const googleCalendarTokens = pgTable("google_calendar_tokens", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  access_token: text("access_token").notNull(),
+  refresh_token: text("refresh_token").notNull(),
+  token_expires_at: text("token_expires_at").notNull(),
+  calendar_id: text("calendar_id").default("primary").notNull(),
+  connected_at: timestamp("connected_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const courts = pgTable("courts", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  city: text("city").notNull(),
+  court_type: text("court_type").default("first_instance").notNull(),
+  addressee: text("addressee").default("").notNull(),
+  address: text("address"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const articles = pgTable("articles", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  slug: text("slug").notNull(),
+  content: text("content"),
+  excerpt: text("excerpt"),
+  cover_image: text("cover_image"),
+  category: text("category"),
+  tags: text("tags").array(),
+  status: text("status").default("draft").notNull(),
+  author_id: uuid("author_id"),
+  reading_time: integer("reading_time"),
+  seo_title: text("seo_title"),
+  seo_description: text("seo_description"),
+  schema_type: text("schema_type"),
+  published_at: timestamp("published_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const comments = pgTable("comments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  article_id: uuid("article_id").notNull().references(() => articles.id),
+  user_id: uuid("user_id").notNull(),
+  parent_id: uuid("parent_id"),
+  content: text("content").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const articleReactions = pgTable("article_reactions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  article_id: uuid("article_id").notNull().references(() => articles.id),
+  user_id: uuid("user_id").notNull(),
+  reaction_type: text("reaction_type").default("like").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const commentReactions = pgTable("comment_reactions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  comment_id: uuid("comment_id").notNull().references(() => comments.id),
+  user_id: uuid("user_id").notNull(),
+  reaction_type: text("reaction_type").default("like").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const newsletterSubscribers = pgTable("newsletter_subscribers", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const referenceDocuments = pgTable("reference_documents", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  doc_type: text("doc_type").default("reference").notNull(),
+  file_name: text("file_name"),
+  created_at: timestamp("created_at", { withTimezone: true }),
+});
+
+export const requiredActions = pgTable("required_actions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  label: text("label").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const siteSettings = pgTable("site_settings", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  office_name: text("office_name"),
+  office_email: text("office_email"),
+  office_phone: text("office_phone"),
+  office_address: text("office_address"),
+  sender_email: text("sender_email"),
+  sender_name: text("sender_name"),
+  email_domain: text("email_domain"),
+  domain_verified: boolean("domain_verified"),
+  notify_signup: boolean("notify_signup"),
+  notify_case: boolean("notify_case"),
+  notify_reset: boolean("notify_reset"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});

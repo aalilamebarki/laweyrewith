@@ -1,0 +1,32 @@
+# ════════════════════════════════════════════════
+# سكريبر Python — FastAPI + Playwright + Chrome
+# الصورة الأساسية تتضمن Chrome وجميع التبعيات
+# ════════════════════════════════════════════════
+
+FROM mcr.microsoft.com/playwright/python:v1.47.0-jammy
+
+WORKDIR /app
+
+# تثبيت حزم Python
+COPY scraper/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# تثبيت متصفح Chromium عبر Playwright
+RUN playwright install chromium
+
+# نسخ كود السكريبر
+COPY scraper ./scraper
+COPY shared ./shared
+
+# متغيرات البيئة الافتراضية
+ENV PYTHONUNBUFFERED=1
+ENV SCRAPER_TIMEOUT_MS=60000
+ENV SCRAPER_MAX_RETRIES=3
+ENV USE_PROXY=false
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"
+
+CMD ["python3", "scraper/main.py"]

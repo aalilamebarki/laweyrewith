@@ -1,0 +1,174 @@
+إليك البرومبت الجاهز للنسخ:
+
+---
+
+**البرومبت:**
+
+```
+أريد منك بناء تطبيق ويب بسيط (Flask أو FastAPI) يعمل كـ API Proxy لجلب بيانات القضايا من بوابة محاكم المغربية (https://www.mahakim.ma).
+
+## السياق التقني المهم:
+- الموقع مبني بـ **Angular + PrimeNG** (SPA)
+- يحظر طلبات Cloud IPs (AWS, GCP, etc.) — لذلك نحتاج **Cloudflare WARP** كبروكسي محلي
+- يستخدم حماية ضد البوتات (Imperva/F5) — لذلك نحتاج **playwright-stealth**
+- الحقول تستخدم PrimeNG dropdowns وليست HTML select عادية
+
+## المتطلبات:
+
+### 1. إعداد البيئة:
+- Python 3.11+
+- مكتبات: `playwright`, `playwright-stealth`, `fastapi`, `uvicorn`
+- تثبيت Chromium: `playwright install chromium`
+- تشغيل Cloudflare WARP: `curl -fsSL https://pkg.cloudflareclient.com/install.sh | sudo bash && warp-cli connect`
+- البروكسي على: `socks5://127.0.0.1:4000`
+
+### 2. Endpoint المطلوب:
+```
+POST /api/search
+Content-Type: application/json
+
+{
+  "numero": "123",        // رقم الملف
+  "code": "1401",         // رمز نوع القضية
+  "annee": "2024",        // السنة
+  "court": "الدار البيضاء" // المحكمة (اختياري)
+}
+```
+
+### 3. منطق السكريبت (مهم جداً):
+
+**الخطوة 1 — فتح الصفحة:**
+```python
+await page.goto("https://www.mahakim.ma/Ar/SuiviDossiers", wait_until="domcontentloaded")
+# انتظار Angular:
+await page.wait_for_function("""() => {
+    const ng = window.getAllAngularTestabilities ? window.getAllAngularTestabilities() : [];
+    return ng.length === 0 || ng.every(t => t.isStable());
+}""", timeout=30000)
+```
+
+**الخطوة 2 — كشف حماية البوتات:**
+```python
+# تحقق من وجود صفحة تحدي (Challenge Page)
+html = await page.content()
+is_blocked = bool(re.search(r']*>.*?(eval|atob|charCodeAt).*?', html, re.S))
+if is_blocked:
+    return {"status": "blocked", "error": "Anti-bot challenge detected"}
+```
+
+**الخطوة 3 — تعبئة الحقول:**
+- رقم الملف: `input[formcontrolname='numero']` أو `input[placeholder*='رقم']`
+- السنة: `input[formcontrolname='annee']` أو `select[formcontrolname='annee']`
+- الرمز: `input[formcontrolname='mark']` أو `mat-select[formcontrolname='mark']`
+
+**مهم:** استخدم الكتابة البشرية (حرف حرف مع تأخير عشوائي 50-150ms):
+```python
+for char in text:
+    await page.keyboard.type(char, delay=random.randint(50, 150))
+```
+
+**الخطوة 4 — اختيار المحكمة (PrimeNG Dropdown):**
+```python
+# PrimeNG dropdown ≠ HTML select — يجب النقر ثم البحث في القائمة
+dropdown = await page.query_selector("p-dropdown[formcontrolname='juridiction'], mat-select[formcontrolname='juridiction']")
+if dropdown:
+    await dropdown.click()
+    await page.wait_for_selector(".p-dropdown-panel, .mat-select-panel", timeout=5000)
+    # البحث عن الخيار بالنص
+    option = await page.query_selector(f".p-dropdown-item:has-text('{court}'), mat-option:has-text('{court}')")
+    if option:
+        await option.click()
+```
+
+**الخطوة 5 — البحث:**
+```python
+await page.click("button[type='submit'], button:has-text('بحث')")
+await page.wait_for_load_state("networkidle", timeout=30000)
+```
+
+**الخطوة 6 — استخراج البيانات:**
+```python
+data = await page.evaluate("""() => {
+    const result = { case_info: {}, procedures: [], parties: [] };
+
+    // استخراج معلومات الملف (key-value pairs)
+    document.querySelectorAll('.detail-row, .info-row, dl > div').forEach(pair => {
+        const key = pair.querySelector('.key, dt, .label, strong');
+        const val = pair.querySelector('.value, dd, .data, span:last-child');
+        if (key && val) result.case_info[key.textContent.trim()] = val.textContent.trim();
+    });
+
+    // استخراج جدول الإجراءات
+    document.querySelectorAll('table tbody tr, mat-row').forEach(row => {
+        const cells = row.querySelectorAll('td, mat-cell');
+        if (cells.length > 0) {
+            result.procedures.push(Array.from(cells).map(c => c.textContent.trim()));
+        }
+    });
+
+    return result;
+}""")
+```
+
+### 4. إعداد Stealth:
+```python
+context = await browser.new_context(
+    viewport={"width": 1366, "height": 768},
+    locale="ar-MA",
+    timezone_id="Africa/Casablanca",
+    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
+)
+await context.add_init_script("""
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+    window.chrome = { runtime: {} };
+    Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3] });
+    Object.defineProperty(navigator, 'languages', { get: () => ['ar', 'fr', 'en'] });
+""")
+```
+
+### 5. Webhook Callback (اختياري):
+بعد نجاح البحث، أرسل النتائج لـ webhook:
+```python
+POST {webhook_url}
+{
+    "case_number": "123/1401/2024",
+    "case_id": "uuid-from-request",
+    "status": "success",
+    "case_info": {...},
+    "procedures": [...],
+    "next_session_date": "2025-03-15"
+}
+```
+
+### 6. المخرجات المتوقعة:
+```json
+{
+    "status": "success|no_results|blocked|error",
+    "case_info": {
+        "القاضي": "...",
+        "الشعبة": "...",
+        "المحكمة": "..."
+    },
+    "procedures": [
+        {"التاريخ": "...", "الإجراء": "...", "القرار": "..."}
+    ],
+    "next_session_date": "2025-03-15",
+    "error": null
+}
+```
+
+### 7. ملاحظات إضافية:
+- أضف `random.uniform(1, 3)` بين كل عملية لمحاكاة السلوك البشري
+- أضف retry logic (3 محاولات) مع تأخير متزايد
+- أضف endpoint للتشخيص: `GET /api/diagnose` يفحص الاتصال بالموقع ويعيد لقطة شاشة
+- أضف `GET /api/health` للتحقق من حالة السيرفر
+- خزّن لقطات الشاشة في `/tmp/` للتشخيص عند الفشل
+- الموقع يدعم العربية فقط — تأكد من `lang=ar` و `locale=ar-MA`
+```
+
+---
+
+يمكنك نسخ هذا البرومبت مباشرة وإرساله لـ Replit أو أي AI آخر لبناء السكريبت على VPS.
+
+إعداد Webhook لاستقبال النتائج
+إعدادات رابط VPS
