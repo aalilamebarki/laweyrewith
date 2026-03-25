@@ -48,7 +48,12 @@ app.get("/{*path}", (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`Scraper engine → Python/FastAPI (http://localhost:8000)`);
+  const gasUrl = process.env.GAS_BRIDGE_URL;
+  if (gasUrl) {
+    console.log(`Scraper engine → GAS Bridge ✅ (${gasUrl.slice(0, 60)}...)`);
+  } else {
+    console.log(`Scraper engine → Python/FastAPI (http://localhost:8000) | GAS_BRIDGE_URL غير مضبوط`);
+  }
   // ── مُجدِّد دوري: تحقق كل ساعة من الجلسات المنتهية وأعد مزامنتها ──
   const SYNC_INTERVAL_MS = 60 * 60 * 1000; // كل ساعة
   const runAutoSync = async () => {

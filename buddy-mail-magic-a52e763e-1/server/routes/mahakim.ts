@@ -45,8 +45,135 @@ function buildSearchPayload(c: typeof cases.$inferSelect) {
 
 // ── استدعاء سكريبر Python عبر HTTP ──
 const PYTHON_SCRAPER_URL = process.env.SCRAPER_URL || "http://localhost:8000";
+const GAS_BRIDGE_URL    = process.env.GAS_BRIDGE_URL || "";
+
+// ── تحويل استجابة GAS إلى نفس صيغة استجابة Python scraper ──
+function normalizeGasResponse(gasResult: any, payload: any): any {
+  const ci = gasResult.caseInfo || {};
+
+  const judge =
+    ci.juge || ci.magistrat || ci.juge_instructeur || ci.rapporteur ||
+    ci.judge || ci["القاضي"] || ci["المقرر"] || ci["المستشار"] || "";
+
+  const caseType =
+    ci.typeAffaire || ci.typeDossier || ci.type_affaire ||
+    ci.type || ci["نوع"] || ci["نوع الملف"] || "";
+
+  const subject =
+    ci.objet || ci.subject || ci.description ||
+    ci["الموضوع"] || ci["الموضوع"] || "";
+
+  const registrationDate =
+    ci.dateEnregistrement || ci.date_enregistrement ||
+    ci["تاريخ التسجيل"] || "";
+
+  const nationalNumber =
+    ci.numeroNational || ci.numero_national ||
+    ci["الرقم الوطني"] || ci["الرقم الوطني للملف"] || "";
+
+  const lastJudgment =
+    ci.dernierJugement || ci.dernierDecision || ci.decision ||
+    ci["آخر حكم"] || ci["آخر قرار"] || "";
+
+  const department =
+    ci.section || ci.chambre || ci["الشعبة"] || ci["div"] || "";
+
+  const procedures = (gasResult.procedures || []).map((p: any, i: number) => ({
+    date: p.date || null,
+    hearing_date: p.date || null,
+    session_type: p.action || "",
+    action_type: p.action || "",
+    decision: p.decision || "",
+    next_session_date: p.nextDate || null,
+    sort_order: i + 1,
+  }));
+
+  return {
+    status: "success",
+    source: gasResult.source || "gas_bridge",
+    case_number: `${(payload as any).numero}/${(payload as any).code}/${(payload as any).annee}`,
+    case_card: {
+      department,
+      national_number: nationalNumber,
+      last_judgment:   lastJudgment,
+      judge,
+      case_type:       caseType,
+      subject,
+      registration_date: registrationDate,
+      session_time:    ci.heure   || ci["الساعة"]  || "",
+      court_room:      ci.salle   || ci["القاعة"]  || "",
+    },
+    procedures,
+    parties: [],
+    structured_parties: [],
+    next_session_date: gasResult.nextSessionDate || null,
+    next_session_time: ci.heure || ci["الساعة"] || "",
+    next_session_room: ci.salle || ci["القاعة"] || "",
+    api_responses:     [{ url: "gas_bridge", status: 200, body: JSON.stringify(ci).slice(0, 800) }],
+    gas_logs:          gasResult.logs || [],
+    raw_caseInfo:      ci,
+  };
+}
+
+// ── استدعاء Google Apps Script Bridge ──
+async function callGasBridge(payload: Record<string, unknown>): Promise<any> {
+  console.log(`[GAS] Calling bridge: ${payload.numero}/${payload.code}/${payload.annee}`);
+
+  const gasPayload: Record<string, unknown> = {
+    action: "search",
+    numero: payload.numero,
+    code:   payload.code,
+    annee:  payload.annee,
+  };
+
+  if (payload.search_primary && payload.primary_court) {
+    gasPayload.appealCourt   = payload.court;
+    gasPayload.primaryCourt  = payload.primary_court;
+  } else {
+    gasPayload.appealCourt   = payload.court;
+  }
+
+  const controller = new AbortController();
+  const timer      = setTimeout(() => controller.abort(), 120_000);
+
+  try {
+    const res = await fetch(GAS_BRIDGE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify(gasPayload),
+      signal:  controller.signal,
+    });
+
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`GAS Bridge HTTP ${res.status}: ${text.slice(0, 200)}`);
+    }
+
+    const gasResult = await res.json();
+    console.log(`[GAS] status=${gasResult.status} source=${gasResult.source}`);
+    if (gasResult.logs) console.log(`[GAS] Logs: ${gasResult.logs.slice(-5).join(" | ")}`);
+
+    if (gasResult.status === "success") {
+      return normalizeGasResponse(gasResult, payload);
+    }
+
+    throw new Error(
+      `GAS: ${gasResult.error || gasResult.reason || "no_data"} | ` +
+      `${(gasResult.logs || []).slice(-3).join(", ")}`
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function callScraper(payload: object): Promise<any> {
+  // ── أولوية: GAS Bridge (يعمل من أي موقع جغرافي) ──
+  if (GAS_BRIDGE_URL) {
+    return callGasBridge(payload as Record<string, unknown>);
+  }
+  // ── احتياطي: Python Playwright scraper (يحتاج IP مغربي) ──
   const res = await fetch(`${PYTHON_SCRAPER_URL}/api/search`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -948,6 +1075,55 @@ router.get("/case/:caseId/procedures", async (req: Request, res: Response) => {
       .where(eq(caseProcedures.case_id, req.params.caseId))
       .orderBy(caseProcedures.action_date);
     return res.json(procs);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/mahakim/gas-status — حالة اتصال GAS Bridge ──
+router.get("/gas-status", async (_req: Request, res: Response) => {
+  if (!GAS_BRIDGE_URL) {
+    return res.json({
+      configured: false,
+      message: "GAS_BRIDGE_URL غير مضبوط",
+      instructions: "أنشئ Google Apps Script وضع رابطه في المتغير GAS_BRIDGE_URL",
+    });
+  }
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30_000);
+    const r = await fetch(GAS_BRIDGE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ping" }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    const data = await r.json().catch(() => ({}));
+    return res.json({ configured: true, reachable: r.ok, status: r.status, response: data });
+  } catch (err: any) {
+    return res.json({ configured: true, reachable: false, error: err.message });
+  }
+});
+
+// ── POST /api/mahakim/gas-diagnose — تشخيص وصول GAS لـ mahakim.ma ──
+router.post("/gas-diagnose", async (_req: Request, res: Response) => {
+  if (!GAS_BRIDGE_URL) {
+    return res.status(400).json({ error: "GAS_BRIDGE_URL غير مضبوط" });
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60_000);
+    const r = await fetch(GAS_BRIDGE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "diagnose" }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    const data = await r.json().catch(() => ({}));
+    return res.json(data);
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
