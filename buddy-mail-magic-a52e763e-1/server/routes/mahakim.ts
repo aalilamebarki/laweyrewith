@@ -117,11 +117,14 @@ async function saveScraperResult(caseId: string, scraperResult: any, userId?: st
     return "";
   };
 
-  const department     = card.department     || apiVal("section", "chambre", "شعبة", "div");
-  const nationalNumber = card.national_number || apiVal("numeroNational", "national", "numero_national");
-  const lastJudgment   = card.last_judgment   || apiVal("dernierDecision", "derniereDecision", "decision", "jugement");
-  const judge          = card.judge           || apiVal("juge", "judge", "القاضي", "المقرر");
-  const subject        = card.subject         || apiVal("subject", "objet", "الموضوع");
+  const department        = card.department         || apiVal("section", "chambre", "شعبة", "div");
+  const nationalNumber    = card.national_number    || apiVal("numeroNational", "national", "numero_national");
+  const lastJudgment      = card.last_judgment      || apiVal("dernierDecision", "derniereDecision", "decision", "jugement");
+  const judge             = card.judge              || apiVal("juge", "judge", "القاضي", "المقرر");
+  const subject           = card.subject            || apiVal("subject", "objet", "الموضوع", "sujet");
+  const caseType          = card.case_type          || apiVal("typeAffaire", "typeDossier", "نوع", "type");
+  const registrationDate  = card.registration_date  || apiVal("dateEnregistrement", "dateInscription", "تسجيل");
+  const participationType = card.participation_type || scraperResult.participation_type || "";
 
   // ── 1. تحديث بيانات الملف الرئيسية (Neon DB) ──
   // نقرأ الحالة القديمة للكشف عن التغييرات (الأحكام الجديدة)
@@ -136,10 +139,14 @@ async function saveScraperResult(caseId: string, scraperResult: any, userId?: st
     last_sync_result: scraperResult as any,
   };
 
-  if (department)     updateData.mahakim_department     = department;
-  if (nationalNumber) updateData.mahakim_national_number = nationalNumber;
-  if (lastJudgment)   updateData.mahakim_status          = lastJudgment;
-  if (judge)          updateData.mahakim_judge            = judge;
+  if (department)        updateData.mahakim_department        = department;
+  if (nationalNumber)    updateData.mahakim_national_number   = nationalNumber;
+  if (lastJudgment)      updateData.mahakim_status            = lastJudgment;
+  if (judge)             updateData.mahakim_judge              = judge;
+  if (caseType)          updateData.mahakim_case_type          = caseType;
+  if (subject)           updateData.mahakim_subject            = subject;
+  if (registrationDate)  updateData.mahakim_registration_date  = registrationDate;
+  if (participationType) updateData.mahakim_participation_type = participationType;
 
   await db.update(cases).set(updateData).where(eq(cases.id, caseId));
 
