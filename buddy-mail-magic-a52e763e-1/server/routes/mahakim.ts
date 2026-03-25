@@ -2,7 +2,6 @@ import { Router, Request, Response } from "express";
 import { db } from "../db.js";
 import { cases, caseProcedures, mahakim_sync_jobs, caseOpponents, courtSessions, notifications } from "../../shared/schema.js";
 import { eq, isNotNull, and, desc, lt, ne } from "drizzle-orm";
-import { runSearch } from "../scraper/mahakim.js";
 
 const router = Router();
 
@@ -44,9 +43,20 @@ function buildSearchPayload(c: typeof cases.$inferSelect) {
   }
 }
 
-// ── استدعاء السكريبر (مباشر بدون HTTP) ──
+// ── استدعاء سكريبر Python عبر HTTP ──
+const PYTHON_SCRAPER_URL = process.env.SCRAPER_URL || "http://localhost:8000";
+
 async function callScraper(payload: object): Promise<any> {
-  return runSearch(payload as Parameters<typeof runSearch>[0]);
+  const res = await fetch(`${PYTHON_SCRAPER_URL}/api/search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Python scraper error ${res.status}: ${text.slice(0, 200)}`);
+  }
+  return res.json();
 }
 
 // ── الكشف عن الحكم النهائي ──

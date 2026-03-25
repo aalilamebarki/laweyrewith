@@ -3,7 +3,6 @@ import path from "path";
 import { fileURLToPath } from "url";
 import mahakimRouter from "./routes/mahakim.js";
 import adminRouter from "./routes/admin.js";
-import scraperRouter from "./routes/scraperNode.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -21,14 +20,9 @@ app.use("/api/mahakim", mahakimRouter);
 // مسارات الإدارة (تحديث النسخة)
 app.use("/api/admin", adminRouter);
 
-// ── سكريبر TypeScript (يستبدل Python FastAPI) ────────────────────
-// للعودة للسكريبر Python: استبدل هذه الأسطر بالكود المعلّق في الأسفل
-app.use("/scraper", scraperRouter);
-
-/*
-// ── بروكسي Python (احتياطي — ألغِ التعليق للعودة) ─────────────
+// ── بروكسي Python FastAPI للسكريبر ────────────────────────────────
 const SCRAPER_URL = process.env.SCRAPER_URL || "http://localhost:8000";
-app.all("/scraper/*path", async (req, res) => {
+app.all("/scraper/*path", async (req: any, res: any) => {
   const scraperPath = req.path.replace(/^\/scraper/, "");
   const url = `${SCRAPER_URL}${scraperPath}`;
   try {
@@ -42,10 +36,9 @@ app.all("/scraper/*path", async (req, res) => {
     const data = await fetchRes.json();
     res.status(fetchRes.status).json(data);
   } catch (err: any) {
-    res.status(502).json({ error: "Scraper service unavailable", detail: err.message });
+    res.status(502).json({ error: "Python scraper unavailable", detail: err.message });
   }
 });
-*/
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
@@ -55,7 +48,7 @@ app.get("/{*path}", (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`Scraper engine → Node.js/Playwright (TypeScript)`);
+  console.log(`Scraper engine → Python/FastAPI (http://localhost:8000)`);
   // ── مُجدِّد دوري: تحقق كل ساعة من الجلسات المنتهية وأعد مزامنتها ──
   const SYNC_INTERVAL_MS = 60 * 60 * 1000; // كل ساعة
   const runAutoSync = async () => {
