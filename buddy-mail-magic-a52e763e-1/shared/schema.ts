@@ -112,7 +112,7 @@ export const notifications = pgTable("notifications", {
 
 export const mahakim_sync_jobs = pgTable("mahakim_sync_jobs", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  case_id: uuid("case_id").notNull().references(() => cases.id),
+  case_id: uuid("case_id").notNull(),
   user_id: uuid("user_id").notNull(),
   case_number: text("case_number").notNull(),
   status: text("status").default("pending").notNull(),

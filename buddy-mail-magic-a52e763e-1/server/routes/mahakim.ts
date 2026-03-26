@@ -316,7 +316,8 @@ async function saveScraperResult(
   caseId: string,
   scraperResult: any,
   userId?: string,
-  accessToken?: string
+  accessToken?: string,
+  appealCourt?: string
 ) {
   const card = scraperResult.case_card || {};
   const procedures: any[] = scraperResult.procedures || [];
@@ -366,16 +367,31 @@ async function saveScraperResult(
   }
 
   if (accessToken) {
+    // تحديث شامل لجميع حقول الملف المُستخرجة من بوابة محاكم
     const supaUpdateData: Record<string, any> = {
       last_synced_at: new Date().toISOString(),
     };
     if (department) supaUpdateData.mahakim_department = department;
     if (lastJudgment) supaUpdateData.mahakim_status = lastJudgment;
     if (judge) supaUpdateData.mahakim_judge = judge;
+    if (nationalNumber) supaUpdateData.mahakim_national_number = nationalNumber;
+    if (caseType) supaUpdateData.mahakim_case_type = caseType;
+    if (subject) supaUpdateData.mahakim_subject = subject;
+    if (registrationDate) supaUpdateData.mahakim_registration_date = registrationDate;
+    if (participationType) supaUpdateData.mahakim_participation_type = participationType;
+    if (appealCourt) supaUpdateData.mahakim_appellate_court = appealCourt;
     await supabaseRequest(
       "PATCH",
       `cases?id=eq.${caseId}`,
       supaUpdateData,
+      accessToken
+    ).catch(() => {});
+
+    // حذف الإجراءات القديمة المصدرها محاكم فوراً قبل إدراج الجديدة
+    await supabaseRequest(
+      "DELETE",
+      `case_procedures?case_id=eq.${caseId}&source=eq.mahakim`,
+      null,
       accessToken
     ).catch(() => {});
   }
@@ -429,13 +445,8 @@ async function saveScraperResult(
       await db.insert(caseProcedures).values(validProcedureRows).catch(() => {});
     }
 
+    // الإدراج في Supabase (الحذف القديم تم بالفعل في بداية التحديث)
     if (accessToken && validProcedureRows.length > 0) {
-      await supabaseRequest(
-        "DELETE",
-        `case_procedures?case_id=eq.${caseId}&source=eq.mahakim`,
-        null,
-        accessToken
-      ).catch(() => {});
       await supabaseRequest(
         "POST",
         "case_procedures",
@@ -867,7 +878,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
           return;
         }
 
-        const saved = await saveScraperResult(caseId, result, userId, accessToken);
+        const saved = await saveScraperResult(caseId, result, userId, accessToken, payload?.court);
 
         await db
           .update(mahakim_sync_jobs)

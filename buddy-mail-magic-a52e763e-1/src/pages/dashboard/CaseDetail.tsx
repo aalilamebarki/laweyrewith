@@ -105,6 +105,24 @@ const CaseDetail = () => {
     }
   }, [latestJob?.status, latestJob?.id]);
 
+  // مزامنة تلقائية عند فتح الملف إذا لم يُزامَن خلال آخر 24 ساعة
+  useEffect(() => {
+    if (!caseData || !caseData.case_number || syncing) return;
+
+    const appealCourt = (caseData as any).mahakim_appellate_court;
+    if (!appealCourt) return; // لا يمكن المزامنة بدون محكمة الاستئناف
+
+    const lastSynced = caseData.last_synced_at ? new Date(caseData.last_synced_at as string) : null;
+    const hoursSinceSync = lastSynced
+      ? (Date.now() - lastSynced.getTime()) / (1000 * 60 * 60)
+      : Infinity;
+
+    if (hoursSinceSync >= 24) {
+      // مزامنة تلقائية صامتة (بدون toast)
+      startSync(caseData.case_number, appealCourt, undefined);
+    }
+  }, [caseData?.id]);
+
   useEffect(() => {
     if (!loading && caseData && (location.state as any)?.openAddSession) {
       openAddSession();
