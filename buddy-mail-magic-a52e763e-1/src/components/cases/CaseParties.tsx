@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search } from 'lucide-react';
+import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -16,7 +16,7 @@ export type Party = {
   id: string;
   case_id: string;
   name: string;
-  party_type: 'plaintiff' | 'defendant' | 'lawyer' | 'intervener' | 'other';
+  party_type: 'plaintiff' | 'defendant' | 'lawyer' | 'intervener' | 'joined_party' | 'other';
   phone?: string | null;
   address?: string | null;
   sort_order: number;
@@ -31,6 +31,12 @@ type Client = {
   address?: string | null;
 };
 
+type Preset = {
+  name: string;
+  type: Party['party_type'];
+  category: string;
+};
+
 interface Props {
   caseId: string;
   parties: Party[];
@@ -40,36 +46,165 @@ interface Props {
   currentClientId?: string;
 }
 
-const PARTY_TYPES = [
-  { value: 'plaintiff', label: 'مدعٍ / طالب', icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
-  { value: 'defendant', label: 'مدعى عليه / مستأنف عليه', icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
-  { value: 'lawyer', label: 'محامي الطرف الآخر', icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
-  { value: 'intervener', label: 'متدخل', icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
-  { value: 'other', label: 'طرف آخر', icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
+// ═══════════════════════════════════════════════════════
+// صفات الأطراف
+// ═══════════════════════════════════════════════════════
+export const PARTY_TYPES = [
+  { value: 'plaintiff',    label: 'مدعٍ / طالب',               icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
+  { value: 'defendant',   label: 'مدعى عليه / مستأنف عليه',   icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
+  { value: 'joined_party',label: 'مدخَل في الدعوى',            icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
+  { value: 'intervener',  label: 'متدخل اختياري',              icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
+  { value: 'lawyer',      label: 'محامي الطرف الآخر',          icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
+  { value: 'other',       label: 'طرف آخر',                    icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
 ];
 
-const getPartyType = (type: string) => PARTY_TYPES.find(t => t.value === type) || PARTY_TYPES[4];
+const getPartyType = (type: string) => PARTY_TYPES.find(t => t.value === type) || PARTY_TYPES[5];
 
-function normalize(s: string) {
-  return s.trim().replace(/\s+/g, ' ').toLowerCase();
-}
+// ═══════════════════════════════════════════════════════
+// قائمة الأطراف المؤسسية الشائعة في المحاكم المغربية
+// ═══════════════════════════════════════════════════════
+const PARTY_PRESETS: Preset[] = [
+  // ── الجهات القضائية والنيابة ──
+  { name: 'النيابة العامة',                                  type: 'joined_party', category: 'قضاء' },
+  { name: 'الوكيل القضائي للمملكة',                          type: 'joined_party', category: 'قضاء' },
+  { name: 'قاضي شؤون الأسرة',                               type: 'joined_party', category: 'قضاء' },
+  { name: 'قاضي شؤون القاصرين',                             type: 'joined_party', category: 'قضاء' },
+  { name: 'قاضي التوثيق',                                   type: 'joined_party', category: 'قضاء' },
+  { name: 'قاضي تنفيذ الأحكام',                             type: 'joined_party', category: 'قضاء' },
+  { name: 'قاضي الأسرة المكلف بالزواج',                    type: 'joined_party', category: 'قضاء' },
+  { name: 'النيابة العامة لدى محكمة الاستئناف',             type: 'joined_party', category: 'قضاء' },
+  { name: 'النيابة العامة لدى محكمة النقض',                 type: 'joined_party', category: 'قضاء' },
 
-function buildOpposingLabel(parties: Party[], clientPartyIds: Set<string>): string {
-  const opponents = parties.filter(p => !clientPartyIds.has(p.id) && p.name.trim());
-  if (opponents.length === 0) return '';
-  if (opponents.length === 1) return opponents[0].name.trim();
-  const firstName = opponents[0].name.trim().split(' ').slice(0, 2).join(' ');
-  return firstName + ' ومن معه';
-}
+  // ── الدولة والوزارات ──
+  { name: 'الدولة المغربية في شخص رئيس الحكومة',            type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير المالية',             type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير العدل',              type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير الداخلية',            type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير التعمير والإسكان',    type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير الفلاحة',             type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير التربية الوطنية',     type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير الصحة',              type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزير النقل',              type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة في شخص وزير الأوقاف والشؤون الإسلامية',   type: 'defendant',    category: 'دولة' },
+  { name: 'الدولة المغربية في شخص وزارة الاقتصاد والمالية', type: 'defendant',    category: 'دولة' },
+  { name: 'إدارة الضرائب',                                  type: 'defendant',    category: 'دولة' },
+  { name: 'إدارة الجمارك والضرائب غير المباشرة',             type: 'defendant',    category: 'دولة' },
+  { name: 'الخزينة العامة للمملكة',                          type: 'joined_party', category: 'دولة' },
+  { name: 'الملك الخاص للدولة',                             type: 'defendant',    category: 'دولة' },
+  { name: 'أملاك الدولة',                                   type: 'defendant',    category: 'دولة' },
+  { name: 'الأوقاف',                                        type: 'defendant',    category: 'دولة' },
+  { name: 'صندوق التقاعد',                                  type: 'defendant',    category: 'دولة' },
+  { name: 'الصندوق الوطني للضمان الاجتماعي (CNSS)',         type: 'joined_party', category: 'دولة' },
+  { name: 'صندوق الإيداع والتدبير (CDG)',                   type: 'joined_party', category: 'دولة' },
 
+  // ── المحافظون على الأملاك العقارية ──
+  { name: 'المحافظ على الأملاك العقارية بالرباط',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالدار البيضاء',     type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بفاس',               type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بمراكش',             type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بطنجة',              type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بمكناس',             type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بأكادير',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بوجدة',              type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالقنيطرة',          type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بسطات',              type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالجديدة',           type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بتطوان',             type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالصخيرات-تمارة',   type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالعرائش',           type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالحسيمة',           type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالناظور',           type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية ببني ملال',          type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بخريبكة',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالرحامنة',          type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بتارودانت',          type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بورززات',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بزاكورة',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بكلميم',             type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالعيون',            type: 'joined_party', category: 'محافظة عقارية' },
+  { name: 'المحافظ على الأملاك العقارية بالداخلة',           type: 'joined_party', category: 'محافظة عقارية' },
+
+  // ── الجماعات الترابية ──
+  { name: 'المجلس الجماعي لمدينة الدار البيضاء',            type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة الرباط',                    type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة فاس',                       type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة مراكش',                     type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة طنجة',                      type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة أكادير',                    type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة مكناس',                     type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة وجدة',                      type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'المجلس الجماعي لمدينة تطوان',                     type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة الدار البيضاء-سطات',                    type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة الرباط-سلا-القنيطرة',                   type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة مراكش-آسفي',                            type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة فاس-مكناس',                             type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة طنجة-تطوان-الحسيمة',                   type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة سوس-ماسة',                              type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة بني ملال-خنيفرة',                       type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة درعة-تافيلالت',                         type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة الشرق',                                  type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة كلميم-واد نون',                         type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة العيون-الساقية الحمراء',                type: 'defendant',    category: 'جماعة ترابية' },
+  { name: 'مجلس جهة الداخلة-واد الذهب',                    type: 'defendant',    category: 'جماعة ترابية' },
+
+  // ── شركات التأمين ──
+  { name: 'شركة أكسا للتأمين المغرب (AXA)',                 type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة الرويال المغربية للتأمين (RMA)',             type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة وفا للتأمين',                               type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة أتلانتا للتأمين',                           type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة سهام للتأمين',                              type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة أليانز المغرب',                             type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة الصناعة الوطنية للتأمين سعادة (CNIA Saada)', type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة سناد للتأمين',                              type: 'joined_party', category: 'تأمين' },
+  { name: 'التعاضدية الفلاحية المغربية للتأمين (MAMDA)',     type: 'joined_party', category: 'تأمين' },
+  { name: 'التعاضدية المركزية المغربية للتأمين (MCMA)',      type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة المغربية للحياة',                           type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة أتلانتا سعادة للتأمين على الحياة',          type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة سانلام المغرب للتأمين',                    type: 'joined_party', category: 'تأمين' },
+  { name: 'تعاضدية الموظفين العامة (MGPAP)',                type: 'joined_party', category: 'تأمين' },
+  { name: 'تعاضدية التعليم الوطني',                         type: 'joined_party', category: 'تأمين' },
+  { name: 'التعاضدية العامة للتعاون العمالي (MUTAC)',        type: 'joined_party', category: 'تأمين' },
+  { name: 'التعاضدية الوطنية للضمان الاجتماعي',             type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة اتحادية للتأمين والإعادة',                  type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة هولديكوم للتأمين (MTI Assurance)',          type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة كوفاس المغرب (Coface Maroc)',               type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة يوروب أسيستانس المغرب',                    type: 'joined_party', category: 'تأمين' },
+  { name: 'شركة الضمان للتأمين',                            type: 'joined_party', category: 'تأمين' },
+  { name: 'صندوق ضمان حوادث السيارات (FGAO)',               type: 'joined_party', category: 'تأمين' },
+  { name: 'الصندوق المشترك للتعويض عن حوادث السير',         type: 'joined_party', category: 'تأمين' },
+
+  // ── مؤسسات عمومية ──
+  { name: 'المكتب الوطني للكهرباء والماء الصالح للشرب (ONEE)', type: 'defendant', category: 'مؤسسة عمومية' },
+  { name: 'المكتب الوطني للسكك الحديدية (ONCF)',             type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'المكتب الشريف للفوسفاط (OCP)',                    type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'شركة الاتصالات المغربية (IAM / Maroc Telecom)',   type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الشركة الوطنية للطرق السيارة بالمغرب (ADM)',      type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'المكتب الوطني للمطارات (ONDA)',                   type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الخطوط الجوية الملكية المغربية (RAM)',             type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'البريد المغربي - بريد بنك',                       type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'بنك المغرب',                                      type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الوكالة الوطنية للمحافظة العقارية والمسح العقاري', type: 'joined_party', category: 'مؤسسة عمومية' },
+  { name: 'المديرية العامة للأمن الوطني (DGSN)',              type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'القوات المسلحة الملكية',                          type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الدرك الملكي',                                    type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الوقاية المدنية',                                 type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'إدارة السجون وإعادة الإدماج',                     type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'وكالة التنمية الاجتماعية',                        type: 'defendant',    category: 'مؤسسة عمومية' },
+  { name: 'الصندوق الوطني لمنظمات الاحتياط الاجتماعي (CNOPS)', type: 'joined_party', category: 'مؤسسة عمومية' },
+];
+
+const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة عقارية', 'جماعة ترابية', 'تأمين', 'مؤسسة عمومية'];
+
+// ═══════════════════════════════════════════════════════
+// مكوّن CaseParties
+// ═══════════════════════════════════════════════════════
 const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, currentClientId }: Props) => {
   const { user } = useAuth();
 
-  // قائمة موكلي المستخدم
   const [userClients, setUserClients] = useState<Client[]>([]);
-  // IDs الأطراف المعيّنة كموكلين في هذا الملف
   const [clientPartyIds, setClientPartyIds] = useState<Set<string>>(new Set());
 
+  // حوار الإضافة/التعديل
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [saving, setSaving] = useState(false);
@@ -78,7 +213,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const [formPhone, setFormPhone] = useState('');
   const [formAddress, setFormAddress] = useState('');
 
-  // حوار تعيين الموكل — ثلاث مراحل: search | found | create
+  // البحث في القوائم المحددة مسبقاً
+  const [presetSearch, setPresetSearch] = useState('');
+  const [presetCategory, setPresetCategory] = useState('الكل');
+  const [showPresets, setShowPresets] = useState(true);
+
+  // حوار الموكل
   const [clientDialogOpen, setClientDialogOpen] = useState(false);
   const [clientDialogStage, setClientDialogStage] = useState<'search' | 'found' | 'create'>('search');
   const [selectedPartyForClient, setSelectedPartyForClient] = useState<Party | null>(null);
@@ -89,19 +229,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const [clientFormAddress, setClientFormAddress] = useState('');
   const [savingClient, setSavingClient] = useState(false);
 
-  // ── جلب قائمة الموكلين من Supabase ──
+  // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from('clients')
-      .select('id, full_name, phone, email, cin, address')
-      .eq('user_id', user.id);
+    const { data } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').eq('user_id', user.id);
     if (data) setUserClients(data as Client[]);
   }, [user]);
 
   useEffect(() => { loadClients(); }, [loadClients]);
 
-  // ── حساب الأطراف الموكلين: أي طرف اسمه يطابق موكلاً في القائمة ──
   useEffect(() => {
     const ids = new Set<string>();
     parties.forEach(p => {
@@ -113,13 +249,25 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
   const isClient = (p: Party) => clientPartyIds.has(p.id);
 
-  // ── فتح حوار تعديل / إضافة طرف ──
+  // ── فلترة القوائم المحددة مسبقاً ──
+  const filteredPresets = useMemo(() => {
+    const q = presetSearch.trim();
+    return PARTY_PRESETS.filter(p =>
+      (presetCategory === 'الكل' || p.category === presetCategory) &&
+      (!q || p.name.includes(q))
+    ).slice(0, 20);
+  }, [presetSearch, presetCategory]);
+
+  // ── فتح حوار إضافة طرف ──
   const openAdd = () => {
     setEditingParty(null);
     setFormName('');
     setFormType('defendant');
     setFormPhone('');
     setFormAddress('');
+    setPresetSearch('');
+    setPresetCategory('الكل');
+    setShowPresets(true);
     setDialogOpen(true);
   };
 
@@ -129,7 +277,14 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setFormType(p.party_type);
     setFormPhone(p.phone || '');
     setFormAddress(p.address || '');
+    setShowPresets(false);
     setDialogOpen(true);
+  };
+
+  const selectPreset = (preset: Preset) => {
+    setFormName(preset.name);
+    setFormType(preset.type);
+    setShowPresets(false);
   };
 
   const handleSave = async () => {
@@ -138,20 +293,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     try {
       if (editingParty) {
         const { error } = await supabase.from('case_opponents').update({
-          name: formName.trim(),
-          party_type: formType,
-          phone: formPhone.trim() || null,
-          address: formAddress.trim() || null,
+          name: formName.trim(), party_type: formType,
+          phone: formPhone.trim() || null, address: formAddress.trim() || null,
         }).eq('id', editingParty.id);
         if (error) throw error;
         toast.success('تم تعديل بيانات الطرف');
       } else {
         const { error } = await supabase.from('case_opponents').insert({
-          case_id: caseId,
-          name: formName.trim(),
-          party_type: formType,
-          phone: formPhone.trim() || null,
-          address: formAddress.trim() || null,
+          case_id: caseId, name: formName.trim(), party_type: formType,
+          phone: formPhone.trim() || null, address: formAddress.trim() || null,
           sort_order: parties.length,
         });
         if (error) throw error;
@@ -159,9 +309,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       }
       setDialogOpen(false);
       onRefresh();
-    } catch (err: any) {
-      toast.error(err.message || 'خطأ في الحفظ');
-    }
+    } catch (err: any) { toast.error(err.message || 'خطأ في الحفظ'); }
     setSaving(false);
   };
 
@@ -173,109 +321,82 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     onRefresh();
   };
 
-  // ── فتح حوار "تعيين كموكل" مع التحقق من الوجود المسبق ──
+  // ── تعيين كموكل ──
   const openClientDialog = (party: Party) => {
     setSelectedPartyForClient(party);
     setClientFormName(party.name.trim());
     setClientFormPhone(party.phone || '');
     setClientFormCin('');
     setClientFormAddress(party.address || '');
-
-    // بحث في قائمة الموكلين المحملة
     const existing = userClients.find(c => normalize(c.full_name) === normalize(party.name));
-    if (existing) {
-      setMatchedClient(existing);
-      setClientDialogStage('found');
-    } else {
-      setMatchedClient(null);
-      setClientDialogStage('create');
-    }
+    if (existing) { setMatchedClient(existing); setClientDialogStage('found'); }
+    else { setMatchedClient(null); setClientDialogStage('create'); }
     setClientDialogOpen(true);
   };
 
-  // ── ربط موكل موجود بالملف ──
+  function normalize(s: string) { return s.trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+  function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
+    const opponents = allParties.filter(p => !clientIds.has(p.id) && p.name.trim());
+    if (opponents.length === 0) return '';
+    if (opponents.length === 1) return opponents[0].name.trim();
+    return opponents[0].name.trim().split(' ').slice(0, 2).join(' ') + ' ومن معه';
+  }
+
   const handleLinkExistingClient = async () => {
     if (!matchedClient || !selectedPartyForClient) return;
     setSavingClient(true);
     try {
-      const newClientPartyIds = new Set(clientPartyIds);
-      newClientPartyIds.add(selectedPartyForClient.id);
-      const opposingLabel = buildOpposingLabel(parties, newClientPartyIds);
-
+      const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
+      const opposingLabel = buildOpposingLabel(parties, newIds);
       const { error } = await supabase.from('cases').update({
         client_id: matchedClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
       }).eq('id', caseId);
       if (error) throw error;
-
-      // تحديث بيانات الطرف من بيانات الموكل (هاتف / عنوان) إذا كانت ناقصة
-      const needsUpdate =
-        (!selectedPartyForClient.phone && matchedClient.phone) ||
-        (!selectedPartyForClient.address && matchedClient.address);
-      if (needsUpdate) {
+      if (!selectedPartyForClient.phone && matchedClient.phone || !selectedPartyForClient.address && matchedClient.address) {
         await supabase.from('case_opponents').update({
           phone: selectedPartyForClient.phone || matchedClient.phone || null,
           address: selectedPartyForClient.address || matchedClient.address || null,
         }).eq('id', selectedPartyForClient.id);
       }
-
       toast.success(`تم ربط "${matchedClient.full_name}" بالملف كموكل`);
       setClientDialogOpen(false);
-      await loadClients();
-      onRefresh();
-    } catch (err: any) {
-      toast.error(err.message || 'خطأ في الربط');
-    }
+      await loadClients(); onRefresh();
+    } catch (err: any) { toast.error(err.message || 'خطأ في الربط'); }
     setSavingClient(false);
   };
 
-  // ── إنشاء موكل جديد وربطه ──
   const handleSaveAsClient = async () => {
     if (!clientFormName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
     if (!selectedPartyForClient) return;
     setSavingClient(true);
     try {
-      const { data: newClient, error: clientErr } = await supabase
-        .from('clients')
-        .insert({
-          full_name: clientFormName.trim(),
-          phone: clientFormPhone.trim() || null,
-          cin: clientFormCin.trim() || null,
-          address: clientFormAddress.trim() || null,
-          user_id: user?.id ?? null,
-        })
-        .select('id')
-        .single();
+      const { data: newClient, error: clientErr } = await supabase.from('clients').insert({
+        full_name: clientFormName.trim(),
+        phone: clientFormPhone.trim() || null,
+        cin: clientFormCin.trim() || null,
+        address: clientFormAddress.trim() || null,
+        user_id: user?.id ?? null,
+      }).select('id').single();
       if (clientErr) throw clientErr;
-
-      const newClientPartyIds = new Set(clientPartyIds);
-      newClientPartyIds.add(selectedPartyForClient.id);
-      const opposingLabel = buildOpposingLabel(parties, newClientPartyIds);
-
+      const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
+      const opposingLabel = buildOpposingLabel(parties, newIds);
       const { error: caseErr } = await supabase.from('cases').update({
         client_id: newClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
       }).eq('id', caseId);
       if (caseErr) throw caseErr;
-
-      // تحديث بيانات الطرف بالبيانات المدخلة إن كانت مختلفة
-      const needsUpdate =
-        (!selectedPartyForClient.phone && clientFormPhone.trim()) ||
-        (!selectedPartyForClient.address && clientFormAddress.trim());
-      if (needsUpdate) {
+      if (!selectedPartyForClient.phone && clientFormPhone.trim() || !selectedPartyForClient.address && clientFormAddress.trim()) {
         await supabase.from('case_opponents').update({
           phone: clientFormPhone.trim() || selectedPartyForClient.phone || null,
           address: clientFormAddress.trim() || selectedPartyForClient.address || null,
         }).eq('id', selectedPartyForClient.id);
       }
-
       toast.success(`تم حفظ "${clientFormName.trim()}" كموكل بنجاح`);
       setClientDialogOpen(false);
-      await loadClients();
-      onRefresh();
-    } catch (err: any) {
-      toast.error(err.message || 'خطأ في حفظ الموكل');
-    }
+      await loadClients(); onRefresh();
+    } catch (err: any) { toast.error(err.message || 'خطأ في حفظ الموكل'); }
     setSavingClient(false);
   };
 
@@ -285,7 +406,6 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     return acc;
   }, [] as { type: typeof PARTY_TYPES[0]; members: Party[] }[]);
 
-  // الموكلون المحددون في هذا الملف (للعرض في البطاقة العلوية)
   const assignedClients = parties.filter(p => isClient(p));
 
   return (
@@ -302,15 +422,13 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
           </Button>
         </CardHeader>
         <CardContent>
-          {/* بطاقة الموكلين المحددين */}
           {assignedClients.length > 0 && (
             <div className="mb-3 p-3 rounded-lg border-2 border-primary/20 bg-primary/5 space-y-1">
               {assignedClients.map(p => (
                 <div key={p.id} className="flex items-center gap-2 flex-wrap">
                   <Badge className="text-xs bg-primary text-primary-foreground">
                     {p.party_type === 'plaintiff' ? '🔵 موكلي — مدعٍ / طالب' :
-                     p.party_type === 'defendant' ? '🔴 موكلي — مدعى عليه' :
-                     '⭐ الموكل'}
+                     p.party_type === 'defendant' ? '🔴 موكلي — مدعى عليه' : '⭐ الموكل'}
                   </Badge>
                   <p className="font-semibold text-sm text-foreground">{p.name}</p>
                 </div>
@@ -322,9 +440,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
             <div className="text-center py-8 space-y-2">
               <Scale className="h-8 w-8 text-muted-foreground/30 mx-auto" />
               <p className="text-sm text-muted-foreground">لم يتم استيراد أطراف القضية بعد</p>
-              <p className="text-xs text-muted-foreground">
-                ستظهر الأطراف تلقائياً عند المزامنة مع بوابة محاكم، أو يمكنك إضافتها يدوياً
-              </p>
+              <p className="text-xs text-muted-foreground">ستظهر الأطراف تلقائياً عند المزامنة مع بوابة محاكم، أو يمكنك إضافتها يدوياً</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -344,43 +460,25 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                         )}>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              {isPartyClient && (
-                                <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />
-                              )}
+                              {isPartyClient && <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />}
                               <p className="font-medium text-sm">{p.name}</p>
-                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>
-                                {type.label}
-                              </Badge>
+                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{type.label}</Badge>
                               {isPartyClient && (
-                                <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">
-                                  موكلي
-                                </Badge>
+                                <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">موكلي</Badge>
                               )}
                             </div>
                             {(p.phone || p.address) && (
                               <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                                {p.phone && (
-                                  <span className="flex items-center gap-1">
-                                    <Phone className="h-3 w-3" /> {p.phone}
-                                  </span>
-                                )}
-                                {p.address && (
-                                  <span className="flex items-center gap-1">
-                                    <MapPin className="h-3 w-3" /> {p.address}
-                                  </span>
-                                )}
+                                {p.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {p.phone}</span>}
+                                {p.address && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.address}</span>}
                               </div>
                             )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             {!isPartyClient && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
+                              <Button variant="ghost" size="sm"
                                 className="h-7 px-2 text-[10px] gap-1 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
-                                onClick={() => openClientDialog(p)}
-                                title="تعيين كموكل"
-                              >
+                                onClick={() => openClientDialog(p)} title="تعيين كموكل">
                                 <UserCheck className="h-3.5 w-3.5" />
                                 <span className="hidden sm:inline">موكل</span>
                               </Button>
@@ -403,12 +501,86 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         </CardContent>
       </Card>
 
-      {/* ── حوار تعديل / إضافة طرف ── */}
+      {/* ══ حوار إضافة / تعديل طرف ══ */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md" dir="rtl">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle>{editingParty ? 'تعديل بيانات الطرف' : 'إضافة طرف جديد'}</DialogTitle>
           </DialogHeader>
+
+          {/* ── اختيار من القائمة المحددة (إضافة جديدة فقط) ── */}
+          {!editingParty && (
+            <div className="border rounded-lg overflow-hidden">
+              <button
+                className="w-full flex items-center justify-between p-3 bg-muted/40 hover:bg-muted/60 text-sm font-medium transition-colors"
+                onClick={() => setShowPresets(v => !v)}
+              >
+                <span className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-primary" />
+                  اختيار من قائمة الأطراف الشائعة
+                </span>
+                {showPresets ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+
+              {showPresets && (
+                <div className="p-3 space-y-2 border-t">
+                  {/* بحث */}
+                  <div className="relative">
+                    <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Input
+                      className="pr-8 h-8 text-sm"
+                      placeholder="ابحث عن طرف... (مثال: تأمين، محافظ، دولة)"
+                      value={presetSearch}
+                      onChange={e => setPresetSearch(e.target.value)}
+                    />
+                  </div>
+
+                  {/* تصنيفات */}
+                  <div className="flex gap-1 flex-wrap">
+                    {PRESET_CATEGORIES.map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setPresetCategory(cat)}
+                        className={cn(
+                          "px-2 py-0.5 rounded text-[11px] border transition-colors",
+                          cat === presetCategory
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-background hover:bg-muted border-border"
+                        )}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* نتائج */}
+                  <div className="max-h-48 overflow-y-auto space-y-1">
+                    {filteredPresets.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-3">لا توجد نتائج — يمكنك الإدخال يدوياً أدناه</p>
+                    ) : (
+                      filteredPresets.map((preset, i) => (
+                        <button
+                          key={i}
+                          onClick={() => selectPreset(preset)}
+                          className="w-full text-right px-3 py-2 rounded-md text-sm hover:bg-primary/10 hover:text-primary border border-transparent hover:border-primary/20 transition-colors flex items-start justify-between gap-2"
+                        >
+                          <span className="font-medium leading-tight">{preset.name}</span>
+                          <span className={cn(
+                            "text-[10px] px-1.5 py-0.5 rounded border shrink-0 mt-0.5",
+                            getPartyType(preset.type).color
+                          )}>
+                            {getPartyType(preset.type).label}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ── نموذج الإدخال ── */}
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>صفة الطرف *</Label>
@@ -420,10 +592,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                   ))}
                 </SelectContent>
               </Select>
+              {formType === 'joined_party' && (
+                <p className="text-[11px] text-muted-foreground bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded px-2 py-1">
+                  ⚖️ المدخَل في الدعوى: طرف تتم مطالبته بالانضمام للدعوى جبراً (شركات التأمين، الوكيل القضائي، المحافظون العقاريون...)
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>الاسم الكامل *</Label>
-              <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder="أدخل اسم الطرف..." autoFocus />
+              <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder="أدخل اسم الطرف أو الجهة..." autoFocus />
             </div>
             <div className="space-y-2">
               <Label>رقم الهاتف</Label>
@@ -434,6 +611,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               <Input value={formAddress} onChange={e => setFormAddress(e.target.value)} placeholder="العنوان..." />
             </div>
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
             <Button onClick={handleSave} disabled={saving || !formName.trim()}>
@@ -443,7 +621,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         </DialogContent>
       </Dialog>
 
-      {/* ── حوار تعيين الموكل ── */}
+      {/* ══ حوار تعيين الموكل ══ */}
       <Dialog open={clientDialogOpen} onOpenChange={setClientDialogOpen}>
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
@@ -456,8 +634,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
           {selectedPartyForClient && (
             <div className="mb-2 p-2 rounded bg-muted/40 text-xs text-muted-foreground">
               <span className="font-medium">{selectedPartyForClient.name}</span>
-              {' — '}
-              {getPartyType(selectedPartyForClient.party_type).label}
+              {' — '}{getPartyType(selectedPartyForClient.party_type).label}
               {' ← ضد: '}
               <span className="font-medium text-foreground">
                 {buildOpposingLabel(parties, new Set([...clientPartyIds, selectedPartyForClient.id])) || '(غير محدد)'}
@@ -465,67 +642,34 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
             </div>
           )}
 
-          {/* ── المرحلة: موكل موجود ── */}
           {clientDialogStage === 'found' && matchedClient && (
             <div className="space-y-4">
               <div className="p-4 rounded-lg border-2 border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20 space-y-2">
                 <div className="flex items-center gap-2">
                   <Search className="h-4 w-4 text-green-600" />
-                  <p className="text-sm font-semibold text-green-800 dark:text-green-300">
-                    تم العثور على موكل بنفس الاسم
-                  </p>
+                  <p className="text-sm font-semibold text-green-800 dark:text-green-300">تم العثور على موكل بنفس الاسم</p>
                 </div>
                 <div className="space-y-1 text-sm">
                   <p className="font-medium">{matchedClient.full_name}</p>
-                  {matchedClient.phone && (
-                    <p className="text-muted-foreground flex items-center gap-1">
-                      <Phone className="h-3 w-3" /> {matchedClient.phone}
-                    </p>
-                  )}
-                  {matchedClient.cin && (
-                    <p className="text-muted-foreground">ب.و: {matchedClient.cin}</p>
-                  )}
-                  {matchedClient.address && (
-                    <p className="text-muted-foreground flex items-center gap-1">
-                      <MapPin className="h-3 w-3" /> {matchedClient.address}
-                    </p>
-                  )}
+                  {matchedClient.phone && <p className="text-muted-foreground flex items-center gap-1"><Phone className="h-3 w-3" /> {matchedClient.phone}</p>}
+                  {matchedClient.cin && <p className="text-muted-foreground">ب.و: {matchedClient.cin}</p>}
+                  {matchedClient.address && <p className="text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" /> {matchedClient.address}</p>}
                 </div>
               </div>
-              <p className="text-sm text-center text-muted-foreground">
-                هل هذا هو الموكل؟ أم تريد إنشاء سجل جديد؟
-              </p>
+              <p className="text-sm text-center text-muted-foreground">هل هذا هو الموكل؟</p>
               <div className="flex flex-col gap-2">
-                <Button
-                  className="w-full gap-1.5 bg-green-600 hover:bg-green-700"
-                  onClick={handleLinkExistingClient}
-                  disabled={savingClient}
-                >
+                <Button className="w-full gap-1.5 bg-green-600 hover:bg-green-700" onClick={handleLinkExistingClient} disabled={savingClient}>
                   <UserCheck className="h-4 w-4" />
                   {savingClient ? 'جاري الربط...' : 'نعم، ربط هذا الموكل بالملف'}
                 </Button>
-                <Button
-                  variant="outline"
-                  className="w-full gap-1.5"
-                  onClick={() => setClientDialogStage('create')}
-                  disabled={savingClient}
-                >
-                  <UserPlus className="h-4 w-4" />
-                  لا، إنشاء سجل موكل جديد
+                <Button variant="outline" className="w-full gap-1.5" onClick={() => setClientDialogStage('create')} disabled={savingClient}>
+                  <UserPlus className="h-4 w-4" /> لا، إنشاء سجل موكل جديد
                 </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full text-muted-foreground"
-                  onClick={() => setClientDialogOpen(false)}
-                  disabled={savingClient}
-                >
-                  إلغاء
-                </Button>
+                <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setClientDialogOpen(false)} disabled={savingClient}>إلغاء</Button>
               </div>
             </div>
           )}
 
-          {/* ── المرحلة: إنشاء موكل جديد ── */}
           {clientDialogStage === 'create' && (
             <div className="space-y-3">
               {matchedClient && (
