@@ -243,11 +243,34 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
   useEffect(() => {
     const ids = new Set<string>();
+    let firstMatch: { party: Party; client: Client } | null = null;
+
     parties.forEach(p => {
-      const found = userClients.some(c => normalize(c.full_name) === normalize(p.name));
-      if (found) ids.add(p.id);
+      const matched = userClients.find(c => normalize(c.full_name) === normalize(p.name));
+      if (matched) {
+        ids.add(p.id);
+        if (!firstMatch) firstMatch = { party: p, client: matched };
+      }
     });
+
     setClientPartyIds(ids);
+
+    // تعيين تلقائي: إذا وُجد طرف يطابق موكلاً ولم يُعيَّن بعد → ربطه بالملف
+    if (firstMatch && !currentClientId) {
+      const { client } = firstMatch;
+      const newIds = new Set([...ids]);
+      const opposingLabel = buildOpposingLabel(parties, newIds);
+      supabase.from('cases').update({
+        client_id: client.id,
+        ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+      }).eq('id', caseId).then(({ error }) => {
+        if (!error) {
+          toast.success(`تم تعيين "${client.full_name}" كموكل للملف تلقائياً`);
+          onRefresh();
+        }
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parties, userClients]);
 
   const isClient = (p: Party) => clientPartyIds.has(p.id);
