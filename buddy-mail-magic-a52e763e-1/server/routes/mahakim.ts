@@ -1299,11 +1299,23 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-retry-failed", async (req: Request, res: Response) => {
   try {
-    // الحد الأدنى بين محاولتين: 25 دقيقة
+    // ── 1. PING: فحص الاتصال قبل أي جلب ──────────────────────────────────
+    // نستخدم getAppealCourts كـ ping خفيف (لا يحمّل السيرفر)
+    try {
+      await getAppealCourts("1101");
+    } catch (_pingErr) {
+      console.warn("[retry] ⛔ ping فشل — mahakim.ma غير متاح، تأجيل الجلب");
+      return res.json({
+        retried: 0,
+        skipped: true,
+        reason: "API غير متاح حالياً، سيُعاد المحاولة في الدورة القادمة",
+      });
+    }
+
+    // ── 2. جلب الملفات الفاشلة (شبكة فقط، > 25 دقيقة) ───────────────────
     const MIN_RETRY_GAP_MS = 25 * 60 * 1000;
     const cutoff = new Date(Date.now() - MIN_RETRY_GAP_MS);
 
-    // جلب آخر مهمة فاشلة لكل ملف (فشل شبكة فقط، آخر محاولة > 25 دقيقة)
     const failedJobs = await db
       .select({
         case_id: mahakim_sync_jobs.case_id,
@@ -1319,13 +1331,11 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
       )
       .orderBy(desc(mahakim_sync_jobs.updated_at));
 
-    // نبقي على ملف واحد فقط لكل case_id (الأحدث)
     const seenCases = new Set<string>();
     const networkFailedCases: string[] = [];
     for (const job of failedJobs) {
       if (seenCases.has(job.case_id)) continue;
       seenCases.add(job.case_id);
-      // فشل شبكة فقط (اتصال أو timeout) — نتجاهل الأخطاء المنطقية
       const isNetworkError =
         !job.error_message ||
         job.error_message.includes("تعذّر الاتصال") ||
@@ -1340,7 +1350,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
       return res.json({ retried: 0, message: "لا توجد ملفات تحتاج إعادة محاولة" });
     }
 
-    // أقصى 5 ملفات في كل دورة للحفاظ على خفة السيرفر
+    // أقصى 5 ملفات في كل دورة
     const toRetry = networkFailedCases.slice(0, 5);
 
     const caseRows = await db
@@ -1359,7 +1369,6 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
         continue;
       }
 
-      // إنشاء مهمة جديدة
       const [job] = await db
         .insert(mahakim_sync_jobs)
         .values({
@@ -1373,25 +1382,100 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 
       try {
         const result = await callMahakimAPI(payload);
+
         if (result.status === "success") {
           const saved = await saveScraperResult(c.id, result);
+
           await db
             .update(mahakim_sync_jobs)
-            .set({ status: "completed", result_data: saved as any, next_session_date: saved.next_session_date, updated_at: new Date(), completed_at: new Date() })
+            .set({
+              status: "completed",
+              result_data: saved as any,
+              next_session_date: saved.next_session_date,
+              updated_at: new Date(),
+              completed_at: new Date(),
+            })
             .where(eq(mahakim_sync_jobs.id, job.id));
-          results.push({ case_id: c.id, case_number: c.case_number, status: "success" });
-          console.log(`[retry] ✅ ${c.case_number} — نجح الجلب`);
+
+          // ── 3. شرط 24 ساعة: إذا الجلسة القادمة خلال 24 ساعة ─────────────
+          const nextDateStr = saved.next_session_date;
+          const msUntilNext = nextDateStr
+            ? new Date(nextDateStr + "T00:00:00").getTime() - Date.now()
+            : null;
+          const sessionWithin24h =
+            msUntilNext !== null &&
+            msUntilNext > 0 &&
+            msUntilNext <= 24 * 60 * 60 * 1000;
+
+          if (sessionWithin24h) {
+            // توقف إعادة المحاولة لهذا الملف — الجلسة قريبة جداً
+            // جلب فوري إضافي للحصول على أحدث بيانات الجلسة المقبلة
+            console.log(
+              `[retry] ⏰ ${c.case_number} — جلسة خلال 24 ساعة (${nextDateStr})، جلب فوري للتحديث`
+            );
+
+            try {
+              const freshResult = await callMahakimAPI(payload);
+              if (freshResult.status === "success") {
+                const freshSaved = await saveScraperResult(c.id, freshResult);
+                console.log(
+                  `[retry] 🔄 ${c.case_number} — تحديث الجلسة القادمة تم، الجلسة: ${freshSaved.next_session_date}`
+                );
+                results.push({
+                  case_id: c.id,
+                  case_number: c.case_number,
+                  status: "success",
+                  note: "session_within_24h_refreshed",
+                  next_session_date: freshSaved.next_session_date,
+                });
+              } else {
+                results.push({
+                  case_id: c.id,
+                  case_number: c.case_number,
+                  status: "success",
+                  note: "session_within_24h_refresh_failed",
+                  next_session_date: nextDateStr,
+                });
+              }
+            } catch (_freshErr) {
+              results.push({
+                case_id: c.id,
+                case_number: c.case_number,
+                status: "success",
+                note: "session_within_24h_refresh_error",
+                next_session_date: nextDateStr,
+              });
+            }
+          } else {
+            results.push({
+              case_id: c.id,
+              case_number: c.case_number,
+              status: "success",
+              next_session_date: nextDateStr,
+            });
+            console.log(`[retry] ✅ ${c.case_number} — نجح الجلب`);
+          }
         } else {
           await db
             .update(mahakim_sync_jobs)
-            .set({ status: "failed", error_message: result.error || "لا نتائج", updated_at: new Date(), completed_at: new Date() })
+            .set({
+              status: "failed",
+              error_message: result.error || "لا نتائج",
+              updated_at: new Date(),
+              completed_at: new Date(),
+            })
             .where(eq(mahakim_sync_jobs.id, job.id));
           results.push({ case_id: c.id, status: result.status });
         }
       } catch (err: any) {
         await db
           .update(mahakim_sync_jobs)
-          .set({ status: "failed", error_message: err.message, updated_at: new Date(), completed_at: new Date() })
+          .set({
+            status: "failed",
+            error_message: err.message,
+            updated_at: new Date(),
+            completed_at: new Date(),
+          })
           .where(eq(mahakim_sync_jobs.id, job.id));
         results.push({ case_id: c.id, status: "error", error: err.message });
       }
