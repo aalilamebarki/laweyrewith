@@ -1076,7 +1076,7 @@ async def search_case(
 
                     // ── طريقة 2: البحث في أي حاوية تعرض الأطراف ──
                     if (results.length === 0) {
-                        const roleKeywords = ['مدعي', 'مدعى عليه', 'مستأنف', 'مستأنف عليه', 'متهم', 'مشتكي', 'مشتكى به', 'طاعن', 'مطعون ضده', 'طرف'];
+                        const roleKeywords = ['مدخل', 'مدخل في الدعوى', 'مدعي', 'مدعى عليه', 'مستأنف', 'مستأنف عليه', 'متهم', 'مشتكي', 'مشتكى به', 'طاعن', 'مطعون ضده', 'متدخل', 'طرف'];
                         document.querySelectorAll('div, li, tr, p').forEach(el => {
                             if (el.children.length > 5) return;
                             const text = el.textContent.trim().replace(/\\s+/g, ' ');
@@ -1203,9 +1203,15 @@ async def search_case(
         def map_role_to_type(role_text: str) -> str:
             """تحويل النص العربي للصفة إلى قيمة party_type"""
             r = role_text.strip()
-            if any(kw in r for kw in ["مدعى عليه", "مستأنف عليه", "مطعون ضده", "مشتكى به", "متهم", "مدعو عليه"]):
+            # مدخل في الدعوى (إدخال جبري) — يُفحص أولاً
+            if any(kw in r for kw in ["مدخل", "أُدخل", "ادخل", "إدخال"]):
+                return "joined_party"
+            # مدعى عليه / مستأنف عليه (تحتوي على "عليه" لذا تُفحص قبل "مدعي")
+            if any(kw in r for kw in ["مدعى عليه", "مدعو عليه", "مستأنف عليه", "مطعون ضده", "مشتكى به", "متهم", "مطلوب"]):
                 return "defendant"
-            if any(kw in r for kw in ["مدعي", "مستأنف", "طاعن", "مشتكي", "طالب"]) and "عليه" not in r:
+            if any(kw in r for kw in ["مدعي", "طاعن", "مشتكي", "طالب"]) and "عليه" not in r:
+                return "plaintiff"
+            if "مستأنف" in r and "عليه" not in r:
                 return "plaintiff"
             if any(kw in r for kw in ["محامي", "أستاذ", "ذ.", "مؤازر", "نائب"]):
                 return "lawyer"

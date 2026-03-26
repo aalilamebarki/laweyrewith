@@ -101,18 +101,47 @@ function safeDateStr(val: any): string {
 // ── تحويل دور الطرف إلى نوع ──
 function mapRoleToType(role: string): string {
   if (!role) return "other";
+  const r = role.trim();
+  // مدخل في الدعوى (إدخال جبري)
   if (
-    role.includes("مدعي") ||
-    role.includes("طالب") ||
-    (role.includes("مستأنف") && !role.includes("عليه"))
+    r.includes("مدخل") ||
+    r.includes("أُدخل") ||
+    r.includes("ادخل") ||
+    r.includes("إدخال")
   )
-    return "plaintiff";
+    return "joined_party";
+  // مدعى عليه / مستأنف عليه (أولاً لأنها تحتوي على "عليه")
   if (
-    role.includes("مدعى عليه") ||
-    role.includes("مطلوب") ||
-    role.includes("مستأنف عليه")
+    r.includes("مدعى عليه") ||
+    r.includes("مدعو عليه") ||
+    r.includes("مطلوب") ||
+    r.includes("مستأنف عليه") ||
+    r.includes("مطعون ضده") ||
+    r.includes("مشتكى به") ||
+    r.includes("متهم")
   )
     return "defendant";
+  // مدعي / طالب / مستأنف
+  if (
+    r.includes("مدعي") ||
+    r.includes("طالب") ||
+    r.includes("طاعن") ||
+    r.includes("مشتكي") ||
+    (r.includes("مستأنف") && !r.includes("عليه"))
+  )
+    return "plaintiff";
+  // محامي / نائب
+  if (
+    r.includes("محامي") ||
+    r.includes("أستاذ") ||
+    r.includes("ذ.") ||
+    r.includes("نائب") ||
+    r.includes("مؤازر")
+  )
+    return "lawyer";
+  // متدخل اختياري
+  if (r.includes("متدخل") || r.includes("تدخل"))
+    return "intervener";
   return "other";
 }
 
