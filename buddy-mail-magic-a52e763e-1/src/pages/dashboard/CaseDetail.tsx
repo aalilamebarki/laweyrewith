@@ -47,6 +47,26 @@ const getSessionStatus = (dateStr: string) => {
   return { label: 'قادمة', color: 'bg-secondary text-secondary-foreground', urgent: false };
 };
 
+const InfoRow = ({
+  label,
+  align = 'center',
+  children,
+}: {
+  label: string;
+  align?: 'center' | 'start';
+  children: React.ReactNode;
+}) => (
+  <div
+    dir="rtl"
+    className={`flex justify-between gap-3 ${align === 'start' ? 'items-start' : 'items-center'}`}
+  >
+    {/* الوسم (يمين) */}
+    <span className="text-muted-foreground shrink-0">{label}:</span>
+    {/* القيمة (يسار) */}
+    <div className="flex-1 min-w-0 text-left">{children}</div>
+  </div>
+);
+
 const CaseDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -325,72 +345,78 @@ const CaseDetail = () => {
         {/* ────────── TAB: تفاصيل ────────── */}
         <TabsContent value="info" className="mt-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* بيانات الموكل */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
-                  <User className="h-4 w-4" /> بيانات الموكل
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2.5 text-sm">
-                <div className="flex flex-row-reverse justify-between items-center gap-2">
-                  <span className="text-muted-foreground shrink-0">الاسم:</span>
-                  <span className="font-medium">{clientName}</span>
-                </div>
-                {caseData.clients?.phone && (
-                  <div className="flex flex-row-reverse justify-between items-center gap-2">
-                    <span className="text-muted-foreground shrink-0">الهاتف:</span>
-                    <a href={`tel:${caseData.clients.phone}`} className="text-primary font-mono" dir="ltr">{caseData.clients.phone}</a>
-                  </div>
-                )}
-                {caseData.clients?.email && (
-                  <div className="flex flex-row-reverse justify-between items-center gap-2">
-                    <span className="text-muted-foreground shrink-0">البريد:</span>
-                    <span className="truncate font-mono text-xs" dir="ltr">{caseData.clients.email}</span>
-                  </div>
-                )}
-                {caseData.clients?.cin && (
-                  <div className="flex flex-row-reverse justify-between items-center gap-2">
-                    <span className="text-muted-foreground shrink-0">رقم البطاقة:</span>
-                    <span className="font-mono" dir="ltr">{caseData.clients.cin}</span>
-                  </div>
-                )}
-                {caseData.clients?.address && (
-                  <div className="flex flex-row-reverse justify-between items-start gap-2">
-                    <span className="text-muted-foreground shrink-0">العنوان:</span>
-                    <span className="text-xs text-left">{caseData.clients.address}</span>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+
+            {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
+            {caseData.client_id && caseData.clients?.full_name ? (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <User className="h-4 w-4" />
+                    بيانات الموكل
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2.5 text-sm">
+                  <InfoRow label="الاسم">
+                    <span className="font-medium">{clientName}</span>
+                  </InfoRow>
+                  {caseData.clients?.phone && (
+                    <InfoRow label="الهاتف">
+                      <a href={`tel:${caseData.clients.phone}`} className="text-primary font-mono" dir="ltr">{caseData.clients.phone}</a>
+                    </InfoRow>
+                  )}
+                  {caseData.clients?.email && (
+                    <InfoRow label="البريد">
+                      <span className="truncate font-mono text-xs" dir="ltr">{caseData.clients.email}</span>
+                    </InfoRow>
+                  )}
+                  {caseData.clients?.cin && (
+                    <InfoRow label="رقم البطاقة">
+                      <span className="font-mono" dir="ltr">{caseData.clients.cin}</span>
+                    </InfoRow>
+                  )}
+                  {caseData.clients?.address && (
+                    <InfoRow label="العنوان" align="start">
+                      <span className="text-xs">{caseData.clients.address}</span>
+                    </InfoRow>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              /* بطاقة موكل فارغة — عرض رسالة لطيفة */
+              <Card className="border-dashed">
+                <CardContent className="pt-6 pb-6 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+                  <User className="h-8 w-8 opacity-30" />
+                  <p className="text-sm">لم يُحدَّد موكل لهذا الملف بعد</p>
+                  <p className="text-xs opacity-70">يمكنك ربط الموكل من قائمة الموكلين</p>
+                </CardContent>
+              </Card>
+            )}
 
             {/* بيانات الملف */}
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
-                  <Gavel className="h-4 w-4" /> بيانات الملف
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Gavel className="h-4 w-4" />
+                  بيانات الملف
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2.5 text-sm">
                 {caseData.title && (
-                  <div className="flex flex-row-reverse justify-between items-start gap-2">
-                    <span className="text-muted-foreground shrink-0">العنوان:</span>
+                  <InfoRow label="العنوان" align="start">
                     <span className="text-xs">{caseData.title}</span>
-                  </div>
+                  </InfoRow>
                 )}
-                <div className="flex flex-row-reverse justify-between items-center gap-2">
-                  <span className="text-muted-foreground shrink-0">المحكمة:</span>
-                  <span className="font-medium">{caseData.court || '—'}</span>
-                </div>
-                <div className="flex flex-row-reverse justify-between items-center gap-2">
-                  <span className="text-muted-foreground shrink-0">رقم الملف:</span>
+                <InfoRow label="المحكمة">
+                  <span className="font-medium text-right">{caseData.court || '—'}</span>
+                </InfoRow>
+                <InfoRow label="رقم الملف">
                   {editingCaseNumber ? (
                     <div className="flex items-center gap-1" dir="ltr">
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value)}
                         className="h-7 w-32 text-xs text-center font-mono"
-                        placeholder="1/1234/2025"
+                        placeholder="317/1402/2025"
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
@@ -407,18 +433,17 @@ const CaseDetail = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-semibold text-primary" dir="ltr">{displayCaseNumber(caseData.case_number)}</span>
+                    <div className="flex items-center gap-1.5" dir="ltr">
+                      <span className="font-mono font-semibold text-primary">{displayCaseNumber(caseData.case_number)}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>
                     </div>
                   )}
-                </div>
-                <div className="flex flex-row-reverse justify-between items-center gap-2">
-                  <span className="text-muted-foreground shrink-0">تاريخ التسجيل:</span>
-                  <span>{new Date(caseData.created_at).toLocaleDateString('ar-MA')}</span>
-                </div>
+                </InfoRow>
+                <InfoRow label="تاريخ التسجيل">
+                  <span dir="ltr">{new Date(caseData.created_at).toLocaleDateString('ar-MA')}</span>
+                </InfoRow>
                 {caseData.description && (
                   <div className="pt-2 border-t border-border/60 mt-1">
                     <p className="text-xs text-muted-foreground leading-relaxed">{caseData.description}</p>
@@ -432,11 +457,12 @@ const CaseDetail = () => {
           {(caseData.mahakim_judge || caseData.mahakim_department || caseData.mahakim_status) && (
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base flex flex-row-reverse items-center gap-2">
-                  <Building2 className="h-4 w-4" /> بيانات بوابة محاكم
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Building2 className="h-4 w-4" />
+                  بيانات بوابة محاكم
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                 {caseData.mahakim_judge && (
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground">القاضي / المستشار المقرر</p>
