@@ -428,7 +428,26 @@ async function saveScraperResult(
   const card = scraperResult.case_card || {};
   const procedures: any[] = scraperResult.procedures || [];
   const partiesRaw: string[] = scraperResult.parties || [];
-  const nextSessionDate: string | null = scraperResult.next_session_date || null;
+
+  // استخراج تاريخ الجلسة المقبلة: أولاً من الـ API مباشرة، ثم من آخر إجراء يحتوي على جلسة مقبلة
+  const todayStr = new Date().toISOString().split("T")[0];
+  let nextSessionDate: string | null = scraperResult.next_session_date || null;
+  if (!nextSessionDate) {
+    // البحث في الإجراءات عن أقرب جلسة مستقبلية
+    const futureProcedureSessionDates = procedures
+      .map((proc: any) =>
+        proc["تاريخ الجلسة المقبلة"] ||
+        proc["الجلسة القادمة"] ||
+        proc.next_session_date ||
+        ""
+      )
+      .filter((d: string) => d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= todayStr)
+      .sort();
+    if (futureProcedureSessionDates.length > 0) {
+      nextSessionDate = futureProcedureSessionDates[0];
+    }
+  }
+
   const nextSessionTime: string | null = scraperResult.next_session_time || null;
   const nextSessionRoom: string | null = scraperResult.next_session_room || null;
 
@@ -648,6 +667,7 @@ async function saveScraperResult(
     (s) => s.session_date < today && s.status === "scheduled"
   );
 
+  // تحديث الجلسات الماضية في Neon
   if (caseExistsInNeon) {
     for (const ps of pastScheduled) {
       await db
@@ -657,17 +677,32 @@ async function saveScraperResult(
         .catch(() => {});
     }
   }
-  if (accessToken && pastScheduled.length > 0) {
-    for (const ps of pastScheduled) {
+
+  // تحديث الجلسات الماضية في Supabase
+  // للملفات الموجودة في Neon: تحديث من خلال الـ IDs المعروفة
+  // للملفات الموجودة في Supabase فقط: نجلب الجلسات ونحدّثها
+  if (accessToken) {
+    if (caseExistsInNeon && pastScheduled.length > 0) {
+      for (const ps of pastScheduled) {
+        await supabaseRequest(
+          "PATCH",
+          `court_sessions?id=eq.${ps.id}`,
+          { status: "held" },
+          accessToken
+        ).catch(() => {});
+      }
+    } else if (!caseExistsInNeon) {
+      // جلب الجلسات الماضية المجدولة من Supabase ثم تحديثها
       await supabaseRequest(
         "PATCH",
-        `court_sessions?id=eq.${ps.id}`,
+        `court_sessions?case_id=eq.${caseId}&session_date=lt.${today}&status=eq.scheduled`,
         { status: "held" },
         accessToken
       ).catch(() => {});
     }
   }
 
+  // تأكد من وجود userId قبل إنشاء الجلسة (استخدام الـ userId المُرسَل)
   if (nextSessionDate && userId) {
     const sessionNotes = subject
       ? `جلسة بشأن: ${subject}`
@@ -1018,7 +1053,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
           return;
         }
 
-        const saved = await saveScraperResult(caseId, result, userId, accessToken, payload?.court);
+        const saved = await saveScraperResult(caseId, result, effectiveUserId, accessToken, payload?.court);
 
         await db
           .update(mahakim_sync_jobs)
@@ -1053,7 +1088,11 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 // POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-all", async (req: Request, res: Response) => {
-  const { userId, accessToken } = req.body;
+  const { userId: rawUserId, accessToken } = req.body;
+  const isValidUUID = (s: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+  const userId =
+    rawUserId && isValidUUID(rawUserId) ? rawUserId : undefined;
 
   try {
     const allCases = await db
