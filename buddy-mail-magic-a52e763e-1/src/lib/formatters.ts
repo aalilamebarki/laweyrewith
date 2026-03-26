@@ -6,12 +6,14 @@
 const LOCALE = 'ar-u-nu-latn';
 
 /**
- * Display a Moroccan court case number in the canonical order:
- * roll/reg/year (e.g. 317/1402/2025) — always shown with dir="ltr"
- * so it reads left-to-right: 317 → 1402 → 2025.
+ * Display a Moroccan court case number so it reads RIGHT-TO-LEFT:
+ * 317 ← 1402 ← 2025  (roll on the right, year on the left)
  *
- * Stored as either "317/1402/2025" (canonical) or "2025/1402/317" (reversed).
- * Always outputs "roll/reg/year".
+ * Output is always "year/reg/roll" (e.g. 2025/1402/317) displayed with dir="ltr",
+ * so the rightmost visible digit group is the roll number (317).
+ *
+ * Stored as either "317/1402/2025" (roll first) or "2025/1402/317" (year first).
+ * Always outputs "year/reg/roll".
  */
 export const displayCaseNumber = (caseNumber: string | null | undefined): string => {
   if (!caseNumber) return '—';
@@ -21,9 +23,9 @@ export const displayCaseNumber = (caseNumber: string | null | undefined): string
   if (!allNumeric) return caseNumber;
   const yearIdx = parts.findIndex(p => /^\d{4}$/.test(p.trim()) && parseInt(p) >= 2000);
   if (yearIdx === -1) return caseNumber;
-  // إذا السنة في الأول → اعكس ليصير رقم الملف أولاً
-  if (yearIdx === 0) return [...parts].reverse().join('/');
-  // السنة في الأخير → الترتيب صحيح
+  // إذا السنة في الأخير (roll/reg/year) → اعكس ليصير year/reg/roll
+  if (yearIdx === 2) return [...parts].reverse().join('/');
+  // السنة في الأول بالفعل → أرجع كما هو
   return caseNumber;
 };
 
