@@ -229,6 +229,11 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const [clientFormAddress, setClientFormAddress] = useState('');
   const [savingClient, setSavingClient] = useState(false);
 
+  // اقتراح موكل مطابق
+  const [suggestedMatch, setSuggestedMatch] = useState<{ party: Party; client: Client } | null>(null);
+  const [suggestionDismissed, setSuggestionDismissed] = useState(false);
+  const [assigningSuggestion, setAssigningSuggestion] = useState(false);
+
   // ── بحث داخل الأطراف المجلوبة ──
   const [partiesSearch, setPartiesSearch] = useState('');
 
@@ -255,20 +260,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
     setClientPartyIds(ids);
 
-    // تعيين تلقائي: إذا وُجد طرف يطابق موكلاً ولم يُعيَّن بعد → ربطه بالملف
+    // اقتراح: إذا وُجد موكل مطابق ولم يُعيَّن بعد → اعرض تنبيهاً للمستخدم
     if (firstMatch && !currentClientId) {
-      const { client } = firstMatch;
-      const newIds = new Set([...ids]);
-      const opposingLabel = buildOpposingLabel(parties, newIds);
-      supabase.from('cases').update({
-        client_id: client.id,
-        ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
-      }).eq('id', caseId).then(({ error }) => {
-        if (!error) {
-          toast.success(`تم تعيين "${client.full_name}" كموكل للملف تلقائياً`);
-          onRefresh();
-        }
-      });
+      setSuggestedMatch(firstMatch);
+      setSuggestionDismissed(false);
+    } else {
+      setSuggestedMatch(null);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [parties, userClients]);
@@ -368,6 +365,30 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     if (opponents.length === 1) return opponents[0].name.trim();
     return opponents[0].name.trim().split(' ').slice(0, 2).join(' ') + ' ومن معه';
   }
+
+  // ── تعيين الموكل المقترح من قاعدة البيانات عند موافقة المستخدم ──
+  const handleAssignSuggestedClient = async () => {
+    if (!suggestedMatch) return;
+    setAssigningSuggestion(true);
+    try {
+      const { client, party } = suggestedMatch;
+      const newIds = new Set([...clientPartyIds, party.id]);
+      const opposingLabel = buildOpposingLabel(parties, newIds);
+      const { error } = await supabase.from('cases').update({
+        client_id: client.id,
+        ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+      }).eq('id', caseId);
+      if (error) throw error;
+      toast.success(`تم تعيين "${client.full_name}" كموكل للملف`);
+      setSuggestedMatch(null);
+      setSuggestionDismissed(true);
+      await loadClients();
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err.message || 'خطأ في تعيين الموكل');
+    }
+    setAssigningSuggestion(false);
+  };
 
   const handleLinkExistingClient = async () => {
     if (!matchedClient || !selectedPartyForClient) return;
@@ -473,6 +494,55 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
           )}
         </CardHeader>
         <CardContent>
+          {/* ── بانر اقتراح الموكل ── */}
+          {suggestedMatch && !suggestionDismissed && !currentClientId && (
+            <div className="mb-4 p-3 rounded-lg border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                    <UserCheck className="h-4 w-4 shrink-0" />
+                    تم العثور على موكل مطابق في قاعدة بياناتك
+                  </p>
+                  <p className="mt-1 text-sm text-amber-700 dark:text-amber-400 font-medium">
+                    {suggestedMatch.client.full_name}
+                  </p>
+                  {suggestedMatch.client.phone && (
+                    <p className="text-xs text-amber-600 dark:text-amber-500 font-mono mt-0.5" dir="ltr">
+                      {suggestedMatch.client.phone}
+                    </p>
+                  )}
+                  <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
+                    طرف في الملف: <span className="font-medium">{suggestedMatch.party.name}</span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => { setSuggestionDismissed(true); }}
+                  className="text-amber-400 hover:text-amber-700 text-lg leading-none shrink-0 mt-0.5"
+                  title="تجاهل"
+                >×</button>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs h-8"
+                  disabled={assigningSuggestion}
+                  onClick={handleAssignSuggestedClient}
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  {assigningSuggestion ? 'جاري التعيين...' : 'تعيين كموكل للملف'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-xs h-8 text-amber-700"
+                  onClick={() => setSuggestionDismissed(true)}
+                >
+                  تجاهل
+                </Button>
+              </div>
+            </div>
+          )}
+
           {assignedClients.length > 0 && !searchQuery && (
             <div className="mb-3 p-3 rounded-lg border-2 border-primary/20 bg-primary/5 space-y-1">
               {assignedClients.map(p => (
