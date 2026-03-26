@@ -335,29 +335,35 @@ async function saveScraperResult(
   const participationType = card.participation_type || scraperResult.participation_type || "";
 
   // ── 1. تحديث بيانات الملف الرئيسية ──
+  // تحقق هل الملف موجود في Neon DB (قد يكون في Supabase فقط)
   const [existingCase] = await db
     .select({ mahakim_status: cases.mahakim_status })
     .from(cases)
-    .where(eq(cases.id, caseId));
+    .where(eq(cases.id, caseId))
+    .catch(() => [undefined]);
+  const caseExistsInNeon = !!existingCase;
+
   const previousJudgment = existingCase?.mahakim_status || null;
   const judgmentChanged =
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
 
-  const updateData: Partial<typeof cases.$inferInsert> = {
-    last_synced_at: new Date(),
-    last_sync_result: scraperResult as any,
-  };
-
-  if (department) updateData.mahakim_department = department;
-  if (nationalNumber) updateData.mahakim_national_number = nationalNumber;
-  if (lastJudgment) updateData.mahakim_status = lastJudgment;
-  if (judge) updateData.mahakim_judge = judge;
-  if (caseType) updateData.mahakim_case_type = caseType;
-  if (subject) updateData.mahakim_subject = subject;
-  if (registrationDate) updateData.mahakim_registration_date = registrationDate;
-  if (participationType) updateData.mahakim_participation_type = participationType;
-
-  await db.update(cases).set(updateData).where(eq(cases.id, caseId));
+  if (caseExistsInNeon) {
+    const updateData: Partial<typeof cases.$inferInsert> = {
+      last_synced_at: new Date(),
+      last_sync_result: scraperResult as any,
+    };
+    if (department) updateData.mahakim_department = department;
+    if (nationalNumber) updateData.mahakim_national_number = nationalNumber;
+    if (lastJudgment) updateData.mahakim_status = lastJudgment;
+    if (judge) updateData.mahakim_judge = judge;
+    if (caseType) updateData.mahakim_case_type = caseType;
+    if (subject) updateData.mahakim_subject = subject;
+    if (registrationDate) updateData.mahakim_registration_date = registrationDate;
+    if (participationType) updateData.mahakim_participation_type = participationType;
+    await db.update(cases).set(updateData).where(eq(cases.id, caseId)).catch(() => {});
+  } else {
+    console.log(`[saveScraperResult] الملف ${caseId} غير موجود في Neon — سيتم الحفظ في Supabase فقط`);
+  }
 
   if (accessToken) {
     const supaUpdateData: Record<string, any> = {
@@ -376,15 +382,6 @@ async function saveScraperResult(
 
   // ── 2. حفظ الإجراءات ──
   if (procedures.length > 0) {
-    await db
-      .delete(caseProcedures)
-      .where(
-        and(
-          eq(caseProcedures.case_id, caseId),
-          eq(caseProcedures.source, "mahakim")
-        )
-      );
-
     const procedureRows = procedures
       .map((proc: any) => {
         const actionType =
@@ -418,8 +415,18 @@ async function saveScraperResult(
         !noResultPattern.test(String(r.action_type || ""))
     );
 
-    if (validProcedureRows.length > 0) {
-      await db.insert(caseProcedures).values(validProcedureRows);
+    // Neon DB — فقط إذا كان الملف موجوداً (لتجنب FK violation)
+    if (caseExistsInNeon && validProcedureRows.length > 0) {
+      await db
+        .delete(caseProcedures)
+        .where(
+          and(
+            eq(caseProcedures.case_id, caseId),
+            eq(caseProcedures.source, "mahakim")
+          )
+        )
+        .catch(() => {});
+      await db.insert(caseProcedures).values(validProcedureRows).catch(() => {});
     }
 
     if (accessToken && validProcedureRows.length > 0) {
@@ -450,8 +457,6 @@ async function saveScraperResult(
         }));
 
   if (allPartiesToSave.length > 0) {
-    await db.delete(caseOpponents).where(eq(caseOpponents.case_id, caseId));
-
     const newOpponents = allPartiesToSave
       .filter((p: any) => p.name && p.name.trim())
       .map((p: any, i: number) => ({
@@ -461,46 +466,49 @@ async function saveScraperResult(
         sort_order: i,
       }));
 
-    if (newOpponents.length > 0) {
-      await db.insert(caseOpponents).values(newOpponents);
+    const firstDefendant =
+      newOpponents.find((o: any) => o.party_type === "defendant") ||
+      newOpponents[0];
 
-      const firstDefendant =
-        newOpponents.find((o: any) => o.party_type === "defendant") ||
-        newOpponents[0];
+    // Neon DB — فقط إذا كان الملف موجوداً (لتجنب FK violation)
+    if (caseExistsInNeon && newOpponents.length > 0) {
+      await db.delete(caseOpponents).where(eq(caseOpponents.case_id, caseId)).catch(() => {});
+      await db.insert(caseOpponents).values(newOpponents).catch(() => {});
       if (firstDefendant) {
         await db
           .update(cases)
           .set({ opposing_party: firstDefendant.name })
-          .where(eq(cases.id, caseId));
+          .where(eq(cases.id, caseId))
+          .catch(() => {});
       }
+    }
 
-      if (accessToken) {
+    if (accessToken && newOpponents.length > 0) {
+      await supabaseRequest(
+        "DELETE",
+        `case_opponents?case_id=eq.${caseId}`,
+        null,
+        accessToken
+      ).catch((e: any) => console.error("[supabase] DELETE case_opponents:", e));
+      const insertRes = await supabaseRequest(
+        "POST",
+        "case_opponents",
+        newOpponents,
+        accessToken
+      ).catch((e: any) => { console.error("[supabase] POST case_opponents:", e); return null; });
+      if (insertRes && !insertRes.ok) {
+        const txt = await insertRes.text().catch(() => "");
+        console.error(`[supabase] POST case_opponents failed ${insertRes.status}: ${txt}`);
+      } else {
+        console.log(`[supabase] ✓ حُفظت ${newOpponents.length} أطراف في Supabase`);
+      }
+      if (firstDefendant) {
         await supabaseRequest(
-          "DELETE",
-          `case_opponents?case_id=eq.${caseId}`,
-          null,
+          "PATCH",
+          `cases?id=eq.${caseId}`,
+          { opposing_party: firstDefendant.name },
           accessToken
-        ).catch((e: any) => console.error("[supabase] DELETE case_opponents:", e));
-        const insertRes = await supabaseRequest(
-          "POST",
-          "case_opponents",
-          newOpponents,
-          accessToken
-        ).catch((e: any) => { console.error("[supabase] POST case_opponents:", e); return null; });
-        if (insertRes && !insertRes.ok) {
-          const txt = await insertRes.text().catch(() => "");
-          console.error(`[supabase] POST case_opponents failed ${insertRes.status}: ${txt}`);
-        } else {
-          console.log(`[supabase] ✓ حُفظت ${newOpponents.length} أطراف في Supabase`);
-        }
-        if (firstDefendant) {
-          await supabaseRequest(
-            "PATCH",
-            `cases?id=eq.${caseId}`,
-            { opposing_party: firstDefendant.name },
-            accessToken
-          ).catch((e: any) => console.error("[supabase] PATCH cases opposing_party:", e));
-        }
+        ).catch((e: any) => console.error("[supabase] PATCH cases opposing_party:", e));
       }
     }
   }
@@ -509,23 +517,31 @@ async function saveScraperResult(
   let sessionId: string | null = null;
   const today = new Date().toISOString().split("T")[0];
 
-  const existingSessions = await db
-    .select({
-      id: courtSessions.id,
-      session_date: courtSessions.session_date,
-      status: courtSessions.status,
-    })
-    .from(courtSessions)
-    .where(eq(courtSessions.case_id, caseId));
+  // استخراج الجلسات من Neon فقط إذا كان الملف موجوداً
+  const existingSessions = caseExistsInNeon
+    ? await db
+        .select({
+          id: courtSessions.id,
+          session_date: courtSessions.session_date,
+          status: courtSessions.status,
+        })
+        .from(courtSessions)
+        .where(eq(courtSessions.case_id, caseId))
+        .catch(() => [])
+    : [];
 
   const pastScheduled = existingSessions.filter(
     (s) => s.session_date < today && s.status === "scheduled"
   );
-  for (const ps of pastScheduled) {
-    await db
-      .update(courtSessions)
-      .set({ status: "held", updated_at: new Date() } as any)
-      .where(eq(courtSessions.id, ps.id));
+
+  if (caseExistsInNeon) {
+    for (const ps of pastScheduled) {
+      await db
+        .update(courtSessions)
+        .set({ status: "held", updated_at: new Date() } as any)
+        .where(eq(courtSessions.id, ps.id))
+        .catch(() => {});
+    }
   }
   if (accessToken && pastScheduled.length > 0) {
     for (const ps of pastScheduled) {
@@ -554,28 +570,32 @@ async function saveScraperResult(
     if (nextSessionTime) sessionData.session_time = nextSessionTime;
     if (nextSessionRoom) sessionData.court_room = nextSessionRoom;
 
-    const existingSession = existingSessions.find(
-      (s) => s.session_date === nextSessionDate
-    );
-
-    if (existingSession) {
-      const updateFields: Record<string, any> = {
-        updated_at: new Date(),
-        status: "scheduled",
-      };
-      if (nextSessionTime) updateFields.session_time = nextSessionTime;
-      if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
-      await db
-        .update(courtSessions)
-        .set(updateFields)
-        .where(eq(courtSessions.id, existingSession.id));
-      sessionId = existingSession.id;
-    } else {
-      const [newSession] = await db
-        .insert(courtSessions)
-        .values(sessionData as any)
-        .returning({ id: courtSessions.id });
-      sessionId = newSession?.id || null;
+    // Neon DB — فقط إذا كان الملف موجوداً
+    if (caseExistsInNeon) {
+      const existingSession = existingSessions.find(
+        (s) => s.session_date === nextSessionDate
+      );
+      if (existingSession) {
+        const updateFields: Record<string, any> = {
+          updated_at: new Date(),
+          status: "scheduled",
+        };
+        if (nextSessionTime) updateFields.session_time = nextSessionTime;
+        if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
+        await db
+          .update(courtSessions)
+          .set(updateFields)
+          .where(eq(courtSessions.id, existingSession.id))
+          .catch(() => {});
+        sessionId = existingSession.id;
+      } else {
+        const [newSession] = await db
+          .insert(courtSessions)
+          .values(sessionData as any)
+          .returning({ id: courtSessions.id })
+          .catch(() => [null]);
+        sessionId = newSession?.id || null;
+      }
     }
 
     if (accessToken) {
@@ -647,14 +667,17 @@ async function saveScraperResult(
       );
     }
 
-    for (const message of notifMessages) {
-      await db.insert(notifications).values({
-        user_id: userId,
-        case_id: caseId,
-        ...(sessionId ? { session_id: sessionId } : {}),
-        message,
-        is_read: false,
-      });
+    // Neon DB — فقط إذا كان الملف موجوداً (لتجنب FK violation)
+    if (caseExistsInNeon) {
+      for (const message of notifMessages) {
+        await db.insert(notifications).values({
+          user_id: userId,
+          case_id: caseId,
+          ...(sessionId ? { session_id: sessionId } : {}),
+          message,
+          is_read: false,
+        }).catch(() => {});
+      }
     }
   }
 
@@ -773,20 +796,19 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
   const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body;
 
   try {
+    // البحث عن الملف في Neon DB (اختياري — قد يكون الملف في Supabase فقط)
     const [caseRow] = await db
       .select()
       .from(cases)
-      .where(eq(cases.id, caseId));
+      .where(eq(cases.id, caseId))
+      .catch(() => [undefined]);
 
-    if (!caseRow)
-      return res.status(404).json({ error: "الملف غير موجود" });
+    // بناء الـ payload: نأخذ من الـ body أولاً، ثم من DB كاحتياط
+    let payload: any = null;
+    const effectiveCaseNumber = caseNumber || caseRow?.case_number || "";
 
-    // بناء الـ payload — يأخذ من الـ body أولاً، ثم من DB كاحتياط
-    let payload = buildSearchPayload(caseRow);
-
-    // إذا أُرسلت محكمة الاستئناف في الطلب، نستخدمها مباشرة
-    if (appealCourt && caseRow.case_number) {
-      const parsed = parseCaseNumber(caseRow.case_number);
+    if (appealCourt && effectiveCaseNumber) {
+      const parsed = parseCaseNumber(effectiveCaseNumber);
       if (parsed) {
         payload = {
           ...parsed,
@@ -795,6 +817,8 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
           primary_court: firstInstanceCourt || "",
         };
       }
+    } else if (caseRow) {
+      payload = buildSearchPayload(caseRow);
     }
 
     if (!payload)
@@ -816,7 +840,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       .values({
         case_id: caseId,
         user_id: effectiveUserId,
-        case_number: caseRow.case_number || "",
+        case_number: effectiveCaseNumber,
         status: "running",
         request_payload: payload as any,
       })
