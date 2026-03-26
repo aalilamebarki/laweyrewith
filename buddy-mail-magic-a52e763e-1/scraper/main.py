@@ -1257,8 +1257,9 @@ async def search_case(
         result["status"] = "success" if (procedures or case_card or api_case_card) else "no_data_extracted"
 
         # تاريخ الجلسة القادمة + الوقت المدمج مع التاريخ
+        # نقارن بالتاريخ فقط (بدون وقت) لتضمين جلسات اليوم
         import re as _re
-        now = datetime.now()
+        today_str = datetime.now().strftime("%Y-%m-%d")
         embedded_time = ""
         for proc in procedures:
             for val in proc.values():
@@ -1270,9 +1271,8 @@ async def search_case(
                         after_date = trimmed[space_idx+1:].strip() if space_idx > 0 else ""
                         parts = date_part.split("/")
                         if len(parts) == 3 and len(parts[2]) == 4:
-                            d = datetime(int(parts[2]), int(parts[1]), int(parts[0]))
-                            if d > now:
-                                candidate = d.strftime("%Y-%m-%d")
+                            candidate = f"{parts[2]}-{parts[1].zfill(2)}-{parts[0].zfill(2)}"
+                            if candidate >= today_str:
                                 if not result["next_session_date"] or candidate < result["next_session_date"]:
                                     result["next_session_date"] = candidate
                                     # استخرج الوقت المدمج مع التاريخ "DD/MM/YYYY HH:MM"

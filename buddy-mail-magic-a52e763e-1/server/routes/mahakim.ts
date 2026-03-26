@@ -213,19 +213,22 @@ async function callMahakimAPI(payload: {
   ]);
 
   // الخطوة 4: تحديد تاريخ الجلسة القادمة
-  const now = new Date();
+  // نقارن بالتاريخ فقط (بدون وقت) لتضمين جلسات اليوم
+  const today = new Date().toISOString().split("T")[0];
   let nextSessionDate: string | null = null;
   for (const d of decisions) {
     if (d.dateTimeNextAudience) {
       const dt = safeParseDate(d.dateTimeNextAudience);
-      if (dt && dt > now) {
-        const dateStr = dt.toISOString().split("T")[0];
+      const dateStr = dt ? dt.toISOString().split("T")[0] : null;
+      console.log(`[mahakim] dateTimeNextAudience raw="${d.dateTimeNextAudience}" → parsed="${dateStr}" today="${today}" included=${!!(dateStr && dateStr >= today)}`);
+      if (dt && dateStr && dateStr >= today) {
         if (!nextSessionDate || dateStr < nextSessionDate) {
           nextSessionDate = dateStr;
         }
       }
     }
   }
+  console.log(`[mahakim] ✅ nextSessionDate final="${nextSessionDate}" (from ${decisions.length} decisions)`);
 
   // الخطوة 5: تحويل الأطراف
   const structuredParties = parties
