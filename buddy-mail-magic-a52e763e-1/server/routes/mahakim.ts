@@ -678,6 +678,7 @@ async function saveScraperResult(
     ? await db
         .select({
           id: courtSessions.id,
+          user_id: courtSessions.user_id,
           session_date: courtSessions.session_date,
           status: courtSessions.status,
         })
@@ -685,6 +686,11 @@ async function saveScraperResult(
         .where(eq(courtSessions.case_id, caseId))
         .catch(() => [])
     : [];
+
+  // إذا لم يُرسَل userId (مزامنة تلقائية)، نجلبه من الجلسات الموجودة
+  if (!userId && existingSessions.length > 0) {
+    userId = existingSessions[0].user_id ?? undefined;
+  }
 
   const pastScheduled = existingSessions.filter(
     (s) => s.session_date < today && s.status === "scheduled"
@@ -725,7 +731,7 @@ async function saveScraperResult(
     }
   }
 
-  // تأكد من وجود userId قبل إنشاء الجلسة (استخدام الـ userId المُرسَل)
+  // إنشاء/تحديث الجلسة المقبلة — يعمل أيضاً في المزامنة التلقائية (userId من الجلسات الموجودة)
   if (nextSessionDate && userId) {
     const sessionNotes = subject
       ? `جلسة بشأن: ${subject}`
@@ -760,6 +766,7 @@ async function saveScraperResult(
           .where(eq(courtSessions.id, existingSession.id))
           .catch(() => {});
         sessionId = existingSession.id;
+        console.log(`[session] ✅ تحديث جلسة موجودة — ${nextSessionDate} (ملف ${caseId})`);
       } else {
         const [newSession] = await db
           .insert(courtSessions)
@@ -767,6 +774,9 @@ async function saveScraperResult(
           .returning({ id: courtSessions.id })
           .catch(() => [null]);
         sessionId = newSession?.id || null;
+        if (sessionId) {
+          console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
+        }
       }
     }
 
