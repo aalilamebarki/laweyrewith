@@ -102,6 +102,21 @@ function safeDateStr(val: any): string {
   return d.toISOString().split("T")[0];
 }
 
+/** استخراج الوقت من سلسلة تاريخ+وقت: "07/05/2026 10:00" → "10:00" */
+function safeTimeStr(val: any): string | null {
+  if (!val) return null;
+  const str = String(val).trim();
+  // ابحث عن نمط HH:mm في نهاية السلسلة
+  const m = str.match(/(\d{1,2}:\d{2})(:\d{2})?(\s*[AP]M)?$/i);
+  if (!m) return null;
+  // نُعيد بصيغة HH:mm فقط (بدون ثواني)
+  const [hh, mm] = m[1].split(":");
+  const h = parseInt(hh, 10);
+  const min = parseInt(mm, 10);
+  if (isNaN(h) || isNaN(min) || h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
 // ── تحويل دور الطرف إلى نوع ──
 function mapRoleToType(role: string): string {
   if (!role) return "other";
@@ -216,23 +231,26 @@ async function callMahakimAPI(payload: {
     getCaseDecisions(dossierId, affaire).catch(() => []),
   ]);
 
-  // الخطوة 4: تحديد تاريخ الجلسة القادمة
+  // الخطوة 4: تحديد تاريخ الجلسة القادمة والوقت المصاحب
   // نقارن بالتاريخ فقط (بدون وقت) لتضمين جلسات اليوم
   const today = new Date().toISOString().split("T")[0];
   let nextSessionDate: string | null = null;
+  let nextSessionTime: string | null = null;
   for (const d of decisions) {
     if (d.dateTimeNextAudience) {
       const dt = safeParseDate(d.dateTimeNextAudience);
       const dateStr = dt ? dt.toISOString().split("T")[0] : null;
-      console.log(`[mahakim] dateTimeNextAudience raw="${d.dateTimeNextAudience}" → parsed="${dateStr}" today="${today}" included=${!!(dateStr && dateStr >= today)}`);
+      const timeStr = safeTimeStr(d.dateTimeNextAudience);
+      console.log(`[mahakim] dateTimeNextAudience raw="${d.dateTimeNextAudience}" → date="${dateStr}" time="${timeStr}" included=${!!(dateStr && dateStr >= today)}`);
       if (dt && dateStr && dateStr >= today) {
         if (!nextSessionDate || dateStr < nextSessionDate) {
           nextSessionDate = dateStr;
+          nextSessionTime = timeStr;
         }
       }
     }
   }
-  console.log(`[mahakim] ✅ nextSessionDate final="${nextSessionDate}" (from ${decisions.length} decisions)`);
+  console.log(`[mahakim] ✅ nextSessionDate="${nextSessionDate}" nextSessionTime="${nextSessionTime}" (from ${decisions.length} decisions)`);
 
   // الخطوة 5: تحويل الأطراف
   const structuredParties = parties
@@ -249,6 +267,7 @@ async function callMahakimAPI(payload: {
     "تاريخ الإجراء": safeDateStr(d.dateTimeDecision),
     القرار: [d.contenuDecision, d.numeroJugement].filter(Boolean).join(" — "),
     "تاريخ الجلسة المقبلة": safeDateStr(d.dateTimeNextAudience),
+    "وقت الجلسة المقبلة": safeTimeStr(d.dateTimeNextAudience) || "",
   }));
 
   return {
@@ -263,7 +282,7 @@ async function callMahakimAPI(payload: {
       registration_date: card.dateEnregistrementDossierDansRegistre || "",
       last_judgment: card.libelleDernierJugement || "",
       national_number: dossierId,
-      session_time: "",
+      session_time: nextSessionTime || "",
       court_room: "",
       raw_api: card,
     },
@@ -271,7 +290,7 @@ async function callMahakimAPI(payload: {
     parties: parties.map((p: any) => p.nomPrenomPartie || "").filter(Boolean),
     structured_parties: structuredParties,
     next_session_date: nextSessionDate,
-    next_session_time: null,
+    next_session_time: nextSessionTime,
     next_session_room: null,
   };
 }
