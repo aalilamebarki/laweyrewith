@@ -27,6 +27,7 @@ import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
+import { resolvePortalCourts, parseCaseNumber } from '@/lib/court-mapping';
 
 const SESSION_ACTIONS = [
   { value: 'attend', label: 'الحضور' },
@@ -105,12 +106,26 @@ const CaseDetail = () => {
     }
   }, [latestJob?.status, latestJob?.id]);
 
+  // حساب محكمة الاستئناف تلقائياً من اسم المحكمة المُخزَّن
+  const resolvedCourts = caseData
+    ? resolvePortalCourts(
+        caseData.court,
+        parseCaseNumber(caseData.case_number || '').code
+      )
+    : null;
+
   // مزامنة تلقائية عند فتح الملف إذا لم يُزامَن خلال آخر 24 ساعة
   useEffect(() => {
     if (!caseData || !caseData.case_number || syncing) return;
 
-    const appealCourt = (caseData as any).mahakim_appellate_court;
-    if (!appealCourt) return; // لا يمكن المزامنة بدون محكمة الاستئناف
+    // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو من الحساب التلقائي
+    const savedAppealCourt = (caseData as any).mahakim_appellate_court;
+    const computedAppealCourt = resolvePortalCourts(
+      caseData.court,
+      parseCaseNumber(caseData.case_number).code
+    ).appealPortalLabel;
+    const appealCourt = savedAppealCourt || computedAppealCourt;
+    if (!appealCourt) return;
 
     const lastSynced = caseData.last_synced_at ? new Date(caseData.last_synced_at as string) : null;
     const hoursSinceSync = lastSynced
@@ -118,8 +133,7 @@ const CaseDetail = () => {
       : Infinity;
 
     if (hoursSinceSync >= 24) {
-      // مزامنة تلقائية صامتة (بدون toast)
-      startSync(caseData.case_number, appealCourt, undefined);
+      startSync(caseData.case_number, appealCourt, resolvePortalCourts(caseData.court, parseCaseNumber(caseData.case_number).code).primaryPortalLabel || undefined);
     }
   }, [caseData?.id]);
 
@@ -562,7 +576,10 @@ const CaseDetail = () => {
                   variant="outline"
                   className="gap-1"
                   disabled={syncing}
-                  onClick={() => startSync(caseData.case_number, undefined, undefined)}
+                  onClick={() => {
+                    const ac = (caseData as any).mahakim_appellate_court || resolvedCourts?.appealPortalLabel;
+                    startSync(caseData.case_number, ac || undefined, resolvedCourts?.primaryPortalLabel || undefined);
+                  }}
                 >
                   <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
                   {syncing ? 'جاري التحديث...' : 'تحديث'}

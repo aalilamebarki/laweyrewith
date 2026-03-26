@@ -272,6 +272,79 @@ async function callMahakimAPI(payload: {
   };
 }
 
+// ── خريطة أسماء المحاكم الابتدائية → محاكم الاستئناف المختصة ──
+// تُستخدم للحساب التلقائي عند غياب mahakim_appellate_court
+const COURT_TO_APPEAL_MAP: Array<{ keywords: string[]; appealLabel: string; primaryLabel?: string }> = [
+  // الرباط
+  { keywords: ['الرباط', 'تمارة', 'سلا', 'الخميسات', 'تيفلت', 'الرماني'], appealLabel: 'الرباط' },
+  // القنيطرة
+  { keywords: ['القنيطرة', 'سيدي قاسم', 'مشرع بلقصيري', 'سيدي سليمان', 'سوق أربعاء الغرب'], appealLabel: 'القنيطرة' },
+  // الدار البيضاء
+  { keywords: ['الدار البيضاء', 'الدار البيضاء', 'المحمدية', 'بنسليمان', 'بوزنيقة'], appealLabel: 'الدار البيضاء' },
+  // الجديدة
+  { keywords: ['الجديدة', 'سيدي بنور'], appealLabel: 'الجديدة' },
+  // فاس
+  { keywords: ['فاس', 'تاونات', 'صفرو', 'بولمان'], appealLabel: 'فاس' },
+  // تازة
+  { keywords: ['تازة', 'جرسيف'], appealLabel: 'تازة' },
+  // مراكش
+  { keywords: ['مراكش', 'تحناوت', 'شيشاوة', 'امنتانوت', 'قلعة السراغنة', 'ابن جرير'], appealLabel: 'مراكش' },
+  // ورزازات
+  { keywords: ['ورزازات', 'زاكورة', 'تنغير'], appealLabel: 'ورزازات' },
+  // آسفي
+  { keywords: ['آسفي', 'اليوسفية', 'الصويرة'], appealLabel: 'آسفي' },
+  // مكناس
+  { keywords: ['مكناس', 'أزرو', 'الحاجب', 'إفران'], appealLabel: 'مكناس' },
+  // الراشيدية
+  { keywords: ['الراشيدية', 'أرفود', 'ميدلت', 'الريش'], appealLabel: 'الراشيدية' },
+  // أكادير
+  { keywords: ['أكادير', 'إنزكان', 'بيوكرى', 'تارودانت', 'تيزنيت', 'طاطا'], appealLabel: 'أكادير' },
+  // كلميم
+  { keywords: ['كلميم', 'طانطان', 'أسا الزاك', 'سيدي إفني'], appealLabel: 'كلميم' },
+  // العيون
+  { keywords: ['العيون', 'بوجدور', 'السمارة', 'الداخلة'], appealLabel: 'العيون' },
+  // طنجة
+  { keywords: ['طنجة', 'أصيلة', 'العرائش', 'القصر الكبير'], appealLabel: 'طنجة' },
+  // تطوان
+  { keywords: ['تطوان', 'المضيق', 'شفشاون', 'وزان'], appealLabel: 'تطوان' },
+  // سطات
+  { keywords: ['سطات', 'بن أحمد', 'برشيد'], appealLabel: 'سطات' },
+  // بني ملال
+  { keywords: ['بني ملال', 'قصبة تادلة', 'الفقيه بن صالح', 'سوق السبت', 'أزيلال', 'دمنات', 'خنيفرة'], appealLabel: 'بني ملال' },
+  // خريبكة
+  { keywords: ['خريبكة', 'وادي زم', 'أبي الجعد'], appealLabel: 'خريبكة' },
+  // وجدة
+  { keywords: ['وجدة', 'جرادة', 'تاوريرت', 'بركان', 'فجيج'], appealLabel: 'وجدة' },
+  // الناظور
+  { keywords: ['الناظور', 'الدريوش'], appealLabel: 'الناظور' },
+  // الحسيمة
+  { keywords: ['الحسيمة', 'تارجيست'], appealLabel: 'الحسيمة' },
+  // تجارية
+  { keywords: ['التجارية بالرباط', 'التجارية بالدار البيضاء'], appealLabel: 'التجارية بالدار البيضاء' },
+  { keywords: ['التجارية بفاس', 'التجارية بوجدة'], appealLabel: 'التجارية بفاس' },
+  { keywords: ['التجارية بمراكش', 'التجارية ببني ملال'], appealLabel: 'التجارية بمراكش' },
+  { keywords: ['التجارية بطنجة'], appealLabel: 'التجارية بطنجة' },
+  { keywords: ['التجارية بأكادير'], appealLabel: 'التجارية بأكادير' },
+  // إدارية
+  { keywords: ['الإدارية بالرباط'], appealLabel: 'الإدارية بالرباط' },
+  { keywords: ['الإدارية بفاس'], appealLabel: 'الإدارية بفاس' },
+  { keywords: ['الإدارية بمراكش'], appealLabel: 'الإدارية بمراكش' },
+  { keywords: ['الإدارية بطنجة'], appealLabel: 'الإدارية بطنجة' },
+  { keywords: ['الإدارية بأكادير'], appealLabel: 'الإدارية بأكادير' },
+];
+
+/** حساب محكمة الاستئناف المختصة من اسم المحكمة الابتدائية */
+function resolveAppealCourtFromName(courtName: string | null | undefined): string | null {
+  if (!courtName) return null;
+  const name = courtName.trim();
+  for (const entry of COURT_TO_APPEAL_MAP) {
+    if (entry.keywords.some(k => name.includes(k))) {
+      return entry.appealLabel;
+    }
+  }
+  return null;
+}
+
 // ── بناء بيانات الطلب من بيانات الملف ──
 function buildSearchPayload(c: typeof cases.$inferSelect) {
   if (!c.case_number) return null;
@@ -281,7 +354,8 @@ function buildSearchPayload(c: typeof cases.$inferSelect) {
   const isFirstInstance = c.court_level === "first_instance";
 
   if (isFirstInstance) {
-    const appellateCourt = c.mahakim_appellate_court || "";
+    // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو نحسبها تلقائياً من اسم المحكمة
+    const appellateCourt = c.mahakim_appellate_court || resolveAppealCourtFromName(c.court) || "";
     if (!appellateCourt) return null;
     return {
       ...parsed,
@@ -848,6 +922,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
     const effectiveCaseNumber = caseNumber || caseRow?.case_number || "";
 
     if (appealCourt && effectiveCaseNumber) {
+      // استخدام محكمة الاستئناف المُرسَلة من الـ frontend
       const parsed = parseCaseNumber(effectiveCaseNumber);
       if (parsed) {
         payload = {
@@ -858,12 +933,48 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
         };
       }
     } else if (caseRow) {
+      // الملف موجود في Neon — buildSearchPayload يحسب محكمة الاستئناف تلقائياً
       payload = buildSearchPayload(caseRow);
+    } else if (!appealCourt && effectiveCaseNumber && accessToken) {
+      // الملف في Supabase فقط — نجلب بياناته لمعرفة المحكمة
+      try {
+        const supaRes = await supabaseRequest("GET", `cases?id=eq.${caseId}&select=court,court_level,mahakim_appellate_court`, null, accessToken);
+        if (supaRes.ok) {
+          const supaData = await supaRes.json();
+          const supaCase = Array.isArray(supaData) ? supaData[0] : supaData;
+          if (supaCase) {
+            const resolvedAppeal = supaCase.mahakim_appellate_court || resolveAppealCourtFromName(supaCase.court);
+            if (resolvedAppeal && effectiveCaseNumber) {
+              const parsed = parseCaseNumber(effectiveCaseNumber);
+              if (parsed) {
+                const isFirstInstance = (supaCase.court_level || "first_instance") === "first_instance";
+                payload = {
+                  ...parsed,
+                  court: resolvedAppeal,
+                  search_primary: isFirstInstance,
+                  primary_court: isFirstInstance ? (supaCase.court || "") : "",
+                };
+              }
+            }
+          }
+        }
+      } catch (_e) { /* تجاهل أخطاء جلب Supabase */ }
+    }
+
+    // محاولة أخيرة: حساب محكمة الاستئناف من رقم الملف فقط إن أمكن
+    if (!payload && effectiveCaseNumber) {
+      const parsed = parseCaseNumber(effectiveCaseNumber);
+      if (parsed && caseRow?.court) {
+        const autoAppeal = resolveAppealCourtFromName(caseRow.court);
+        if (autoAppeal) {
+          payload = { ...parsed, court: autoAppeal, search_primary: true, primary_court: caseRow.court };
+        }
+      }
     }
 
     if (!payload)
       return res.status(400).json({
-        error: "بيانات الملف غير مكتملة — تأكد من رقم الملف ومحكمة الاستئناف",
+        error: "لم يتم التعرف على محكمة الاستئناف — تحقق من أن اسم المحكمة مُدرَج بشكل صحيح في بيانات الملف",
       });
 
     // UUID صالح كقيمة افتراضية إذا لم يُرسَل userId
