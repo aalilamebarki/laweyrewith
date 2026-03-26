@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Scale, Plus, Pencil, Trash2, Phone, MapPin } from 'lucide-react';
+import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +28,7 @@ interface Props {
   onRefresh: () => void;
   clientName?: string;
   clientRole?: string;
+  currentClientId?: string;
 }
 
 const PARTY_TYPES = [
@@ -39,7 +41,17 @@ const PARTY_TYPES = [
 
 const getPartyType = (type: string) => PARTY_TYPES.find(t => t.value === type) || PARTY_TYPES[4];
 
-const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Props) => {
+function buildOpposingLabel(parties: Party[], clientType: string): string {
+  const opposingType = clientType === 'plaintiff' ? 'defendant' : 'plaintiff';
+  const opposingParties = parties.filter(p => p.party_type === opposingType && p.name.trim());
+  if (opposingParties.length === 0) return '';
+  if (opposingParties.length === 1) return opposingParties[0].name.trim();
+  return opposingParties[0].name.trim() + ' ومن معه';
+}
+
+const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, currentClientId }: Props) => {
+  const { user } = useAuth();
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingParty, setEditingParty] = useState<Party | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,6 +60,14 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
   const [formType, setFormType] = useState<string>('defendant');
   const [formPhone, setFormPhone] = useState('');
   const [formAddress, setFormAddress] = useState('');
+
+  const [clientDialogOpen, setClientDialogOpen] = useState(false);
+  const [selectedPartyForClient, setSelectedPartyForClient] = useState<Party | null>(null);
+  const [clientFormName, setClientFormName] = useState('');
+  const [clientFormPhone, setClientFormPhone] = useState('');
+  const [clientFormCin, setClientFormCin] = useState('');
+  const [clientFormAddress, setClientFormAddress] = useState('');
+  const [savingClient, setSavingClient] = useState(false);
 
   const openAdd = () => {
     setEditingParty(null);
@@ -108,11 +128,61 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
     onRefresh();
   };
 
+  const openClientDialog = (party: Party) => {
+    setSelectedPartyForClient(party);
+    setClientFormName(party.name.trim());
+    setClientFormPhone(party.phone || '');
+    setClientFormCin('');
+    setClientFormAddress(party.address || '');
+    setClientDialogOpen(true);
+  };
+
+  const handleSaveAsClient = async () => {
+    if (!clientFormName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
+    if (!selectedPartyForClient) return;
+    setSavingClient(true);
+    try {
+      const { data: newClient, error: clientErr } = await supabase
+        .from('clients')
+        .insert({
+          full_name: clientFormName.trim(),
+          phone: clientFormPhone.trim() || null,
+          cin: clientFormCin.trim() || null,
+          address: clientFormAddress.trim() || null,
+          user_id: user?.id ?? null,
+        })
+        .select('id')
+        .single();
+      if (clientErr) throw clientErr;
+
+      const opposingLabel = buildOpposingLabel(parties, selectedPartyForClient.party_type);
+
+      const { error: caseErr } = await supabase
+        .from('cases')
+        .update({
+          client_id: newClient.id,
+          ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+        })
+        .eq('id', caseId);
+      if (caseErr) throw caseErr;
+
+      toast.success(`تم حفظ "${clientFormName.trim()}" كموكل بنجاح`);
+      setClientDialogOpen(false);
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err.message || 'خطأ في حفظ الموكل');
+    }
+    setSavingClient(false);
+  };
+
   const grouped = PARTY_TYPES.reduce((acc, type) => {
     const group = parties.filter(p => p.party_type === type.value);
     if (group.length > 0) acc.push({ type, members: group });
     return acc;
   }, [] as { type: typeof PARTY_TYPES[0]; members: Party[] }[]);
+
+  const isCurrentClient = (p: Party) =>
+    clientName && clientName !== '—' && p.name.trim() === clientName.trim();
 
   return (
     <>
@@ -128,8 +198,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
           </Button>
         </CardHeader>
         <CardContent>
-          {/* الموكل */}
-          {clientName && (
+          {clientName && clientName !== '—' && (
             <div className="mb-3 p-3 rounded-lg border-2 border-primary/20 bg-primary/5">
               <div className="flex items-center gap-2">
                 <Badge className="text-xs bg-primary text-primary-foreground">
@@ -160,43 +229,67 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
                     <span>{type.icon}</span> {type.label} ({members.length})
                   </p>
                   <div className="space-y-2">
-                    {members.map(p => (
-                      <div key={p.id} className={cn(
-                        "flex items-start justify-between p-3 rounded-lg border gap-2",
-                        "hover:bg-muted/30 transition-colors"
-                      )}>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="font-medium text-sm">{p.name}</p>
-                            <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>
-                              {type.label}
-                            </Badge>
-                          </div>
-                          {(p.phone || p.address) && (
-                            <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                              {p.phone && (
-                                <span className="flex items-center gap-1">
-                                  <Phone className="h-3 w-3" /> {p.phone}
-                                </span>
+                    {members.map(p => {
+                      const isClient = isCurrentClient(p);
+                      return (
+                        <div key={p.id} className={cn(
+                          "flex items-start justify-between p-3 rounded-lg border gap-2",
+                          "hover:bg-muted/30 transition-colors",
+                          isClient && "border-primary/40 bg-primary/5"
+                        )}>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {isClient && (
+                                <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />
                               )}
-                              {p.address && (
-                                <span className="flex items-center gap-1">
-                                  <MapPin className="h-3 w-3" /> {p.address}
-                                </span>
+                              <p className="font-medium text-sm">{p.name}</p>
+                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>
+                                {type.label}
+                              </Badge>
+                              {isClient && (
+                                <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">
+                                  موكلي
+                                </Badge>
                               )}
                             </div>
-                          )}
+                            {(p.phone || p.address) && (
+                              <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                                {p.phone && (
+                                  <span className="flex items-center gap-1">
+                                    <Phone className="h-3 w-3" /> {p.phone}
+                                  </span>
+                                )}
+                                {p.address && (
+                                  <span className="flex items-center gap-1">
+                                    <MapPin className="h-3 w-3" /> {p.address}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {!isClient && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-[10px] gap-1 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
+                                onClick={() => openClientDialog(p)}
+                                title="تعيين كموكل"
+                              >
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">موكل</span>
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(p.id, p.name)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}>
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(p.id, p.name)}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               ))}
@@ -205,6 +298,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
         </CardContent>
       </Card>
 
+      {/* ── حوار تعديل / إضافة طرف ── */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
@@ -257,6 +351,81 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole }: Pro
             <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
             <Button onClick={handleSave} disabled={saving || !formName.trim()}>
               {saving ? 'جاري الحفظ...' : editingParty ? 'تعديل' : 'إضافة'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── حوار تعيين الموكل ── */}
+      <Dialog open={clientDialogOpen} onOpenChange={setClientDialogOpen}>
+        <DialogContent className="sm:max-w-md" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserCheck className="h-5 w-5 text-yellow-500" />
+              تعيين كموكل وحفظه في قائمة الموكلين
+            </DialogTitle>
+          </DialogHeader>
+          {selectedPartyForClient && (
+            <div className="mb-2 p-2 rounded bg-muted/40 text-xs text-muted-foreground">
+              الصفة:{' '}
+              <span className="font-medium">
+                {getPartyType(selectedPartyForClient.party_type).label}
+              </span>
+              {' ← '}
+              سيكون الطرف المعاكس:{' '}
+              <span className="font-medium text-foreground">
+                {buildOpposingLabel(parties, selectedPartyForClient.party_type) || '(غير محدد)'}
+              </span>
+            </div>
+          )}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>الاسم الكامل *</Label>
+              <Input
+                value={clientFormName}
+                onChange={e => setClientFormName(e.target.value)}
+                placeholder="اسم الموكل..."
+                autoFocus
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>رقم الهاتف</Label>
+                <Input
+                  value={clientFormPhone}
+                  onChange={e => setClientFormPhone(e.target.value)}
+                  placeholder="0600000000"
+                  dir="ltr"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>رقم البطاقة الوطنية</Label>
+                <Input
+                  value={clientFormCin}
+                  onChange={e => setClientFormCin(e.target.value)}
+                  placeholder="A123456"
+                  dir="ltr"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>العنوان</Label>
+              <Input
+                value={clientFormAddress}
+                onChange={e => setClientFormAddress(e.target.value)}
+                placeholder="العنوان..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setClientDialogOpen(false)}>إلغاء</Button>
+            <Button
+              onClick={handleSaveAsClient}
+              disabled={savingClient || !clientFormName.trim()}
+              className="gap-1.5"
+            >
+              <UserCheck className="h-4 w-4" />
+              {savingClient ? 'جاري الحفظ...' : 'حفظ كموكل'}
             </Button>
           </DialogFooter>
         </DialogContent>

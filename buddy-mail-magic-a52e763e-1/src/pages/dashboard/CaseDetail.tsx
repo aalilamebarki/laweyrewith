@@ -181,7 +181,26 @@ const CaseDetail = () => {
   if (!caseData) return null;
 
   const clientName = caseData.clients?.full_name || '—';
-  const clientRole: string | null = null;
+
+  // تحديد صفة الموكل من قائمة الأطراف
+  const clientParty = opponents.find(o =>
+    clientName !== '—' && o.name.trim() === clientName.trim()
+  );
+  const clientRole: string | null = clientParty?.party_type || null;
+
+  // الطرف المعاكس: إذا الموكل مدعٍ → نعرض المدعى عليهم، والعكس بالعكس
+  const opposingType = clientRole === 'plaintiff' ? 'defendant'
+    : clientRole === 'defendant' ? 'plaintiff'
+    : 'defendant';
+  const opposingNames = opponents
+    .filter(o => o.party_type === opposingType)
+    .map(o => o.name.trim())
+    .filter(Boolean);
+  const opposingLabel = opposingNames.length === 0
+    ? (caseData.opposing_party || '—')
+    : opposingNames.length === 1
+    ? opposingNames[0]
+    : opposingNames[0] + ' ومن معه';
 
   return (
     <div className="space-y-4 md:space-y-5">
@@ -197,7 +216,7 @@ const CaseDetail = () => {
                 لفائدة: {clientName}
               </h1>
               <p className="text-sm text-muted-foreground mr-0">
-                ضد: {opponents.filter(o => o.party_type === 'defendant').map(o => o.name).join(' و ') || caseData.opposing_party || '—'}
+                ضد: {opposingLabel}
               </p>
             </div>
           </div>
@@ -423,6 +442,7 @@ const CaseDetail = () => {
             onRefresh={fetchData}
             clientName={clientName}
             clientRole={clientRole}
+            currentClientId={caseData.client_id || undefined}
           />
         </TabsContent>
 
