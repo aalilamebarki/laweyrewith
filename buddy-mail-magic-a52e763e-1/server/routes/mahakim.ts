@@ -1293,6 +1293,120 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
+// POST /api/mahakim/sync-retry-failed
+// إعادة محاولة الملفات التي فشل جلبها بسبب الشبكة
+// يُستدعى تلقائياً من scheduler خلال 9ص–6م بتوقيت المغرب
+// ═══════════════════════════════════════════════════════════════
+router.post("/sync-retry-failed", async (req: Request, res: Response) => {
+  try {
+    // الحد الأدنى بين محاولتين: 25 دقيقة
+    const MIN_RETRY_GAP_MS = 25 * 60 * 1000;
+    const cutoff = new Date(Date.now() - MIN_RETRY_GAP_MS);
+
+    // جلب آخر مهمة فاشلة لكل ملف (فشل شبكة فقط، آخر محاولة > 25 دقيقة)
+    const failedJobs = await db
+      .select({
+        case_id: mahakim_sync_jobs.case_id,
+        error_message: mahakim_sync_jobs.error_message,
+        updated_at: mahakim_sync_jobs.updated_at,
+      })
+      .from(mahakim_sync_jobs)
+      .where(
+        and(
+          eq(mahakim_sync_jobs.status, "failed"),
+          lt(mahakim_sync_jobs.updated_at, cutoff)
+        )
+      )
+      .orderBy(desc(mahakim_sync_jobs.updated_at));
+
+    // نبقي على ملف واحد فقط لكل case_id (الأحدث)
+    const seenCases = new Set<string>();
+    const networkFailedCases: string[] = [];
+    for (const job of failedJobs) {
+      if (seenCases.has(job.case_id)) continue;
+      seenCases.add(job.case_id);
+      // فشل شبكة فقط (اتصال أو timeout) — نتجاهل الأخطاء المنطقية
+      const isNetworkError =
+        !job.error_message ||
+        job.error_message.includes("تعذّر الاتصال") ||
+        job.error_message.includes("timed out") ||
+        job.error_message.includes("timeout") ||
+        job.error_message.includes("ECONNREFUSED") ||
+        job.error_message.includes("socket");
+      if (isNetworkError) networkFailedCases.push(job.case_id);
+    }
+
+    if (networkFailedCases.length === 0) {
+      return res.json({ retried: 0, message: "لا توجد ملفات تحتاج إعادة محاولة" });
+    }
+
+    // أقصى 5 ملفات في كل دورة للحفاظ على خفة السيرفر
+    const toRetry = networkFailedCases.slice(0, 5);
+
+    const caseRows = await db
+      .select()
+      .from(cases)
+      .where(and(isNotNull(cases.case_number), eq(cases.status, "active")));
+
+    const matchedCases = caseRows.filter((c) => toRetry.includes(c.id));
+
+    const results: any[] = [];
+
+    for (const c of matchedCases) {
+      const payload = buildSearchPayload(c as any);
+      if (!payload) {
+        results.push({ case_id: c.id, status: "skipped", reason: "بيانات المحكمة ناقصة" });
+        continue;
+      }
+
+      // إنشاء مهمة جديدة
+      const [job] = await db
+        .insert(mahakim_sync_jobs)
+        .values({
+          case_id: c.id,
+          user_id: "00000000-0000-0000-0000-000000000000",
+          case_number: c.case_number || "",
+          status: "running",
+          request_payload: payload as any,
+        })
+        .returning();
+
+      try {
+        const result = await callMahakimAPI(payload);
+        if (result.status === "success") {
+          const saved = await saveScraperResult(c.id, result);
+          await db
+            .update(mahakim_sync_jobs)
+            .set({ status: "completed", result_data: saved as any, next_session_date: saved.next_session_date, updated_at: new Date(), completed_at: new Date() })
+            .where(eq(mahakim_sync_jobs.id, job.id));
+          results.push({ case_id: c.id, case_number: c.case_number, status: "success" });
+          console.log(`[retry] ✅ ${c.case_number} — نجح الجلب`);
+        } else {
+          await db
+            .update(mahakim_sync_jobs)
+            .set({ status: "failed", error_message: result.error || "لا نتائج", updated_at: new Date(), completed_at: new Date() })
+            .where(eq(mahakim_sync_jobs.id, job.id));
+          results.push({ case_id: c.id, status: result.status });
+        }
+      } catch (err: any) {
+        await db
+          .update(mahakim_sync_jobs)
+          .set({ status: "failed", error_message: err.message, updated_at: new Date(), completed_at: new Date() })
+          .where(eq(mahakim_sync_jobs.id, job.id));
+        results.push({ case_id: c.id, status: "error", error: err.message });
+      }
+    }
+
+    const successCount = results.filter((r) => r.status === "success").length;
+    console.log(`[retry] دورة إعادة المحاولة: ${successCount}/${matchedCases.length} ملف نجح`);
+    return res.json({ retried: matchedCases.length, succeeded: successCount, results });
+  } catch (err: any) {
+    console.error("[sync-retry-failed]", err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/jobs — سجل مهام المزامنة
 // ═══════════════════════════════════════════════════════════════
 router.get("/jobs", async (_req: Request, res: Response) => {
