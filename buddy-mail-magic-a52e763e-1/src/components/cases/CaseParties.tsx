@@ -229,6 +229,9 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const [clientFormAddress, setClientFormAddress] = useState('');
   const [savingClient, setSavingClient] = useState(false);
 
+  // ── بحث داخل الأطراف المجلوبة ──
+  const [partiesSearch, setPartiesSearch] = useState('');
+
   // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
@@ -400,8 +403,13 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setSavingClient(false);
   };
 
+  const searchQuery = partiesSearch.trim();
+  const filteredParties = searchQuery
+    ? parties.filter(p => p.name.includes(searchQuery))
+    : parties;
+
   const grouped = PARTY_TYPES.reduce((acc, type) => {
-    const group = parties.filter(p => p.party_type === type.value);
+    const group = filteredParties.filter(p => p.party_type === type.value);
     if (group.length > 0) acc.push({ type, members: group });
     return acc;
   }, [] as { type: typeof PARTY_TYPES[0]; members: Party[] }[]);
@@ -411,18 +419,38 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   return (
     <>
       <Card>
-        <CardHeader className="pb-3 flex flex-row items-center justify-between">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Scale className="h-4 w-4" />
-            أطراف القضية
-            <Badge variant="outline" className="text-xs font-normal">{parties.length} طرف</Badge>
-          </CardTitle>
-          <Button size="sm" onClick={openAdd} className="gap-1">
-            <Plus className="h-4 w-4" /> إضافة طرف
-          </Button>
+        <CardHeader className="pb-3">
+          <div className="flex flex-row items-center justify-between">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Scale className="h-4 w-4" />
+              أطراف القضية
+              <Badge variant="outline" className="text-xs font-normal">{parties.length} طرف</Badge>
+            </CardTitle>
+            <Button size="sm" onClick={openAdd} className="gap-1">
+              <Plus className="h-4 w-4" /> إضافة طرف
+            </Button>
+          </div>
+          {parties.length >= 5 && (
+            <div className="relative mt-2">
+              <Search className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                className="pr-9 h-9 text-sm"
+                placeholder={`ابحث في ${parties.length} طرف...`}
+                value={partiesSearch}
+                onChange={e => setPartiesSearch(e.target.value)}
+              />
+              {partiesSearch && (
+                <button
+                  onClick={() => setPartiesSearch('')}
+                  className="absolute left-2.5 top-2 text-muted-foreground hover:text-foreground text-lg leading-none"
+                  title="مسح البحث"
+                >×</button>
+              )}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {assignedClients.length > 0 && (
+          {assignedClients.length > 0 && !searchQuery && (
             <div className="mb-3 p-3 rounded-lg border-2 border-primary/20 bg-primary/5 space-y-1">
               {assignedClients.map(p => (
                 <div key={p.id} className="flex items-center gap-2 flex-wrap">
@@ -442,8 +470,19 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               <p className="text-sm text-muted-foreground">لم يتم استيراد أطراف القضية بعد</p>
               <p className="text-xs text-muted-foreground">ستظهر الأطراف تلقائياً عند المزامنة مع بوابة محاكم، أو يمكنك إضافتها يدوياً</p>
             </div>
+          ) : grouped.length === 0 && searchQuery ? (
+            <div className="text-center py-8 space-y-2">
+              <Search className="h-8 w-8 text-muted-foreground/30 mx-auto" />
+              <p className="text-sm text-muted-foreground">لا توجد نتائج لـ "{searchQuery}"</p>
+              <button onClick={() => setPartiesSearch('')} className="text-xs text-primary hover:underline">مسح البحث</button>
+            </div>
           ) : (
             <div className="space-y-4">
+              {searchQuery && (
+                <p className="text-xs text-muted-foreground">
+                  {filteredParties.length} نتيجة من أصل {parties.length} طرف
+                </p>
+              )}
               {grouped.map(({ type, members }) => (
                 <div key={type.value}>
                   <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
@@ -452,6 +491,19 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                   <div className="space-y-2">
                     {members.map(p => {
                       const isPartyClient = isClient(p);
+                      // تمييز نص البحث داخل الاسم
+                      const highlightName = (name: string) => {
+                        if (!searchQuery) return <span>{name}</span>;
+                        const idx = name.indexOf(searchQuery);
+                        if (idx === -1) return <span>{name}</span>;
+                        return (
+                          <span>
+                            {name.slice(0, idx)}
+                            <mark className="bg-yellow-200 dark:bg-yellow-700 rounded px-0.5">{name.slice(idx, idx + searchQuery.length)}</mark>
+                            {name.slice(idx + searchQuery.length)}
+                          </span>
+                        );
+                      };
                       return (
                         <div key={p.id} className={cn(
                           "flex items-start justify-between p-3 rounded-lg border gap-2",
@@ -461,7 +513,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               {isPartyClient && <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />}
-                              <p className="font-medium text-sm">{p.name}</p>
+                              <p className="font-medium text-sm">{highlightName(p.name)}</p>
                               <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{type.label}</Badge>
                               {isPartyClient && (
                                 <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">موكلي</Badge>
