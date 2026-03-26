@@ -175,18 +175,32 @@ async function callMahakimAPI(payload: {
 }): Promise<any> {
   const { numero, code, annee, court, search_primary, primary_court } = payload;
 
-  // الخطوة 1: جلب محاكم الاستئناف (مع احتياطي للرموز القياسية)
-  let appealCourts = await getAppealCourts(code).catch(() => [] as any[]);
+  // الخطوة 1: جلب محاكم الاستئناف
+  // رمز الملف (code) قد يكون رمز محكمة ابتدائية (ينتهي بـ 02، 03...) وليس رمز استئناف (01)
+  // مثال: 1402 (ابتدائية منطقة 14) → رمز استئناف المنطقة = 1401
+  const appealMark =
+    code.length === 4 && !code.endsWith("01")
+      ? code.slice(0, 2) + "01"
+      : code;
+
+  let appealCourts = await getAppealCourts(appealMark).catch(() => [] as any[]);
+
+  // احتياطي: جرب الرمز الأصلي إذا لم يُعطِ appealMark نتائج
+  if ((!Array.isArray(appealCourts) || appealCourts.length === 0) && appealMark !== code) {
+    appealCourts = await getAppealCourts(code).catch(() => []);
+  }
+
+  // احتياطي: جرب رموز مناطق استئناف رئيسية أخرى
   if (!Array.isArray(appealCourts) || appealCourts.length === 0) {
-    // جرب الرموز القياسية المعروفة
-    for (const fallbackMark of ["1101", "1201", "1301"]) {
-      if (fallbackMark === code) continue;
+    for (const fallbackMark of ["1201","1101","1301","1401","1501","1601"]) {
+      if (fallbackMark === appealMark || fallbackMark === code) continue;
       appealCourts = await getAppealCourts(fallbackMark).catch(() => []);
       if (Array.isArray(appealCourts) && appealCourts.length > 0) break;
     }
   }
+
   if (!Array.isArray(appealCourts) || appealCourts.length === 0) {
-    throw new Error(`لم يتم العثور على أي محاكم استئناف للرمز: ${code}`);
+    throw new Error(`لم يتم العثور على أي محاكم استئناف للرمز: ${code} (appealMark=${appealMark})`);
   }
 
   let courtId: string;
@@ -198,7 +212,7 @@ async function callMahakimAPI(payload: {
       throw new Error(`لم يتم العثور على محكمة الاستئناف: "${court}"`);
     }
     const appealCourtId = String(appealCourt.idJuridiction);
-    const firstInstanceCourts = await getFirstInstanceCourts(code, appealCourtId);
+    const firstInstanceCourts = await getFirstInstanceCourts(appealMark, appealCourtId);
     const primaryCourtObj = findCourtByName(firstInstanceCourts, primary_court);
     if (!primaryCourtObj) {
       throw new Error(`لم يتم العثور على المحكمة الابتدائية: "${primary_court}"`);
