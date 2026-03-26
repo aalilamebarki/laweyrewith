@@ -399,19 +399,16 @@ async function saveScraperResult(
   }
 
   if (accessToken) {
-    // تحديث شامل لجميع حقول الملف المُستخرجة من بوابة محاكم
+    // تحديث حقول الملف المُستخرجة من بوابة محاكم
+    // ملاحظة: فقط الأعمدة الموجودة في Supabase تُرسَل هنا
+    // (mahakim_national_number وأعمدة أخرى موسّعة تحتاج migration منفصل)
     const supaUpdateData: Record<string, any> = {
       last_synced_at: new Date().toISOString(),
+      last_sync_result: scraperResult,
     };
     if (department) supaUpdateData.mahakim_department = department;
     if (lastJudgment) supaUpdateData.mahakim_status = lastJudgment;
     if (judge) supaUpdateData.mahakim_judge = judge;
-    if (nationalNumber) supaUpdateData.mahakim_national_number = nationalNumber;
-    if (caseType) supaUpdateData.mahakim_case_type = caseType;
-    if (subject) supaUpdateData.mahakim_subject = subject;
-    if (registrationDate) supaUpdateData.mahakim_registration_date = registrationDate;
-    if (participationType) supaUpdateData.mahakim_participation_type = participationType;
-    if (appealCourt) supaUpdateData.mahakim_appellate_court = appealCourt;
     await supabaseRequest(
       "PATCH",
       `cases?id=eq.${caseId}`,

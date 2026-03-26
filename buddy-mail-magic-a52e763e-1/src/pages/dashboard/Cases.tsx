@@ -60,9 +60,12 @@ const Cases = () => {
   // الجلب لا يزال جارياً: لم تتم المزامنة بعد
   const isPendingScrape = (c: any) => isMahakimCase(c) && !c.last_synced_at;
   // الجلب انتهى لكن لم يُجلب أي بيانات (فشل الجلب)
+  // last_sync_result يُحفظ دائماً في Supabase عند أي مزامنة ناجحة
+  // حتى لو كان الملف بدون قاضٍ أو حكم أو غرفة (ملفات حديثة)
   const isSyncFailed = (c: any) =>
     isMahakimCase(c) &&
     !!c.last_synced_at &&
+    !c.last_sync_result &&
     !c.mahakim_status &&
     !c.mahakim_judge &&
     !c.mahakim_department;
