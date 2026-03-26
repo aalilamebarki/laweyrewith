@@ -51,8 +51,12 @@ function findCourtByName(courts: any[], name: string): any {
 // ── تحليل آمن للتاريخ (يرجع null إذا كان غير صالح) ──
 function safeParseDate(val: any): Date | null {
   if (!val) return null;
-  const str = String(val).trim();
+  let str = String(val).trim();
   if (!str) return null;
+
+  // إزالة جزء الوقت إن وُجد: "07/05/2026 10:00" → "07/05/2026"
+  // يدعم: "HH:mm" و "HH:mm:ss" مع أو بدون مسافة
+  str = str.replace(/[\s\u00A0]+\d{1,2}:\d{2}(:\d{2})?(\s*[AP]M)?$/i, "").trim();
 
   // ISO format فقط: "2025-03-23" أو "2025-03-23T10:00:00..."
   // نستخدم new Date() للصيغة ISO فقط (تبدأ بـ YYYY-)
@@ -64,7 +68,7 @@ function safeParseDate(val: any): Date | null {
   // تقسيم يدوي لصيغ "/" أو "-" غير ISO
   // "07/01/2026" → DD/MM/YYYY = 7 يناير 2026 (وليس 1 يوليو!)
   // "2025/01/07" → YYYY/MM/DD = 7 يناير 2025
-  const parts = str.split(/[\/]/);
+  const parts = str.split("/");
   if (parts.length === 3) {
     const [a, b, c] = parts.map(Number);
     if (c > 1900 && b >= 1 && b <= 12 && a >= 1 && a <= 31) {
