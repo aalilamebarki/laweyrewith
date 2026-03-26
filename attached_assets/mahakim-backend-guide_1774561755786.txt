@@ -1,0 +1,538 @@
+================================================================================
+  دليل دمج باك إند محاكم المغربية (mahakim.ma)
+  Backend Integration Guide for Moroccan Court Case Tracking
+================================================================================
+
+هذا الملف يحتوي على كود باك إند كامل للاتصال بموقع محاكم المغربية (mahakim.ma)
+واسترجاع بيانات الملفات القضائية. الكود مكتوب بـ TypeScript ويعمل مع Express.
+يمكن دمجه مع أي مشروع Node.js/Express موجود.
+
+================================================================================
+  كيف يعمل النظام (الشرح التقني)
+================================================================================
+
+موقع mahakim.ma يستخدم middleware API داخلي للوصول للبيانات. هذا الـ API:
+
+1. يتطلب تشفير جميع الـ query parameters بـ AES-256-CBC
+2. يُرجع البيانات مشفرة أيضاً ويجب فك تشفيرها
+3. يستخدم Authorization header ثابت: "Bearer test"
+4. الـ Base URL: https://www.mahakim.ma/middleware/api/
+
+مفتاح التشفير (AES-256-CBC):
+  Key (base64): q6KGnnv7VXVSA4pDotDyWNx8ca5mKxWkn0eL784GxKQ=
+  IV  (base64): k3vi7ZFUB8/XSID2AXEwug==
+
+عملية التشفير:
+  1. تشفير النص بـ AES-256-CBC باستخدام المفتاح والـ IV
+  2. تحويل النتيجة إلى base64
+  3. عمل URL encode للنتيجة
+
+عملية فك التشفير:
+  1. تحويل من base64 إلى buffer
+  2. فك التشفير بـ AES-256-CBC بنفس المفتاح والـ IV
+  3. النتيجة تكون JSON string يتم تحويلها لـ object
+
+================================================================================
+  الـ APIs المتاحة وكيفية استخدامها
+================================================================================
+
+--- 1. قائمة محاكم الاستئناف ---
+GET SuiviDossiers/ListeJuridictions2Instance?CodeD=encrypt(mark)
+  - mark: رمز المحكمة (4 أرقام مثل 1101, 1201, 1301)
+  - يُرجع: [{idJuridiction: number, nomJuridiction: string}, ...]
+
+--- 2. قائمة المحاكم الابتدائية ---
+GET SuiviDossiers/Juridictions1Instance?CodeD=encrypt(mark)&idJur2Ins=encrypt(appealCourtId)
+  - mark: رمز المحكمة
+  - appealCourtId: معرف محكمة الاستئناف (من الـ API السابق)
+  - يُرجع: [{idJuridiction: number, nomJuridiction: string}, ...]
+
+--- 3. البحث عن ملف قضائي ---
+GET SuiviDossiers/CarteDossier?numeroCompletDossier=encrypt(fullNum)&idJuridiction=encrypt(courtId)
+  - fullNum = year + mark + numero (مثال: "202411011" = سنة 2024 + رمز 1101 + رقم 1)
+  - courtId: معرف المحكمة
+  - يُرجع:
+    {
+      idDossierCivil: number,        // معرف الملف (يُستخدم في باقي الـ APIs)
+      affaire: string,               // نوع القضية (DC, DA, DCO, إلخ)
+      libEntite: string,             // الهيئة
+      jugeRapporteur: string,        // القاضي المقرر
+      dateEnregistrementDossierDansRegistre: string, // تاريخ التسجيل
+      typeRequette: string,          // نوع الطلب
+      numeroCompletDossier1Instance: string,  // رقم الملف درجة أولى
+      juridiction1Instance: string,           // اسم المحكمة درجة أولى
+      numeroCompletDossier2Instance: string,  // رقم الملف درجة ثانية
+      juridiction2Instance: string,           // اسم المحكمة درجة ثانية
+      objetDossier: string,                   // موضوع الدعوى
+      libelleDernierJugement: string,         // آخر حكم
+      dateDernierJugement: string,            // تاريخ آخر حكم
+      etatDernierJugement: string,            // حالة الحكم
+      dateEtatJugementPret: string            // تاريخ جهوزية الحكم
+    }
+
+--- 4. أطراف القضية ---
+GET SuiviDossiers/ListeParties?idDoss=encrypt(dossierId)&typeaffaire=encrypt(affaire)
+  - dossierId: idDossierCivil من نتيجة البحث
+  - affaire: نوع القضية من نتيجة البحث (مثل "DC")
+  - يُرجع:
+    [{
+      idPartie: number,              // معرف الطرف
+      codeTypePersonne: string,      // "PP" شخص ذاتي أو "PM" شخص معنوي
+      rolePartie: string,            // دور الطرف (مدعي، مدعى عليه، إلخ)
+      nomPrenomPartie: string,       // اسم الطرف
+      countAvocatsPartie: number,    // عدد المحامين
+      countHuissiersPartie: number,  // عدد المفوضين القضائيين
+      countMandatairesPartie: number,// عدد الوكلاء
+      countRepresentantsPartie: number // عدد الممثلين
+    }, ...]
+
+--- 5. أحكام/قرارات القضية ---
+GET SuiviDossiers/ListeDicisions?idDossiers=encrypt(dossierId)&typeaffaire=encrypt(affaire)
+  - يُرجع:
+    [{
+      idDecision: number,
+      dateTimeDecision: string,      // تاريخ القرار
+      typeDecision: string,          // نوع القرار
+      contenuDecision: string,       // محتوى القرار
+      numeroJugement: string,        // رقم الحكم
+      dateTimeNextAudience: string   // تاريخ الجلسة القادمة
+    }, ...]
+
+--- 6. محامو طرف معين ---
+GET SuiviDossiers/ListeAvocats?idPar=encrypt(partieId)&typePersonne=encrypt(codeTypePersonne)&typeaffaire=encrypt(affaire)
+  - يُرجع: ["اسم المحامي (الهيئة)", ...]
+
+--- 7. المفوضون القضائيون ---
+GET SuiviDossiers/ListeHuissiers?idPar=encrypt(partieId)&typePersonne=encrypt(codeTypePersonne)&typeaffaire=encrypt(affaire)
+  - يُرجع: مصفوفة أسماء
+
+--- 8. الوكلاء ---
+GET SuiviDossiers/ListeMandataires?idPar=encrypt(partieId)&typePersonne=encrypt(codeTypePersonne)&typeaffaire=encrypt(affaire)
+  - يُرجع: مصفوفة أسماء أو null
+
+--- 9. الممثلون ---
+GET SuiviDossiers/ListeRepresentants?idPar=encrypt(partieId)&typePersonne=encrypt(codeTypePersonne)&typeaffaire=encrypt(affaire)
+  - يُرجع: مصفوفة أسماء أو null
+
+--- 10. الودائع ---
+GET SuiviDossiers/ListeDepotsDossier?idDoss=encrypt(dossierId)&typeaffaire=encrypt(affaire)
+  - يُرجع: مصفوفة
+
+--- 11. الملفات المرتبطة ---
+GET SuiviDossiers/ListeDossiersAttache?Dossier=encrypt(dossierId)&typeaffaire=encrypt(affaire)
+  - يُرجع:
+    [{
+      natureRelation: string,    // نوع العلاقة (تبليغ، تنفيذ، إلخ)
+      nomJuridiction: string,    // اسم المحكمة
+      numeroDossier: string      // رقم الملف المرتبط
+    }, ...]
+
+--- 12. الخبرات القضائية ---
+GET SuiviDossiers/ListeExpertisesJudiciaire?idDossiers=encrypt(dossierId)&typeaffaire=encrypt(affaire)
+  - يُرجع: مصفوفة
+
+================================================================================
+  أنواع القضايا (Case Type Codes)
+================================================================================
+
+DC   = المحاكم العادية (مدني)
+DA   = المحاكم الإدارية
+DCO  = المحاكم التجارية
+DNC  = تبليغ (عادي)
+DNA  = تبليغ (إداري)
+DNCO = تبليغ (تجاري)
+DEC  = تنفيذ (عادي)
+DEA  = تنفيذ (إداري)
+DECO = تنفيذ (تجاري)
+DP   = جنائي
+Pl   = شكاية
+PV   = محضر
+
+================================================================================
+  الملف الأول: lib/mahakim.ts
+  (مكتبة الاتصال بمحاكم.ما - التشفير وفك التشفير واستدعاء الـ APIs)
+  لا يحتاج أي مكتبات خارجية - يستخدم فقط crypto و https المدمجتين في Node.js
+================================================================================
+
+import crypto from "crypto";
+import https from "https";
+
+const KEY = Buffer.from("q6KGnnv7VXVSA4pDotDyWNx8ca5mKxWkn0eL784GxKQ=", "base64");
+const IV = Buffer.from("k3vi7ZFUB8/XSID2AXEwug==", "base64");
+const BASE = "https://www.mahakim.ma/middleware/api";
+const REQUEST_TIMEOUT_MS = 10000;
+
+export function encrypt(text: string): string {
+  const cipher = crypto.createCipheriv("aes-256-cbc", KEY, IV);
+  let encrypted = cipher.update(text, "utf8");
+  encrypted = Buffer.concat([encrypted, cipher.final()]);
+  return encodeURIComponent(encrypted.toString("base64"));
+}
+
+export function decrypt(encData: string): string {
+  const decipher = crypto.createDecipheriv("aes-256-cbc", KEY, IV);
+  let decrypted = decipher.update(Buffer.from(encData, "base64"), undefined, "utf8");
+  decrypted += decipher.final("utf8");
+  return decrypted;
+}
+
+function apiGet(path: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const url = `${BASE}/${path}`;
+    const req = https.get(url, { headers: { Authorization: "Bearer test" }, timeout: REQUEST_TIMEOUT_MS }, (res) => {
+      let data = "";
+      res.on("data", (chunk: string) => (data += chunk));
+      res.on("end", () => {
+        if (res.statusCode === 200 && data) {
+          try {
+            const parsed = JSON.parse(data);
+            const val = parsed.data?.value || parsed.data;
+            if (val) {
+              try {
+                resolve(JSON.parse(decrypt(val)));
+              } catch {
+                resolve(decrypt(val));
+              }
+            } else {
+              resolve(parsed);
+            }
+          } catch {
+            reject(new Error("Failed to parse API response"));
+          }
+        } else if (res.statusCode === 204) {
+          resolve([]);
+        } else {
+          reject(new Error(`API returned ${res.statusCode}`));
+        }
+      });
+    });
+    req.on("error", reject);
+    req.on("timeout", () => {
+      req.destroy();
+      reject(new Error("Request to mahakim.ma timed out"));
+    });
+  });
+}
+
+export async function getAppealCourts(mark: string): Promise<any[]> {
+  return apiGet(`SuiviDossiers/ListeJuridictions2Instance?CodeD=${encrypt(mark)}`);
+}
+
+export async function getFirstInstanceCourts(mark: string, appealCourtId: string): Promise<any[]> {
+  return apiGet(
+    `SuiviDossiers/Juridictions1Instance?CodeD=${encrypt(mark)}&idJur2Ins=${encrypt(appealCourtId)}`
+  );
+}
+
+export async function searchCase(
+  mark: string,
+  year: string,
+  numero: string,
+  courtId: string
+): Promise<any> {
+  const fullNum = year + mark + numero;
+  return apiGet(
+    `SuiviDossiers/CarteDossier?numeroCompletDossier=${encrypt(fullNum)}&idJuridiction=${encrypt(courtId)}`
+  );
+}
+
+export async function getCaseParties(dossierId: string, affaire: string): Promise<any[]> {
+  return apiGet(
+    `SuiviDossiers/ListeParties?idDoss=${encrypt(dossierId)}&typeaffaire=${encrypt(affaire)}`
+  );
+}
+
+export async function getCaseDecisions(dossierId: string, affaire: string): Promise<any[]> {
+  return apiGet(
+    `SuiviDossiers/ListeDicisions?idDossiers=${encrypt(dossierId)}&typeaffaire=${encrypt(affaire)}`
+  );
+}
+
+export async function getCaseAttorneys(partieId: string, typePersonne: string, affaire: string): Promise<any[]> {
+  const result = await apiGet(
+    `SuiviDossiers/ListeAvocats?idPar=${encrypt(partieId)}&typePersonne=${encrypt(typePersonne)}&typeaffaire=${encrypt(affaire)}`
+  );
+  return Array.isArray(result) ? result : [];
+}
+
+export async function getCaseHuissiers(partieId: string, typePersonne: string, affaire: string): Promise<any[]> {
+  const result = await apiGet(
+    `SuiviDossiers/ListeHuissiers?idPar=${encrypt(partieId)}&typePersonne=${encrypt(typePersonne)}&typeaffaire=${encrypt(affaire)}`
+  );
+  return Array.isArray(result) ? result : [];
+}
+
+export async function getCaseMandataires(partieId: string, typePersonne: string, affaire: string): Promise<any[]> {
+  const result = await apiGet(
+    `SuiviDossiers/ListeMandataires?idPar=${encrypt(partieId)}&typePersonne=${encrypt(typePersonne)}&typeaffaire=${encrypt(affaire)}`
+  );
+  return Array.isArray(result) ? result : [];
+}
+
+export async function getCaseRepresentants(partieId: string, typePersonne: string, affaire: string): Promise<any[]> {
+  const result = await apiGet(
+    `SuiviDossiers/ListeRepresentants?idPar=${encrypt(partieId)}&typePersonne=${encrypt(typePersonne)}&typeaffaire=${encrypt(affaire)}`
+  );
+  return Array.isArray(result) ? result : [];
+}
+
+export async function getCaseDeposits(dossierId: string, affaire: string): Promise<any[]> {
+  return apiGet(
+    `SuiviDossiers/ListeDepotsDossier?idDoss=${encrypt(dossierId)}&typeaffaire=${encrypt(affaire)}`
+  );
+}
+
+export async function getRelatedCases(dossierId: string, affaire: string): Promise<any[]> {
+  const result = await apiGet(
+    `SuiviDossiers/ListeDossiersAttache?Dossier=${encrypt(dossierId)}&typeaffaire=${encrypt(affaire)}`
+  );
+  return Array.isArray(result) ? result : [];
+}
+
+export async function getCaseExpertises(dossierId: string, affaire: string): Promise<any[]> {
+  return apiGet(
+    `SuiviDossiers/ListeExpertisesJudiciaire?idDossiers=${encrypt(dossierId)}&typeaffaire=${encrypt(affaire)}`
+  );
+}
+
+================================================================================
+  الملف الثاني: routes/mahakim.ts
+  (راوتات Express التي تربط الدوال أعلاه بـ HTTP endpoints)
+  يحتاج: express مثبت في المشروع
+  يجب ربطه في السيرفر مثلاً: app.use("/api/mahakim", mahakimRouter)
+================================================================================
+
+import { Router } from "express";
+import {
+  getAppealCourts,
+  getFirstInstanceCourts,
+  searchCase,
+  getCaseParties,
+  getCaseDecisions,
+  getCaseAttorneys,
+  getCaseHuissiers,
+  getCaseMandataires,
+  getCaseRepresentants,
+  getCaseDeposits,
+  getRelatedCases,
+  getCaseExpertises,
+} from "../lib/mahakim";
+
+const router = Router();
+
+router.get("/courts/appeal", async (req, res) => {
+  try {
+    const mark = (req.query.mark as string) || "1101";
+    const data = await getAppealCourts(mark);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/courts/first-instance", async (req, res) => {
+  try {
+    const mark = req.query.mark as string;
+    const appealCourtId = req.query.appealCourtId as string;
+    if (!mark || !appealCourtId) {
+      res.status(400).json({ error: "mark and appealCourtId required" });
+      return;
+    }
+    const data = await getFirstInstanceCourts(mark, appealCourtId);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/search", async (req, res) => {
+  try {
+    const { mark, year, numero, courtId } = req.query as Record<string, string>;
+    if (!mark || !year || !numero || !courtId) {
+      res.status(400).json({ error: "mark, year, numero, courtId required" });
+      return;
+    }
+    const data = await searchCase(mark, year, numero, courtId);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/parties", async (req, res) => {
+  try {
+    const { dossierId, affaire } = req.query as Record<string, string>;
+    if (!dossierId || !affaire) {
+      res.status(400).json({ error: "dossierId and affaire required" });
+      return;
+    }
+    const data = await getCaseParties(dossierId, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/decisions", async (req, res) => {
+  try {
+    const { dossierId, affaire } = req.query as Record<string, string>;
+    if (!dossierId || !affaire) {
+      res.status(400).json({ error: "dossierId and affaire required" });
+      return;
+    }
+    const data = await getCaseDecisions(dossierId, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/attorneys", async (req, res) => {
+  try {
+    const { partieId, typePersonne, affaire } = req.query as Record<string, string>;
+    if (!partieId || !typePersonne || !affaire) {
+      res.status(400).json({ error: "partieId, typePersonne, affaire required" });
+      return;
+    }
+    const data = await getCaseAttorneys(partieId, typePersonne, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/huissiers", async (req, res) => {
+  try {
+    const { partieId, typePersonne, affaire } = req.query as Record<string, string>;
+    if (!partieId || !typePersonne || !affaire) {
+      res.status(400).json({ error: "partieId, typePersonne, affaire required" });
+      return;
+    }
+    const data = await getCaseHuissiers(partieId, typePersonne, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/mandataires", async (req, res) => {
+  try {
+    const { partieId, typePersonne, affaire } = req.query as Record<string, string>;
+    if (!partieId || !typePersonne || !affaire) {
+      res.status(400).json({ error: "partieId, typePersonne, affaire required" });
+      return;
+    }
+    const data = await getCaseMandataires(partieId, typePersonne, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/representants", async (req, res) => {
+  try {
+    const { partieId, typePersonne, affaire } = req.query as Record<string, string>;
+    if (!partieId || !typePersonne || !affaire) {
+      res.status(400).json({ error: "partieId, typePersonne, affaire required" });
+      return;
+    }
+    const data = await getCaseRepresentants(partieId, typePersonne, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/deposits", async (req, res) => {
+  try {
+    const { dossierId, affaire } = req.query as Record<string, string>;
+    if (!dossierId || !affaire) {
+      res.status(400).json({ error: "dossierId and affaire required" });
+      return;
+    }
+    const data = await getCaseDeposits(dossierId, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/related", async (req, res) => {
+  try {
+    const { dossierId, affaire } = req.query as Record<string, string>;
+    if (!dossierId || !affaire) {
+      res.status(400).json({ error: "dossierId and affaire required" });
+      return;
+    }
+    const data = await getRelatedCases(dossierId, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.get("/case/expertises", async (req, res) => {
+  try {
+    const { dossierId, affaire } = req.query as Record<string, string>;
+    if (!dossierId || !affaire) {
+      res.status(400).json({ error: "dossierId and affaire required" });
+      return;
+    }
+    const data = await getCaseExpertises(dossierId, affaire);
+    res.json(data);
+  } catch (e: any) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+export default router;
+
+================================================================================
+  كيفية الدمج مع سيرفر Express موجود
+================================================================================
+
+1. أنشئ ملف lib/mahakim.ts (أو src/lib/mahakim.ts حسب هيكل مشروعك) والصق فيه الكود الأول
+2. أنشئ ملف routes/mahakim.ts (أو src/routes/mahakim.ts) والصق فيه الكود الثاني
+3. في ملف السيرفر الرئيسي (مثلاً app.ts أو index.ts)، أضف:
+
+   import mahakimRouter from "./routes/mahakim";
+   app.use("/api/mahakim", mahakimRouter);
+
+4. لا تحتاج تثبيت أي مكتبة إضافية — الكود يستخدم فقط crypto و https المدمجتين في Node.js + express
+
+================================================================================
+  مثال عملي: كيف تبحث عن ملف قضائي (التسلسل الكامل)
+================================================================================
+
+الخطوة 1: جلب محاكم الاستئناف
+  GET /api/mahakim/courts/appeal?mark=1101
+  النتيجة: [{idJuridiction: 1, nomJuridiction: "محكمة الاستئناف بالرباط"}, ...]
+
+الخطوة 2 (اختياري): جلب المحاكم الابتدائية
+  GET /api/mahakim/courts/first-instance?mark=1101&appealCourtId=1
+  النتيجة: [{idJuridiction: 2, nomJuridiction: "المحكمة الابتدائية بالرباط"}, ...]
+
+الخطوة 3: البحث عن الملف
+  GET /api/mahakim/case/search?mark=1101&year=2024&numero=1&courtId=2
+  النتيجة: {idDossierCivil: 12334757, affaire: "DC", juridiction1Instance: "المحكمة الابتدائية بالرباط", ...}
+
+الخطوة 4: جلب التفاصيل (باستخدام idDossierCivil و affaire من الخطوة 3)
+  GET /api/mahakim/case/parties?dossierId=12334757&affaire=DC
+  GET /api/mahakim/case/decisions?dossierId=12334757&affaire=DC
+  GET /api/mahakim/case/related?dossierId=12334757&affaire=DC
+  GET /api/mahakim/case/deposits?dossierId=12334757&affaire=DC
+  GET /api/mahakim/case/expertises?dossierId=12334757&affaire=DC
+
+الخطوة 5: جلب تفاصيل المحامين لكل طرف (باستخدام idPartie و codeTypePersonne من الأطراف)
+  GET /api/mahakim/case/attorneys?partieId=21582087&typePersonne=PP&affaire=DC
+  النتيجة: ["بوسلهام عزيزي(هيئة المحامون بالرباط)"]
+
+================================================================================
+  ملاحظات مهمة
+================================================================================
+
+- رموز المحاكم (mark) المعروفة: 1101, 1201, 1301 (تُرجع 22 محكمة لكل منها)
+- fullNum = السنة + الرمز + رقم الملف (مثال: 2024 + 1101 + 1 = "202411011")
+- بعض الـ APIs تُرجع null بدل مصفوفة فارغة (المحامون، الوكلاء، الممثلون)
+- timeout الاتصال مع محاكم.ما هو 10 ثواني
+- الـ API لا يحتاج أي authentication من طرفك — فقط Bearer test header ثابت

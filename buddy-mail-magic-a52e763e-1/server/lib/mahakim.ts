@@ -4,7 +4,7 @@ import https from "https";
 const KEY = Buffer.from("q6KGnnv7VXVSA4pDotDyWNx8ca5mKxWkn0eL784GxKQ=", "base64");
 const IV = Buffer.from("k3vi7ZFUB8/XSID2AXEwug==", "base64");
 const BASE = "https://www.mahakim.ma/middleware/api";
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 10000;
 
 export function encrypt(text: string): string {
   const cipher = crypto.createCipheriv("aes-256-cbc", KEY, IV);
