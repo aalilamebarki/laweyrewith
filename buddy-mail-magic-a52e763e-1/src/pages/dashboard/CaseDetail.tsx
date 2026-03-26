@@ -114,7 +114,7 @@ const CaseDetail = () => {
       )
     : null;
 
-  // مزامنة تلقائية عند فتح الملف إذا لم يُزامَن خلال آخر 24 ساعة
+  // مزامنة تلقائية عند فتح الملف
   useEffect(() => {
     if (!caseData || !caseData.case_number || syncing) return;
 
@@ -132,8 +132,19 @@ const CaseDetail = () => {
       ? (Date.now() - lastSynced.getTime()) / (1000 * 60 * 60)
       : Infinity;
 
-    if (hoursSinceSync >= 24) {
-      startSync(caseData.case_number, appealCourt, resolvePortalCourts(caseData.court, parseCaseNumber(caseData.case_number).code).primaryPortalLabel || undefined);
+    // آخر مزامنة لم تُرجع جلسة مقبلة (next_session_date فارغ)
+    const lastSyncHadNoSession = !(caseData as any).last_sync_result?.next_session_date;
+
+    const shouldSync =
+      hoursSinceSync >= 24 ||                              // لم يُزامَن منذ 24 ساعة
+      (lastSyncHadNoSession && hoursSinceSync >= 1);       // آخر مزامنة بلا جلسة → أعد المحاولة بعد ساعة
+
+    if (shouldSync) {
+      startSync(
+        caseData.case_number,
+        appealCourt,
+        resolvePortalCourts(caseData.court, parseCaseNumber(caseData.case_number).code).primaryPortalLabel || undefined
+      );
     }
   }, [caseData?.id]);
 
