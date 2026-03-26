@@ -53,19 +53,42 @@ function safeParseDate(val: any): Date | null {
   if (!val) return null;
   const str = String(val).trim();
   if (!str) return null;
-  // ISO format: 2025-03-23T... or 2025-03-23
-  let d = new Date(str);
-  if (!isNaN(d.getTime())) return d;
-  // DD/MM/YYYY أو DD-MM-YYYY
-  const parts = str.split(/[\/-]/);
-  if (parts.length === 3) {
-    const [a, b, c] = parts.map(Number);
-    // إذا كانت السنة في الأخير: DD/MM/YYYY
-    if (c > 1900) d = new Date(c, b - 1, a);
-    // إذا كانت السنة في الأول: YYYY/MM/DD
-    else if (a > 1900) d = new Date(a, b - 1, c);
+
+  // ISO format فقط: "2025-03-23" أو "2025-03-23T10:00:00..."
+  // نستخدم new Date() للصيغة ISO فقط (تبدأ بـ YYYY-)
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const d = new Date(str);
     if (!isNaN(d.getTime())) return d;
   }
+
+  // تقسيم يدوي لصيغ "/" أو "-" غير ISO
+  // "07/01/2026" → DD/MM/YYYY = 7 يناير 2026 (وليس 1 يوليو!)
+  // "2025/01/07" → YYYY/MM/DD = 7 يناير 2025
+  const parts = str.split(/[\/]/);
+  if (parts.length === 3) {
+    const [a, b, c] = parts.map(Number);
+    if (c > 1900 && b >= 1 && b <= 12 && a >= 1 && a <= 31) {
+      // DD/MM/YYYY
+      const d = new Date(c, b - 1, a);
+      if (!isNaN(d.getTime()) && d.getMonth() === b - 1) return d;
+    }
+    if (a > 1900 && b >= 1 && b <= 12 && c >= 1 && c <= 31) {
+      // YYYY/MM/DD
+      const d = new Date(a, b - 1, c);
+      if (!isNaN(d.getTime()) && d.getMonth() === b - 1) return d;
+    }
+  }
+
+  // صيغة بشرطة غير ISO: "07-01-2026" → DD-MM-YYYY
+  const dashParts = str.split("-");
+  if (dashParts.length === 3 && dashParts[0].length <= 2) {
+    const [a, b, c] = dashParts.map(Number);
+    if (c > 1900 && b >= 1 && b <= 12 && a >= 1 && a <= 31) {
+      const d = new Date(c, b - 1, a);
+      if (!isNaN(d.getTime()) && d.getMonth() === b - 1) return d;
+    }
+  }
+
   return null;
 }
 
@@ -457,20 +480,26 @@ async function saveScraperResult(
           `case_opponents?case_id=eq.${caseId}`,
           null,
           accessToken
-        ).catch(() => {});
-        await supabaseRequest(
+        ).catch((e: any) => console.error("[supabase] DELETE case_opponents:", e));
+        const insertRes = await supabaseRequest(
           "POST",
           "case_opponents",
           newOpponents,
           accessToken
-        ).catch(() => {});
+        ).catch((e: any) => { console.error("[supabase] POST case_opponents:", e); return null; });
+        if (insertRes && !insertRes.ok) {
+          const txt = await insertRes.text().catch(() => "");
+          console.error(`[supabase] POST case_opponents failed ${insertRes.status}: ${txt}`);
+        } else {
+          console.log(`[supabase] ✓ حُفظت ${newOpponents.length} أطراف في Supabase`);
+        }
         if (firstDefendant) {
           await supabaseRequest(
             "PATCH",
             `cases?id=eq.${caseId}`,
             { opposing_party: firstDefendant.name },
             accessToken
-          ).catch(() => {});
+          ).catch((e: any) => console.error("[supabase] PATCH cases opposing_party:", e));
         }
       }
     }

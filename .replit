@@ -42,13 +42,13 @@ outputType = "webview"
 name = "Backend Server"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx server/index.ts"
-waitForPort = 3001
-
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
+waitForPort = 3001
 
 [[workflows.workflow]]
 name = "Python Scraper"
@@ -65,10 +65,6 @@ outputType = "console"
 [[ports]]
 localPort = 3001
 externalPort = 3001
-
-[[ports]]
-localPort = 5000
-externalPort = 80
 
 [[ports]]
 localPort = 8000
