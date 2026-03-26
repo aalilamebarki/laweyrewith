@@ -15,30 +15,8 @@ app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
-// مسارات مزامنة محاكم
 app.use("/api/mahakim", mahakimRouter);
-// مسارات الإدارة (تحديث النسخة)
 app.use("/api/admin", adminRouter);
-
-// ── بروكسي Python FastAPI للسكريبر ────────────────────────────────
-const SCRAPER_URL = process.env.SCRAPER_URL || "http://localhost:8000";
-app.all("/scraper/*path", async (req: any, res: any) => {
-  const scraperPath = req.path.replace(/^\/scraper/, "");
-  const url = `${SCRAPER_URL}${scraperPath}`;
-  try {
-    const fetchRes = await fetch(url, {
-      method: req.method,
-      headers: { "Content-Type": "application/json" },
-      body: ["POST", "PUT", "PATCH"].includes(req.method)
-        ? JSON.stringify(req.body)
-        : undefined,
-    });
-    const data = await fetchRes.json();
-    res.status(fetchRes.status).json(data);
-  } catch (err: any) {
-    res.status(502).json({ error: "Python scraper unavailable", detail: err.message });
-  }
-});
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
@@ -48,14 +26,9 @@ app.get("/{*path}", (_req, res) => {
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  const gasUrl = process.env.GAS_BRIDGE_URL;
-  if (gasUrl) {
-    console.log(`Scraper engine → GAS Bridge ✅ (${gasUrl.slice(0, 60)}...)`);
-  } else {
-    console.log(`Scraper engine → Python/FastAPI (http://localhost:8000) | GAS_BRIDGE_URL غير مضبوط`);
-  }
-  // ── مُجدِّد دوري: تحقق كل ساعة من الجلسات المنتهية وأعد مزامنتها ──
-  const SYNC_INTERVAL_MS = 60 * 60 * 1000; // كل ساعة
+  console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
+
+  const SYNC_INTERVAL_MS = 60 * 60 * 1000;
   const runAutoSync = async () => {
     try {
       const res = await fetch(`http://localhost:${PORT}/api/mahakim/sync-expired`, {
@@ -64,13 +37,15 @@ app.listen(PORT, () => {
       });
       const data = await res.json();
       if (data.synced > 0) {
-        console.log(`[auto-sync] مزامنة تلقائية: ${data.synced} ملف — ${new Date().toLocaleString("ar-MA")}`);
+        console.log(
+          `[auto-sync] مزامنة تلقائية: ${data.synced} ملف — ${new Date().toLocaleString("ar-MA")}`
+        );
       }
     } catch (err: any) {
       console.warn("[auto-sync] خطأ في المزامنة التلقائية:", err.message);
     }
   };
-  // ننتظر 5 دقائق بعد الإقلاع ثم نبدأ الفحص الدوري
+
   setTimeout(() => {
     runAutoSync();
     setInterval(runAutoSync, SYNC_INTERVAL_MS);
