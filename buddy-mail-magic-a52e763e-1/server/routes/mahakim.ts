@@ -48,6 +48,33 @@ function findCourtByName(courts: any[], name: string): any {
   );
 }
 
+// ── تحليل آمن للتاريخ (يرجع null إذا كان غير صالح) ──
+function safeParseDate(val: any): Date | null {
+  if (!val) return null;
+  const str = String(val).trim();
+  if (!str) return null;
+  // ISO format: 2025-03-23T... or 2025-03-23
+  let d = new Date(str);
+  if (!isNaN(d.getTime())) return d;
+  // DD/MM/YYYY أو DD-MM-YYYY
+  const parts = str.split(/[\/-]/);
+  if (parts.length === 3) {
+    const [a, b, c] = parts.map(Number);
+    // إذا كانت السنة في الأخير: DD/MM/YYYY
+    if (c > 1900) d = new Date(c, b - 1, a);
+    // إذا كانت السنة في الأول: YYYY/MM/DD
+    else if (a > 1900) d = new Date(a, b - 1, c);
+    if (!isNaN(d.getTime())) return d;
+  }
+  return null;
+}
+
+function safeDateStr(val: any): string {
+  const d = safeParseDate(val);
+  if (!d) return "";
+  return d.toISOString().split("T")[0];
+}
+
 // ── تحويل دور الطرف إلى نوع ──
 function mapRoleToType(role: string): string {
   if (!role) return "other";
@@ -77,8 +104,16 @@ async function callMahakimAPI(payload: {
 }): Promise<any> {
   const { numero, code, annee, court, search_primary, primary_court } = payload;
 
-  // الخطوة 1: جلب محاكم الاستئناف
-  const appealCourts = await getAppealCourts(code);
+  // الخطوة 1: جلب محاكم الاستئناف (مع احتياطي للرموز القياسية)
+  let appealCourts = await getAppealCourts(code).catch(() => [] as any[]);
+  if (!Array.isArray(appealCourts) || appealCourts.length === 0) {
+    // جرب الرموز القياسية المعروفة
+    for (const fallbackMark of ["1101", "1201", "1301"]) {
+      if (fallbackMark === code) continue;
+      appealCourts = await getAppealCourts(fallbackMark).catch(() => []);
+      if (Array.isArray(appealCourts) && appealCourts.length > 0) break;
+    }
+  }
   if (!Array.isArray(appealCourts) || appealCourts.length === 0) {
     throw new Error(`لم يتم العثور على أي محاكم استئناف للرمز: ${code}`);
   }
@@ -130,8 +165,8 @@ async function callMahakimAPI(payload: {
   let nextSessionDate: string | null = null;
   for (const d of decisions) {
     if (d.dateTimeNextAudience) {
-      const dt = new Date(d.dateTimeNextAudience);
-      if (dt > now) {
+      const dt = safeParseDate(d.dateTimeNextAudience);
+      if (dt && dt > now) {
         const dateStr = dt.toISOString().split("T")[0];
         if (!nextSessionDate || dateStr < nextSessionDate) {
           nextSessionDate = dateStr;
@@ -152,13 +187,9 @@ async function callMahakimAPI(payload: {
   // الخطوة 6: تحويل القرارات إلى مفاتيح عربية (متوافق مع saveScraperResult)
   const procedures = decisions.map((d: any) => ({
     "نوع الإجراء": d.typeDecision || "",
-    "تاريخ الإجراء": d.dateTimeDecision
-      ? d.dateTimeDecision.split("T")[0]
-      : "",
+    "تاريخ الإجراء": safeDateStr(d.dateTimeDecision),
     القرار: [d.contenuDecision, d.numeroJugement].filter(Boolean).join(" — "),
-    "تاريخ الجلسة المقبلة": d.dateTimeNextAudience
-      ? new Date(d.dateTimeNextAudience).toISOString().split("T")[0]
-      : "",
+    "تاريخ الجلسة المقبلة": safeDateStr(d.dateTimeNextAudience),
   }));
 
   return {
@@ -689,11 +720,28 @@ router.post("/preview", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
+// GET /api/mahakim/case/:caseId/latest-job — آخر مهمة مزامنة للملف
+// ═══════════════════════════════════════════════════════════════
+router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
+  try {
+    const [job] = await db
+      .select()
+      .from(mahakim_sync_jobs)
+      .where(eq(mahakim_sync_jobs.case_id, req.params.caseId))
+      .orderBy(desc(mahakim_sync_jobs.created_at))
+      .limit(1);
+    return res.json(job || null);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
 // POST /api/mahakim/sync/:caseId — مزامنة ملف واحد مع قاعدة البيانات
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync/:caseId", async (req: Request, res: Response) => {
   const { caseId } = req.params;
-  const { userId, accessToken } = req.body;
+  const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body;
 
   try {
     const [caseRow] = await db
@@ -704,24 +752,93 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
     if (!caseRow)
       return res.status(404).json({ error: "الملف غير موجود" });
 
-    const payload = buildSearchPayload(caseRow);
-    if (!payload)
-      return res.status(400).json({
-        error:
-          "بيانات الملف غير مكتملة — تأكد من رقم الملف ومحكمة الاستئناف",
-      });
+    // بناء الـ payload — يأخذ من الـ body أولاً، ثم من DB كاحتياط
+    let payload = buildSearchPayload(caseRow);
 
-    const result = await callMahakimAPI(payload);
-
-    if (result.status !== "success") {
-      return res.status(404).json({
-        error: result.error || "لم يُعثر على الملف في بوابة محاكم",
-        status: result.status,
-      });
+    // إذا أُرسلت محكمة الاستئناف في الطلب، نستخدمها مباشرة
+    if (appealCourt && caseRow.case_number) {
+      const parsed = parseCaseNumber(caseRow.case_number);
+      if (parsed) {
+        payload = {
+          ...parsed,
+          court: appealCourt,
+          search_primary: !!firstInstanceCourt,
+          primary_court: firstInstanceCourt || "",
+        };
+      }
     }
 
-    const saved = await saveScraperResult(caseId, result, userId, accessToken);
-    return res.json({ success: true, ...saved, raw: result });
+    if (!payload)
+      return res.status(400).json({
+        error: "بيانات الملف غير مكتملة — تأكد من رقم الملف ومحكمة الاستئناف",
+      });
+
+    // UUID صالح كقيمة افتراضية إذا لم يُرسَل userId
+    const isValidUUID = (s: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+    const effectiveUserId =
+      userId && isValidUUID(userId)
+        ? userId
+        : "00000000-0000-0000-0000-000000000000";
+
+    // إنشاء مهمة مزامنة في DB بحالة "running"
+    const [job] = await db
+      .insert(mahakim_sync_jobs)
+      .values({
+        case_id: caseId,
+        user_id: effectiveUserId,
+        case_number: caseRow.case_number || "",
+        status: "running",
+        request_payload: payload as any,
+      })
+      .returning();
+
+    // إرجاع jobId فوراً للـ hook ليبدأ الاستقصاء
+    res.json({ success: true, jobId: job.id });
+
+    // تشغيل المزامنة في الخلفية
+    (async () => {
+      try {
+        const result = await callMahakimAPI(payload!);
+
+        if (result.status !== "success") {
+          await db
+            .update(mahakim_sync_jobs)
+            .set({
+              status: "failed",
+              error_message: result.error || "لم يُعثر على الملف في بوابة محاكم",
+              updated_at: new Date(),
+              completed_at: new Date(),
+            })
+            .where(eq(mahakim_sync_jobs.id, job.id));
+          return;
+        }
+
+        const saved = await saveScraperResult(caseId, result, userId, accessToken);
+
+        await db
+          .update(mahakim_sync_jobs)
+          .set({
+            status: "completed",
+            result_data: saved as any,
+            next_session_date: saved.next_session_date,
+            updated_at: new Date(),
+            completed_at: new Date(),
+          })
+          .where(eq(mahakim_sync_jobs.id, job.id));
+      } catch (err: any) {
+        console.error("[sync]", err.message);
+        await db
+          .update(mahakim_sync_jobs)
+          .set({
+            status: "failed",
+            error_message: err.message,
+            updated_at: new Date(),
+            completed_at: new Date(),
+          })
+          .where(eq(mahakim_sync_jobs.id, job.id));
+      }
+    })();
   } catch (err: any) {
     console.error("[sync]", err.message);
     return res.status(500).json({ error: err.message });
