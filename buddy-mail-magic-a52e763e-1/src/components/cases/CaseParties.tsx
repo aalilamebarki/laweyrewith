@@ -242,7 +242,8 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').eq('user_id', user.id);
+    const { data, error } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').eq('user_id', user.id);
+    console.log('[CaseParties] loadClients →', { count: data?.length, error: error?.message });
     if (data) setUserClients(data as Client[]);
   }, [user]);
 
@@ -292,10 +293,10 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     const queryWords = normQuery.split(' ').filter(w => w.length >= 2);
     if (queryWords.length === 0) return [];
 
-    return userClients
+    const results = userClients
       .map(c => {
         const normName = normalize(c.full_name);
-        // 1) احتواء كامل للنص: النص الأقصر يوجد داخل الأطول
+        // 1) احتواء كامل للنص
         if (normQuery && normName &&
             (normQuery.includes(normName) || normName.includes(normQuery))) {
           return { client: c, score: 1.0 };
@@ -317,6 +318,23 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       .sort((a, b) => b.score - a.score)
       .slice(0, 8)
       .map(({ client, score }) => ({ ...client, _score: score }));
+
+    const firstClient = userClients[0];
+    console.log('[clientSearchMatches]', {
+      query: clientFormName,
+      normQuery,
+      queryWords,
+      userClientsCount: userClients.length,
+      matchCount: results.length,
+      ...(firstClient ? {
+        firstClient: firstClient.full_name,
+        firstClientNorm: normalize(firstClient.full_name),
+        // كودات Unicode للحروف الأولى لكشف أي اختلاف خفي
+        queryCharCodes: [...clientFormName.slice(0, 6)].map(c => c.charCodeAt(0).toString(16)),
+        clientCharCodes: [...firstClient.full_name.slice(0, 6)].map(c => c.charCodeAt(0).toString(16)),
+      } : {}),
+    });
+    return results;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientFormName, userClients]);
 
@@ -417,25 +435,29 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setClientDialogOpen(true);
   };
 
-  function normalize(s: string) {
+  function normalize(s: string): string {
     return s
+      // 1) توحيد Unicode (يحوّل أشكال العرض العربية للأحرف الأساسية)
+      .normalize('NFKC')
       .trim()
+      // 2) حذف التشكيل والحركات كاملاً (U+064B → U+065F) + shadda + tatweel
+      .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, '')
+      // 3) توحيد أشكال الألف (أ إ آ ا ى أ ألف مع همزة فوق/تحت)
+      .replace(/[\u0621\u0622\u0623\u0625\u0671]/g, '\u0627')  // همزات → ا
+      // 4) توحيد الياء وأشكالها
+      .replace(/[\u0649\u0620\u06CC]/g, '\u064A')  // ى → ي
+      // 5) توحيد التاء المربوطة مع الهاء
+      .replace(/\u0629/g, '\u0647')  // ة → ه
+      // 6) توحيد الواو مع همزة
+      .replace(/\u0624/g, '\u0648')  // ؤ → و
+      // 7) توحيد الياء مع همزة
+      .replace(/\u0626/g, '\u064A')  // ئ → ي
+      // 8) حذف الهمزة المستقلة
+      .replace(/\u0621/g, '')
+      // 9) تطبيع المسافات
       .replace(/\s+/g, ' ')
-      .toLowerCase()
-      // توحيد أشكال الألف
-      .replace(/[أإآاٱ]/g, 'ا')
-      // توحيد الياء والألف المقصورة
-      .replace(/[ىيئ]/g, 'ي')
-      // توحيد التاء المربوطة
-      .replace(/[ةه]/g, 'ه')
-      // توحيد الواو مع الهمزة
-      .replace(/ؤ/g, 'و')
-      // حذف الهمزة المفردة في الأسماء (تختلف أحياناً)
-      .replace(/ء/g, '')
-      // حذف التشكيل كاملاً
-      .replace(/[\u064B-\u065F\u0670]/g, '')
-      // حذف "ال" التعريف من بداية الكلمات
-      .replace(/\bال/g, '');
+      .trim()
+      .toLowerCase();
   }
 
   /**
@@ -1006,12 +1028,23 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                   />
                   {/* ── تشخيص مؤقت ── */}
                   {clientFormName.trim().length >= 2 && (
-                    <p className="text-[10px] text-muted-foreground/60 mt-0.5 px-1">
-                      موكلون محمَّلون: {userClients.length} | نتائج: {clientSearchMatches.length}
-                      {userClients.length > 0 && clientSearchMatches.length === 0 && (
-                        <span className="text-orange-500 mr-1">← لا تطابق (جرِّب تعديل الاسم)</span>
-                      )}
-                    </p>
+                    <div className={cn(
+                      'mt-1 rounded px-2 py-1.5 text-xs border',
+                      userClients.length === 0
+                        ? 'bg-red-50 border-red-200 text-red-700'
+                        : clientSearchMatches.length > 0
+                          ? 'bg-green-50 border-green-200 text-green-700'
+                          : 'bg-orange-50 border-orange-200 text-orange-700'
+                    )}>
+                      <span className="font-bold">
+                        {userClients.length === 0
+                          ? `⚠ 0 موكل محمَّل — تعذَّر جلب القائمة`
+                          : clientSearchMatches.length > 0
+                            ? `✓ ${userClients.length} موكل | ${clientSearchMatches.length} نتيجة — اختر من القائمة`
+                            : `${userClients.length} موكل محمَّل | 0 نتيجة — الاسم غير مطابق`
+                        }
+                      </span>
+                    </div>
                   )}
                   {showClientDropdown && clientSearchMatches.length > 0 && (
                     <div className="absolute right-0 left-0 top-full mt-1 z-50 bg-background border rounded-lg shadow-lg overflow-hidden">
