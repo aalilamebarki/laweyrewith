@@ -242,9 +242,20 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
-    const { data, error } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').or(`user_id.eq.${user.id},user_id.is.null`);
+    const { data, error } = await supabase
+      .from('clients')
+      .select('id, full_name, phone, email, cin, address, user_id')
+      .or(`user_id.eq.${user.id},user_id.is.null`);
     console.log('[CaseParties] loadClients →', { count: data?.length, error: error?.message });
-    if (data) setUserClients(data as Client[]);
+    if (!data) return;
+
+    // تحديث الموكلين القدامى الذين ليس لهم user_id — نُعيِّنهم للمستخدم الحالي
+    const orphans = data.filter((c: any) => !c.user_id).map((c: any) => c.id);
+    if (orphans.length > 0) {
+      await supabase.from('clients').update({ user_id: user.id }).in('id', orphans);
+    }
+
+    setUserClients(data as Client[]);
   }, [user]);
 
   useEffect(() => { loadClients(); }, [loadClients]);
@@ -615,7 +626,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         phone: clientFormPhone.trim() || null,
         cin: clientFormCin.trim() || null,
         address: clientFormAddress.trim() || null,
-        user_id: user?.id ?? null,
+        user_id: user!.id,
       }).select('id').single();
       if (clientErr) throw clientErr;
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);

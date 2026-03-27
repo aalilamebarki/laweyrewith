@@ -55,7 +55,14 @@ const Clients = () => {
       supabase.from('clients').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }),
       supabase.from('cases').select('client_id').or(`assigned_to.eq.${user.id},assigned_to.is.null`),
     ]);
-    if (clientsRes.data) setClients(clientsRes.data);
+    if (clientsRes.data) {
+      // تحديث الموكلين القدامى الذين ليس لهم user_id
+      const orphanIds = clientsRes.data.filter((c: any) => !c.user_id).map((c: any) => c.id);
+      if (orphanIds.length > 0) {
+        await supabase.from('clients').update({ user_id: user.id }).in('id', orphanIds);
+      }
+      setClients(clientsRes.data);
+    }
     if (casesRes.data) {
       const counts: Record<string, number> = {};
       casesRes.data.forEach((c: any) => {
