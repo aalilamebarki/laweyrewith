@@ -284,7 +284,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   }, [presetSearch, presetCategory]);
 
   // ── بحث ذكي في الموكلين: مطابقة بالكلمات بغض النظر عن الترتيب ──
-  const SIMILARITY_THRESHOLD = 0.4; // 40% من الكلمات مشتركة كحد أدنى للظهور
+  const SIMILARITY_THRESHOLD = 0.3; // 30% من الكلمات مشتركة كحد أدنى للظهور
 
   const clientSearchMatches = useMemo(() => {
     if (clientFormName.trim().length < 2) return [];
@@ -297,13 +297,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientFormName, userClients]);
 
-  // ── إظهار dropdown تلقائياً عند وجود نتائج (يعالج حالة تأخر تحميل userClients) ──
+  // ── إظهار dropdown تلقائياً دائماً عند فتح الديالوج أو تحديث النتائج ──
   useEffect(() => {
-    if (clientSearchMatches.length > 0 && clientDialogOpen && clientDialogStage === 'create') {
+    if (clientDialogOpen && clientDialogStage === 'create') {
       setShowClientDropdown(true);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clientSearchMatches.length, clientDialogOpen, clientDialogStage]);
+  }, [clientSearchMatches, clientDialogOpen, clientDialogStage]);
 
   // ── إغلاق dropdown عند النقر خارجه ──
   useEffect(() => {
@@ -414,25 +413,66 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       .trim()
       .replace(/\s+/g, ' ')
       .toLowerCase()
-      .replace(/[أإآا]/g, 'ا')
-      .replace(/[ىي]/g, 'ي')
-      .replace(/ة/g, 'ه')
-      .replace(/[\u064B-\u065F]/g, '');
+      // توحيد أشكال الألف
+      .replace(/[أإآاٱ]/g, 'ا')
+      // توحيد الياء والألف المقصورة
+      .replace(/[ىيئ]/g, 'ي')
+      // توحيد التاء المربوطة
+      .replace(/[ةه]/g, 'ه')
+      // توحيد الواو مع الهمزة
+      .replace(/ؤ/g, 'و')
+      // حذف الهمزة المفردة في الأسماء (تختلف أحياناً)
+      .replace(/ء/g, '')
+      // حذف التشكيل كاملاً
+      .replace(/[\u064B-\u065F\u0670]/g, '')
+      // حذف "ال" التعريف من بداية الكلمات
+      .replace(/\bال/g, '');
   }
 
   /**
-   * حساب درجة التشابه بين اسمين بناءً على الكلمات المشتركة بغض النظر عن الترتيب.
-   * مثال: "علي لمباركي بن احمد" و"بن احمد علي لمباركي" → درجة 1.0
-   * العتبة الموصى بها: 0.5 (نصف الكلمات مشتركة على الأقل)
+   * حساب درجة التشابه بين اسمين — مقاوم للترتيب والاختلافات الإملائية.
+   * يجمع بين: مطابقة الاحتواء الكاملة، المطابقة بالكلمات، والمطابقة الجزئية.
    */
   function tokenSimilarity(a: string, b: string): number {
-    const STOP = new Set(['بن', 'بنت', 'ابن', 'ال', 'و', 'من', 'بن', 'ابو', 'ام']);
-    const tokA = normalize(a).split(' ').filter(t => t.length > 1 && !STOP.has(t));
-    const tokB = normalize(b).split(' ').filter(t => t.length > 1 && !STOP.has(t));
+    const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من', 'ابو', 'ام', 'ابي']);
+    const normA = normalize(a);
+    const normB = normalize(b);
+
+    // 1) احتواء كامل: النص الأقصر موجود بالكامل داخل الأطول
+    if (normA && normB && (normA.includes(normB) || normB.includes(normA))) return 1.0;
+
+    const tokA = normA.split(' ').filter(t => t.length > 1 && !STOP.has(t));
+    const tokB = normB.split(' ').filter(t => t.length > 1 && !STOP.has(t));
     if (tokA.length === 0 || tokB.length === 0) return 0;
-    const setB = new Set(tokB);
-    const shared = tokA.filter(t => setB.has(t)).length;
-    // نسبة الكلمات المشتركة من أصغر المجموعتين (أكثر دقة)
+
+    // 2) حساب الكلمات المشتركة مع دعم المطابقة الجزئية
+    let shared = 0;
+    const usedB = new Set<number>();
+    for (const tA of tokA) {
+      // مطابقة تامة أولاً
+      let matched = false;
+      for (let i = 0; i < tokB.length; i++) {
+        if (!usedB.has(i) && tokB[i] === tA) {
+          shared += 1;
+          usedB.add(i);
+          matched = true;
+          break;
+        }
+      }
+      if (matched) continue;
+      // مطابقة جزئية: كلمة تحتوي الأخرى (بشرط طول ≥ 3)
+      if (tA.length >= 3) {
+        for (let i = 0; i < tokB.length; i++) {
+          if (!usedB.has(i) && tokB[i].length >= 3 &&
+              (tokB[i].includes(tA) || tA.includes(tokB[i]))) {
+            shared += 0.75;
+            usedB.add(i);
+            break;
+          }
+        }
+      }
+    }
+
     return shared / Math.min(tokA.length, tokB.length);
   }
 
@@ -955,10 +995,8 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                       </div>
                       <div className="max-h-52 overflow-y-auto">
                         {clientSearchMatches.map(c => {
-                          // تمييز الكلمات المطابقة بغض النظر عن الترتيب
-                          const queryTokens = new Set(
-                            normalize(clientFormName).split(' ').filter(t => t.length > 1)
-                          );
+                          // تمييز الكلمات المطابقة (تامة أو جزئية)
+                          const queryTokens = normalize(clientFormName).split(' ').filter(t => t.length > 1);
                           const nameWords = c.full_name.split(' ');
                           const score = (c as typeof c & { _score?: number })._score ?? 0;
                           const pct = Math.round(score * 100);
@@ -978,7 +1016,11 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium leading-tight">
                                   {nameWords.map((word, i) => {
-                                    const isMatch = queryTokens.has(normalize(word));
+                                    const normWord = normalize(word);
+                                    const isMatch = queryTokens.some(qt =>
+                                      qt === normWord ||
+                                      (qt.length >= 3 && normWord.length >= 3 && (normWord.includes(qt) || qt.includes(normWord)))
+                                    );
                                     return (
                                       <span key={i}>
                                         {isMatch
