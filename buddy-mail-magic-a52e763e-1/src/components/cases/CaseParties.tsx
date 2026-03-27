@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -228,6 +228,8 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const [clientFormCin, setClientFormCin] = useState('');
   const [clientFormAddress, setClientFormAddress] = useState('');
   const [savingClient, setSavingClient] = useState(false);
+  const [showClientDropdown, setShowClientDropdown] = useState(false);
+  const clientNameInputRef = useRef<HTMLDivElement>(null);
 
   // اقتراح موكل مطابق
   const [suggestedMatch, setSuggestedMatch] = useState<{ party: Party; client: Client } | null>(null);
@@ -280,6 +282,24 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       (!q || p.name.includes(q))
     ).slice(0, 20);
   }, [presetSearch, presetCategory]);
+
+  // ── بحث جزئي في الموكلين عند الكتابة ──
+  const clientSearchMatches = useMemo(() => {
+    const q = normalize(clientFormName);
+    if (q.length < 2) return [];
+    return userClients.filter(c => normalize(c.full_name).includes(q)).slice(0, 8);
+  }, [clientFormName, userClients]);
+
+  // ── إغلاق dropdown عند النقر خارجه ──
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (clientNameInputRef.current && !clientNameInputRef.current.contains(e.target as Node)) {
+        setShowClientDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   // ── فتح حوار إضافة طرف ──
   const openAdd = () => {
@@ -351,6 +371,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setClientFormPhone(party.phone || '');
     setClientFormCin('');
     setClientFormAddress(party.address || '');
+    setShowClientDropdown(false);
     const existing = userClients.find(c => normalize(c.full_name) === normalize(party.name));
     if (existing) { setMatchedClient(existing); setClientDialogStage('found'); }
     else { setMatchedClient(null); setClientDialogStage('create'); }
@@ -412,6 +433,14 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       await loadClients(); onRefresh();
     } catch (err: any) { toast.error(err.message || 'خطأ في الربط'); }
     setSavingClient(false);
+  };
+
+  // ── اختيار موكل من نتائج البحث في الـ dropdown ──
+  const selectClientFromDropdown = (client: Client) => {
+    setMatchedClient(client);
+    setClientFormName(client.full_name);
+    setShowClientDropdown(false);
+    setClientDialogStage('found');
   };
 
   const handleSaveAsClient = async () => {
@@ -824,7 +853,63 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               )}
               <div className="space-y-1.5">
                 <Label>الاسم الكامل *</Label>
-                <Input value={clientFormName} onChange={e => setClientFormName(e.target.value)} placeholder="اسم الموكل..." autoFocus />
+                <div ref={clientNameInputRef} className="relative">
+                  <Input
+                    value={clientFormName}
+                    autoFocus
+                    placeholder="اسم الموكل... (سيظهر اقتراح إن وُجد)"
+                    onChange={e => {
+                      setClientFormName(e.target.value);
+                      setShowClientDropdown(true);
+                    }}
+                    onFocus={() => { if (clientFormName.length >= 2) setShowClientDropdown(true); }}
+                  />
+                  {showClientDropdown && clientSearchMatches.length > 0 && (
+                    <div className="absolute right-0 left-0 top-full mt-1 z-50 bg-background border rounded-lg shadow-lg overflow-hidden">
+                      <div className="px-3 py-1.5 bg-muted/50 border-b flex items-center gap-1.5">
+                        <Search className="h-3 w-3 text-muted-foreground" />
+                        <p className="text-[11px] text-muted-foreground font-medium">
+                          موكلون موجودون في قاعدة البيانات ({clientSearchMatches.length})
+                        </p>
+                      </div>
+                      <div className="max-h-52 overflow-y-auto">
+                        {clientSearchMatches.map(c => {
+                          const q = normalize(clientFormName);
+                          const fullNorm = normalize(c.full_name);
+                          const idx = fullNorm.indexOf(q);
+                          const before = c.full_name.slice(0, idx);
+                          const match  = c.full_name.slice(idx, idx + clientFormName.trim().length);
+                          const after  = c.full_name.slice(idx + clientFormName.trim().length);
+                          return (
+                            <button
+                              key={c.id}
+                              onMouseDown={e => { e.preventDefault(); selectClientFromDropdown(c); }}
+                              className="w-full text-right px-3 py-2.5 hover:bg-primary/8 transition-colors border-b border-border/50 last:border-0 flex items-start gap-3"
+                            >
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium leading-tight">
+                                  {before}
+                                  <mark className="bg-yellow-200 dark:bg-yellow-700 rounded px-0.5 not-italic">{match}</mark>
+                                  {after}
+                                </p>
+                                <div className="flex gap-3 mt-0.5 text-[11px] text-muted-foreground">
+                                  {c.phone && <span className="flex items-center gap-0.5"><Phone className="h-2.5 w-2.5" />{c.phone}</span>}
+                                  {c.cin && <span>ب.و: {c.cin}</span>}
+                                </div>
+                              </div>
+                              <div className="shrink-0 mt-0.5">
+                                <Badge className="text-[10px] px-1.5 py-0 bg-green-100 text-green-700 border-green-200">موجود</Badge>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="px-3 py-1.5 bg-muted/30 border-t">
+                        <p className="text-[11px] text-muted-foreground">اختر لربطه، أو تجاهل لإنشاء موكل جديد</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
