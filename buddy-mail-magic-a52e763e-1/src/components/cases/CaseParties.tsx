@@ -288,8 +288,31 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
   const clientSearchMatches = useMemo(() => {
     if (clientFormName.trim().length < 2) return [];
+    const normQuery = normalize(clientFormName);
+    const queryWords = normQuery.split(' ').filter(w => w.length >= 2);
+    if (queryWords.length === 0) return [];
+
     return userClients
-      .map(c => ({ client: c, score: tokenSimilarity(clientFormName, c.full_name) }))
+      .map(c => {
+        const normName = normalize(c.full_name);
+        // 1) احتواء كامل للنص: النص الأقصر يوجد داخل الأطول
+        if (normQuery && normName &&
+            (normQuery.includes(normName) || normName.includes(normQuery))) {
+          return { client: c, score: 1.0 };
+        }
+        // 2) بحث كلمة بكلمة مع دعم المطابقة الجزئية
+        const nameWords = normName.split(' ').filter(w => w.length >= 2);
+        let matched = 0;
+        for (const qw of queryWords) {
+          const hit = nameWords.some(nw =>
+            nw === qw ||
+            (nw.length >= 3 && qw.length >= 3 && (nw.includes(qw) || qw.includes(nw)))
+          );
+          if (hit) matched++;
+        }
+        const score = matched / queryWords.length;
+        return { client: c, score };
+      })
       .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
       .sort((a, b) => b.score - a.score)
       .slice(0, 8)
@@ -968,6 +991,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                     }}
                     onFocus={() => { if (clientFormName.length >= 2) setShowClientDropdown(true); }}
                   />
+                  {/* ── تشخيص مؤقت ── */}
+                  {clientFormName.trim().length >= 2 && (
+                    <p className="text-[10px] text-muted-foreground/60 mt-0.5 px-1">
+                      موكلون محمَّلون: {userClients.length} | نتائج: {clientSearchMatches.length}
+                      {userClients.length > 0 && clientSearchMatches.length === 0 && (
+                        <span className="text-orange-500 mr-1">← لا تطابق (جرِّب تعديل الاسم)</span>
+                      )}
+                    </p>
+                  )}
                   {showClientDropdown && clientSearchMatches.length > 0 && (
                     <div className="absolute right-0 left-0 top-full mt-1 z-50 bg-background border rounded-lg shadow-lg overflow-hidden">
                       <div className="px-3 py-1.5 bg-muted/50 border-b flex items-center gap-1.5">
