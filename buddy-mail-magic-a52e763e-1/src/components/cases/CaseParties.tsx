@@ -435,12 +435,34 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setSavingClient(false);
   };
 
-  // ── اختيار موكل من نتائج البحث في الـ dropdown ──
-  const selectClientFromDropdown = (client: Client) => {
-    setMatchedClient(client);
-    setClientFormName(client.full_name);
+  // ── اختيار موكل من نتائج البحث → حفظ فوري بدون شاشة تأكيد ──
+  const selectClientFromDropdown = async (client: Client) => {
+    if (!selectedPartyForClient) return;
     setShowClientDropdown(false);
-    setClientDialogStage('found');
+    setSavingClient(true);
+    try {
+      const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
+      const opposingLabel = buildOpposingLabel(parties, newIds);
+      const { error } = await supabase.from('cases').update({
+        client_id: client.id,
+        ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+      }).eq('id', caseId);
+      if (error) throw error;
+      // تحديث بيانات الطرف بمعلومات الموكل إن كانت ناقصة
+      if ((!selectedPartyForClient.phone && client.phone) || (!selectedPartyForClient.address && client.address)) {
+        await supabase.from('case_opponents').update({
+          phone: selectedPartyForClient.phone || client.phone || null,
+          address: selectedPartyForClient.address || client.address || null,
+        }).eq('id', selectedPartyForClient.id);
+      }
+      toast.success(`✓ تم تعيين "${client.full_name}" كموكل للملف`);
+      setClientDialogOpen(false);
+      await loadClients();
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err.message || 'خطأ في تعيين الموكل');
+    }
+    setSavingClient(false);
   };
 
   const handleSaveAsClient = async () => {
@@ -867,9 +889,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                   {showClientDropdown && clientSearchMatches.length > 0 && (
                     <div className="absolute right-0 left-0 top-full mt-1 z-50 bg-background border rounded-lg shadow-lg overflow-hidden">
                       <div className="px-3 py-1.5 bg-muted/50 border-b flex items-center gap-1.5">
-                        <Search className="h-3 w-3 text-muted-foreground" />
+                        {savingClient
+                          ? <div className="h-3 w-3 rounded-full border border-primary border-t-transparent animate-spin" />
+                          : <Search className="h-3 w-3 text-muted-foreground" />
+                        }
                         <p className="text-[11px] text-muted-foreground font-medium">
-                          موكلون موجودون في قاعدة البيانات ({clientSearchMatches.length})
+                          {savingClient ? 'جاري التعيين...' : `موكلون موجودون في قاعدة البيانات (${clientSearchMatches.length})`}
                         </p>
                       </div>
                       <div className="max-h-52 overflow-y-auto">
@@ -883,8 +908,9 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                           return (
                             <button
                               key={c.id}
-                              onMouseDown={e => { e.preventDefault(); selectClientFromDropdown(c); }}
-                              className="w-full text-right px-3 py-2.5 hover:bg-primary/8 transition-colors border-b border-border/50 last:border-0 flex items-start gap-3"
+                              disabled={savingClient}
+                              onMouseDown={e => { e.preventDefault(); void selectClientFromDropdown(c); }}
+                              className="w-full text-right px-3 py-2.5 hover:bg-primary/8 transition-colors border-b border-border/50 last:border-0 flex items-start gap-3 disabled:opacity-50 disabled:cursor-wait"
                             >
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium leading-tight">
