@@ -11,8 +11,50 @@ const PORT = process.env.PORT || 3001;
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
 
+// ─── المنطقة الزمنية: المغرب UTC+1 دائماً (Africa/Casablanca) ───────────────
+const MOROCCO_TZ = "Africa/Casablanca";
+
+// ساعات عمل بوابة محاكم: 8:00 صباحاً ← 18:00 مساءً (بتوقيت المغرب)
+const BUSINESS_HOUR_START = 8;   // 8 صباحاً
+const BUSINESS_HOUR_END   = 18;  // 6 مساءً
+
+/** تُعيد الوقت الحالي بتوقيت المغرب (Africa/Casablanca = UTC+1) */
+function moroccoNow(): { hour: number; minute: number; dateStr: string; timeStr: string } {
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: MOROCCO_TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const parts = fmt.formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return {
+    hour:    parseInt(get("hour"),   10),
+    minute:  parseInt(get("minute"), 10),
+    dateStr: `${get("year")}-${get("month")}-${get("day")}`,
+    timeStr: `${get("hour")}:${get("minute")}`,
+  };
+}
+
+/** هل نحن الآن في ساعات عمل بوابة محاكم؟ */
+function isMoroccoBusinessHours(): boolean {
+  const { hour } = moroccoNow();
+  return hour >= BUSINESS_HOUR_START && hour < BUSINESS_HOUR_END;
+}
+
 app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+  const t = moroccoNow();
+  res.json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    morocco_time: t.timeStr,
+    morocco_date: t.dateStr,
+    business_hours: isMoroccoBusinessHours(),
+    timezone: MOROCCO_TZ,
+  });
 });
 
 app.use("/api/mahakim", mahakimRouter);
@@ -24,19 +66,10 @@ app.get("/{*path}", (_req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
 });
 
-// ─── مساعد: هل نحن الآن في ساعات العمل بتوقيت المغرب؟ (9ص – 6م) ───────────
-function isMoroccoBusinessHours(): boolean {
-  // المغرب: UTC+1 دائماً (منذ 2018، ما عدا رمضان)
-  const now = new Date();
-  const moroccoHour = new Date(
-    now.toLocaleString("en-US", { timeZone: "Africa/Casablanca" })
-  ).getHours();
-  return moroccoHour >= 9 && moroccoHour < 18;
-}
-
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
+  console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
 
   // ─── المزامنة التلقائية للجلسات المنتهية (كل ساعة) ─────────────────────
   const SYNC_INTERVAL_MS = 60 * 60 * 1000;
@@ -50,16 +83,15 @@ app.listen(PORT, () => {
       });
       const data = await res.json();
       if (data.synced > 0) {
-        console.log(
-          `[auto-sync] مزامنة تلقائية: ${data.synced} ملف — ${new Date().toLocaleString("ar-MA")}`
-        );
+        const t = moroccoNow();
+        console.log(`[auto-sync] مزامنة تلقائية: ${data.synced} ملف — ${t.dateStr} ${t.timeStr} (المغرب)`);
       }
     } catch (err: any) {
-      console.warn("[auto-sync] خطأ في المزامنة التلقائية:", err.message);
+      console.warn("[auto-sync] خطأ:", err.message);
     }
   };
 
-  // ─── إعادة المحاولة عند فشل الشبكة (كل 30 دقيقة، 9ص–6م فقط) ────────────
+  // ─── إعادة المحاولة عند فشل الشبكة (كل 30 دقيقة، 8ص–6م فقط) ────────────
   const RETRY_INTERVAL_MS = 30 * 60 * 1000;
 
   const runRetryFailed = async () => {
@@ -71,36 +103,33 @@ app.listen(PORT, () => {
       });
       const data = await res.json();
       if (data.retried > 0) {
-        console.log(
-          `[retry] إعادة محاولة: ${data.retried} ملف — نجح ${data.succeeded ?? 0} — ${new Date().toLocaleString("ar-MA")}`
-        );
+        const t = moroccoNow();
+        console.log(`[retry] إعادة محاولة: ${data.retried} ملف — نجح ${data.succeeded ?? 0} — ${t.timeStr} (المغرب)`);
       }
     } catch (err: any) {
-      console.warn("[retry] خطأ في إعادة المحاولة:", err.message);
+      console.warn("[retry] خطأ:", err.message);
     }
   };
 
-  // تأخير أولي 5 دقائق حتى يستقر الخادم
+  // تأخير أولي 5 دقائق حتى يستقر الخادم، ثم تشغيل فوري عند البداية
   setTimeout(() => {
-    // المزامنة الأولى
     runAutoSync();
     setInterval(runAutoSync, SYNC_INTERVAL_MS);
 
-    // إعادة المحاولة الأولى (بعد 5 دقائق إضافية لتوزيع الحِمل)
+    // إعادة المحاولة بعد دقيقتين من أول مزامنة (لتوزيع الحِمل)
     setTimeout(() => {
       runRetryFailed();
       setInterval(runRetryFailed, RETRY_INTERVAL_MS);
-    }, 5 * 60 * 1000);
+    }, 2 * 60 * 1000);
   }, 5 * 60 * 1000);
 
-  // ─── طباعة ساعات التشغيل عند البداية ────────────────────────────────────
-  const moroccoNow = new Date().toLocaleString("ar-MA", {
-    timeZone: "Africa/Casablanca",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  console.log(`الجدولة التلقائية: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة (9ص–6م بتوقيت المغرب)`);
-  console.log(`الوقت الحالي بالمغرب: ${moroccoNow} | المزامنة ${isMoroccoBusinessHours() ? "✅ مفعّلة" : "⏸ خارج ساعات العمل"}`);
+  // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
+  const t = moroccoNow();
+  const active = isMoroccoBusinessHours();
+  console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
+  console.log(`ساعات عمل محاكم: ${BUSINESS_HOUR_START}:00 – ${BUSINESS_HOUR_END}:00`);
+  console.log(`الجدولة: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة`);
+  console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل — في انتظار الساعة " + BUSINESS_HOUR_START + ":00"}`);
 });
 
 export default app;
