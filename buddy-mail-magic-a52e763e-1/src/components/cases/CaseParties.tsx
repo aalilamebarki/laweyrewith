@@ -387,24 +387,10 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setClientFormCin('');
     setClientFormAddress(party.address || '');
 
-    // استخدام خوارزمية التشابه بالكلمات: تطابق تام ≥ 0.9، جزئي ≥ 0.4
-    const scored = userClients
-      .map(c => ({ client: c, score: tokenSimilarity(trimmedName, c.full_name) }))
-      .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
-      .sort((a, b) => b.score - a.score);
-
-    const topMatch = scored[0];
-    if (topMatch && topMatch.score >= 0.9) {
-      // تطابق قوي جداً → اذهب لمرحلة التأكيد مباشرة
-      setMatchedClient(topMatch.client);
-      setClientDialogStage('found');
-      setShowClientDropdown(false);
-    } else {
-      // تطابق جزئي أو لا يوجد → أظهر الـ dropdown تلقائياً إن وُجدت نتائج
-      setMatchedClient(null);
-      setClientDialogStage('create');
-      setShowClientDropdown(scored.length > 0 && trimmedName.length >= 2);
-    }
+    // دائماً افتح في مرحلة 'create' — المطابقة تحدث تلقائياً عبر clientSearchMatches useMemo
+    setMatchedClient(null);
+    setClientDialogStage('create');
+    setShowClientDropdown(true);
     setClientDialogOpen(true);
   };
 
