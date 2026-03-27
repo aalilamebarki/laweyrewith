@@ -94,8 +94,6 @@ const CaseDetail = () => {
   const [expandedProc, setExpandedProc] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('info');
 
-  const { latestJob, syncing, startSync, openPortal } = useMahakimSync(id);
-
   const fetchData = async () => {
     if (!id) return;
     const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes] = await Promise.all([
@@ -120,11 +118,8 @@ const CaseDetail = () => {
 
   useEffect(() => { fetchData(); }, [id, navigate]);
 
-  useEffect(() => {
-    if (latestJob?.status === 'completed') {
-      fetchData();
-    }
-  }, [latestJob?.status, latestJob?.id]);
+  // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
+  const { latestJob, syncing, startSync, openPortal } = useMahakimSync(id, fetchData);
 
   // حساب محكمة الاستئناف تلقائياً من اسم المحكمة المُخزَّن
   const resolvedCourts = caseData
@@ -319,25 +314,25 @@ const CaseDetail = () => {
 
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="w-full grid grid-cols-4 md:grid-cols-5 h-auto">
-          <TabsTrigger value="info" className="text-xs py-2">
-            <MapPin className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+        <TabsList dir="rtl" className="w-full flex h-auto">
+          <TabsTrigger value="info" className="flex-1 text-xs py-2 gap-1">
+            <MapPin className="h-3.5 w-3.5 hidden sm:block" />
             تفاصيل الملف
           </TabsTrigger>
-          <TabsTrigger value="parties" className="text-xs py-2">
-            <Scale className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+          <TabsTrigger value="parties" className="flex-1 text-xs py-2 gap-1">
+            <Scale className="h-3.5 w-3.5 hidden sm:block" />
             الأطراف {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="text-xs py-2">
-            <CalendarDays className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+          <TabsTrigger value="sessions" className="flex-1 text-xs py-2 gap-1">
+            <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
             الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="procedures" className="text-xs py-2">
-            <ClipboardList className="h-3.5 w-3.5 ml-1 hidden sm:block" />
+          <TabsTrigger value="procedures" className="flex-1 text-xs py-2 gap-1">
+            <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
             محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="documents" className="text-xs py-2 hidden md:flex">
-            <FileText className="h-3.5 w-3.5 ml-1" />
+          <TabsTrigger value="documents" className="flex-1 text-xs py-2 gap-1 hidden md:flex">
+            <FileText className="h-3.5 w-3.5" />
             الوثائق {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
           </TabsTrigger>
         </TabsList>

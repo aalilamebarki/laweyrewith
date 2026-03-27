@@ -46,12 +46,17 @@ function normalizeStatus(status: string): SyncJob['status'] {
   return status as SyncJob['status'];
 }
 
-export const useMahakimSync = (caseId: string | undefined) => {
+export const useMahakimSync = (
+  caseId: string | undefined,
+  onSyncComplete?: () => void,
+) => {
   const [latestJob, setLatestJob] = useState<SyncJob | null>(null);
   const [syncing, setSyncing] = useState(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollStartRef = useRef<number>(0);
   const queryClient = useQueryClient();
+  const onSyncCompleteRef = useRef(onSyncComplete);
+  onSyncCompleteRef.current = onSyncComplete;
 
   /* ── إيقاف الاستقصاء ── */
   const stopPolling = useCallback(() => {
@@ -100,10 +105,13 @@ export const useMahakimSync = (caseId: string | undefined) => {
         setSyncing(false);
         const nextDate = job.next_session_date ? ` — الجلسة المقبلة: ${job.next_session_date}` : '';
         toast.success(`تم جلب بيانات الملف من بوابة محاكم بنجاح ✅${nextDate}`, { variant: 'success' } as any);
-        // تحديث الـ cache لإعادة تحميل الإجراءات والجلسات والأطراف
+        // تحديث الـ cache
         queryClient.invalidateQueries({ queryKey: ['court_sessions'] });
         queryClient.invalidateQueries({ queryKey: ['case_procedures'] });
         queryClient.invalidateQueries({ queryKey: ['cases'] });
+        // callback مباشر لتحديث الواجهة فوراً دون الاعتماد على useEffect
+        // تأخير 600ms لضمان اكتمال كتابة Supabase قبل القراءة
+        setTimeout(() => onSyncCompleteRef.current?.(), 600);
       } else if (job.status === 'failed') {
         stopPolling();
         setSyncing(false);
