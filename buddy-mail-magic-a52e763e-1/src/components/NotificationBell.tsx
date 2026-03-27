@@ -265,7 +265,7 @@ const NotificationBell = () => {
               </div>
 
               {/* ── list ── */}
-              <div className="flex-1 overflow-y-auto overscroll-contain">
+              <div className="flex-1 overflow-y-auto overscroll-contain bg-background">
                 {loading && notifs.length === 0 ? (
                   /* shimmer skeleton */
                   <div className="p-4 space-y-3">
@@ -305,7 +305,7 @@ const NotificationBell = () => {
                     </div>
                   </motion.div>
                 ) : (
-                  <motion.div variants={listV} initial="hidden" animate="show">
+                  <div>
                     {groups.map(g => (
                       <div key={g.label}>
                         {/* group header */}
@@ -318,17 +318,18 @@ const NotificationBell = () => {
                         </div>
 
                         {/* cards */}
-                        {g.items.map(n => {
+                        {g.items.map((n, idx) => {
                           const { Icon, gradient, ring, tag } = notifMeta(n.message);
                           return (
                             <motion.button
                               key={n.id}
-                              variants={itemV}
-                              whileHover={{ backgroundColor: 'hsl(var(--muted) / 0.5)' }}
+                              initial={{ opacity: 0, y: 12 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: idx * 0.045, duration: 0.28, ease: 'easeOut' }}
                               whileTap={{ scale: 0.98 }}
                               onClick={() => handleClick(n)}
                               className={cn(
-                                'w-full text-right flex items-start gap-3.5 px-4 py-4 border-b border-border/50 transition-colors',
+                                'w-full text-right flex items-start gap-3.5 px-4 py-4 border-b border-border/50 transition-colors hover:bg-muted/40',
                                 !n.is_read && 'bg-primary/[0.035]'
                               )}
                             >
@@ -376,7 +377,7 @@ const NotificationBell = () => {
                         })}
                       </div>
                     ))}
-                  </motion.div>
+                  </div>
                 )}
               </div>
 
