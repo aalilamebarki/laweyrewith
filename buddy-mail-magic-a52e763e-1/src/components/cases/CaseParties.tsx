@@ -283,11 +283,18 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     ).slice(0, 20);
   }, [presetSearch, presetCategory]);
 
-  // ── بحث جزئي في الموكلين عند الكتابة ──
+  // ── بحث ذكي في الموكلين: مطابقة بالكلمات بغض النظر عن الترتيب ──
+  const SIMILARITY_THRESHOLD = 0.4; // 40% من الكلمات مشتركة كحد أدنى للظهور
+
   const clientSearchMatches = useMemo(() => {
-    const q = normalize(clientFormName);
-    if (q.length < 2) return [];
-    return userClients.filter(c => normalize(c.full_name).includes(q)).slice(0, 8);
+    if (clientFormName.trim().length < 2) return [];
+    return userClients
+      .map(c => ({ client: c, score: tokenSimilarity(clientFormName, c.full_name) }))
+      .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8)
+      .map(({ client, score }) => ({ ...client, _score: score }));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientFormName, userClients]);
 
   // ── إغلاق dropdown عند النقر خارجه ──
@@ -373,20 +380,23 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setClientFormCin('');
     setClientFormAddress(party.address || '');
 
-    const exactMatch = userClients.find(c => normalize(c.full_name) === normalize(trimmedName));
-    if (exactMatch) {
-      // تطابق تام → اذهب لمرحلة التأكيد مباشرة
-      setMatchedClient(exactMatch);
+    // استخدام خوارزمية التشابه بالكلمات: تطابق تام ≥ 0.9، جزئي ≥ 0.4
+    const scored = userClients
+      .map(c => ({ client: c, score: tokenSimilarity(trimmedName, c.full_name) }))
+      .filter(({ score }) => score >= SIMILARITY_THRESHOLD)
+      .sort((a, b) => b.score - a.score);
+
+    const topMatch = scored[0];
+    if (topMatch && topMatch.score >= 0.9) {
+      // تطابق قوي جداً → اذهب لمرحلة التأكيد مباشرة
+      setMatchedClient(topMatch.client);
       setClientDialogStage('found');
       setShowClientDropdown(false);
     } else {
-      // لا تطابق تام → افتح مرحلة الإنشاء وأظهر الـ dropdown تلقائياً إن وُجدت نتائج جزئية
+      // تطابق جزئي أو لا يوجد → أظهر الـ dropdown تلقائياً إن وُجدت نتائج
       setMatchedClient(null);
       setClientDialogStage('create');
-      const hasPartialMatches = userClients.some(
-        c => normalize(c.full_name).includes(normalize(trimmedName)) && trimmedName.length >= 2
-      );
-      setShowClientDropdown(hasPartialMatches);
+      setShowClientDropdown(scored.length > 0 && trimmedName.length >= 2);
     }
     setClientDialogOpen(true);
   };
@@ -396,11 +406,26 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       .trim()
       .replace(/\s+/g, ' ')
       .toLowerCase()
-      // توحيد الحروف العربية المتشابهة لتجنب التعارض
-      .replace(/[أإآا]/g, 'ا')   // الألف بأشكالها
-      .replace(/[ىي]/g, 'ي')     // الياء
-      .replace(/ة/g, 'ه')         // التاء المربوطة
-      .replace(/[\u064B-\u065F]/g, ''); // إزالة التشكيل
+      .replace(/[أإآا]/g, 'ا')
+      .replace(/[ىي]/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[\u064B-\u065F]/g, '');
+  }
+
+  /**
+   * حساب درجة التشابه بين اسمين بناءً على الكلمات المشتركة بغض النظر عن الترتيب.
+   * مثال: "علي لمباركي بن احمد" و"بن احمد علي لمباركي" → درجة 1.0
+   * العتبة الموصى بها: 0.5 (نصف الكلمات مشتركة على الأقل)
+   */
+  function tokenSimilarity(a: string, b: string): number {
+    const STOP = new Set(['بن', 'بنت', 'ابن', 'ال', 'و', 'من', 'بن', 'ابو', 'ام']);
+    const tokA = normalize(a).split(' ').filter(t => t.length > 1 && !STOP.has(t));
+    const tokB = normalize(b).split(' ').filter(t => t.length > 1 && !STOP.has(t));
+    if (tokA.length === 0 || tokB.length === 0) return 0;
+    const setB = new Set(tokB);
+    const shared = tokA.filter(t => setB.has(t)).length;
+    // نسبة الكلمات المشتركة من أصغر المجموعتين (أكثر دقة)
+    return shared / Math.min(tokA.length, tokB.length);
   }
 
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
@@ -922,12 +947,19 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                       </div>
                       <div className="max-h-52 overflow-y-auto">
                         {clientSearchMatches.map(c => {
-                          const q = normalize(clientFormName);
-                          const fullNorm = normalize(c.full_name);
-                          const idx = fullNorm.indexOf(q);
-                          const before = c.full_name.slice(0, idx);
-                          const match  = c.full_name.slice(idx, idx + clientFormName.trim().length);
-                          const after  = c.full_name.slice(idx + clientFormName.trim().length);
+                          // تمييز الكلمات المطابقة بغض النظر عن الترتيب
+                          const queryTokens = new Set(
+                            normalize(clientFormName).split(' ').filter(t => t.length > 1)
+                          );
+                          const nameWords = c.full_name.split(' ');
+                          const score = (c as typeof c & { _score?: number })._score ?? 0;
+                          const pct = Math.round(score * 100);
+                          const badgeColor = score >= 0.8
+                            ? 'bg-green-100 text-green-700 border-green-200'
+                            : score >= 0.5
+                              ? 'bg-yellow-100 text-yellow-700 border-yellow-200'
+                              : 'bg-orange-100 text-orange-700 border-orange-200';
+
                           return (
                             <button
                               key={c.id}
@@ -937,24 +969,35 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                             >
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium leading-tight">
-                                  {before}
-                                  <mark className="bg-yellow-200 dark:bg-yellow-700 rounded px-0.5 not-italic">{match}</mark>
-                                  {after}
+                                  {nameWords.map((word, i) => {
+                                    const isMatch = queryTokens.has(normalize(word));
+                                    return (
+                                      <span key={i}>
+                                        {isMatch
+                                          ? <mark className="bg-yellow-200 dark:bg-yellow-800 rounded px-0.5 not-italic">{word}</mark>
+                                          : word}
+                                        {i < nameWords.length - 1 ? ' ' : ''}
+                                      </span>
+                                    );
+                                  })}
                                 </p>
                                 <div className="flex gap-3 mt-0.5 text-[11px] text-muted-foreground">
                                   {c.phone && <span className="flex items-center gap-0.5"><Phone className="h-2.5 w-2.5" />{c.phone}</span>}
                                   {c.cin && <span>ب.و: {c.cin}</span>}
                                 </div>
                               </div>
-                              <div className="shrink-0 mt-0.5">
-                                <Badge className="text-[10px] px-1.5 py-0 bg-green-100 text-green-700 border-green-200">موجود</Badge>
+                              <div className="shrink-0 mt-0.5 flex flex-col items-end gap-1">
+                                <Badge className={cn('text-[10px] px-1.5 py-0', badgeColor)}>
+                                  {pct}% تشابه
+                                </Badge>
                               </div>
                             </button>
                           );
                         })}
                       </div>
-                      <div className="px-3 py-1.5 bg-muted/30 border-t">
+                      <div className="px-3 py-1.5 bg-muted/30 border-t flex items-center justify-between">
                         <p className="text-[11px] text-muted-foreground">اختر لربطه، أو تجاهل لإنشاء موكل جديد</p>
+                        <p className="text-[10px] text-muted-foreground/60">البحث بالكلمات — الترتيب غير مهم</p>
                       </div>
                     </div>
                   )}
