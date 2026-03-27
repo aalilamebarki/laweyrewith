@@ -297,6 +297,14 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientFormName, userClients]);
 
+  // ── إظهار dropdown تلقائياً عند وجود نتائج (يعالج حالة تأخر تحميل userClients) ──
+  useEffect(() => {
+    if (clientSearchMatches.length > 0 && clientDialogOpen && clientDialogStage === 'create') {
+      setShowClientDropdown(true);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientSearchMatches.length, clientDialogOpen, clientDialogStage]);
+
   // ── إغلاق dropdown عند النقر خارجه ──
   useEffect(() => {
     const handler = (e: MouseEvent) => {
