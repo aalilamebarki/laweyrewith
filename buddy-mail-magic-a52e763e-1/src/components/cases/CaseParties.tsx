@@ -242,7 +242,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
-    const { data, error } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').eq('user_id', user.id);
+    const { data, error } = await supabase.from('clients').select('id, full_name, phone, email, cin, address').or(`user_id.eq.${user.id},user_id.is.null`);
     console.log('[CaseParties] loadClients →', { count: data?.length, error: error?.message });
     if (data) setUserClients(data as Client[]);
   }, [user]);
