@@ -366,19 +366,42 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
   // ── تعيين كموكل ──
   const openClientDialog = (party: Party) => {
+    const trimmedName = party.name.trim();
     setSelectedPartyForClient(party);
-    setClientFormName(party.name.trim());
+    setClientFormName(trimmedName);
     setClientFormPhone(party.phone || '');
     setClientFormCin('');
     setClientFormAddress(party.address || '');
-    setShowClientDropdown(false);
-    const existing = userClients.find(c => normalize(c.full_name) === normalize(party.name));
-    if (existing) { setMatchedClient(existing); setClientDialogStage('found'); }
-    else { setMatchedClient(null); setClientDialogStage('create'); }
+
+    const exactMatch = userClients.find(c => normalize(c.full_name) === normalize(trimmedName));
+    if (exactMatch) {
+      // تطابق تام → اذهب لمرحلة التأكيد مباشرة
+      setMatchedClient(exactMatch);
+      setClientDialogStage('found');
+      setShowClientDropdown(false);
+    } else {
+      // لا تطابق تام → افتح مرحلة الإنشاء وأظهر الـ dropdown تلقائياً إن وُجدت نتائج جزئية
+      setMatchedClient(null);
+      setClientDialogStage('create');
+      const hasPartialMatches = userClients.some(
+        c => normalize(c.full_name).includes(normalize(trimmedName)) && trimmedName.length >= 2
+      );
+      setShowClientDropdown(hasPartialMatches);
+    }
     setClientDialogOpen(true);
   };
 
-  function normalize(s: string) { return s.trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function normalize(s: string) {
+    return s
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toLowerCase()
+      // توحيد الحروف العربية المتشابهة لتجنب التعارض
+      .replace(/[أإآا]/g, 'ا')   // الألف بأشكالها
+      .replace(/[ىي]/g, 'ي')     // الياء
+      .replace(/ة/g, 'ه')         // التاء المربوطة
+      .replace(/[\u064B-\u065F]/g, ''); // إزالة التشكيل
+  }
 
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
     const opponents = allParties.filter(p => !clientIds.has(p.id) && p.name.trim());
