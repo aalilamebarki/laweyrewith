@@ -573,6 +573,19 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   const handleSaveAsClient = async () => {
     if (!clientFormName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
     if (!selectedPartyForClient) return;
+
+    // ── حماية من التكرار: إذا وُجد موكل بنفس الاسم أو قريب منه → امنع الحفظ ──
+    const normInput = normalize(clientFormName);
+    const exactOrStrong = userClients.find(c => {
+      const n = normalize(c.full_name);
+      return n === normInput || n.includes(normInput) || normInput.includes(n);
+    });
+    if (exactOrStrong) {
+      toast.error(`الموكل "${exactOrStrong.full_name}" موجود مسبقاً — اختره من القائمة أعلاه`, { duration: 4000 });
+      setShowClientDropdown(true);
+      return;
+    }
+
     setSavingClient(true);
     try {
       const { data: newClient, error: clientErr } = await supabase.from('clients').insert({
@@ -1085,9 +1098,19 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                 <Label>العنوان</Label>
                 <Input value={clientFormAddress} onChange={e => setClientFormAddress(e.target.value)} placeholder="العنوان..." />
               </div>
+              {clientSearchMatches.length > 0 && (
+                <p className="text-[11px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 text-center">
+                  ⚠️ اختر من القائمة أعلاه لتفادي التكرار — الزر أدناه لإنشاء موكل جديد فقط
+                </p>
+              )}
               <DialogFooter>
                 <Button variant="outline" onClick={() => setClientDialogOpen(false)} disabled={savingClient}>إلغاء</Button>
-                <Button onClick={handleSaveAsClient} disabled={savingClient || !clientFormName.trim()} className="gap-1.5">
+                <Button
+                  onClick={handleSaveAsClient}
+                  disabled={savingClient || !clientFormName.trim()}
+                  variant={clientSearchMatches.length > 0 ? 'outline' : 'default'}
+                  className="gap-1.5"
+                >
                   <UserPlus className="h-4 w-4" />
                   {savingClient ? 'جاري الحفظ...' : 'حفظ كموكل جديد'}
                 </Button>
