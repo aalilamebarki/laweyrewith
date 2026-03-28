@@ -151,3 +151,12 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 - `web-push` — Web Push notifications (server-side)
 - `date-fns` — date formatting with Arabic locale
 - `react-helmet-async` — SEO meta tags per page
+
+### Navigation & SEO Components
+- **SmartLink** (`src/components/SmartLink.tsx`) — Drop-in Link replacement that prefetches lazy-loaded route chunks on hover/focus for instant navigation
+- **PageTransition** (`src/components/PageTransition.tsx`) — Wraps routes with framer-motion AnimatePresence for smooth fade+slide transitions between pages
+- **SEOHead** (`src/components/SEOHead.tsx`) — Unified SEO component used by all public pages. Sets canonical URL, OG tags, Twitter Cards, and JSON-LD structured data
+- **AutoBreadcrumb** (`src/components/AutoBreadcrumb.tsx`) — Automatic breadcrumb navigation that reads the current path and generates Arabic-labeled breadcrumbs with JSON-LD BreadcrumbList schema. Used in the Dashboard layout
+- **Navbar active indicator** — The landing Navbar uses framer-motion `layoutId` for an animated underline that smoothly follows the active link
+- **Sitemap XML** — Dynamic sitemap endpoint at `/sitemap.xml` (server route `server/routes/sitemap.ts`) that includes static pages, published articles, and legal documents from the database
+- **robots.txt** — Updated with Sitemap directive and dashboard/auth Disallow rules

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
+import SmartLink from '@/components/SmartLink';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -125,10 +127,11 @@ const DocumentCenter = () => {
 
   return (
     <>
-      <Helmet>
-        <title>مركز الوثائق القانونية - ظهائر ونصوص رسمية | محاماة ذكية</title>
-        <meta name="description" content="مركز الوثائق القانونية المغربية: ظهائر، قوانين، مراسيم، وقرارات قضائية مع إمكانية البحث والتحميل." />
-      </Helmet>
+      <SEOHead
+        title="مركز الوثائق القانونية"
+        description="مركز الوثائق القانونية المغربية: ظهائر، قوانين، مراسيم، وقرارات قضائية مع إمكانية البحث والتحميل."
+        path="/documents"
+      />
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* Nav */}
@@ -153,6 +156,10 @@ const DocumentCenter = () => {
             </button>
           </div>
         </nav>
+
+        <div className="container mx-auto px-4 pt-4">
+          <AutoBreadcrumb />
+        </div>
 
         {/* Hero */}
         <section className="relative overflow-hidden">
@@ -231,7 +238,7 @@ const DocumentCenter = () => {
                 const sc = statusConfig[status];
                 const StatusIcon = sc.icon;
                 return (
-                  <Link key={doc.id} to={`/documents/${doc.id}`} className="block">
+                  <SmartLink key={doc.id} to={`/documents/${doc.id}`} className="block">
                     <motion.div
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -260,7 +267,7 @@ const DocumentCenter = () => {
                         </div>
                       </div>
                     </motion.div>
-                  </Link>
+                  </SmartLink>
                 );
               })}
             </div>

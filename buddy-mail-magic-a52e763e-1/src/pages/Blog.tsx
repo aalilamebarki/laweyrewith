@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
+import SmartLink from '@/components/SmartLink';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -85,12 +87,12 @@ const Blog = () => {
 
   return (
     <>
-      <Helmet>
-        <title>المدونة القانونية - مقالات قانونية مغربية متخصصة | محاماة ذكية</title>
-        <meta name="description" content="مقالات قانونية متخصصة في القانون المغربي: قضايا الأسرة، الكراء، الشغل، العقار والقضايا التجارية." />
-        <link rel="canonical" href={`${window.location.origin}/blog`} />
-        <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
-      </Helmet>
+      <SEOHead
+        title="المدونة القانونية - مقالات قانونية مغربية متخصصة"
+        description="مقالات قانونية متخصصة في القانون المغربي: قضايا الأسرة، الكراء، الشغل، العقار والقضايا التجارية."
+        path="/blog"
+        jsonLd={schemaData}
+      />
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* ═══ NAV ═══ */}
@@ -122,6 +124,10 @@ const Blog = () => {
             </motion.div>
           )}
         </nav>
+
+        <div className="container mx-auto px-4 pt-4">
+          <AutoBreadcrumb />
+        </div>
 
         {/* ═══ HERO ═══ */}
         <section className="relative overflow-hidden">
@@ -268,7 +274,7 @@ const Blog = () => {
               {/* Featured article */}
               {filtered.length > 0 && !search && activeCategory === 'الكل' && (
                 <AnimatedCard index={0}>
-                  <Link to={`/blog/${filtered[0].slug}`} className="block mb-10 group">
+                  <SmartLink to={`/blog/${filtered[0].slug}`} className="block mb-10 group">
                     <div className="relative rounded-3xl overflow-hidden border border-border/15 bg-card shadow-xl shadow-foreground/[0.03] hover:shadow-2xl transition-all duration-500">
                       <div className="grid grid-cols-1 lg:grid-cols-2">
                         <div className="relative h-64 lg:h-[400px] overflow-hidden">
@@ -314,7 +320,7 @@ const Blog = () => {
                         </div>
                       </div>
                     </div>
-                  </Link>
+                  </SmartLink>
                 </AnimatedCard>
               )}
 
@@ -322,7 +328,7 @@ const Blog = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
                 {(search || activeCategory !== 'الكل' ? filtered : filtered.slice(1)).map((article, i) => (
                   <AnimatedCard key={article.id} index={i}>
-                    <Link to={`/blog/${article.slug}`} className="group block h-full">
+                    <SmartLink to={`/blog/${article.slug}`} className="group block h-full">
                       <div className="relative h-full rounded-2xl border border-border/15 bg-card overflow-hidden hover:shadow-xl hover:border-primary/10 transition-all duration-500 hover:-translate-y-1">
                         <div className="relative h-48 sm:h-52 overflow-hidden">
                           <img
@@ -362,7 +368,7 @@ const Blog = () => {
                         {/* Bottom accent line */}
                         <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-l from-transparent via-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                       </div>
-                    </Link>
+                    </SmartLink>
                   </AnimatedCard>
                 ))}
               </div>

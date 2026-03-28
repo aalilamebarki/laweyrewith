@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -53,10 +54,11 @@ const CaseTracker = () => {
 
   return (
     <>
-      <Helmet>
-        <title>تتبع القضايا - محاماة ذكية</title>
-        <meta name="description" content="تتبع حالة قضيتك برقم الملف" />
-      </Helmet>
+      <SEOHead
+        title="تتبع القضايا"
+        description="تتبع حالة قضيتك برقم الملف عبر بوابة محاكم المغرب — متابعة فورية لملفاتك القانونية."
+        path="/case-tracker"
+      />
 
       <div className="min-h-screen bg-background relative overflow-hidden" dir="rtl">
         <div className="absolute inset-0">
@@ -82,6 +84,10 @@ const CaseTracker = () => {
             </button>
           </div>
         </nav>
+
+        <div className="container mx-auto px-4 pt-4 max-w-2xl">
+          <AutoBreadcrumb />
+        </div>
 
         <main className="container mx-auto px-4 py-12 md:py-16 max-w-2xl relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}

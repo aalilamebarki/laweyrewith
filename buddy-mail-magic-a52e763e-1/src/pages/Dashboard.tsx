@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import DashboardSidebar from '@/components/DashboardSidebar';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
 import { useAuth } from '@/hooks/useAuth';
@@ -31,6 +32,7 @@ const Dashboard = () => {
 
         <main className="flex-1 overflow-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
           <div className="flex-1 p-4 md:p-6 max-w-screen-xl mx-auto w-full">
+            <AutoBreadcrumb />
             <SyncFailureNotifier state={syncState} />
             <Suspense fallback={<PageLoader />}>
               <Outlet />

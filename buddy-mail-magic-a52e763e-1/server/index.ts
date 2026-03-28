@@ -6,6 +6,7 @@ import adminRouter from "./routes/admin.js";
 import pushRouter from "./routes/push.js";
 import courtsRouter from "./routes/courts.js";
 import courtStatsRouter from "./routes/courtStats.js";
+import sitemapRouter from "./routes/sitemap.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 
@@ -13,6 +14,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+app.set("trust proxy", true);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: false }));
 
@@ -67,6 +69,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);
+app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));

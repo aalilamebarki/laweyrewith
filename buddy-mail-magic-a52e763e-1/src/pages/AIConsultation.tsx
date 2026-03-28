@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -590,10 +591,11 @@ const AIConsultation = () => {
 
   return (
     <>
-      <Helmet>
-        <title>المستشار الذكي - محاماة ذكية</title>
-        <meta name="description" content="استشارة قانونية ذكية مبنية على القانون المغربي" />
-      </Helmet>
+      <SEOHead
+        title="المستشار الذكي"
+        description="استشارة قانونية ذكية مبنية على القانون المغربي — احصل على إجابة فورية مدعومة بالذكاء الاصطناعي."
+        path="/ai-consultation"
+      />
 
       <div className="min-h-screen bg-background flex flex-col relative overflow-hidden" dir="rtl">
         {/* Background */}
@@ -626,6 +628,10 @@ const AIConsultation = () => {
             </button>
           </div>
         </nav>
+
+        <div className="container mx-auto px-4 pt-4 max-w-3xl">
+          <AutoBreadcrumb />
+        </div>
 
         <main className="flex-1 container mx-auto px-4 py-6 md:py-10 max-w-3xl flex flex-col relative z-10">
           {mode === 'intake' ? (

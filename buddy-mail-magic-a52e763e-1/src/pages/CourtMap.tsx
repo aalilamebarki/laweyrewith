@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -265,12 +266,12 @@ const CourtMap = () => {
 
   return (
     <>
-      <Helmet>
-        <title>خريطة المحاكم المغربية - التسلسل الهرمي الكامل | محاماة ذكية</title>
-        <meta name="description" content="خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف (22 محكمة)، والمحاكم الابتدائية مع التبعية والاختصاص." />
-        <link rel="canonical" href={typeof window !== 'undefined' ? `${window.location.origin}/court-map` : ''} />
-        <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
-      </Helmet>
+      <SEOHead
+        title="خريطة المحاكم المغربية - التسلسل الهرمي الكامل"
+        description="خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف (22 محكمة)، والمحاكم الابتدائية مع التبعية والاختصاص."
+        path="/court-map"
+        jsonLd={schemaData}
+      />
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* NAV */}
@@ -304,6 +305,10 @@ const CourtMap = () => {
             </motion.div>
           )}
         </nav>
+
+        <div className="container mx-auto px-4 pt-4">
+          <AutoBreadcrumb />
+        </div>
 
         {/* HERO */}
         <section className="relative overflow-hidden">

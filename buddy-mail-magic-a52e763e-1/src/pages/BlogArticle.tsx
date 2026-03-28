@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import SEOHead from '@/components/SEOHead';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion';
 import {
@@ -520,22 +521,21 @@ const BlogArticle = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{article.seo_title || article.title} | محاماة ذكية</title>
-        <meta name="description" content={article.seo_description || article.excerpt} />
-        <link rel="canonical" href={`${window.location.origin}/blog/${slug}`} />
-        <meta property="og:title" content={article.seo_title || article.title} />
-        <meta property="og:description" content={article.seo_description || article.excerpt} />
-        <meta property="og:image" content={article.cover_image} />
-        <meta property="og:type" content="article" />
-        <meta property="og:locale" content="ar_MA" />
-        <meta property="article:published_time" content={article.published_at || article.created_at} />
-        <meta property="article:modified_time" content={article.updated_at} />
-        {article.tags?.map((tag: string) => <meta key={tag} property="article:tag" content={tag} />)}
-        <meta name="twitter:card" content="summary_large_image" />
-        <script type="application/ld+json">{JSON.stringify(articleSchema)}</script>
-        <script type="application/ld+json">{JSON.stringify(breadcrumbSchema)}</script>
-      </Helmet>
+      <SEOHead
+        title={article.seo_title || article.title}
+        description={article.seo_description || article.excerpt}
+        image={article.cover_image}
+        path={`/blog/${slug}`}
+        type="article"
+        publishedTime={article.published_at || article.created_at}
+        modifiedTime={article.updated_at}
+        jsonLd={[articleSchema, breadcrumbSchema]}
+      />
+      {article.tags?.length > 0 && (
+        <Helmet>
+          {article.tags.map((tag: string) => <meta key={tag} property="article:tag" content={tag} />)}
+        </Helmet>
+      )}
 
       {/* ═══ READING PROGRESS BAR ═══ */}
       <motion.div className="fixed top-0 left-0 right-0 z-[70] h-[3px] bg-border/10">

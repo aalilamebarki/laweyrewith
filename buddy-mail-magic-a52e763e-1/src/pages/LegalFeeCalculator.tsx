@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -58,10 +59,11 @@ const LegalFeeCalculator = () => {
 
   return (
     <>
-      <Helmet>
-        <title>حاسبة الرسوم القضائية - محاماة ذكية</title>
-        <meta name="description" content="احسب الرسوم القضائية المغربية حسب نوع القضية والمحكمة" />
-      </Helmet>
+      <SEOHead
+        title="حاسبة الرسوم القضائية"
+        description="احسب الرسوم القضائية المغربية حسب نوع القضية والمحكمة — أداة مجانية ودقيقة."
+        path="/legal-fee-calculator"
+      />
 
       <div className="min-h-screen bg-background relative overflow-hidden" dir="rtl">
         {/* Background */}
@@ -89,6 +91,10 @@ const LegalFeeCalculator = () => {
             </button>
           </div>
         </nav>
+
+        <div className="container mx-auto px-4 pt-4 max-w-2xl">
+          <AutoBreadcrumb />
+        </div>
 
         <main className="container mx-auto px-4 py-12 md:py-16 max-w-2xl relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}

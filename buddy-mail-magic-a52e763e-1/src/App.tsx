@@ -3,12 +3,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { AnimatePresence } from "framer-motion";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import PageTransition from "@/components/PageTransition";
 
 // Public pages (eager)
 import Index from "./pages/Index";
@@ -82,6 +84,71 @@ const LazyFallback = () => (
   </div>
 );
 
+const AnimatedRoutes = () => {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <PageTransition key={location.pathname}>
+        <Routes location={location}>
+          {/* Public routes */}
+          <Route path="/" element={<Index />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogArticle />} />
+          <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
+          <Route path="/case-tracker" element={<CaseTracker />} />
+          <Route path="/court-map" element={<CourtMap />} />
+          <Route path="/ai-consultation" element={<AIConsultation />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/documents" element={<DocumentCenter />} />
+          <Route path="/documents/:id" element={<DocumentDetail />} />
+          <Route path="/verify/:uuid" element={<VerifyInvoice />} />
+          <Route path="/fee-statement-preview/:id" element={<FeeStatementPreview />} />
+          <Route path="/invoice-preview/:id" element={<InvoicePreview />} />
+
+          {/* Dashboard routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<DashboardHome />} />
+            <Route path="cases" element={<Cases />} />
+            <Route path="cases/:id" element={<CaseDetail />} />
+            <Route path="court-sessions" element={<CourtSessions />} />
+            
+            <Route path="clients" element={<Clients />} />
+            <Route path="articles" element={<Articles />} />
+            
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="users" element={<UserManagement />} />
+            <Route path="newsletter" element={<Newsletter />} />
+            <Route path="reports" element={<Reports />} />
+            <Route path="seo" element={<SeoSettings />} />
+            <Route path="audit-log" element={<AuditLog />} />
+            <Route path="client-dashboard" element={<ClientDashboard />} />
+            <Route path="knowledge-base" element={<KnowledgeBase />} />
+            <Route path="document-generator" element={<DocumentGenerator />} />
+            <Route path="letterheads" element={<Letterheads />} />
+            
+            <Route path="billing" element={<Billing />} />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </PageTransition>
+    </AnimatePresence>
+  );
+};
+
 const App = () => {
   useEffect(() => {
     sessionStorage.removeItem('eb_reload_count');
@@ -98,60 +165,7 @@ const App = () => {
             <BrowserRouter>
               <ErrorBoundary>
                 <Suspense fallback={<LazyFallback />}>
-                  <Routes>
-                  {/* Public routes */}
-                  <Route path="/" element={<Index />} />
-                  <Route path="/auth" element={<Auth />} />
-                  <Route path="/forgot-password" element={<ForgotPassword />} />
-                  <Route path="/reset-password" element={<ResetPassword />} />
-                  <Route path="/blog" element={<Blog />} />
-                  <Route path="/blog/:slug" element={<BlogArticle />} />
-                  <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
-                  <Route path="/case-tracker" element={<CaseTracker />} />
-                  <Route path="/court-map" element={<CourtMap />} />
-                  <Route path="/ai-consultation" element={<AIConsultation />} />
-                  <Route path="/about" element={<About />} />
-                  <Route path="/documents" element={<DocumentCenter />} />
-                  <Route path="/documents/:id" element={<DocumentDetail />} />
-                  <Route path="/verify/:uuid" element={<VerifyInvoice />} />
-                  <Route path="/fee-statement-preview/:id" element={<FeeStatementPreview />} />
-                  <Route path="/invoice-preview/:id" element={<InvoicePreview />} />
-
-                  {/* Dashboard routes */}
-                  <Route
-                    path="/dashboard"
-                    element={
-                      <ProtectedRoute>
-                        <Dashboard />
-                      </ProtectedRoute>
-                    }
-                  >
-                    <Route index element={<DashboardHome />} />
-                    <Route path="cases" element={<Cases />} />
-                    <Route path="cases/:id" element={<CaseDetail />} />
-                    <Route path="court-sessions" element={<CourtSessions />} />
-                    
-                    <Route path="clients" element={<Clients />} />
-                    <Route path="articles" element={<Articles />} />
-                    
-                    <Route path="analytics" element={<Analytics />} />
-                    <Route path="settings" element={<SettingsPage />} />
-                    <Route path="profile" element={<Profile />} />
-                    <Route path="users" element={<UserManagement />} />
-                    <Route path="newsletter" element={<Newsletter />} />
-                    <Route path="reports" element={<Reports />} />
-                    <Route path="seo" element={<SeoSettings />} />
-                    <Route path="audit-log" element={<AuditLog />} />
-                    <Route path="client-dashboard" element={<ClientDashboard />} />
-                    <Route path="knowledge-base" element={<KnowledgeBase />} />
-                    <Route path="document-generator" element={<DocumentGenerator />} />
-                    <Route path="letterheads" element={<Letterheads />} />
-                    
-                    <Route path="billing" element={<Billing />} />
-                  </Route>
-
-                  <Route path="*" element={<NotFound />} />
-                  </Routes>
+                  <AnimatedRoutes />
                 </Suspense>
               </ErrorBoundary>
             </BrowserRouter>

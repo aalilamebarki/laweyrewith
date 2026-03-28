@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { motion, useInView } from 'framer-motion';
@@ -49,10 +50,21 @@ const About = () => {
 
   return (
     <>
-      <Helmet>
-        <title>من نحن - محاماة ذكية | منصة قانونية مغربية رائدة</title>
-        <meta name="description" content="تعرّف على فريق محاماة ذكية ورسالتنا في تبسيط القانون المغربي وجعل المعرفة القانونية في متناول الجميع." />
-      </Helmet>
+      <SEOHead
+        title="من نحن - محاماة ذكية"
+        description="تعرّف على فريق محاماة ذكية ورسالتنا في تبسيط القانون المغربي وجعل المعرفة القانونية في متناول الجميع."
+        path="/about"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'LegalService',
+          name: 'محاماة ذكية',
+          description: 'منصة قانونية مغربية رائدة تهدف لتبسيط المعرفة القانونية وجعلها في متناول الجميع.',
+          url: typeof window !== 'undefined' ? `${window.location.origin}/about` : '',
+          areaServed: { '@type': 'Country', name: 'المغرب' },
+          serviceType: 'Legal Information',
+          availableLanguage: ['Arabic', 'French'],
+        }}
+      />
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* Nav */}
@@ -77,8 +89,12 @@ const About = () => {
           </div>
         </nav>
 
+        <div className="container mx-auto px-4 pt-24 md:pt-28">
+          <AutoBreadcrumb />
+        </div>
+
         {/* Hero */}
-        <section className="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden">
+        <section className="relative pt-8 pb-20 md:pt-12 md:pb-28 overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.04] via-background to-background" />
           <div className="absolute top-20 right-1/4 w-[500px] h-[500px] rounded-full bg-primary/[0.04] blur-[120px]" />
           <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] rounded-full bg-legal-gold/[0.05] blur-[100px]" />

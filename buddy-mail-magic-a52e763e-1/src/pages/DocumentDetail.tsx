@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import SEOHead from '@/components/SEOHead';
+import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -127,10 +128,11 @@ const DocumentDetail = () => {
 
   return (
     <>
-      <Helmet>
-        <title>{doc.title} | مركز الوثائق القانونية</title>
-        <meta name="description" content={doc.content?.slice(0, 155) || doc.title} />
-      </Helmet>
+      <SEOHead
+        title={doc.title}
+        description={doc.content?.slice(0, 155) || doc.title}
+        path={`/documents/${id}`}
+      />
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* Nav */}
@@ -156,11 +158,7 @@ const DocumentDetail = () => {
         {/* Breadcrumb */}
         <div className="border-b border-border/20 bg-muted/20">
           <div className="container mx-auto px-4 py-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Link to="/documents" className="hover:text-foreground transition-colors">الوثائق</Link>
-              <ChevronLeft className="h-3 w-3" />
-              <span className="text-foreground truncate max-w-[250px]">{doc.title}</span>
-            </div>
+            <AutoBreadcrumb overrideLastLabel={doc.title} />
           </div>
         </div>
 

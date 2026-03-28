@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { Helmet } from 'react-helmet-async';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
+import SEOHead from '@/components/SEOHead';
 
 // Lazy load below-the-fold sections
 const LiveTicker = lazy(() => import('@/components/landing/LiveTicker'));
@@ -15,12 +15,29 @@ const CTASection = lazy(() => import('@/components/landing/CTASection'));
 const Footer = lazy(() => import('@/components/landing/Footer'));
 const TeamSectionComponent = lazy(() => import('@/components/TeamSection'));
 
+const organizationLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'محاماة ذكية',
+  url: typeof window !== 'undefined' ? window.location.origin : '',
+  logo: typeof window !== 'undefined' ? `${window.location.origin}/og-image.png` : '',
+  description: 'مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح.',
+  sameAs: [],
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer service',
+    availableLanguage: ['Arabic', 'French'],
+  },
+};
+
 const Index = () => (
   <>
-    <Helmet>
-      <title>محاماة ذكية - محتوى قانوني مغربي بمعايير عالمية</title>
-      <meta name="description" content="مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح." />
-    </Helmet>
+    <SEOHead
+      title="محاماة ذكية"
+      description="مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح."
+      path="/"
+      jsonLd={organizationLd}
+    />
     <div className="min-h-screen flex flex-col bg-background" dir="rtl">
       <Navbar />
       <main className="flex-1">
