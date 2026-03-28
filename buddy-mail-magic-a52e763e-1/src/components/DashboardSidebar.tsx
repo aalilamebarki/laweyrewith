@@ -9,7 +9,7 @@ import {
   FileText, DollarSign, BarChart3, Settings, User,
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
-  ChevronDown, ChevronUp, MapPin, Building2,
+  ChevronDown, ChevronUp, MapPin, Building2, Brain,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -70,6 +70,7 @@ const menuGroups: MenuGroup[] = [
       { icon: FileText, label: 'المقالات',       path: '/dashboard/articles',      roles: ['director', 'partner', 'content_writer'], iconColor: 'text-amber-500' },
       { icon: BookOpen, label: 'قاعدة المعرفة', path: '/dashboard/knowledge-base', roles: ['director', 'partner'],                  iconColor: 'text-teal-500' },
       { icon: Scale,    label: 'قرارات النقض',   path: '/dashboard/cassation',      roles: ['director', 'partner'],                  iconColor: 'text-amber-600' },
+      { icon: Brain,    label: 'البحث الدلالي',   path: '/dashboard/ruling-search',  roles: ['director', 'partner', 'clerk'],         iconColor: 'text-indigo-600' },
       { icon: Mail,     label: 'النشرة البريدية', path: '/dashboard/newsletter',   roles: ['director', 'content_writer'],           iconColor: 'text-sky-500' },
     ],
   },

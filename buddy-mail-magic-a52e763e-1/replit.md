@@ -31,8 +31,18 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `GET /api/courts/stats` — court case/session stats (auth required)
   - `GET /api/courts/analytics` — court analytics: by type, top courts, monthly trend, financials (auth required)
 - **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min)
-- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`
+- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`, `server/lib/embeddingService.ts`
 - **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`
+- **RAG System API**: `server/routes/rag.ts`
+  - `POST /api/rag/embed/start` — start batch embedding pipeline (admin only)
+  - `POST /api/rag/embed/stop` — stop embedding job (admin only)
+  - `GET /api/rag/embed/progress` — embedding job progress
+  - `GET /api/rag/embed/stats` — embedding statistics
+  - `POST /api/rag/search` — semantic search in cassation rulings
+  - `POST /api/rag/consult` — AI consultation with RAG context
+  - `POST /api/rag/generate-doc` — document generation with RAG context
+- **DB tables (RAG)**: `cassation_chunks` (chunk text + embedding vectors, linked to `cassation_rulings`)
+- **AI Gateway**: Uses LOVABLE_API_KEY with Lovable AI gateway (OpenAI-compatible) for Gemini models
 
 ### Mahakim Scraper — TypeScript/Node.js (integrated in Express 3001)
 - **Engine**: Playwright + Chromium (NixOS bundled at `/nix/store/*/bin/chromium`)

@@ -512,3 +512,15 @@ export const cassationScrapingJobs = pgTable("cassation_scraping_jobs", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
+
+export const cassationChunks = pgTable("cassation_chunks", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  ruling_id: uuid("ruling_id").notNull().references(() => cassationRulings.id, { onDelete: "cascade" }),
+  chunk_index: integer("chunk_index").notNull(),
+  chunk_text: text("chunk_text").notNull(),
+  embedding: text("embedding"),
+  chamber: text("chamber"),
+  legal_branch: text("legal_branch"),
+  year: integer("year"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});

@@ -8,6 +8,7 @@ import courtsRouter from "./routes/courts.js";
 import courtStatsRouter from "./routes/courtStats.js";
 import sitemapRouter from "./routes/sitemap.js";
 import cassationRouter from "./routes/cassation.js";
+import ragRouter from "./routes/rag.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 
@@ -71,6 +72,7 @@ app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);
 app.use("/api/cassation", cassationRouter);
+app.use("/api/rag", ragRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
