@@ -100,7 +100,7 @@ const Billing = () => {
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
-  const [previewHtml, setPreviewHtml]     = useState<string | null>(null);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
@@ -152,8 +152,9 @@ const Billing = () => {
                 phone: letterheads[0].phone, email: letterheads[0].email,
                 header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
             : null };
-      const html = await buildReceiptHtmlForPreview(effectiveInv);
-      setPreviewHtml(html);
+      const { buildReceiptPdfBlobUrl } = await import('@/lib/dynamic-pdf-downloads');
+      const url = await buildReceiptPdfBlobUrl(effectiveInv);
+      setPreviewPdfUrl(url);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -859,31 +860,33 @@ const Billing = () => {
       </Dialog>
     </div>
 
-    {/* ── Receipt In-App Preview ──────────────────── */}
-    {previewHtml && (
+    {/* ── Receipt PDF Preview ──────────────────────── */}
+    {previewPdfUrl && (
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-[#dde3ec]"
+        className="fixed inset-0 z-50 flex flex-col bg-gray-800"
         role="dialog"
         aria-modal="true"
         aria-label="معاينة الوصل"
       >
         {/* Toolbar */}
-        <div className="flex items-center justify-between bg-white/90 backdrop-blur border-b px-4 py-2 shrink-0">
-          <span className="font-semibold text-sm text-gray-700">معاينة الوصل</span>
+        <div className="flex items-center justify-between bg-white border-b px-4 py-2 shrink-0">
+          <span className="font-semibold text-sm text-gray-700">معاينة الوصل — PDF</span>
           <button
-            onClick={() => setPreviewHtml(null)}
+            onClick={() => {
+              URL.revokeObjectURL(previewPdfUrl);
+              setPreviewPdfUrl(null);
+            }}
             className="rounded-full p-1.5 hover:bg-gray-100 transition-colors"
             aria-label="إغلاق"
           >
             <X className="h-5 w-5 text-gray-600" />
           </button>
         </div>
-        {/* iframe fills the rest */}
+        {/* PDF viewer */}
         <iframe
-          srcDoc={previewHtml}
+          src={previewPdfUrl}
           className="flex-1 w-full border-0"
           title="معاينة الوصل"
-          sandbox="allow-same-origin allow-scripts"
         />
       </div>
     )}

@@ -100,61 +100,21 @@ export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
  * no LibreOffice conversion needed. User can print/save-as-PDF from the browser.
  */
 /**
- * Returns the receipt HTML ready for iframe srcDoc embedding.
+ * Converts the receipt to a real PDF via LibreOffice backend and returns a
+ * temporary blob URL that can be used as an iframe `src` (browser PDF viewer).
+ * Caller is responsible for revoking the URL when done.
  */
-export const buildReceiptHtmlForPreview = async (invoice: InvoiceRecord): Promise<string> => {
+export const buildReceiptPdfBlobUrl = async (invoice: InvoiceRecord): Promise<string> => {
   const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
-  const html = await generateReceiptHtml(invoice);
-
-  return html.replace(
-    '</head>',
-    `  <style>
-    @media screen {
-      html { background: #dde3ec; overflow-x: hidden; }
-      body { background: #dde3ec !important; display: flex;
-             justify-content: center; padding: 24px 0; min-height: 100vh; margin: 0; }
-      #receipt { background: #ffffff;
-                 width: 210mm; min-height: 297mm;
-                 padding: 13mm 14mm;
-                 box-shadow: 0 6px 36px rgba(0,0,0,.22);
-                 border-radius: 3px;
-                 transform-origin: top center; }
-    }
-    @media print {
-      body { background: #fff !important; padding: 0 !important; }
-      #receipt { box-shadow: none !important; padding: 0 !important;
-                 width: 100% !important; min-height: 0 !important;
-                 transform: none !important; }
-    }
-    </style>
-    <script>
-    (function () {
-      function fitReceipt() {
-        var el = document.getElementById('receipt');
-        if (!el) return;
-        var padding = 16;
-        var available = window.innerWidth - padding * 2;
-        var natural = el.scrollWidth;
-        if (available >= natural) {
-          el.style.transform = '';
-          el.style.marginBottom = '';
-          return;
-        }
-        var scale = available / natural;
-        el.style.transform = 'scale(' + scale + ')';
-        el.style.transformOrigin = 'top center';
-        el.style.marginBottom = (el.offsetHeight * (scale - 1)) + 'px';
-      }
-      window.addEventListener('load', fitReceipt);
-      window.addEventListener('resize', fitReceipt);
-    })();
-    </script>
-  </head>`,
-  );
+  const html    = await generateReceiptHtml(invoice);
+  const pdfBlob = await htmlToPdfBlob(html);
+  return URL.createObjectURL(pdfBlob);
 };
 
-/** @deprecated kept for callers not yet migrated */
-export const previewInvoiceHtml = buildReceiptHtmlForPreview;
+/** @deprecated */
+export const buildReceiptHtmlForPreview = buildReceiptPdfBlobUrl as never;
+/** @deprecated */
+export const previewInvoiceHtml = buildReceiptPdfBlobUrl as never;
 
 export const downloadInvoiceDocx = async (
   invoice: InvoiceRecord,
