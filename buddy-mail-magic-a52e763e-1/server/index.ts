@@ -11,6 +11,7 @@ import cassationRouter from "./routes/cassation.js";
 import ragRouter from "./routes/rag.js";
 import usersRouter from "./routes/users.js";
 import tasksRouter from "./routes/tasks.js";
+import searchRouter from "./routes/search.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -78,6 +79,7 @@ app.use("/api/cassation", cassationRouter);
 app.use("/api/rag", ragRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/tasks", tasksRouter);
+app.use("/api/global-search", searchRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");

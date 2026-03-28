@@ -1,81 +1,97 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth, AppRole } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
-import { Search, Gavel, Users, CalendarDays, Loader2, X } from 'lucide-react';
+import { Search, Gavel, Users, CalendarDays, FileSignature, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 
-interface SearchResultCase {
-  type: 'case';
+interface CaseResult {
   id: string;
+  title: string;
+  case_number: string | null;
+  court: string | null;
+  status: string;
+}
+
+interface ClientResult {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+}
+
+interface SessionResult {
+  id: string;
+  case_id: string;
+  session_date: string;
+  required_action: string;
+  case_title: string | null;
+  case_court: string | null;
+}
+
+interface DocumentResult {
+  id: string;
+  title: string;
+  doc_type: string;
+  case_id: string | null;
+}
+
+interface SearchApiResponse {
+  cases: CaseResult[];
+  clients: ClientResult[];
+  sessions: SessionResult[];
+  documents: DocumentResult[];
+}
+
+type ResultType = 'case' | 'client' | 'session' | 'document';
+
+interface DisplayResult {
+  type: ResultType;
+  id: string;
+  caseId?: string;
   title: string;
   subtitle: string;
 }
-
-interface SearchResultClient {
-  type: 'client';
-  id: string;
-  title: string;
-  subtitle: string;
-}
-
-interface SearchResultSession {
-  type: 'session';
-  id: string;
-  caseId: string;
-  title: string;
-  subtitle: string;
-}
-
-type SearchResult = SearchResultCase | SearchResultClient | SearchResultSession;
 
 interface ResultGroup {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  results: SearchResult[];
+  results: DisplayResult[];
 }
 
 function stripDiacritics(text: string): string {
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, '');
 }
 
-function canSearchCases(role: AppRole | null): boolean {
-  return role === 'director' || role === 'partner' || role === 'clerk' || role === 'trainee';
-}
-
-function canSearchClients(role: AppRole | null): boolean {
-  return role === 'director' || role === 'partner' || role === 'clerk';
-}
-
-function canSearchSessions(role: AppRole | null): boolean {
-  return role === 'director' || role === 'partner' || role === 'clerk' || role === 'trainee' || role === 'procedures_clerk';
-}
-
 const DEBOUNCE_MS = 300;
 const MIN_QUERY_LEN = 2;
-const MAX_RESULTS_PER_GROUP = 4;
+
+const docTypeLabel: Record<string, string> = {
+  memo: 'مذكرة',
+  letter: 'رسالة',
+  contract: 'عقد',
+  power_of_attorney: 'توكيل',
+  pleading: 'مرافعة',
+  defense: 'مدفوعات',
+};
 
 const GlobalSearch = () => {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<SearchResult[]>([]);
+  const [apiResults, setApiResults] = useState<SearchApiResponse | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const navigate = useNavigate();
-  const { role } = useAuth();
 
-  const closeDropdown = useCallback(() => {
-    setOpen(false);
-  }, []);
+  const closeDropdown = useCallback(() => setOpen(false), []);
 
   const clearSearch = useCallback(() => {
     setQuery('');
-    setResults([]);
+    setApiResults(null);
     setOpen(false);
     inputRef.current?.blur();
   }, []);
@@ -100,91 +116,42 @@ const GlobalSearch = () => {
   const runSearch = useCallback(async (rawQuery: string) => {
     const q = stripDiacritics(rawQuery.trim());
     if (q.length < MIN_QUERY_LEN) {
-      setResults([]);
+      setApiResults(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
-    const pattern = `%${q}%`;
-    const fetches: Promise<SearchResult[]>[] = [];
+    try {
+      const session = await supabase.auth.getSession();
+      const token = session.data.session?.access_token;
+      if (!token) {
+        setApiResults(null);
+        setLoading(false);
+        return;
+      }
 
-    if (canSearchCases(role)) {
-      fetches.push(
-        supabase
-          .from('cases')
-          .select('id, title, case_number, court')
-          .or(`title.ilike.${pattern},case_number.ilike.${pattern}`)
-          .limit(MAX_RESULTS_PER_GROUP)
-          .then(({ data }) =>
-            (data ?? []).map(
-              (c): SearchResultCase => ({
-                type: 'case',
-                id: c.id,
-                title: c.title,
-                subtitle: [c.case_number, c.court].filter(Boolean).join(' · '),
-              })
-            )
-          )
-          .catch(() => [])
-      );
+      const res = await fetch(`/api/global-search?q=${encodeURIComponent(q)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!res.ok) {
+        setApiResults(null);
+      } else {
+        const data: SearchApiResponse = await res.json();
+        setApiResults(data);
+      }
+    } catch {
+      setApiResults(null);
+    } finally {
+      setLoading(false);
     }
-
-    if (canSearchClients(role)) {
-      fetches.push(
-        supabase
-          .from('clients')
-          .select('id, full_name, phone, email')
-          .or(`full_name.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern}`)
-          .limit(MAX_RESULTS_PER_GROUP)
-          .then(({ data }) =>
-            (data ?? []).map(
-              (c): SearchResultClient => ({
-                type: 'client',
-                id: c.id,
-                title: c.full_name,
-                subtitle: c.phone || c.email || '',
-              })
-            )
-          )
-          .catch(() => [])
-      );
-    }
-
-    if (canSearchSessions(role)) {
-      fetches.push(
-        supabase
-          .from('court_sessions')
-          .select('id, case_id, session_date, required_action, cases!inner(title, court)')
-          .or(`cases.title.ilike.${pattern},cases.court.ilike.${pattern},required_action.ilike.${pattern}`)
-          .limit(MAX_RESULTS_PER_GROUP)
-          .then(({ data }) =>
-            (data ?? []).map(
-              (s): SearchResultSession => {
-                const caseRow = s.cases as { title: string; court: string | null } | null;
-                return {
-                  type: 'session',
-                  id: s.id,
-                  caseId: s.case_id,
-                  title: caseRow?.title ?? s.required_action,
-                  subtitle: [s.session_date, caseRow?.court].filter(Boolean).join(' · '),
-                };
-              }
-            )
-          )
-          .catch(() => [])
-      );
-    }
-
-    const groups = await Promise.all(fetches);
-    setResults(groups.flat());
-    setLoading(false);
-  }, [role]);
+  }, []);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (query.length < MIN_QUERY_LEN) {
-      setResults([]);
+      setApiResults(null);
       setLoading(false);
       return;
     }
@@ -197,41 +164,78 @@ const GlobalSearch = () => {
     };
   }, [query, runSearch]);
 
-  const handleSelect = (result: SearchResult) => {
-    if (result.type === 'case') {
-      navigate(`/dashboard/cases/${result.id}`);
-    } else if (result.type === 'client') {
-      navigate(`/dashboard/clients?highlight=${result.id}`);
-    } else if (result.type === 'session') {
-      navigate(`/dashboard/court-sessions`);
+  const handleSelect = (result: DisplayResult) => {
+    switch (result.type) {
+      case 'case':
+        navigate(`/dashboard/cases/${result.id}`);
+        break;
+      case 'client':
+        navigate(`/dashboard/clients`);
+        break;
+      case 'session':
+        navigate(result.caseId ? `/dashboard/cases/${result.caseId}` : '/dashboard/court-sessions');
+        break;
+      case 'document':
+        navigate(result.caseId ? `/dashboard/cases/${result.caseId}` : '/dashboard/document-generator');
+        break;
     }
     clearSearch();
   };
 
-  const caseResults = results.filter((r): r is SearchResultCase => r.type === 'case');
-  const clientResults = results.filter((r): r is SearchResultClient => r.type === 'client');
-  const sessionResults = results.filter((r): r is SearchResultSession => r.type === 'session');
+  const caseDisplayResults: DisplayResult[] = (apiResults?.cases ?? []).map(c => ({
+    type: 'case',
+    id: c.id,
+    title: c.title,
+    subtitle: [c.case_number, c.court].filter(Boolean).join(' · '),
+  }));
+
+  const clientDisplayResults: DisplayResult[] = (apiResults?.clients ?? []).map(c => ({
+    type: 'client',
+    id: c.id,
+    title: c.full_name,
+    subtitle: c.phone || c.email || '',
+  }));
+
+  const sessionDisplayResults: DisplayResult[] = (apiResults?.sessions ?? []).map(s => ({
+    type: 'session',
+    id: s.id,
+    caseId: s.case_id,
+    title: s.case_title ?? s.required_action,
+    subtitle: [s.session_date, s.case_court].filter(Boolean).join(' · '),
+  }));
+
+  const documentDisplayResults: DisplayResult[] = (apiResults?.documents ?? []).map(d => ({
+    type: 'document',
+    id: d.id,
+    caseId: d.case_id ?? undefined,
+    title: d.title,
+    subtitle: docTypeLabel[d.doc_type] ?? d.doc_type,
+  }));
 
   const groups: ResultGroup[] = [
-    ...(caseResults.length > 0
-      ? [{ label: 'الملفات', icon: Gavel, results: caseResults }]
+    ...(caseDisplayResults.length > 0
+      ? [{ label: 'الملفات', icon: Gavel, results: caseDisplayResults }]
       : []),
-    ...(clientResults.length > 0
-      ? [{ label: 'الموكلين', icon: Users, results: clientResults }]
+    ...(clientDisplayResults.length > 0
+      ? [{ label: 'الموكلين', icon: Users, results: clientDisplayResults }]
       : []),
-    ...(sessionResults.length > 0
-      ? [{ label: 'الجلسات', icon: CalendarDays, results: sessionResults }]
+    ...(sessionDisplayResults.length > 0
+      ? [{ label: 'الجلسات', icon: CalendarDays, results: sessionDisplayResults }]
+      : []),
+    ...(documentDisplayResults.length > 0
+      ? [{ label: 'المستندات', icon: FileSignature, results: documentDisplayResults }]
       : []),
   ];
 
+  const hasResults = groups.length > 0;
   const showDropdown = open && query.length >= MIN_QUERY_LEN;
-  const hasResults = results.length > 0;
   const isEmpty = !loading && query.length >= MIN_QUERY_LEN && !hasResults;
 
-  const iconForType = (type: SearchResult['type']) => {
+  const iconForType = (type: ResultType): React.ComponentType<{ className?: string }> => {
     if (type === 'case') return Gavel;
     if (type === 'client') return Users;
-    return CalendarDays;
+    if (type === 'session') return CalendarDays;
+    return FileSignature;
   };
 
   return (
@@ -254,7 +258,7 @@ const GlobalSearch = () => {
           autoComplete="off"
         />
         {loading && (
-          <Loader2 className="absolute left-2 h-3.5 w-3.5 text-muted-foreground animate-spin" />
+          <Loader2 className="absolute left-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
         )}
         {!loading && query.length > 0 && (
           <button
@@ -308,7 +312,7 @@ const GlobalSearch = () => {
                     const Icon = iconForType(result.type);
                     return (
                       <button
-                        key={result.id}
+                        key={`${result.type}-${result.id}`}
                         onClick={() => handleSelect(result)}
                         className="w-full flex items-start gap-3 px-3 py-2 hover:bg-accent transition-colors text-right"
                       >
