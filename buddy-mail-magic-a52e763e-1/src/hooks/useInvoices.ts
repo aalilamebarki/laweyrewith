@@ -42,7 +42,8 @@ export interface InvoiceRecord {
   fee_statements?: { statement_number: string; total_amount: number; lawyer_fees: number } | null;
 }
 
-const SELECT_QUERY = '*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
+const SELECT_QUERY         = '*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
+const SELECT_QUERY_COMPAT  = '*, clients(full_name, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
 
 export const useInvoices = () => {
   const queryClient = useQueryClient();
@@ -53,10 +54,18 @@ export const useInvoices = () => {
     queryKey: ['invoices', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('invoices')
         .select(SELECT_QUERY)
         .order('created_at', { ascending: false });
+      if (error) {
+        // full_name_fr column may not exist yet — retry without it
+        const { data: fallback } = await supabase
+          .from('invoices')
+          .select(SELECT_QUERY_COMPAT)
+          .order('created_at', { ascending: false });
+        return (fallback || []) as unknown as InvoiceRecord[];
+      }
       return (data || []) as unknown as InvoiceRecord[];
     },
     enabled: !!userId,
