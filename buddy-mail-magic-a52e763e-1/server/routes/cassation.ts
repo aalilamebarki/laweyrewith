@@ -1,14 +1,73 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { db } from "../db.js";
 import { cassationRulings, cassationScrapingJobs } from "../../shared/schema.js";
-import { eq, desc, sql, and, count, ilike, or } from "drizzle-orm";
+import { eq, desc, and, count, ilike, or } from "drizzle-orm";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
 
 const router = Router();
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_ANON_KEY || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+const STORAGE_BUCKET = "cassation-rulings";
+
+function getServiceKey() {
+  return process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
+}
+
+async function uploadToStorage(buffer: Buffer, fileName: string): Promise<string | null> {
+  if (!SUPABASE_URL) return null;
+  const key = getServiceKey();
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key}`,
+          apikey: SUPABASE_ANON,
+          "Content-Type": "application/pdf",
+          "x-upsert": "true",
+        },
+        body: buffer,
+      }
+    );
+    if (res.ok) {
+      return `${STORAGE_BUCKET}/${fileName}`;
+    }
+    const errText = await res.text();
+    if (res.status === 404 && errText.includes("not found")) {
+      await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${key}`,
+          apikey: SUPABASE_ANON,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ id: STORAGE_BUCKET, name: STORAGE_BUCKET, public: false }),
+      });
+      const retry = await fetch(
+        `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${key}`,
+            apikey: SUPABASE_ANON,
+            "Content-Type": "application/pdf",
+            "x-upsert": "true",
+          },
+          body: buffer,
+        }
+      );
+      if (retry.ok) return `${STORAGE_BUCKET}/${fileName}`;
+    }
+    console.warn(`[cassation] Storage upload failed: ${res.status} ${errText}`);
+    return null;
+  } catch (err: any) {
+    console.warn(`[cassation] Storage upload error: ${err.message}`);
+    return null;
+  }
+}
 
 async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -38,24 +97,77 @@ let activeJob: {
   progress: ScrapeProgress;
 } | null = null;
 
+async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress) {
+  for (const ruling of rulings) {
+    try {
+      let fullText: string | null = null;
+      let textChunks: string[] | null = null;
+      let isOcr = false;
+      let legalBranch: string | null = null;
+      let extractedSubject: string | null = null;
+      let storagePath: string | null = null;
+
+      if (ruling.pdfBuffer) {
+        const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
+        fullText = extracted.fullText || null;
+        textChunks = extracted.chunks.length > 0 ? extracted.chunks : null;
+        isOcr = extracted.isOcr;
+        legalBranch = extracted.legalBranch;
+        extractedSubject = extracted.subject;
+
+        if (extracted.rulingNumber) ruling.rulingNumber = extracted.rulingNumber;
+        if (extracted.fileNumber) ruling.fileNumber = extracted.fileNumber;
+        if (extracted.rulingDate) ruling.rulingDate = extracted.rulingDate;
+        if (extracted.chamber) ruling.chamber = extracted.chamber;
+
+        const safeId = (ruling.rulingNumber || Date.now().toString()).replace(/[^a-zA-Z0-9_-]/g, "_");
+        const fileName = `${ruling.chamber || "unknown"}/${ruling.year || "unknown"}/${safeId}.pdf`;
+        storagePath = await uploadToStorage(ruling.pdfBuffer, fileName);
+      }
+
+      const existingCheck = ruling.sourceUrl
+        ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
+        : [];
+
+      if (existingCheck.length > 0) {
+        console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
+        continue;
+      }
+
+      await db.insert(cassationRulings).values({
+        ruling_number: ruling.rulingNumber,
+        file_number: ruling.fileNumber,
+        ruling_date: ruling.rulingDate,
+        chamber: ruling.chamber,
+        legal_branch: legalBranch,
+        subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
+        full_text: fullText,
+        text_chunks: textChunks,
+        pdf_url: ruling.pdfUrl,
+        pdf_storage_path: storagePath,
+        source_url: ruling.sourceUrl,
+        year: ruling.year,
+        is_ocr: isOcr,
+        metadata: ruling.metadata,
+      });
+    } catch (err: any) {
+      console.error("[cassation] Failed to save ruling:", err.message);
+    }
+  }
+}
+
 router.get("/stats", async (_req: Request, res: Response) => {
   try {
     const totalResult = await db.select({ count: count() }).from(cassationRulings);
     const total = totalResult[0]?.count ?? 0;
 
     const chamberStats = await db
-      .select({
-        chamber: cassationRulings.chamber,
-        count: count(),
-      })
+      .select({ chamber: cassationRulings.chamber, count: count() })
       .from(cassationRulings)
       .groupBy(cassationRulings.chamber);
 
     const yearStats = await db
-      .select({
-        year: cassationRulings.year,
-        count: count(),
-      })
+      .select({ year: cassationRulings.year, count: count() })
       .from(cassationRulings)
       .groupBy(cassationRulings.year)
       .orderBy(desc(cassationRulings.year));
@@ -223,57 +335,7 @@ router.post("/start", async (req: Request, res: Response) => {
         };
 
         const { rulings, progress } = await scrapeRulings(scrapeOptions);
-
-        for (const ruling of rulings) {
-          try {
-            let fullText: string | null = null;
-            let textChunks: string[] | null = null;
-            let isOcr = false;
-            let legalBranch: string | null = null;
-            let extractedSubject: string | null = null;
-
-            if (ruling.pdfBuffer) {
-              const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
-              fullText = extracted.fullText || null;
-              textChunks = extracted.chunks.length > 0 ? extracted.chunks : null;
-              isOcr = extracted.isOcr;
-              legalBranch = extracted.legalBranch;
-              extractedSubject = extracted.subject;
-
-              if (extracted.rulingNumber) ruling.rulingNumber = extracted.rulingNumber;
-              if (extracted.fileNumber) ruling.fileNumber = extracted.fileNumber;
-              if (extracted.rulingDate) ruling.rulingDate = extracted.rulingDate;
-              if (extracted.chamber) ruling.chamber = extracted.chamber;
-            }
-
-            const existingCheck = ruling.sourceUrl
-              ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
-              : [];
-
-            if (existingCheck.length > 0) {
-              console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
-              continue;
-            }
-
-            await db.insert(cassationRulings).values({
-              ruling_number: ruling.rulingNumber,
-              file_number: ruling.fileNumber,
-              ruling_date: ruling.rulingDate,
-              chamber: ruling.chamber,
-              legal_branch: legalBranch,
-              subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
-              full_text: fullText,
-              text_chunks: textChunks,
-              pdf_url: ruling.pdfUrl,
-              source_url: ruling.sourceUrl,
-              year: ruling.year,
-              is_ocr: isOcr,
-              metadata: ruling.metadata,
-            });
-          } catch (err: any) {
-            console.error("[cassation] Failed to save ruling:", err.message);
-          }
-        }
+        await processAndSaveRulings(rulings, progress);
 
         await db
           .update(cassationScrapingJobs)
@@ -373,13 +435,18 @@ router.post("/retry/:jobId", async (req: Request, res: Response) => {
       return res.json({ message: "No failed items to retry" });
     }
 
+    const failedUrls = errorLog.map((e) => e.url).filter(Boolean);
+    if (failedUrls.length === 0) {
+      return res.json({ message: "No valid URLs to retry" });
+    }
+
     const [newJob] = await db
       .insert(cassationScrapingJobs)
       .values({
         status: "running",
         chamber: oldJob.chamber,
         year: oldJob.year,
-        batch_size: oldJob.batch_size,
+        batch_size: Math.min(failedUrls.length, 100),
         started_at: new Date(),
       })
       .returning();
@@ -388,7 +455,7 @@ router.post("/retry/:jobId", async (req: Request, res: Response) => {
       jobId: newJob.id,
       shouldStop: false,
       progress: {
-        totalFound: errorLog.length,
+        totalFound: failedUrls.length,
         scraped: 0,
         failed: 0,
         ocrCount: 0,
@@ -400,61 +467,19 @@ router.post("/retry/:jobId", async (req: Request, res: Response) => {
     res.json({
       message: "Retry started",
       jobId: newJob.id,
-      failedCount: errorLog.length,
+      failedCount: failedUrls.length,
     });
 
     (async () => {
       try {
         const { rulings, progress } = await scrapeRulings({
-          chamber: oldJob.chamber || undefined,
-          year: oldJob.year || undefined,
-          batchSize: Math.min(errorLog.length, 100),
+          specificUrls: failedUrls,
+          batchSize: Math.min(failedUrls.length, 100),
           onProgress: (p) => { if (activeJob) activeJob.progress = p; },
           shouldStop: () => activeJob?.shouldStop ?? true,
         });
 
-        for (const ruling of rulings) {
-          try {
-            let fullText: string | null = null;
-            let textChunks: string[] | null = null;
-            let isOcr = false;
-            let legalBranch: string | null = null;
-            let extractedSubject: string | null = null;
-
-            if (ruling.pdfBuffer) {
-              const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
-              fullText = extracted.fullText || null;
-              textChunks = extracted.chunks.length > 0 ? extracted.chunks : null;
-              isOcr = extracted.isOcr;
-              legalBranch = extracted.legalBranch;
-              extractedSubject = extracted.subject;
-            }
-
-            const existingCheck = ruling.sourceUrl
-              ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
-              : [];
-
-            if (existingCheck.length > 0) continue;
-
-            await db.insert(cassationRulings).values({
-              ruling_number: ruling.rulingNumber,
-              file_number: ruling.fileNumber,
-              ruling_date: ruling.rulingDate,
-              chamber: ruling.chamber,
-              legal_branch: legalBranch,
-              subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
-              full_text: fullText,
-              text_chunks: textChunks,
-              pdf_url: ruling.pdfUrl,
-              source_url: ruling.sourceUrl,
-              year: ruling.year,
-              is_ocr: isOcr,
-              metadata: ruling.metadata,
-            });
-          } catch (err: any) {
-            console.error("[cassation] Retry save error:", err.message);
-          }
-        }
+        await processAndSaveRulings(rulings, progress);
 
         await db.update(cassationScrapingJobs).set({
           status: "completed",
@@ -462,6 +487,7 @@ router.post("/retry/:jobId", async (req: Request, res: Response) => {
           total_scraped: progress.scraped,
           total_failed: progress.failed,
           total_ocr: progress.ocrCount,
+          error_log: progress.errors.length > 0 ? progress.errors : null,
           completed_at: new Date(),
           updated_at: new Date(),
         }).where(eq(cassationScrapingJobs.id, newJob.id));

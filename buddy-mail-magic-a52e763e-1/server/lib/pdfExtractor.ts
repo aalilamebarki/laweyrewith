@@ -1,13 +1,22 @@
 import fs from "fs";
 import path from "path";
+import os from "os";
 
 let pdfParse: any = null;
+let Tesseract: any = null;
 
 async function loadPdfParse() {
   if (!pdfParse) {
     pdfParse = (await import("pdf-parse")).default;
   }
   return pdfParse;
+}
+
+async function loadTesseract() {
+  if (!Tesseract) {
+    Tesseract = await import("tesseract.js");
+  }
+  return Tesseract;
 }
 
 export interface ExtractedRuling {
@@ -129,6 +138,30 @@ function chunkText(text: string, maxChunkSize = 1500, overlap = 200): string[] {
   return chunks;
 }
 
+const MIN_TEXT_LENGTH = 100;
+
+async function ocrFromPdfBuffer(buffer: Buffer): Promise<string> {
+  try {
+    const tesseract = await loadTesseract();
+    const worker = await tesseract.createWorker("ara");
+
+    const tmpDir = os.tmpdir();
+    const tmpFile = path.join(tmpDir, `ocr_${Date.now()}.pdf`);
+    fs.writeFileSync(tmpFile, buffer);
+
+    try {
+      const { data } = await worker.recognize(tmpFile);
+      await worker.terminate();
+      return (data?.text || "").trim();
+    } finally {
+      try { fs.unlinkSync(tmpFile); } catch {}
+    }
+  } catch (err) {
+    console.warn("[pdfExtractor] Tesseract OCR failed:", (err as Error).message);
+    return "";
+  }
+}
+
 export async function extractFromPdfBuffer(buffer: Buffer): Promise<ExtractedRuling> {
   const parse = await loadPdfParse();
 
@@ -149,9 +182,17 @@ export async function extractFromPdfBuffer(buffer: Buffer): Promise<ExtractedRul
     };
   }
 
-  const text = (data.text || "").trim();
+  let text = (data.text || "").trim();
+  let isOcr = false;
 
-  const isOcr = text.length < 100;
+  if (text.length < MIN_TEXT_LENGTH) {
+    console.log("[pdfExtractor] Low text content, attempting Tesseract OCR...");
+    const ocrText = await ocrFromPdfBuffer(buffer);
+    if (ocrText.length > text.length) {
+      text = ocrText;
+      isOcr = true;
+    }
+  }
 
   const fullText = text;
   const chunks = chunkText(fullText);

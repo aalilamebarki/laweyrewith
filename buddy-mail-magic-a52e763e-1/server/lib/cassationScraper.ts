@@ -45,6 +45,7 @@ export interface ScrapeOptions {
   year?: number;
   batchSize?: number;
   startPage?: number;
+  specificUrls?: string[];
   onProgress?: (progress: ScrapeProgress) => void;
   shouldStop?: () => boolean;
 }
@@ -74,14 +75,12 @@ async function navigateWithRetry(page: Page, url: string, retries = 3): Promise<
   return false;
 }
 
-async function discoverRulingLinks(page: Page, options: ScrapeOptions): Promise<string[]> {
+async function discoverRulingLinks(page: Page): Promise<string[]> {
   const links: string[] = [];
 
   try {
     await page.waitForSelector("a, .decision, .ruling, table, .list", { timeout: 10000 });
-  } catch {
-    // page loaded but no specific elements found
-  }
+  } catch {}
 
   const allLinks = await page.evaluate(() => {
     const anchors = document.querySelectorAll("a[href]");
@@ -114,6 +113,55 @@ async function discoverRulingLinks(page: Page, options: ScrapeOptions): Promise<
   return links;
 }
 
+async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promise<string[]> {
+  const allLinks: string[] = [];
+  const maxPages = 20;
+  let currentPage = options.startPage || 1;
+
+  for (let pageNum = 0; pageNum < maxPages; pageNum++) {
+    if (options.shouldStop?.()) break;
+
+    const links = await discoverRulingLinks(page);
+    for (const link of links) {
+      if (!allLinks.includes(link)) allLinks.push(link);
+    }
+
+    if (allLinks.length >= (options.batchSize || 50)) break;
+
+    const hasNext = await page.evaluate(() => {
+      const nextSelectors = [
+        'a[rel="next"]',
+        'a:has-text("التالي")',
+        'a:has-text("»")',
+        '.pagination a.next',
+        '.pagination li:last-child a',
+        'a[aria-label="Next"]',
+        'button:has-text("التالي")',
+      ];
+      for (const sel of nextSelectors) {
+        const el = document.querySelector(sel);
+        if (el && !(el as HTMLElement).classList.contains('disabled')) {
+          return sel;
+        }
+      }
+      return null;
+    });
+
+    if (!hasNext) break;
+
+    try {
+      await page.click(hasNext);
+      await randomDelay(2000, 4000);
+      await page.waitForLoadState("domcontentloaded", { timeout: 10000 });
+      currentPage++;
+    } catch {
+      break;
+    }
+  }
+
+  return allLinks;
+}
+
 async function extractRulingFromPage(page: Page, url: string): Promise<ScrapedRuling> {
   const ruling: ScrapedRuling = {
     sourceUrl: url,
@@ -132,11 +180,6 @@ async function extractRulingFromPage(page: Page, url: string): Promise<ScrapedRu
     ruling.title = await page.title();
 
     const pageData = await page.evaluate(() => {
-      const getText = (sel: string) => {
-        const el = document.querySelector(sel);
-        return el?.textContent?.trim() || null;
-      };
-
       const pdfLinks = Array.from(document.querySelectorAll('a[href*=".pdf"], a[href*="pdf"], a[href*="download"]'));
       const pdfUrl = pdfLinks.length > 0 ? (pdfLinks[0] as HTMLAnchorElement).href : null;
 
@@ -163,7 +206,7 @@ async function extractRulingFromPage(page: Page, url: string): Promise<ScrapedRu
         if (key && val) metaFields[key] = val;
       }
 
-      return { pdfUrl, allText, metaFields, title: document.title };
+      return { pdfUrl, allText, metaFields };
     });
 
     ruling.pdfUrl = pageData.pdfUrl;
@@ -225,6 +268,7 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
   const {
     batchSize = 50,
     startPage = 1,
+    specificUrls,
     onProgress,
     shouldStop,
   } = options;
@@ -250,35 +294,42 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
     });
     const page = await context.newPage();
 
-    const homeOk = await navigateWithRetry(page, BASE_URL);
-    if (!homeOk) {
-      throw new Error("Failed to load juriscassation.cspj.ma");
+    let linksToProcess: string[];
+
+    if (specificUrls && specificUrls.length > 0) {
+      linksToProcess = specificUrls;
+      progress.totalFound = specificUrls.length;
+    } else {
+      const homeOk = await navigateWithRetry(page, BASE_URL);
+      if (!homeOk) {
+        throw new Error("Failed to load juriscassation.cspj.ma");
+      }
+
+      await randomDelay(2000, 4000);
+
+      let searchUrl = BASE_URL;
+      if (options.chamber || options.year) {
+        const params = new URLSearchParams();
+        if (options.chamber) params.set("chambre", options.chamber);
+        if (options.year) params.set("annee", String(options.year));
+        searchUrl = `${BASE_URL}/recherche?${params.toString()}`;
+      }
+
+      const searchOk = await navigateWithRetry(page, searchUrl);
+      if (!searchOk) {
+        throw new Error(`Failed to load search page: ${searchUrl}`);
+      }
+
+      await randomDelay(2000, 4000);
+
+      const links = await discoverPaginatedLinks(page, options);
+      progress.totalFound = links.length;
+
+      onProgress?.(progress);
+      console.log(`[cassation] Found ${links.length} ruling links across paginated pages`);
+
+      linksToProcess = links.slice(0, batchSize);
     }
-
-    await randomDelay(2000, 4000);
-
-    let searchUrl = BASE_URL;
-    if (options.chamber || options.year) {
-      const params = new URLSearchParams();
-      if (options.chamber) params.set("chambre", options.chamber);
-      if (options.year) params.set("annee", String(options.year));
-      searchUrl = `${BASE_URL}/recherche?${params.toString()}`;
-    }
-
-    const searchOk = await navigateWithRetry(page, searchUrl);
-    if (!searchOk) {
-      throw new Error(`Failed to load search page: ${searchUrl}`);
-    }
-
-    await randomDelay(2000, 4000);
-
-    const links = await discoverRulingLinks(page, options);
-    progress.totalFound = links.length;
-
-    onProgress?.(progress);
-    console.log(`[cassation] Found ${links.length} ruling links`);
-
-    const linksToProcess = links.slice(0, batchSize);
 
     for (const link of linksToProcess) {
       if (shouldStop?.()) {
@@ -323,7 +374,7 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
         });
       }
 
-      progress.currentPage = Math.ceil(progress.scraped / batchSize);
+      progress.currentPage = Math.ceil(progress.scraped / batchSize) + (startPage - 1);
       onProgress?.(progress);
     }
 
@@ -353,7 +404,7 @@ export async function testConnection(): Promise<{
     if (!ok) return { success: false, title: "", linksFound: 0, error: "Cannot reach site" };
 
     const title = await page.title();
-    const links = await discoverRulingLinks(page, {});
+    const links = await discoverRulingLinks(page);
 
     return { success: true, title, linksFound: links.length };
   } catch (err: any) {
