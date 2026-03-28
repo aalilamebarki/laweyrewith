@@ -46,31 +46,76 @@ function cityAr(c: string): string {
   return CITY_AR[c.toLowerCase().trim()] || c;
 }
 
-// ─── Legal scales-of-justice SVG icon ────────────────────────────────────────
-function legalIconSvg(color: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110"
-       width="72" height="79" style="display:block; margin:0 auto;">
+// ─── Unique color hue from lawyer name ───────────────────────────────────────
+function nameHue(name: string): number {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
+  // Range 190–240: blue family, distinctive but professional
+  return 190 + (h % 50);
+}
+function hsl(hue: number, s: number, l: number) { return `hsl(${hue},${s}%,${l}%)`; }
+
+// ─── Legal scales-of-justice SVG icon (unique per lawyer) ───────────────────
+function legalIconSvg(lawyerName: string, initials: string): string {
+  const hue  = nameHue(lawyerName);
+  const main = hsl(hue, 55, 42);
+  const pan  = hsl(hue, 45, 90);
+  const ring = hsl(hue, 60, 30);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"
+       width="90" height="108" style="display:block; margin:0 auto;">
+    <!-- Monogram circle -->
+    <circle cx="50" cy="11" r="11" fill="${ring}"/>
+    <text x="50" y="16" text-anchor="middle" font-size="11" font-weight="bold"
+          fill="#fff" font-family="Cairo,Arial,sans-serif">${esc(initials)}</text>
     <!-- Pillar -->
-    <rect x="47.5" y="22" width="5" height="62" rx="2" fill="${color}"/>
+    <rect x="47.5" y="28" width="5" height="64" rx="2" fill="${main}"/>
     <!-- Base -->
-    <rect x="26" y="81" width="48" height="6" rx="3" fill="${color}"/>
+    <rect x="26" y="89" width="48" height="6" rx="3" fill="${main}"/>
     <!-- Crossbeam -->
-    <rect x="10" y="20" width="80" height="4" rx="2" fill="${color}"/>
-    <!-- Pivot gem -->
-    <circle cx="50" cy="22" r="6" fill="${color}"/>
+    <rect x="10" y="26" width="80" height="4" rx="2" fill="${main}"/>
     <!-- Left chain -->
-    <line x1="19" y1="24" x2="19" y2="46" stroke="${color}" stroke-width="2"/>
+    <line x1="19" y1="30" x2="19" y2="54" stroke="${main}" stroke-width="2"/>
     <!-- Right chain -->
-    <line x1="81" y1="24" x2="81" y2="46" stroke="${color}" stroke-width="2"/>
+    <line x1="81" y1="30" x2="81" y2="54" stroke="${main}" stroke-width="2"/>
     <!-- Left pan rim -->
-    <line x1="6"  y1="46" x2="32" y2="46" stroke="${color}" stroke-width="2"/>
+    <line x1="6"  y1="54" x2="32" y2="54" stroke="${main}" stroke-width="2"/>
     <!-- Right pan rim -->
-    <line x1="68" y1="46" x2="94" y2="46" stroke="${color}" stroke-width="2"/>
+    <line x1="68" y1="54" x2="94" y2="54" stroke="${main}" stroke-width="2"/>
     <!-- Left pan bowl -->
-    <path d="M6 46 Q19 64 32 46" fill="#e8eff7" stroke="${color}" stroke-width="1.8"/>
+    <path d="M6 54 Q19 72 32 54" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
     <!-- Right pan bowl -->
-    <path d="M68 46 Q81 64 94 46" fill="#e8eff7" stroke="${color}" stroke-width="1.8"/>
+    <path d="M68 54 Q81 72 94 54" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
   </svg>`;
+}
+
+// ─── Amount in French words ───────────────────────────────────────────────────
+function numberToFrenchWords(n: number): string {
+  const u = ['','un','deux','trois','quatre','cinq','six','sept','huit','neuf',
+             'dix','onze','douze','treize','quatorze','quinze','seize',
+             'dix-sept','dix-huit','dix-neuf'];
+  if (n === 0) return 'zéro dirham';
+  function b100(x: number): string {
+    if (x < 20) return u[x];
+    const d = Math.floor(x / 10), r = x % 10;
+    if (d === 7) return 'soixante-' + u[10 + r];
+    if (d === 8) return r === 0 ? 'quatre-vingts' : 'quatre-vingt-' + u[r];
+    if (d === 9) return 'quatre-vingt-' + u[10 + r];
+    const t = ['','','vingt','trente','quarante','cinquante','soixante'][d];
+    return t + (r === 0 ? '' : (r === 1 && d < 8 ? '-et-un' : '-' + u[r]));
+  }
+  function b1000(x: number): string {
+    const h = Math.floor(x / 100), r = x % 100;
+    let s = '';
+    if (h === 1) s = 'cent'; else if (h > 1) s = u[h] + ' cent' + (r === 0 ? 's' : '');
+    return (s + (r > 0 ? (s ? ' ' : '') + b100(r) : '')).trim();
+  }
+  const M = Math.floor(n / 1_000_000), K = Math.floor((n % 1_000_000) / 1000), R = n % 1000;
+  let out = '';
+  if (M) out += (M === 1 ? 'un million' : b1000(M) + ' millions') + ' ';
+  if (K) out += (K === 1 ? 'mille'      : b1000(K) + ' mille')    + ' ';
+  if (R) out += b1000(R);
+  const w = out.trim();
+  return n <= 1 ? w + ' dirham' : w + ' dirhams';
 }
 
 // ─── Palette ─────────────────────────────────────────────────────────────────
@@ -108,18 +153,24 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const caseTitle  = invoice.cases?.title        || '';
   const caseType   = invoice.cases?.case_type    || '';
 
-  const amount  = Number(invoice.amount || 0);
-  const amtFmt  = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const tafkeet = numberToArabicWords(amount);
-  const arDate  = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
-  const frDate  = dateFr(invoice.created_at);
+  const amount    = Number(invoice.amount || 0);
+  const amtFmt    = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tafkeet   = numberToArabicWords(amount);
+  const tafkeetFr = numberToFrenchWords(amount);
+  const arDate    = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+  const frDate    = dateFr(invoice.created_at);
+
+  // Lawyer initials for icon (first letter of each word in French/Arabic name)
+  const initials = (lawyerFr || lawyerAr)
+    .split(/\s+/).filter(Boolean).slice(0, 2)
+    .map(w => w[0].toUpperCase()).join('');
 
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
   const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
-  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains. Le présent reçu vaut quittance définitive dudit montant.`
+  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`
     .replace(/\s+/g, ' ').trim();
 
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify/${invoice.signature_uuid || ''}`;
@@ -127,8 +178,8 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
 
   // ── Info rows: RTL order → label (right) | value (left) ──────────────────
-  const rows: { ar: string; fr: string; val: string }[] = [];
-  if (clientName) rows.push({ ar: 'الموكِّل',       fr: 'Client',      val: clientName });
+  const rows: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
+  if (clientName) rows.push({ ar: 'الموكِّل',       fr: 'Client',      val: clientName, bold: true });
   if (clientCin)  rows.push({ ar: 'بطاقة التعريف',  fr: 'CIN',         val: clientCin  });
   if (caseNumber) rows.push({ ar: 'رقم الملف',       fr: 'N° Dossier',  val: caseNumber });
   if (caseTitle)  rows.push({ ar: 'موضوع الملف',     fr: 'Objet',       val: caseTitle  });
@@ -143,7 +194,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
                   direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
     </td>
     <td style="padding:8px 14px; border-bottom:1px solid ${BORDER};
-               text-align:right; font-size:12.5px; color:${DARK}; vertical-align:middle;">
+               text-align:right; font-size:${r.bold ? '13px' : '12.5px'};
+               font-weight:${r.bold ? '700' : '400'};
+               color:${DARK}; vertical-align:middle;">
       ${esc(r.val)}
     </td>
   </tr>`).join('');
@@ -185,9 +238,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
         : `<div style="font-size:12px; color:${MUTED};">— يرجى ربط الترويسة —</div>`}
     </td>
 
-    <!-- CENTER: Scales of justice icon -->
+    <!-- CENTER: Scales of justice icon (unique per lawyer) -->
     <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
-      ${legalIconSvg(ACCENT)}
+      ${legalIconSvg(lawyerFr || lawyerAr || 'avocat', initials || 'م')}
     </td>
 
     <!-- LEFT: French info (LTR) -->
