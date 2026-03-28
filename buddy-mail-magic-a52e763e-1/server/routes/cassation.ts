@@ -4,6 +4,11 @@ import { cassationRulings, cassationScrapingJobs, userRoles } from "../../shared
 import { eq, desc, and, count, ilike, or } from "drizzle-orm";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
+import { spawn } from "child_process";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const router = Router();
 
@@ -572,4 +577,141 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
   }
 });
 
+// ── Python Scraper Endpoint ───────────────────────────────────────
+
+function runPythonScraper(args: string[]): Promise<{ stdout: string; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const scriptPath = path.resolve(__dirname, "../../scripts/cassation_scraper.py");
+    const proc = spawn("python3", [scriptPath, ...args]);
+
+    let stdout = "";
+    let stderr = "";
+    const MAX = 10 * 1024 * 1024; // 10 MB
+
+    proc.stdout.on("data", (chunk: Buffer) => {
+      if (stdout.length < MAX) stdout += chunk.toString();
+    });
+    proc.stderr.on("data", (chunk: Buffer) => {
+      if (stderr.length < MAX) stderr += chunk.toString();
+    });
+
+    proc.on("error", (err) => reject(err));
+    proc.on("close", (code) => {
+      if (code !== 0 && !stdout.trim()) {
+        reject(new Error(`Python exited with code ${code}:\n${stderr.slice(0, 2000)}`));
+      } else {
+        resolve({ stdout, stderr });
+      }
+    });
+
+    // Timeout: 5 minutes
+    setTimeout(() => {
+      proc.kill();
+      reject(new Error("Python scraper timed out after 5 minutes"));
+    }, 5 * 60 * 1000);
+  });
+}
+
+// POST /api/cassation/python-scrape  — جلب قرارات عبر Python
+router.post("/python-scrape", async (req: Request, res: Response) => {
+  try {
+    const { chamber, year, page = 1, limit = 20, proxy, enrich = true, test = false } = req.body;
+
+    const args: string[] = [];
+    if (test) {
+      args.push("--test");
+    } else {
+      if (page)    args.push("--page",    String(page));
+      if (limit)   args.push("--limit",   String(limit));
+      if (chamber) args.push("--chamber", String(chamber));
+      if (year)    args.push("--year",    String(year));
+      if (!enrich) args.push("--no-enrich");
+    }
+    if (proxy) args.push("--proxy", String(proxy));
+
+    console.log("[cassation:python] Spawning scraper with args:", args);
+    res.setHeader("Content-Type", "application/json");
+
+    const { stdout, stderr } = await runPythonScraper(args);
+
+    console.log("[cassation:python] stderr:\n", stderr.slice(-2000));
+
+    let result: Record<string, unknown>;
+    try {
+      result = JSON.parse(stdout);
+    } catch {
+      throw new Error(`Python output is not valid JSON:\n${stdout.slice(0, 500)}`);
+    }
+
+    if (test) {
+      return res.json(result);
+    }
+
+    // Insert rulings into the DB
+    const rulings = (result.rulings as Record<string, unknown>[]) || [];
+    let saved = 0;
+    let skipped = 0;
+
+    for (const ruling of rulings) {
+      const sourceUrl = ruling.source_url as string;
+      if (!sourceUrl) { skipped++; continue; }
+
+      const existing = await db
+        .select({ id: cassationRulings.id })
+        .from(cassationRulings)
+        .where(eq(cassationRulings.source_url, sourceUrl))
+        .limit(1);
+
+      if (existing.length > 0) { skipped++; continue; }
+
+      await db.insert(cassationRulings).values({
+        ruling_number: (ruling.ruling_number as string) || null,
+        file_number:   (ruling.file_number  as string) || null,
+        ruling_date:   (ruling.ruling_date  as string) || null,
+        chamber:       (ruling.chamber      as string) || null,
+        legal_branch:  (ruling.legal_branch as string) || null,
+        subject:       (ruling.subject      as string) || null,
+        full_text:     (ruling.full_text    as string) || null,
+        pdf_url:       (ruling.pdf_url      as string) || null,
+        source_url:    sourceUrl,
+        year:          ruling.year != null ? Number(ruling.year) : null,
+        is_ocr:        Boolean(ruling.is_ocr),
+        metadata:      (ruling.metadata as Record<string, unknown>) || {},
+        created_at:    new Date(),
+        updated_at:    new Date(),
+      });
+      saved++;
+    }
+
+    return res.json({
+      success: true,
+      scraped: rulings.length,
+      saved,
+      skipped,
+      errors: result.errors || [],
+      pages_scraped: result.pages_scraped || 0,
+      geo_blocked: result.geo_blocked || false,
+      stderr_tail: stderr.slice(-1000),
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[cassation:python] Error:", message);
+    return res.status(500).json({ error: message });
+  }
+});
+
+// GET /api/cassation/python-test  — اختبار اتصال بسيط
+router.get("/python-test", async (_req: Request, res: Response) => {
+  try {
+    const { stdout, stderr } = await runPythonScraper(["--test"]);
+    let result: unknown;
+    try { result = JSON.parse(stdout); } catch { result = { raw: stdout.slice(0, 500) }; }
+    res.json({ result, stderr: stderr.slice(-500) });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
+  }
+});
+
 export default router;
+

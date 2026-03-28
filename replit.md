@@ -88,14 +88,19 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 
 ### Cassation Court Rulings Scraper
 
-- Scrapes Court of Cassation decisions from `juriscassation.cspj.ma` using Playwright
-- **Scraper**: `server/lib/cassationScraper.ts` — polite scraping with random delays (2-6s), real user-agents, max 100 per batch
+- Scrapes Court of Cassation decisions from `juriscassation.cspj.ma`
+- **⚠️ Geo-block**: The site is only accessible from Moroccan IPs — use WARP proxy (`socks5://127.0.0.1:4000`) or a Moroccan VPN
+- **Primary Scraper (Python)**: `scripts/cassation_scraper.py` — `requests` + BeautifulSoup, multi-strategy (JSON API → HTML listing → form submit → detail enrichment), output JSON to stdout
+  - Args: `--page N --limit N --chamber civil|criminal|commercial|social|administrative --year YYYY --proxy URL --no-enrich --test`
+  - Called by Node.js via `child_process.spawn` on `POST /api/cassation/python-scrape` and `GET /api/cassation/python-test`
+- **Fallback Scraper**: `server/lib/cassationScraper.ts` — Playwright-based (broken due to geo-block)
 - **PDF Extraction**: `server/lib/pdfExtractor.ts` — uses `pdf-parse` for digital PDFs; detects OCR-only PDFs (image-based)
 - **Metadata Extraction**: Auto-detects ruling number, file number, date, chamber, legal branch, subject from Arabic text
 - **Text Chunking**: Smart paragraph-based chunking (1500 chars, 200 overlap) for future RAG integration
-- **API Routes**: `server/routes/cassation.ts` — start/stop/progress/retry endpoints, ruling search & filtering
+- **API Routes**: `server/routes/cassation.ts` — start/stop/progress/retry + python-scrape/python-test endpoints
 - **Dashboard**: `/dashboard/cassation` — stats overview, live progress tracking, ruling browser with filters, job history
 - **DB Tables**: `cassation_rulings` (rulings), `cassation_scraping_jobs` (job tracking)
+- **Dependencies**: `pip install requests beautifulsoup4 lxml` (already installed)
 
 ### Legal Knowledge Base
 
