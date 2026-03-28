@@ -94,6 +94,13 @@ export const useClientsPaginated = (options: UseClientsPaginatedOptions): Client
     queryFn: async () => {
       if (!userId) return { clients: [] as ClientRecord[], totalCount: 0 };
 
+      // Backfill orphan clients (rows with null user_id) so they show up in paginated views
+      supabase
+        .from('clients')
+        .update({ user_id: userId })
+        .is('user_id', null)
+        .then(() => {/* best-effort backfill, silently ignored */});
+
       let query = supabase
         .from('clients')
         .select('*', { count: 'exact' })

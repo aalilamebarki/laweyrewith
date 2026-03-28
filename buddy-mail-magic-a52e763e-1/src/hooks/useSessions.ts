@@ -180,7 +180,7 @@ export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): Sess
 
       if (search) {
         query = query.or(
-          `required_action.ilike.%${search}%,court_room.ilike.%${search}%,cases.title.ilike.%${search}%,cases.court.ilike.%${search}%`
+          `required_action.ilike.%${search}%,court_room.ilike.%${search}%`
         );
       }
       if (dateFilter) {
