@@ -52,8 +52,8 @@ const Clients = () => {
   const fetchClients = async () => {
     if (!user?.id) return;
     const [clientsRes, casesRes] = await Promise.all([
-      supabase.from('clients').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }),
-      supabase.from('cases').select('client_id').or(`assigned_to.eq.${user.id},assigned_to.is.null`),
+      supabase.from('clients').select('*').order('created_at', { ascending: false }),
+      supabase.from('cases').select('client_id'),
     ]);
     if (clientsRes.data) {
       // تحديث الموكلين القدامى الذين ليس لهم user_id

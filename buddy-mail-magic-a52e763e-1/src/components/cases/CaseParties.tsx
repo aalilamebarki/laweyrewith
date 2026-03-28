@@ -245,7 +245,6 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     const { data, error } = await supabase
       .from('clients')
       .select('id, full_name, phone, email, cin, address, user_id')
-      .or(`user_id.eq.${user.id},user_id.is.null`);
     console.log('[CaseParties] loadClients →', { count: data?.length, error: error?.message });
     if (!data) return;
 

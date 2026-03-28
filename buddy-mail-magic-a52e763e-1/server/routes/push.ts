@@ -3,6 +3,7 @@ import { db } from "../db.js";
 import { pushSubscriptions, notificationPreferences } from "../../shared/schema.js";
 import { eq, and } from "drizzle-orm";
 import { getVapidPublicKey } from "../lib/pushService.js";
+import { resolveOfficeId } from "../lib/resolveOffice.js";
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
@@ -65,10 +66,12 @@ router.post("/subscribe", async (req: Request, res: Response) => {
         .set({ subscription, updated_at: new Date() })
         .where(eq(pushSubscriptions.id, existing[0].id));
     } else {
+      const officeId = await resolveOfficeId(userId);
       await db.insert(pushSubscriptions).values({
         user_id: userId,
         endpoint: subscription.endpoint,
         subscription,
+        office_id: officeId,
       });
     }
 
@@ -124,6 +127,7 @@ router.get("/preferences", async (req: Request, res: Response) => {
       return res.json(rows[0]);
     }
 
+    const officeId = await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
       push_enabled: true,
@@ -132,6 +136,7 @@ router.get("/preferences", async (req: Request, res: Response) => {
       case_status_updates: true,
       new_procedures: true,
       gcal_auto_sync: true,
+      office_id: officeId,
     };
     const [created] = await db.insert(notificationPreferences).values(defaults).returning();
     res.json(created);
@@ -179,6 +184,7 @@ router.put("/preferences", async (req: Request, res: Response) => {
       return res.json(updated);
     }
 
+    const officeId = await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
       push_enabled: true,
@@ -187,6 +193,7 @@ router.put("/preferences", async (req: Request, res: Response) => {
       case_status_updates: true,
       new_procedures: true,
       gcal_auto_sync: true,
+      office_id: officeId,
       ...updates,
     };
     const [created] = await db.insert(notificationPreferences).values(defaults).returning();

@@ -28,11 +28,11 @@ const DashboardHome = () => {
       if (!user?.id) return { activeCases: 0, clients: 0, todaySessions: 0, needsAttention: 0, closedCases: 0 };
       const uid = user.id;
       const [casesRes, clientsRes, todayRes, staleRes, closedRes] = await Promise.all([
-        supabase.from('cases').select('id', { count: 'exact', head: true }).or(`assigned_to.eq.${uid},assigned_to.is.null`).eq('status', 'active'),
-        supabase.from('clients').select('id', { count: 'exact', head: true }).or(`user_id.eq.${uid},user_id.is.null`),
-        supabase.from('court_sessions').select('id', { count: 'exact', head: true }).or(`user_id.eq.${uid},user_id.is.null`).eq('session_date', today),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).or(`assigned_to.eq.${uid},assigned_to.is.null`).eq('status', 'active').or(`last_synced_at.is.null,last_synced_at.lt.${new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()}`),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).or(`assigned_to.eq.${uid},assigned_to.is.null`).eq('status', 'closed'),
+        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('clients').select('id', { count: 'exact', head: true }),
+        supabase.from('court_sessions').select('id', { count: 'exact', head: true }).eq('session_date', today),
+        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active').or(`last_synced_at.is.null,last_synced_at.lt.${new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()}`),
+        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'closed'),
       ]);
       return {
         activeCases: casesRes.count ?? 0,
@@ -53,7 +53,6 @@ const DashboardHome = () => {
       const { data } = await supabase
         .from('court_sessions')
         .select('*, cases(title, case_number, court, clients(full_name))')
-        .or(`user_id.eq.${user.id},user_id.is.null`)
         .gte('session_date', today)
         .order('session_date', { ascending: true })
         .limit(6);
@@ -69,7 +68,6 @@ const DashboardHome = () => {
       const { data } = await supabase
         .from('cases')
         .select('id, title, case_number, status, court, case_type, last_synced_at, clients(full_name), mahakim_status')
-        .or(`assigned_to.eq.${user.id},assigned_to.is.null`)
         .order('updated_at', { ascending: false })
         .limit(6);
       return data || [];
@@ -84,7 +82,6 @@ const DashboardHome = () => {
       const { data } = await supabase
         .from('cases')
         .select('court, case_type')
-        .or(`assigned_to.eq.${user.id},assigned_to.is.null`)
         .eq('status', 'active');
       const dist = { civil: 0, commercial: 0, administrative: 0 };
       for (const c of data || []) {

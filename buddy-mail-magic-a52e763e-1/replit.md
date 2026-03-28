@@ -41,6 +41,17 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Python scraper (port 8000)**: Still running as optional fallback (not used by default)
 - **Chromium detection**: `which chromium` → cached in `_chromiumPathCache` (no blocking /nix/store glob)
 
+## Multi-Tenancy (نظام المكاتب المتعدد)
+- **Architecture**: Each law office is fully isolated via `office_id` on all tenant tables + Supabase RLS policies
+- **Office table**: `offices` stores name, address, phone, email, logo_url per office
+- **Auto-assignment**: DB trigger `set_office_id_on_insert()` auto-sets `office_id` on every insert using `get_user_office_id()` (SECURITY DEFINER function)
+- **Auto-registration**: `handle_new_user_office()` trigger fires AFTER INSERT on `auth.users`, creates an office and assigns user as `director`
+- **RLS policies**: All table policies filter by `office_id = get_user_office_id()` — frontend queries need no explicit office_id filters
+- **Server-side**: Drizzle ORM queries (Express routes) use `resolveOfficeId()` helper from `server/lib/resolveOffice.ts` to filter by office
+- **Settings**: Office info (name, address, etc.) managed in Settings page from `offices` table; restricted to director/partner roles
+- **Migration**: `supabase/migrations/20260328000001_multi_tenancy_offices.sql`
+- **Affected tables**: profiles, user_roles, cases, clients, court_sessions, invoices, fee_statements, accounting_entries, articles, generated_documents, letterheads, notifications, push_subscriptions, case_opponents, case_procedures, accounting_counters, mahakim_sync_jobs, document_attachments, reference_documents, required_actions, notification_preferences, session_reminders_sent, google_calendar_tokens, site_settings
+
 ## Features
 - Case management (ملفات القضايا)
 - Client management (إدارة الموكلين)

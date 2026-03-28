@@ -8,6 +8,7 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   role: AppRole | null;
+  officeId: string | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
@@ -21,6 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [officeId, setOfficeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchUserRole = useCallback(async (userId: string) => {
@@ -53,6 +55,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const fetchOfficeId = useCallback(async (userId: string) => {
+    if (!userId) {
+      setOfficeId(null);
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('office_id')
+        .eq('user_id', userId)
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error fetching office_id:', error);
+        setOfficeId(null);
+        return null;
+      }
+
+      const nextOfficeId = data?.office_id ?? null;
+      setOfficeId(nextOfficeId);
+      return nextOfficeId;
+    } catch (err) {
+      console.error('Error in fetchOfficeId:', err);
+      setOfficeId(null);
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     let isActive = true;
 
@@ -65,9 +97,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(nextUser);
 
       if (nextUser) {
-        await fetchUserRole(nextUser.id);
+        await Promise.all([
+          fetchUserRole(nextUser.id),
+          fetchOfficeId(nextUser.id),
+        ]);
       } else {
         setRole(null);
+        setOfficeId(null);
       }
 
       if (isActive) {
@@ -93,7 +129,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isActive = false;
       subscription.unsubscribe();
     };
-  }, [fetchUserRole]);
+  }, [fetchUserRole, fetchOfficeId]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setLoading(true);
@@ -126,6 +162,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSession(null);
     setUser(null);
     setRole(null);
+    setOfficeId(null);
     setLoading(false);
   }, []);
 
@@ -136,8 +173,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [role]);
 
   const value = useMemo(() => ({
-    session, user, role, loading, signIn, signUp, signOut, hasRole,
-  }), [session, user, role, loading, signIn, signUp, signOut, hasRole]);
+    session, user, role, officeId, loading, signIn, signUp, signOut, hasRole,
+  }), [session, user, role, officeId, loading, signIn, signUp, signOut, hasRole]);
 
   return (
     <AuthContext.Provider value={value}>

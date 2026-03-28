@@ -43,7 +43,6 @@ export const useSessions = () => {
       const { data } = await supabase
         .from('court_sessions')
         .select(SELECT_QUERY)
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .order('session_date', { ascending: true });
       return (data || []) as SessionRecord[];
     },

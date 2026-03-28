@@ -62,11 +62,11 @@ router.get("/stats", async (req, res) => {
 
     const [cases, sessions] = await Promise.all([
       supabaseQuery(
-        `cases?select=court,case_type,status&status=eq.active&or=(assigned_to.eq.${uid},assigned_to.is.null)`,
+        `cases?select=court,case_type,status&status=eq.active`,
         req.headers.authorization?.slice(7)
       ),
       supabaseQuery(
-        `court_sessions?select=cases(court,case_type)&session_date=gte.${today}&or=(user_id.eq.${uid},user_id.is.null)`,
+        `court_sessions?select=cases(court,case_type)&session_date=gte.${today}`,
         req.headers.authorization?.slice(7)
       ),
     ]);
@@ -110,11 +110,11 @@ router.get("/analytics", async (req, res) => {
 
     const [cases, accounting] = await Promise.all([
       supabaseQuery(
-        `cases?select=court,case_type,status,created_at&or=(assigned_to.eq.${uid},assigned_to.is.null)`,
+        `cases?select=court,case_type,status,created_at`,
         token
       ),
       supabaseQuery(
-        `accounting_entries?select=amount_ht,tax_amount,amount_ttc,entry_type,created_at,case_id,cases(court,case_type)&user_id=eq.${uid}`,
+        `accounting_entries?select=amount_ht,tax_amount,amount_ttc,entry_type,created_at,case_id,cases(court,case_type)`,
         token
       ),
     ]);

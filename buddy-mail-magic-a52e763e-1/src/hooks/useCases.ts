@@ -49,7 +49,7 @@ export const useCases = (options: UseCasesOptions = {}) => {
     queryKey,
     queryFn: async () => {
       if (!userId) return [];
-      let query = supabase.from('cases').select(selectQuery).or(`assigned_to.eq.${userId},assigned_to.is.null`);
+      let query = supabase.from('cases').select(selectQuery);
       if (options.status) query = query.eq('status', options.status);
       query = query.order('created_at', { ascending: false });
       const { data } = await query;

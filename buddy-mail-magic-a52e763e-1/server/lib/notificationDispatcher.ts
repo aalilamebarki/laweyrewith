@@ -3,6 +3,7 @@ import { notifications, notificationPreferences } from "../../shared/schema.js";
 import { eq } from "drizzle-orm";
 import { sendPushToUser } from "./pushService.js";
 import { triggerGcalSyncForUser } from "./gcalAutoSync.js";
+import { resolveOfficeId } from "./resolveOffice.js";
 
 export type NotificationType =
   | "session_reminder_24h"
@@ -67,12 +68,14 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
     const prefs = await getUserPreferences(userId);
     const shouldPush = isTypeEnabled(prefs, type);
 
+    const officeId = await resolveOfficeId(userId);
     const [inserted] = await db.insert(notifications).values({
       user_id: userId,
       case_id: caseId,
       session_id: sessionId || null,
       message,
       push_status: shouldPush ? "pending" : "skipped",
+      office_id: officeId,
     }).returning({ id: notifications.id });
 
     if (shouldPush) {

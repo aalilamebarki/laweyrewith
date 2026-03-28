@@ -80,7 +80,6 @@ export const useFeeStatements = () => {
       const { data } = await supabase
         .from('fee_statements')
         .select(SELECT_QUERY)
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .order('created_at', { ascending: false });
       return (data || []) as unknown as FeeStatementRecord[];
     },

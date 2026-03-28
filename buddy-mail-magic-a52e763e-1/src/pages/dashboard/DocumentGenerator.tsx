@@ -194,14 +194,13 @@ const DocumentGenerator = () => {
     if (!user) return;
     const load = async () => {
       const [clientsRes, casesRes, docsRes, lhRes, refDocsRes] = await Promise.all([
-        supabase.from('clients').select('id, full_name, email, phone, address, cin').or(`user_id.eq.${user.id},user_id.is.null`),
-        supabase.from('cases').select('*').or(`assigned_to.eq.${user.id},assigned_to.is.null`).order('created_at', { ascending: false }),
+        supabase.from('clients').select('id, full_name, email, phone, address, cin'),
+        supabase.from('cases').select('*').order('created_at', { ascending: false }),
         supabase.from('generated_documents')
           .select('id, doc_type, content, opponent_memo, step_number, status, created_at, thread_id, title, client_name, client_id, opposing_party, court, case_number, case_id')
-          .or(`user_id.eq.${user.id},user_id.is.null`)
           .order('created_at', { ascending: true }),
-        supabase.from('letterheads').select('id, lawyer_name, template_path, header_data').or(`user_id.eq.${user.id},user_id.is.null`) as unknown,
-        supabase.from('reference_documents').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }) as unknown,
+        supabase.from('letterheads').select('id, lawyer_name, template_path, header_data') as unknown,
+        supabase.from('reference_documents').select('*').order('created_at', { ascending: false }) as unknown,
       ]);
       if (clientsRes.data) setClients(clientsRes.data as ClientInfo[]);
       if (casesRes.data) setCases(casesRes.data as CaseFile[]);

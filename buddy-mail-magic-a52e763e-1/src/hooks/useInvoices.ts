@@ -56,7 +56,6 @@ export const useInvoices = () => {
       const { data } = await supabase
         .from('invoices')
         .select(SELECT_QUERY)
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .order('created_at', { ascending: false });
       return (data || []) as unknown as InvoiceRecord[];
     },
@@ -103,7 +102,6 @@ export const useLetterheadOptions = () => {
       const { data } = await supabase
         .from('letterheads')
         .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email')
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .order('created_at', { ascending: false });
       return (data || []) as LetterheadOption[];
     },

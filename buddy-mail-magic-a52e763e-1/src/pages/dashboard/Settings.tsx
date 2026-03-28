@@ -16,13 +16,14 @@ import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 
 const SettingsPage = () => {
-  const { role } = useAuth();
+  const { role, officeId } = useAuth();
   const push = usePushNotifications();
   const notifPrefs = useNotificationPreferences();
   const [officeName, setOfficeName] = useState('');
   const [officeAddress, setOfficeAddress] = useState('');
   const [officePhone, setOfficePhone] = useState('');
   const [officeEmail, setOfficeEmail] = useState('');
+  const [officeLogo, setOfficeLogo] = useState('');
   const [savingOffice, setSavingOffice] = useState(false);
 
   // Email settings
@@ -47,8 +48,9 @@ const SettingsPage = () => {
 
   useEffect(() => {
     loadSettings();
+    if (officeId) loadOfficeSettings();
     if (role === 'director') fetchServerVersion();
-  }, [role]);
+  }, [role, officeId]);
 
   const fetchServerVersion = async () => {
     try {
@@ -87,6 +89,27 @@ const SettingsPage = () => {
     }
   };
 
+  const loadOfficeSettings = async () => {
+    if (!officeId) return;
+    try {
+      const { data } = await supabase
+        .from('offices')
+        .select('*')
+        .eq('id', officeId)
+        .maybeSingle();
+
+      if (data) {
+        setOfficeName(data.name || '');
+        setOfficeAddress(data.address || '');
+        setOfficePhone(data.phone || '');
+        setOfficeEmail(data.email || '');
+        setOfficeLogo(data.logo_url || '');
+      }
+    } catch (err) {
+      console.log('Could not load office settings');
+    }
+  };
+
   const loadSettings = async () => {
     try {
       const { data } = await (supabase as unknown)
@@ -96,10 +119,6 @@ const SettingsPage = () => {
         .maybeSingle();
 
       if (data) {
-        setOfficeName(data.office_name || '');
-        setOfficeAddress(data.office_address || '');
-        setOfficePhone(data.office_phone || '');
-        setOfficeEmail(data.office_email || '');
         setSenderEmail(data.sender_email || '');
         setSenderName(data.sender_name || '');
         setEmailDomain(data.email_domain || '');
@@ -114,27 +133,24 @@ const SettingsPage = () => {
   };
 
   const saveOfficeSettings = async () => {
+    if (!officeId) {
+      toast.error('لم يتم العثور على معرّف المكتب');
+      return;
+    }
     setSavingOffice(true);
     try {
-      const settings = {
-        office_name: officeName,
-        office_address: officeAddress,
-        office_phone: officePhone,
-        office_email: officeEmail,
-      };
+      const { error } = await supabase
+        .from('offices')
+        .update({
+          name: officeName,
+          address: officeAddress,
+          phone: officePhone,
+          email: officeEmail,
+          logo_url: officeLogo || null,
+        })
+        .eq('id', officeId);
 
-      const { data: existing } = await (supabase as unknown)
-        .from('site_settings')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (existing) {
-        await (supabase as unknown).from('site_settings').update(settings).eq('id', existing.id);
-      } else {
-        await (supabase as unknown).from('site_settings').insert(settings);
-      }
-
+      if (error) throw error;
       toast.success('تم حفظ إعدادات المكتب');
     } catch {
       toast.error('حدث خطأ في الحفظ');
@@ -203,29 +219,43 @@ const SettingsPage = () => {
             <Settings2 className="h-5 w-5 text-muted-foreground" />
             معلومات المكتب
           </CardTitle>
+          <CardDescription>
+            بيانات المكتب الأساسية — يمكن للمدير العام والشركاء تعديلها
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>اسم المكتب</Label>
-              <Input placeholder="مكتب المحاماة" value={officeName} onChange={e => setOfficeName(e.target.value)} />
+              <Input placeholder="مكتب المحاماة" value={officeName} onChange={e => setOfficeName(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
             </div>
             <div className="space-y-2">
               <Label>رقم الهاتف</Label>
-              <Input placeholder="+212..." dir="ltr" value={officePhone} onChange={e => setOfficePhone(e.target.value)} />
+              <Input placeholder="+212..." dir="ltr" value={officePhone} onChange={e => setOfficePhone(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
             </div>
           </div>
           <div className="space-y-2">
             <Label>العنوان</Label>
-            <Input placeholder="العنوان الكامل" value={officeAddress} onChange={e => setOfficeAddress(e.target.value)} />
+            <Input placeholder="العنوان الكامل" value={officeAddress} onChange={e => setOfficeAddress(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
           </div>
           <div className="space-y-2">
             <Label>البريد الإلكتروني للمكتب</Label>
-            <Input placeholder="email@example.com" dir="ltr" value={officeEmail} onChange={e => setOfficeEmail(e.target.value)} />
+            <Input placeholder="email@example.com" dir="ltr" value={officeEmail} onChange={e => setOfficeEmail(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
           </div>
-          <Button onClick={saveOfficeSettings} disabled={savingOffice}>
-            {savingOffice ? 'جاري الحفظ...' : 'حفظ التغييرات'}
-          </Button>
+          <div className="space-y-2">
+            <Label>رابط شعار المكتب</Label>
+            <Input placeholder="https://..." dir="ltr" value={officeLogo} onChange={e => setOfficeLogo(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
+            {officeLogo && (
+              <div className="mt-2">
+                <img src={officeLogo} alt="شعار المكتب" className="h-16 w-auto rounded border object-contain" />
+              </div>
+            )}
+          </div>
+          {role && ['director', 'partner'].includes(role) && (
+            <Button onClick={saveOfficeSettings} disabled={savingOffice}>
+              {savingOffice ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

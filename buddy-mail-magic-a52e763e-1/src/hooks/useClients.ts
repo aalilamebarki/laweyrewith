@@ -32,7 +32,6 @@ export const useClients = () => {
       const { data } = await supabase
         .from('clients')
         .select('*')
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .order('full_name');
       return (data || []) as ClientRecord[];
     },

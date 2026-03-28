@@ -3,12 +3,25 @@ import { sql } from "drizzle-orm";
 
 export const appRoleEnum = pgEnum("app_role", ["director", "partner", "clerk", "content_writer", "client"]);
 
+export const offices = pgTable("offices", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull().default("مكتب محاماة جديد"),
+  logo_url: text("logo_url"),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
+  plan: text("plan").notNull().default("free"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   user_id: uuid("user_id").notNull(),
   full_name: text("full_name"),
   phone: text("phone"),
   avatar_url: text("avatar_url"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -17,6 +30,7 @@ export const userRoles = pgTable("user_roles", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   user_id: uuid("user_id").notNull(),
   role: appRoleEnum("role").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
 });
 
 export const clients = pgTable("clients", {
@@ -28,6 +42,7 @@ export const clients = pgTable("clients", {
   address: text("address"),
   cin: text("cin"),
   notes: text("notes"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -57,6 +72,7 @@ export const cases = pgTable("cases", {
   mahakim_participation_type: text("mahakim_participation_type"),
   last_synced_at: timestamp("last_synced_at", { withTimezone: true }),
   last_sync_result: jsonb("last_sync_result"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -69,6 +85,7 @@ export const caseOpponents = pgTable("case_opponents", {
   phone: text("phone"),
   address: text("address"),
   sort_order: integer("sort_order").default(0).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -83,6 +100,7 @@ export const courtSessions = pgTable("court_sessions", {
   status: text("status").default("scheduled").notNull(),
   notes: text("notes"),
   gcal_event_id: text("gcal_event_id"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -97,6 +115,7 @@ export const caseProcedures = pgTable("case_procedures", {
   source: text("source").default("manual").notNull(),
   is_manual: boolean("is_manual").default(true).notNull(),
   conflict_log: jsonb("conflict_log"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -109,6 +128,7 @@ export const notifications = pgTable("notifications", {
   is_read: boolean("is_read").default(false).notNull(),
   push_status: text("push_status").default("pending"),
   push_sent: timestamp("push_sent", { withTimezone: true }),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -125,6 +145,7 @@ export const mahakim_sync_jobs = pgTable("mahakim_sync_jobs", {
   request_payload: jsonb("request_payload"),
   next_session_date: text("next_session_date"),
   completed_at: timestamp("completed_at", { withTimezone: true }),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -174,6 +195,7 @@ export const generatedDocuments = pgTable("generated_documents", {
   parent_id: uuid("parent_id"),
   step_number: integer("step_number"),
   metadata: jsonb("metadata"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -184,6 +206,7 @@ export const documentAttachments = pgTable("document_attachments", {
   file_name: text("file_name").notNull(),
   file_path: text("file_path").notNull(),
   file_type: text("file_type"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -204,6 +227,7 @@ export const letterheads = pgTable("letterheads", {
   footer_image_path: text("footer_image_path"),
   template_path: text("template_path"),
   header_data: jsonb("header_data"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -222,6 +246,7 @@ export const invoices = pgTable("invoices", {
   payment_method: text("payment_method"),
   signature_uuid: uuid("signature_uuid").default(sql`gen_random_uuid()`).notNull(),
   pdf_path: text("pdf_path"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -243,6 +268,7 @@ export const feeStatements = pgTable("fee_statements", {
   power_of_attorney_date: text("power_of_attorney_date"),
   signature_uuid: uuid("signature_uuid").default(sql`gen_random_uuid()`).notNull(),
   pdf_path: text("pdf_path"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -256,6 +282,7 @@ export const feeStatementCases = pgTable("fee_statement_cases", {
   tax_rate: numeric("tax_rate", { precision: 5, scale: 2 }).default("0").notNull(),
   tax_amount: numeric("tax_amount", { precision: 12, scale: 2 }).default("0").notNull(),
   total_amount: numeric("total_amount", { precision: 12, scale: 2 }).default("0").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -266,6 +293,7 @@ export const feeStatementItems = pgTable("fee_statement_items", {
   description: text("description").notNull(),
   amount: numeric("amount", { precision: 12, scale: 2 }).default("0").notNull(),
   sort_order: integer("sort_order").default(0).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -275,6 +303,7 @@ export const accountingCounters = pgTable("accounting_counters", {
   fiscal_year: integer("fiscal_year").notNull(),
   last_invoice_number: integer("last_invoice_number").default(0).notNull(),
   last_fee_statement_number: integer("last_fee_statement_number").default(0).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
 });
 
 export const accountingEntries = pgTable("accounting_entries", {
@@ -291,6 +320,7 @@ export const accountingEntries = pgTable("accounting_entries", {
   payment_method: text("payment_method"),
   description: text("description"),
   fiscal_year: integer("fiscal_year").default(sql`EXTRACT(YEAR FROM CURRENT_DATE)`).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -301,6 +331,7 @@ export const googleCalendarTokens = pgTable("google_calendar_tokens", {
   refresh_token: text("refresh_token").notNull(),
   token_expires_at: text("token_expires_at").notNull(),
   calendar_id: text("calendar_id").default("primary").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   connected_at: timestamp("connected_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -331,6 +362,7 @@ export const articles = pgTable("articles", {
   seo_description: text("seo_description"),
   schema_type: text("schema_type"),
   published_at: timestamp("published_at", { withTimezone: true }),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
@@ -374,6 +406,7 @@ export const referenceDocuments = pgTable("reference_documents", {
   content: text("content").notNull(),
   doc_type: text("doc_type").default("reference").notNull(),
   file_name: text("file_name"),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }),
 });
 
@@ -381,6 +414,7 @@ export const requiredActions = pgTable("required_actions", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   user_id: uuid("user_id").notNull(),
   label: text("label").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -389,6 +423,7 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   user_id: uuid("user_id").notNull(),
   endpoint: text("endpoint").notNull(),
   subscription: jsonb("subscription").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 }, (table) => ({
@@ -400,6 +435,7 @@ export const sessionRemindersSent = pgTable("session_reminders_sent", {
   session_id: uuid("session_id").notNull().references(() => courtSessions.id),
   user_id: uuid("user_id").notNull(),
   reminder_type: text("reminder_type").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   sent_at: timestamp("sent_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -412,6 +448,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   case_status_updates: boolean("case_status_updates").default(true).notNull(),
   new_procedures: boolean("new_procedures").default(true).notNull(),
   gcal_auto_sync: boolean("gcal_auto_sync").default(true).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });

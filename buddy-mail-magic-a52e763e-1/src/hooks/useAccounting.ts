@@ -36,7 +36,6 @@ export const useAccountingEntries = (fiscalYear?: number) => {
       const { data } = await supabase
         .from('accounting_entries')
         .select('*, clients(full_name)')
-        .or(`user_id.eq.${userId},user_id.is.null`)
         .eq('fiscal_year', year)
         .order('created_at', { ascending: false });
       return (data || []) as unknown as AccountingEntry[];

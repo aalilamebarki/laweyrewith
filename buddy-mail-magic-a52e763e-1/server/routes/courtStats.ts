@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { db } from "../db.js";
 import { cases, courtSessions } from "../../shared/schema.js";
 import { eq, and, gte, sql } from "drizzle-orm";
+import { resolveOfficeId } from "../lib/resolveOffice.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
@@ -39,6 +40,11 @@ router.get("/", async (req: Request, res: Response) => {
   }
 
   try {
+    const officeId = await resolveOfficeId(userId);
+    if (!officeId) {
+      return res.status(403).json({ error: "لم يتم العثور على المكتب" });
+    }
+
     const todayStr = new Date().toISOString().split("T")[0];
 
     const caseCounts = await db
@@ -50,7 +56,7 @@ router.get("/", async (req: Request, res: Response) => {
       .where(
         and(
           eq(cases.status, "active"),
-          eq(cases.assigned_to, userId)
+          eq(cases.office_id, officeId)
         )
       )
       .groupBy(cases.court);
@@ -66,7 +72,7 @@ router.get("/", async (req: Request, res: Response) => {
         and(
           eq(courtSessions.status, "scheduled"),
           gte(courtSessions.session_date, todayStr),
-          eq(courtSessions.user_id, userId)
+          eq(courtSessions.office_id, officeId)
         )
       )
       .groupBy(cases.court);

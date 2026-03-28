@@ -163,7 +163,6 @@ const Letterheads = () => {
     const { data } = await supabase
       .from('letterheads')
       .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, template_path, header_data, created_at')
-      .or(`user_id.eq.${user.id},user_id.is.null`)
       .order('created_at', { ascending: false });
 
     if (data) setLetterheads(data);

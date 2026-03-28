@@ -6,6 +6,7 @@ import {
 } from "../../shared/schema.js";
 import { eq, and, gte, lte } from "drizzle-orm";
 import { dispatchNotification } from "./notificationDispatcher.js";
+import { resolveOfficeId } from "./resolveOffice.js";
 
 const MOROCCO_TZ = "Africa/Casablanca";
 
@@ -109,10 +110,12 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
             triggerGcalSync: true,
           });
 
+          const officeId24 = await resolveOfficeId(session.user_id);
           await db.insert(sessionRemindersSent).values({
             session_id: session.session_id,
             user_id: session.user_id,
             reminder_type: "24h",
+            office_id: officeId24,
           });
 
           sentSet.add(key24h);
@@ -140,10 +143,12 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
               pushTag: `session-1h-${session.session_id}`,
             });
 
+            const officeId1h = await resolveOfficeId(session.user_id);
             await db.insert(sessionRemindersSent).values({
               session_id: session.session_id,
               user_id: session.user_id,
               reminder_type: "1h",
+              office_id: officeId1h,
             });
 
             sentSet.add(key1h);

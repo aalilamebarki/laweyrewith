@@ -21,6 +21,7 @@ export type Database = {
           last_fee_statement_number: number
           last_invoice_number: number
           user_id: string
+          office_id: string | null
         }
         Insert: {
           fiscal_year: number
@@ -54,6 +55,7 @@ export type Database = {
           reference_id: string
           tax_amount: number
           user_id: string
+          office_id: string | null
         }
         Insert: {
           amount_ht?: number
@@ -148,6 +150,7 @@ export type Database = {
           tags: string[] | null
           title: string
           updated_at: string
+          office_id: string | null
         }
         Insert: {
           author_id?: string | null
@@ -199,6 +202,7 @@ export type Database = {
           party_type: string
           phone: string | null
           sort_order: number
+          office_id: string | null
         }
         Insert: {
           address?: string | null
@@ -242,6 +246,7 @@ export type Database = {
           is_manual: boolean
           next_session_date: string | null
           source: string
+          office_id: string | null
         }
         Insert: {
           action_date?: string | null
@@ -299,6 +304,7 @@ export type Database = {
           status: string
           title: string
           updated_at: string
+          office_id: string | null
         }
         Insert: {
           assigned_to?: string | null
@@ -366,6 +372,7 @@ export type Database = {
           phone: string | null
           updated_at: string
           user_id: string | null
+          office_id: string | null
         }
         Insert: {
           address?: string | null
@@ -484,6 +491,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           case_id: string
@@ -561,6 +569,7 @@ export type Database = {
           file_path: string
           file_type: string | null
           id: string
+          office_id: string | null
         }
         Insert: {
           created_at?: string
@@ -599,6 +608,7 @@ export type Database = {
           tax_amount: number
           tax_rate: number
           total_amount: number
+          office_id: string | null
         }
         Insert: {
           case_id: string
@@ -648,6 +658,7 @@ export type Database = {
           fee_statement_id: string
           id: string
           sort_order: number
+          office_id: string | null
         }
         Insert: {
           amount?: number
@@ -704,6 +715,7 @@ export type Database = {
           total_amount: number
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           case_id?: string | null
@@ -791,6 +803,7 @@ export type Database = {
           title: string
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           case_id?: string | null
@@ -870,6 +883,7 @@ export type Database = {
           token_expires_at: string
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           access_token: string
@@ -910,6 +924,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           amount?: number
@@ -1074,6 +1089,7 @@ export type Database = {
           title_fr: string | null
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           address?: string | null
@@ -1133,6 +1149,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           case_id: string
@@ -1203,6 +1220,7 @@ export type Database = {
           message: string
           session_id: string | null
           user_id: string
+          office_id: string | null
         }
         Insert: {
           case_id: string
@@ -1239,7 +1257,43 @@ export type Database = {
           },
         ]
       }
-      profiles: {
+      offices: {
+          Row: {
+            address: string | null
+            created_at: string
+            email: string | null
+            id: string
+            logo_url: string | null
+            name: string
+            phone: string | null
+            plan: string
+            updated_at: string
+          }
+          Insert: {
+            address?: string | null
+            created_at?: string
+            email?: string | null
+            id?: string
+            logo_url?: string | null
+            name?: string
+            phone?: string | null
+            plan?: string
+            updated_at?: string
+          }
+          Update: {
+            address?: string | null
+            created_at?: string
+            email?: string | null
+            id?: string
+            logo_url?: string | null
+            name?: string
+            phone?: string | null
+            plan?: string
+            updated_at?: string
+          }
+          Relationships: []
+        }
+        profiles: {
         Row: {
           avatar_url: string | null
           created_at: string
@@ -1248,6 +1302,7 @@ export type Database = {
           phone: string | null
           updated_at: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -1278,6 +1333,7 @@ export type Database = {
           id: string
           title: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           content: string
@@ -1305,6 +1361,7 @@ export type Database = {
           id: string
           label: string
           user_id: string
+          office_id: string | null
         }
         Insert: {
           created_at?: string
@@ -1376,6 +1433,7 @@ export type Database = {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
+          office_id: string | null
         }
         Insert: {
           id?: string
@@ -1394,7 +1452,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      has_role: {
+      get_user_office_id: {
+          Args: Record<PropertyKey, never>
+          Returns: string
+        }
+        has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
