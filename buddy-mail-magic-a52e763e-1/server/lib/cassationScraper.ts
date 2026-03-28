@@ -331,10 +331,11 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
       await randomDelay(2000, 4000);
 
       let searchUrl = BASE_URL;
-      if (options.chamber || options.year) {
-        const params = new URLSearchParams();
-        if (options.chamber) params.set("chambre", options.chamber);
-        if (options.year) params.set("annee", String(options.year));
+      const params = new URLSearchParams();
+      if (options.chamber) params.set("chambre", options.chamber);
+      if (options.year) params.set("annee", String(options.year));
+      if (startPage > 1) params.set("page", String(startPage));
+      if (params.toString()) {
         searchUrl = `${BASE_URL}/recherche?${params.toString()}`;
       }
 
@@ -345,7 +346,7 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
 
       await randomDelay(2000, 4000);
 
-      const links = await discoverPaginatedLinks(page, options);
+      const links = await discoverPaginatedLinks(page, { ...options, startPage });
       progress.totalFound = links.length;
 
       onProgress?.(progress);
@@ -376,15 +377,6 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
         await randomDelay(1000, 3000);
 
         const ruling = await extractRulingFromPage(page, link);
-
-        if (ruling.pdfBuffer) {
-          const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
-          if (extracted.isOcr) progress.ocrCount++;
-          if (extracted.rulingNumber) ruling.rulingNumber = extracted.rulingNumber;
-          if (extracted.fileNumber) ruling.fileNumber = extracted.fileNumber;
-          if (extracted.rulingDate) ruling.rulingDate = extracted.rulingDate;
-          if (extracted.chamber) ruling.chamber = extracted.chamber;
-        }
 
         rulings.push(ruling);
         progress.scraped++;

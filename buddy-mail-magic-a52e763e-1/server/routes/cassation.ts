@@ -111,6 +111,17 @@ async function requireAdminRole(req: Request, res: Response, next: NextFunction)
   }
 }
 
+function generateBasicSummary(text: string, subject: string | null): string | null {
+  if (!text || text.length < 50) return null;
+  const parts: string[] = [];
+  if (subject) parts.push(subject);
+  const sentences = text.split(/[.،؛\n]/).filter((s) => s.trim().length > 20);
+  const firstFew = sentences.slice(0, 3).map((s) => s.trim());
+  if (firstFew.length > 0) parts.push(...firstFew);
+  const summary = parts.join(". ").substring(0, 500);
+  return summary || null;
+}
+
 router.use(requireAuth);
 
 let activeJob: {
@@ -156,15 +167,19 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress) {
         continue;
       }
 
+      const subjectText = extractedSubject || ruling.metadata?.["الموضوع"] || null;
+      const aiSummary = generateBasicSummary(fullText || "", subjectText);
+
       await db.insert(cassationRulings).values({
         ruling_number: ruling.rulingNumber,
         file_number: ruling.fileNumber,
         ruling_date: ruling.rulingDate,
         chamber: ruling.chamber,
         legal_branch: legalBranch,
-        subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
+        subject: subjectText,
         full_text: fullText,
         text_chunks: textChunks,
+        ai_summary: aiSummary,
         pdf_url: ruling.pdfUrl,
         pdf_storage_path: storagePath,
         source_url: ruling.sourceUrl,
@@ -178,7 +193,7 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress) {
   }
 }
 
-router.get("/stats", async (_req: Request, res: Response) => {
+router.get("/stats", requireAdminRole, async (_req: Request, res: Response) => {
   try {
     const totalResult = await db.select({ count: count() }).from(cassationRulings);
     const total = totalResult[0]?.count ?? 0;
@@ -418,7 +433,7 @@ router.post("/stop", requireAdminRole, async (_req: Request, res: Response) => {
   res.json({ status: "stopping", jobId: activeJob.jobId });
 });
 
-router.get("/progress", async (_req: Request, res: Response) => {
+router.get("/progress", requireAdminRole, async (_req: Request, res: Response) => {
   if (!activeJob) {
     return res.json({ isRunning: false, progress: null });
   }
@@ -430,7 +445,7 @@ router.get("/progress", async (_req: Request, res: Response) => {
   });
 });
 
-router.get("/jobs", async (_req: Request, res: Response) => {
+router.get("/jobs", requireAdminRole, async (_req: Request, res: Response) => {
   try {
     const jobs = await db
       .select()
