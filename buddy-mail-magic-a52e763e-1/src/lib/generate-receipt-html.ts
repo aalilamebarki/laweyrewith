@@ -364,16 +364,11 @@ ${invoice.description ? `
   <tr>
 
     <!-- SIGNATURE — RIGHT in RTL (first td) -->
-    <td width="55%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
-      <div style="font-size:11px; color:${MUTED}; margin-bottom:8px; text-align:center;">
-        ${esc(cityInAr)}، ${esc(arDate)}
-      </div>
+    <td width="55%" style="text-align:center; vertical-align:top; padding-top:4px;">
+      <div style="font-size:13px; font-weight:bold; color:${DARK}; margin-bottom:4px;">التوقيع والختم</div>
+      <div style="font-size:12px; color:${MUTED}; direction:ltr; margin-bottom:0;">Signature et cachet</div>
       <!-- Empty space for physical signature & stamp -->
-      <div style="height:55px;"></div>
-      <div style="border-top:1px solid ${BORDER}; width:70%; margin:0 auto; padding-top:5px;">
-        <div style="font-size:13px; font-weight:bold; color:${DARK};">التوقيع والختم</div>
-        <div style="font-size:13px; color:${MUTED}; direction:ltr; margin-top:2px;">Signature et cachet</div>
-      </div>
+      <div style="height:70px;"></div>
     </td>
 
     <!-- QR — LEFT in RTL (second td) -->
