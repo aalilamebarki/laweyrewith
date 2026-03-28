@@ -194,7 +194,8 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
                   direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
     </td>
     <td style="padding:8px 14px; border-bottom:1px solid ${BORDER};
-               text-align:right; font-size:${r.bold ? '13px' : '12.5px'};
+               text-align:${r.bold ? 'center' : 'right'};
+               font-size:${r.bold ? '13px' : '12.5px'};
                font-weight:${r.bold ? '700' : '400'};
                color:${DARK}; vertical-align:middle;">
       ${esc(r.val)}
