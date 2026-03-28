@@ -157,10 +157,14 @@ const Billing = () => {
             : null };
       const rawHtml = await generateReceiptHtml(effectiveInv as InvoiceRecord);
       const html = rawHtml.replace('</head>', `<style>
-        html,body{margin:0;padding:0;background:#525659;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
-        #receipt{background:#fff;width:210mm;min-height:297mm;padding:13mm 14mm;margin:24px auto;
-                 box-shadow:0 4px 24px rgba(0,0,0,.5);box-sizing:border-box;transform-origin:top center;}
-        @media print{html,body{background:#fff!important;}#receipt{margin:0!important;box-shadow:none!important;width:100%!important;transform:none!important;}}
+        @media screen{
+          html,body{margin:0;padding:0;background:#525659;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+          #receipt{background:#fff;margin:24px auto;box-shadow:0 4px 24px rgba(0,0,0,.5);transform-origin:top center;}
+        }
+        @media print{
+          html,body{background:#fff!important;margin:0!important;padding:0!important;display:block!important;}
+          #receipt{margin:0!important;box-shadow:none!important;transform:none!important;}
+        }
       </style>
       <script>
       (function(){

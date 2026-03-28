@@ -202,13 +202,13 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   <title>وصل أداء — ${esc(invoice.invoice_number)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"/>
   <style>
-    @page { size:A4 portrait; margin:13mm 14mm 13mm 14mm; }
+    @page { size:A4 portrait; margin:0; }
     * { box-sizing:border-box; margin:0; padding:0;
         letter-spacing:0 !important; word-spacing:0 !important; }
     body { font-family:'Cairo',Arial,sans-serif; font-size:12px;
            color:${DARK}; direction:rtl; background:${WHITE};
            -webkit-font-smoothing:antialiased; }
-    #receipt { width:100%; }
+    #receipt { width:210mm; min-height:297mm; padding:13mm 14mm; }
     div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
   </style>
 </head>
