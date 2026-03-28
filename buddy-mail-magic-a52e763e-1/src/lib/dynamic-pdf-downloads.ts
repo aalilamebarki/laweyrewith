@@ -92,16 +92,16 @@ const docxToPdfBlob = async (docxBlob: Blob): Promise<Blob> => {
 };
 
 export const downloadInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const docxBlob = await generateInvoiceDocxBlob(invoice);
+  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
+  const docxBlob = await generateReceiptFromTemplate(invoice);
   const pdfBlob  = await docxToPdfBlob(docxBlob);
   const clientName = invoice.clients?.full_name || '';
   downloadBlob(pdfBlob, `وصل_أداء_${clientName}_${invoice.invoice_number}.pdf`);
 };
 
 export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const docxBlob = await generateInvoiceDocxBlob(invoice);
+  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
+  const docxBlob = await generateReceiptFromTemplate(invoice);
   const pdfBlob  = await docxToPdfBlob(docxBlob);
   previewBlob(pdfBlob);
 };
@@ -110,8 +110,8 @@ export const downloadInvoiceDocx = async (
   invoice: InvoiceRecord,
   overrideLh?: InvoiceRecord['letterheads'],
 ) => {
-  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const blob = await generateInvoiceDocxBlob(invoice, overrideLh);
+  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
+  const blob = await generateReceiptFromTemplate(invoice, overrideLh);
   const clientName = invoice.clients?.full_name || '';
   downloadBlob(blob, `وصل_أداء_${clientName}_${invoice.invoice_number}.docx`);
 };
@@ -121,8 +121,8 @@ export const previewInvoiceDocx = async (
   previewFn: (blob: Blob) => void,
   overrideLh?: InvoiceRecord['letterheads'],
 ) => {
-  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const blob = await generateInvoiceDocxBlob(invoice, overrideLh);
+  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
+  const blob = await generateReceiptFromTemplate(invoice, overrideLh);
   previewFn(blob);
 };
 

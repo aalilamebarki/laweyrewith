@@ -1,0 +1,562 @@
+/**
+ * Receipt Generation — Exact same approach as memos/articles
+ *
+ * STRATEGY:
+ * 1. Download the ACTUAL .docx template from Supabase storage
+ * 2. Keep the template's header/footer intact (letterhead)
+ * 3. Replace body with structured receipt XML (RTL table + bilingual text + QR)
+ * 4. The result looks exactly like any other document from this template
+ *
+ * ARABIC TEXT: <w:pPr><w:bidi/><w:jc w:val="right"/></w:pPr> + <w:rtl/> in rPr
+ * FRENCH TEXT: standard LTR, no bidi/rtl
+ * TABLE: Two columns — value on right, label on left (natural Arabic reading order)
+ */
+
+import type JSZipType from 'jszip';
+import type { InvoiceRecord } from '@/hooks/useInvoices';
+import { numberToArabicWords, formatDateArabic } from './formatters';
+import { escapeXml } from './docx-template-engine';
+import { supabase } from '@/integrations/supabase/client';
+
+// ─── Constants ────────────────────────────────────────────────────────────
+const NAVY   = '1B3A5C';
+const NAVY_L = '2C4E7E';
+const GOLD   = 'B8943F';
+const DARK   = '1A1A2E';
+const GRAY   = '555555';
+const LGRAY  = '888888';
+const BORDER = 'CCCCCC';
+const BG_ODD = 'F5F6FA';
+
+// A4 minus standard margins in twips (1440 twips/inch, A4 width = 11906 twips, margins ~1134 each side)
+const TBL_W = 9360;
+
+// ─── Font extraction (same as docx-template-engine) ───────────────────────
+interface Fonts { ar: string; fr: string; sz: string }
+
+function extractFonts(docXml: string, stylesXml: string): Fonts {
+  const cs = (docXml + stylesXml).match(/<w:rFonts[^>]*w:cs="([^"]+)"/)?.[1];
+  const ascii = (docXml + stylesXml).match(/<w:rFonts[^>]*w:ascii="([^"]+)"/)?.[1];
+  const szCs = (docXml + stylesXml).match(/<w:szCs\s+w:val="(\d+)"/)?.[1];
+  return {
+    ar: cs    || 'Traditional Arabic',
+    fr: ascii || 'Calibri',
+    sz: szCs  || '26',
+  };
+}
+
+// ─── Paragraph XML builders ───────────────────────────────────────────────
+
+function noBdrTbl() {
+  return `<w:tblBorders>
+    <w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    <w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+    <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
+  </w:tblBorders>`;
+}
+
+/** RTL Arabic paragraph */
+function arP(text: string, f: Fonts, opts: {
+  sz?: string; bold?: boolean; color?: string; align?: 'right'|'center'|'left';
+  before?: string; after?: string; lineH?: string;
+  borderRight?: boolean; indR?: string; indL?: string;
+  shading?: string;
+} = {}) {
+  const sz = opts.sz || f.sz;
+  const align = opts.align || 'right';
+  const clr = opts.color ? `<w:color w:val="${opts.color}"/>` : '';
+  const bld = opts.bold ? '<w:b/><w:bCs/>' : '';
+  const before = opts.before || '0';
+  const after  = opts.after  || '100';
+  const line   = opts.lineH ? `<w:line w:val="${opts.lineH}" w:lineRule="auto"/>` : '';
+  const bdr = opts.borderRight
+    ? `<w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/></w:pBdr>`
+    : '';
+  const ind = (opts.indR || opts.indL)
+    ? `<w:ind w:right="${opts.indR||'0'}" w:left="${opts.indL||'0'}"/>`
+    : '';
+  const shd = opts.shading
+    ? `<w:shd w:val="clear" w:color="auto" w:fill="${opts.shading}"/>`
+    : '';
+  return `<w:p>
+    <w:pPr>
+      <w:bidi/>
+      <w:jc w:val="${align}"/>
+      <w:spacing w:before="${before}" w:after="${after}"${line ? ' ' + line.slice(3,-3) : ''}/>
+      ${bdr}${ind}${shd}
+    </w:pPr>
+    <w:r>
+      <w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>
+        ${bld}${clr}
+        <w:rtl/>
+      </w:rPr>
+      <w:t xml:space="preserve">${escapeXml(text)}</w:t>
+    </w:r>
+  </w:p>`;
+}
+
+/** LTR French paragraph */
+function frP(text: string, f: Fonts, opts: {
+  sz?: string; bold?: boolean; color?: string; align?: 'left'|'center'|'right';
+  before?: string; after?: string; italic?: boolean;
+} = {}) {
+  const sz = opts.sz || String(Math.max(18, parseInt(f.sz) - 4));
+  const align = opts.align || 'left';
+  const clr = opts.color ? `<w:color w:val="${opts.color}"/>` : '';
+  const bld = opts.bold ? '<w:b/><w:bCs/>' : '';
+  const itl = opts.italic ? '<w:i/><w:iCs/>' : '';
+  return `<w:p>
+    <w:pPr>
+      <w:jc w:val="${align}"/>
+      <w:spacing w:before="${opts.before||'0'}" w:after="${opts.after||'60'}"/>
+    </w:pPr>
+    <w:r>
+      <w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>
+        ${bld}${itl}${clr}
+      </w:rPr>
+      <w:t xml:space="preserve">${escapeXml(text)}</w:t>
+    </w:r>
+  </w:p>`;
+}
+
+function emptyP(before = '120', after = '0') {
+  return `<w:p><w:pPr><w:spacing w:before="${before}" w:after="${after}"/></w:pPr></w:p>`;
+}
+
+function divP() {
+  return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="80"/></w:pPr>
+    <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
+      <w:sz w:val="14"/><w:szCs w:val="14"/><w:color w:val="${GOLD}"/></w:rPr>
+      <w:t>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</w:t></w:r></w:p>`;
+}
+
+// ─── Info table (client / case info) ─────────────────────────────────────
+
+function infoTable(rows: {ar: string; fr: string; val: string}[], f: Fonts): string {
+  if (rows.length === 0) return '';
+  const szSm = String(Math.max(18, parseInt(f.sz) - 6));
+
+  const rowsXml = rows.map((row, i) => {
+    const bg = i % 2 === 0 ? BG_ODD : 'FFFFFF';
+    const tcBdrRow = `<w:tcBorders>
+      <w:bottom w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
+    </w:tcBorders>`;
+    const tcBdrRowGold = `<w:tcBorders>
+      <w:right w:val="single" w:sz="16" w:space="0" w:color="${GOLD}"/>
+      <w:bottom w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
+    </w:tcBorders>`;
+
+    // Right cell: value (72%)
+    const valCell = `<w:tc>
+      <w:tcPr>
+        <w:tcW w:w="${Math.round(TBL_W * 0.72)}" w:type="dxa"/>
+        <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
+        ${tcBdrRowGold}
+        <w:vAlign w:val="center"/>
+        <w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+      </w:tcPr>
+      <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+        <w:r><w:rPr>
+          <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+          <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+          <w:b/><w:bCs/><w:color w:val="${DARK}"/><w:rtl/>
+        </w:rPr><w:t xml:space="preserve">${escapeXml(row.val)}</w:t></w:r>
+      </w:p>
+    </w:tc>`;
+
+    // Left cell: label (28%)
+    const lblCell = `<w:tc>
+      <w:tcPr>
+        <w:tcW w:w="${Math.round(TBL_W * 0.28)}" w:type="dxa"/>
+        <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
+        ${tcBdrRow}
+        <w:vAlign w:val="center"/>
+        <w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar>
+      </w:tcPr>
+      <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+        <w:r><w:rPr>
+          <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+          <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+          <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
+        </w:rPr><w:t xml:space="preserve">${escapeXml(row.ar)}</w:t></w:r>
+      </w:p>
+      <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+        <w:r><w:rPr>
+          <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+          <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+          <w:color w:val="${LGRAY}"/>
+        </w:rPr><w:t xml:space="preserve">${escapeXml(row.fr)}</w:t></w:r>
+      </w:p>
+    </w:tc>`;
+
+    return `<w:tr>${valCell}${lblCell}</w:tr>`;
+  }).join('\n');
+
+  return `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="${TBL_W}" w:type="dxa"/>
+      <w:tblBorders>
+        <w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/>
+        <w:insideH w:val="single" w:sz="2" w:space="0" w:color="${BORDER}"/>
+        <w:insideV w:val="none"/>
+      </w:tblBorders>
+      <w:tblLayout w:type="fixed"/>
+    </w:tblPr>
+    <w:tblGrid>
+      <w:gridCol w:w="${Math.round(TBL_W * 0.72)}"/>
+      <w:gridCol w:w="${Math.round(TBL_W * 0.28)}"/>
+    </w:tblGrid>
+    ${rowsXml}
+  </w:tbl>`;
+}
+
+// ─── Amount table ─────────────────────────────────────────────────────────
+
+function amountTable(amtFmt: string, f: Fonts): string {
+  const szXl = String(parseInt(f.sz) + 16);
+  const szSm = String(Math.max(18, parseInt(f.sz) - 4));
+
+  const valCell = `<w:tc>
+    <w:tcPr>
+      <w:tcW w:w="${Math.round(TBL_W * 0.6)}" w:type="dxa"/>
+      <w:shd w:val="clear" w:color="auto" w:fill="${NAVY_L}"/>
+      ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+      <w:vAlign w:val="center"/>
+      <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+    </w:tcPr>
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${szXl}"/><w:szCs w:val="${szXl}"/>
+        <w:b/><w:bCs/><w:color w:val="FFFFFF"/>
+      </w:rPr><w:t xml:space="preserve">${escapeXml(amtFmt)} MAD</w:t></w:r>
+    </w:p>
+  </w:tc>`;
+
+  const lblCell = `<w:tc>
+    <w:tcPr>
+      <w:tcW w:w="${Math.round(TBL_W * 0.4)}" w:type="dxa"/>
+      <w:shd w:val="clear" w:color="auto" w:fill="${NAVY}"/>
+      ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+      <w:vAlign w:val="center"/>
+      <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+    </w:tcPr>
+    <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:b/><w:bCs/><w:color w:val="${GOLD}"/><w:rtl/>
+      </w:rPr><w:t>المبلغ المستلم</w:t></w:r>
+    </w:p>
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:color w:val="AAAAAA"/>
+      </w:rPr><w:t>Montant reçu</w:t></w:r>
+    </w:p>
+  </w:tc>`;
+
+  return `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="${TBL_W}" w:type="dxa"/>
+      ${noBdrTbl()}
+      <w:tblLayout w:type="fixed"/>
+    </w:tblPr>
+    <w:tblGrid>
+      <w:gridCol w:w="${Math.round(TBL_W * 0.6)}"/>
+      <w:gridCol w:w="${Math.round(TBL_W * 0.4)}"/>
+    </w:tblGrid>
+    <w:tr>${valCell}${lblCell}</w:tr>
+  </w:tbl>`;
+}
+
+// ─── QR code image in Word XML ────────────────────────────────────────────
+
+async function addQrToZip(
+  zip: JSZipType,
+  url: string,
+  relId: string,
+): Promise<string> {
+  const QRCode = (await import('qrcode')).default;
+  const dataUrl: string = await QRCode.toDataURL(url, {
+    width: 250, margin: 1, errorCorrectionLevel: 'M',
+    color: { dark: '#1B3A5C', light: '#FFFFFF' },
+  });
+  const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  zip.file('word/media/receipt_qr.png', bytes);
+
+  // 2.5 cm × 2.5 cm in EMU
+  const emu = '900000';
+  return `<w:p>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="0"/></w:pPr>
+    <w:r>
+      <w:rPr><w:noProof/></w:rPr>
+      <w:drawing>
+        <wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">
+          <wp:extent cx="${emu}" cy="${emu}"/>
+          <wp:effectExtent l="0" t="0" r="0" b="0"/>
+          <wp:docPr id="1001" name="QR Vérification"/>
+          <wp:cNvGraphicFramePr>
+            <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+          </wp:cNvGraphicFramePr>
+          <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+            <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+              <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:nvPicPr>
+                  <pic:cNvPr id="0" name="QR"/>
+                  <pic:cNvPicPr><a:picLocks noChangeAspect="1" noChangeArrowheads="1"/></pic:cNvPicPr>
+                </pic:nvPicPr>
+                <pic:blipFill>
+                  <a:blip r:embed="${relId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+                  <a:stretch><a:fillRect/></a:stretch>
+                </pic:blipFill>
+                <pic:spPr bwMode="auto">
+                  <a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu}" cy="${emu}"/></a:xfrm>
+                  <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                  <a:noFill/>
+                </pic:spPr>
+              </pic:pic>
+            </a:graphicData>
+          </a:graphic>
+        </wp:inline>
+      </w:drawing>
+    </w:r>
+  </w:p>`;
+}
+
+function addImageRel(relsXml: string, relId: string, filename: string): string {
+  const newRel = `<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${filename}"/>`;
+  if (relsXml.includes('</Relationships>')) {
+    return relsXml.replace('</Relationships>', `${newRel}\n</Relationships>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${newRel}</Relationships>`;
+}
+
+// ─── Main export ──────────────────────────────────────────────────────────
+
+export async function generateReceiptFromTemplate(
+  invoice: InvoiceRecord,
+  overrideLh?: InvoiceRecord['letterheads'],
+): Promise<Blob> {
+  const lh = overrideLh !== undefined ? overrideLh : invoice.letterheads;
+
+  if (!lh?.template_path) {
+    throw new Error(
+      'لا يوجد قالب Word مرفوع لهذه الرأسية. يرجى رفع قالب .docx أولاً من صفحة الرأسيات.',
+    );
+  }
+
+  // 1. Download the actual template
+  const { data: tplBlob, error: tplErr } = await supabase.storage
+    .from('letterhead-templates')
+    .download(lh.template_path);
+  if (tplErr || !tplBlob) {
+    throw new Error(`فشل تحميل قالب الرأسية: ${tplErr?.message || 'خطأ غير معروف'}`);
+  }
+
+  // 2. Load the template as JSZip
+  const JSZip = (await import('jszip')).default;
+  const zip = await JSZip.loadAsync(tplBlob);
+
+  let docXml   = await zip.file('word/document.xml')?.async('string') ?? '';
+  const stylesXml = await zip.file('word/styles.xml')?.async('string') ?? '';
+  if (!docXml) throw new Error('ملف القالب غير صالح');
+
+  // 3. Extract font info from template
+  const f = extractFonts(docXml, stylesXml);
+
+  // 4. Extract sectPr (page margins, header/footer refs) — MUST be preserved
+  const sectPrMatch = docXml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/);
+  const sectPr = sectPrMatch ? sectPrMatch[0] : '';
+
+  // 5. Build data
+  const lawyerName = lh.lawyer_name || 'المحامي';
+  const barAr      = lh.bar_name_ar || '';
+  const barFr      = lh.bar_name_fr || barAr;
+  const clientName = invoice.clients?.full_name || 'غير محدد';
+  const city       = lh.city || 'الرباط';
+  const amount     = Number(invoice.amount);
+  const amtFmt     = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tafkeet    = numberToArabicWords(amount);
+  const date       = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+  const uuid       = invoice.signature_uuid;
+  const origin     = typeof window !== 'undefined' ? window.location.origin : 'https://app.local';
+  const verifyUrl  = `${origin}/verify/${uuid}`;
+
+  // 6. QR code
+  const QR_REL_ID = 'rIdReceiptQR';
+  const qrPara = await addQrToZip(zip, verifyUrl, QR_REL_ID);
+  const relsPath = 'word/_rels/document.xml.rels';
+  const relsXml  = await zip.file(relsPath)?.async('string') ?? '';
+  zip.file(relsPath, addImageRel(relsXml, QR_REL_ID, 'receipt_qr.png'));
+
+  // 7. Build info rows
+  const infoRows: {ar: string; fr: string; val: string}[] = [];
+  if (invoice.clients?.full_name)
+    infoRows.push({ ar: 'الموكِّل', fr: 'Client', val: invoice.clients.full_name });
+  if (invoice.clients?.cin)
+    infoRows.push({ ar: 'بطاقة التعريف', fr: 'CIN', val: invoice.clients.cin });
+  if (invoice.cases?.case_number)
+    infoRows.push({ ar: 'رقم الملف', fr: 'N° Dossier', val: invoice.cases.case_number });
+  if (invoice.cases?.title)
+    infoRows.push({ ar: 'موضوع الملف', fr: 'Objet', val: invoice.cases.title });
+  if (invoice.cases?.case_type)
+    infoRows.push({ ar: 'طبيعة القضية', fr: 'Nature', val: invoice.cases.case_type });
+
+  // Payment labels
+  const PAY: Record<string, {ar: string; fr: string}> = {
+    cash:     { ar: 'نقداً',       fr: 'Espèces' },
+    check:    { ar: 'شيك',         fr: 'Chèque' },
+    transfer: { ar: 'تحويل بنكي', fr: 'Virement bancaire' },
+    card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
+  };
+  const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
+
+  // Legal statement
+  const barAr2 = barAr ? `بهيئة المحامين ب${barAr}` : '';
+  const barFr2 = barFr ? `au Barreau de ${barFr}` : '';
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g,' ').trim();
+  const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr2}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD (${tafkeet}), et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g,' ').trim();
+
+  const szLg = String(parseInt(f.sz) + 12);
+  const szSm = String(Math.max(18, parseInt(f.sz) - 4));
+  const szXs = '14';
+
+  // 8. Assemble body XML
+  const body = [
+    emptyP('120'),
+
+    // ── Title ──
+    arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '40' }),
+    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '60' }),
+    emptyP('60'),
+
+    // ── Invoice number badge ──
+    `<w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/>
+        <w:pBdr>
+          <w:top    w:val="single" w:sz="4" w:space="1" w:color="${BORDER}"/>
+          <w:bottom w:val="single" w:sz="4" w:space="1" w:color="${BORDER}"/>
+        </w:pBdr>
+      </w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:b/><w:bCs/><w:color w:val="${NAVY}"/>
+      </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
+    </w:p>`,
+
+    emptyP('120'),
+
+    // ── Info table ──
+    infoTable(infoRows, f),
+    emptyP('100'),
+
+    // ── Amount table ──
+    amountTable(amtFmt, f),
+    emptyP('60'),
+
+    // Amount in words
+    arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szSm, color: GRAY, align: 'center' }),
+    emptyP('80'),
+
+    // ── Payment method ──
+    `<w:p>
+      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="60"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
+      </w:rPr><w:t xml:space="preserve">طريقة الأداء:  </w:t></w:r>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:color w:val="${DARK}"/><w:rtl/>
+      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}</w:t></w:r>
+    </w:p>`,
+    frP(`Mode de paiement : ${pay.fr}`, f, { sz: szSm, color: LGRAY }),
+
+    // ── Description (optional) ──
+    ...(invoice.description ? [
+      emptyP('40'),
+      arP(`ملاحظات: ${invoice.description}`, f, { sz: szSm, color: GRAY, borderRight: true, indR: '120', indL: '120' }),
+    ] : []),
+
+    emptyP('100'),
+    divP(),
+    emptyP('80'),
+
+    // ── Legal statement ──
+    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '60', after: '60' }),
+    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '20', after: '0' }),
+
+    emptyP('160'),
+
+    // ── Signature line ──
+    arP(`حُرِّر ب${city}  في  ${date}`, f, { sz: szSm, color: GRAY }),
+    frP(`Fait à ${city} le ${date}`, f, { sz: szSm, color: LGRAY }),
+
+    emptyP('200'),
+
+    `<w:p>
+      <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/>
+        <w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="${BORDER}"/></w:pBdr>
+      </w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
+      </w:rPr><w:t xml:space="preserve">التوقيع والختم</w:t></w:r>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t xml:space="preserve">   /   Signature et cachet</w:t></w:r>
+    </w:p>`,
+
+    emptyP('240'),
+
+    // ── QR code ──
+    qrPara,
+    emptyP('60'),
+    frP(`Scan pour vérifier ce reçu / امسح للتحقق من الوصل`, f, { sz: szXs, color: LGRAY, align: 'center', italic: true }),
+    frP(`ID: ${uuid}`, f, { sz: szXs, color: LGRAY, align: 'center' }),
+
+    emptyP('80'),
+
+    // ── Footer note ──
+    `<w:p>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/>
+        <w:pBdr><w:top w:val="single" w:sz="2" w:space="1" w:color="${BORDER}"/></w:pBdr>
+      </w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="14"/><w:szCs w:val="14"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t>وثيقة صادرة إلكترونياً — Document généré électroniquement</w:t></w:r>
+    </w:p>`,
+
+  ].filter(Boolean).join('\n');
+
+  // 9. Replace the entire document body (keep header/footer via sectPr)
+  docXml = docXml.replace(
+    /<w:body>[\s\S]*<\/w:body>/,
+    `<w:body>${body}${sectPr}</w:body>`,
+  );
+
+  zip.file('word/document.xml', docXml);
+
+  return zip.generateAsync({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
+}
