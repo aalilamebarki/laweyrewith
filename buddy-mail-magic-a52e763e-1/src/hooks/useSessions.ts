@@ -179,10 +179,11 @@ export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): Sess
         .eq('user_id', userId);
 
       if (search) {
-        // Step 1: find case IDs whose title or court matches the search term
+        // Step 1: find case IDs whose title or court matches the search term — scoped to current user
         const { data: matchingCases } = await supabase
           .from('cases')
           .select('id')
+          .eq('assigned_to', userId)
           .or(`title.ilike.%${search}%,court.ilike.%${search}%`);
 
         const caseIds = (matchingCases || []).map((c: { id: string }) => c.id);

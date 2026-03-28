@@ -60,12 +60,17 @@ const Clients = () => {
     search: debouncedSearch,
   });
 
-  // Separate query for case counts — lightweight, all clients
+  // Separate query for case counts per client — only fetches client_id column (grouped client-side)
   const { data: caseCounts = {} } = useQuery<Record<string, number>>({
     queryKey: ['case_counts_by_client', user?.id],
     queryFn: async () => {
       if (!user?.id) return {};
-      const { data } = await supabase.from('cases').select('client_id');
+      // Fetch only client_id + assigned_to (the minimal columns needed) so the payload is tiny
+      const { data } = await supabase
+        .from('cases')
+        .select('client_id')
+        .eq('assigned_to', user.id)
+        .not('client_id', 'is', null);
       const counts: Record<string, number> = {};
       (data || []).forEach((c: { client_id: string | null }) => {
         if (c.client_id) counts[c.client_id] = (counts[c.client_id] || 0) + 1;
@@ -73,6 +78,7 @@ const Clients = () => {
       return counts;
     },
     enabled: !!user?.id,
+    staleTime: 5 * 60 * 1000,
   });
 
   const [dialogOpen, setDialogOpen] = useState(false);
