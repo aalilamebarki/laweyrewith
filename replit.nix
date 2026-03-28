@@ -1,5 +1,6 @@
 {pkgs}: {
   deps = [
+    pkgs.libreoffice
     pkgs.poppler-utils
     pkgs.imagemagick
     pkgs.chromium

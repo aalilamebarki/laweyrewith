@@ -1,18 +1,20 @@
 /**
  * Invoice Word (.docx) Export — وصل أداء
- * Clean bilingual Arabic/French design
- * Arabic text: RTL, right-aligned
- * French text: LTR, center or left-aligned (NO rightToLeft)
+ *
+ * APPROACH: Letterhead goes IN THE DOCUMENT BODY as the first paragraphs,
+ * NOT in Word header/footer (which is invisible on mobile apps in reading mode).
+ *
+ * Arabic text: RTL, right-aligned, rightToLeft: true on TextRun
+ * French text: LTR, center or left-aligned — NO rightToLeft, NO bidirectional
  */
 
 import {
   AlignmentType,
   BorderStyle,
   Document,
-  Footer as DocxFooter,
-  Header as DocxHeader,
   Packer,
   Paragraph,
+  ShadingType,
   Table,
   TableCell,
   TableLayoutType,
@@ -20,33 +22,30 @@ import {
   TextRun,
   VerticalAlign,
   WidthType,
-  ShadingType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { formatDateArabic, numberToArabicWords } from '@/lib/formatters';
-import { buildHeader, buildFooter, getPageMargins } from './reconstruct-letterhead';
+import { buildHeaderParagraphs, buildFooterParagraphs } from './reconstruct-letterhead';
 import type { LetterheadStructure } from './parse-letterhead-structure';
 
-/* ── Design tokens ────────────────────────────────────────────────── */
-const FONT_AR = 'Traditional Arabic';
-const FONT_FR = 'Calibri';
-const NAVY   = '1a2a44';
-const NAVY_L = '2c3e6b';
-const GOLD   = 'b8943f';
-const DARK   = '1e1e1e';
+/* ── Color palette ─────────────────────────────────────────────────── */
+const NAVY   = '1B3A5C';
+const NAVY_L = '2C4E7E';
+const GOLD   = 'B8943F';
+const WHITE  = 'FFFFFF';
+const DARK   = '1A1A2E';
 const GRAY   = '555555';
 const LGRAY  = '888888';
-const BORDER = 'D0CCC4';
-const BG_ODD = 'F8F7F5';
-const WHITE  = 'FFFFFF';
+const BORDER = 'CCCCCC';
+const BG_ODD = 'F5F6FA';
 
-const PAYMENT_METHODS: Record<string, { ar: string; fr: string }> = {
-  cash:     { ar: 'نقداً',          fr: 'Espèces' },
-  check:    { ar: 'شيك',            fr: 'Chèque' },
-  transfer: { ar: 'تحويل بنكي',    fr: 'Virement bancaire' },
-  card:     { ar: 'بطاقة بنكية',   fr: 'Carte bancaire' },
-};
+/* ── Default fonts (overridden by letterhead fonts if available) ──── */
+const FONT_AR_DEF = 'Traditional Arabic';
+const FONT_FR_DEF = 'Calibri';
+
+type Fonts = { ar: string; fr: string };
+const defFonts: Fonts = { ar: FONT_AR_DEF, fr: FONT_FR_DEF };
 
 const fmt = (n: number) =>
   n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -59,189 +58,89 @@ const noBorder = () => ({
   right:  { style: BorderStyle.NONE, size: 0, color: WHITE },
 });
 
-const thinBorder = (color = BORDER) => ({
-  top:    { style: BorderStyle.SINGLE, size: 1, color },
-  bottom: { style: BorderStyle.SINGLE, size: 1, color },
-  left:   { style: BorderStyle.SINGLE, size: 1, color },
-  right:  { style: BorderStyle.SINGLE, size: 1, color },
-});
-
-const bottomBorder = (color = BORDER) => ({
-  top:    { style: BorderStyle.NONE,   size: 0, color: WHITE },
-  bottom: { style: BorderStyle.SINGLE, size: 1, color },
-  left:   { style: BorderStyle.NONE,   size: 0, color: WHITE },
-  right:  { style: BorderStyle.NONE,   size: 0, color: WHITE },
-});
-
-/* ── Paragraph builders ───────────────────────────────────────────── */
-
-/** Arabic paragraph — right-aligned, RTL */
-const arPara = (
-  text: string,
-  opts?: { size?: number; bold?: boolean; color?: string; spacing?: number; after?: number; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType] },
-) => new Paragraph({
-  alignment: opts?.alignment ?? AlignmentType.RIGHT,
-  bidirectional: true,
-  spacing: { before: opts?.spacing ?? 0, after: opts?.after ?? 0 },
-  children: [new TextRun({
-    text,
-    font: FONT_AR,
-    size: opts?.size ?? 22,
-    bold: opts?.bold ?? false,
-    color: opts?.color ?? DARK,
-    rightToLeft: true,
-  })],
-});
-
-/** French paragraph — center or left-aligned, LTR */
-const frPara = (
-  text: string,
-  opts?: { size?: number; bold?: boolean; color?: string; italics?: boolean; spacing?: number; after?: number; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType] },
-) => new Paragraph({
-  alignment: opts?.alignment ?? AlignmentType.CENTER,
-  spacing: { before: opts?.spacing ?? 0, after: opts?.after ?? 0 },
-  children: [new TextRun({
-    text,
-    font: FONT_FR,
-    size: opts?.size ?? 16,
-    bold: opts?.bold ?? false,
-    color: opts?.color ?? LGRAY,
-    italics: opts?.italics ?? false,
-  })],
-});
-
 const emptyPara = (spacing = 80) =>
   new Paragraph({ spacing: { before: spacing, after: 0 }, children: [] });
 
 const goldDivider = () => new Paragraph({
   alignment: AlignmentType.CENTER,
-  spacing: { before: 60, after: 60 },
-  children: [new TextRun({ text: '─────────────────────────────', color: GOLD, font: FONT_FR, size: 14 })],
+  spacing: { before: 80, after: 80 },
+  children: [new TextRun({ text: '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', color: GOLD, font: FONT_FR_DEF, size: 12 })],
 });
 
-/* ── Fallback Header (when no uploaded letterhead) ────────────────── */
+/* ── Fallback letterhead (when no header_data available) ──────────── */
+function buildFallbackLetterheadParas(lh: InvoiceRecord['letterheads'], fonts: Fonts): Paragraph[] {
+  if (!lh?.lawyer_name) return [];
 
-function buildFallbackHeader(lh: InvoiceRecord['letterheads']): DocxHeader {
-  const lawyerName = lh?.lawyer_name || '—';
-  const titleAr = [lh?.title_ar, lh?.bar_name_ar ? `لدى ${lh.bar_name_ar}` : ''].filter(Boolean).join(' ');
-  const titleFr = [lh?.title_fr, lh?.bar_name_fr ? `près ${lh.bar_name_fr}` : ''].filter(Boolean).join(' ');
-  const contactParts: string[] = [];
-  if (lh?.address) contactParts.push(lh.city ? `${lh.address}، ${lh.city}` : lh.address);
-  if (lh?.phone) contactParts.push(`هاتف: ${lh.phone}`);
-  if (lh?.email) contactParts.push(lh.email);
+  const paras: Paragraph[] = [];
+  paras.push(emptyPara(40));
 
-  const innerParas: Paragraph[] = [
-    emptyPara(60),
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      bidirectional: true,
-      spacing: { before: 0, after: 0 },
-      children: [new TextRun({ text: lawyerName, font: FONT_AR, size: 52, bold: true, color: GOLD, rightToLeft: true })],
-    }),
-  ];
-
-  if (lh?.name_fr) {
-    innerParas.push(new Paragraph({
-      alignment: AlignmentType.CENTER,
-      spacing: { before: 20, after: 0 },
-      children: [new TextRun({ text: lh.name_fr, font: FONT_FR, size: 20, color: 'C8D0DA' })],
-    }));
-  }
-
-  innerParas.push(new Paragraph({
+  paras.push(new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { before: 30, after: 0 },
-    children: [new TextRun({ text: '◆', color: GOLD, font: FONT_FR, size: 16 })],
+    bidirectional: true,
+    spacing: { before: 0, after: 0 },
+    children: [new TextRun({ text: lh.lawyer_name, font: fonts.ar, size: 48, bold: true, color: NAVY, rightToLeft: true })],
   }));
 
-  if (titleAr) {
-    innerParas.push(new Paragraph({
+  if (lh.name_fr) {
+    paras.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 16, after: 0 },
+      children: [new TextRun({ text: lh.name_fr, font: fonts.fr, size: 22, color: LGRAY })],
+    }));
+  }
+
+  const titleParts: string[] = [];
+  if (lh.title_ar) titleParts.push(lh.title_ar);
+  if (lh.bar_name_ar) titleParts.push(`بهيئة المحامين ب${lh.bar_name_ar}`);
+  if (titleParts.length > 0) {
+    paras.push(new Paragraph({
       alignment: AlignmentType.CENTER,
       bidirectional: true,
-      spacing: { before: 16, after: 0 },
-      children: [new TextRun({ text: titleAr, font: FONT_AR, size: 17, color: 'B4C1D0', rightToLeft: true })],
+      spacing: { before: 12, after: 0 },
+      children: [new TextRun({ text: titleParts.join(' — '), font: fonts.ar, size: 20, color: GRAY, rightToLeft: true })],
     }));
   }
-  if (titleFr) {
-    innerParas.push(new Paragraph({
+
+  const titleFrParts: string[] = [];
+  if (lh.title_fr) titleFrParts.push(lh.title_fr);
+  if (lh.bar_name_fr) titleFrParts.push(`près ${lh.bar_name_fr}`);
+  if (titleFrParts.length > 0) {
+    paras.push(new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 10, after: 0 },
-      children: [new TextRun({ text: titleFr, font: FONT_FR, size: 14, color: 'A0AFBF' })],
+      spacing: { before: 8, after: 0 },
+      children: [new TextRun({ text: titleFrParts.join(' — '), font: fonts.fr, size: 18, color: LGRAY, italics: true })],
     }));
   }
+
+  const contactParts: string[] = [];
+  if (lh.address) contactParts.push(lh.city ? `${lh.address}، ${lh.city}` : lh.address);
+  if (lh.phone)   contactParts.push(`هاتف: ${lh.phone}`);
+  if (lh.email)   contactParts.push(lh.email);
   if (contactParts.length > 0) {
-    innerParas.push(new Paragraph({
+    paras.push(new Paragraph({
       alignment: AlignmentType.CENTER,
-      spacing: { before: 20, after: 60 },
-      children: [new TextRun({ text: contactParts.join('  ·  '), font: FONT_FR, size: 13, color: '96A3B3' })],
+      spacing: { before: 12, after: 40 },
+      children: [new TextRun({ text: contactParts.join('   ·   '), font: fonts.fr, size: 16, color: LGRAY })],
     }));
-  } else {
-    innerParas.push(emptyPara(60));
   }
 
-  return new DocxHeader({
-    children: [
-      new Table({
-        layout: TableLayoutType.FIXED,
-        width: { size: 100, type: WidthType.PERCENTAGE },
-        borders: {
-          top:     { style: BorderStyle.NONE,   size: 0, color: WHITE },
-          bottom:  { style: BorderStyle.SINGLE, size: 6, color: GOLD  },
-          left:    { style: BorderStyle.NONE,   size: 0, color: WHITE },
-          right:   { style: BorderStyle.NONE,   size: 0, color: WHITE },
-          insideH: { style: BorderStyle.NONE,   size: 0, color: WHITE },
-          insideV: { style: BorderStyle.NONE,   size: 0, color: WHITE },
-        },
-        rows: [new TableRow({
-          children: [new TableCell({
-            shading: { fill: NAVY, type: ShadingType.CLEAR },
-            borders: noBorder(),
-            margins: { top: 0, bottom: 0, left: 400, right: 400 },
-            children: innerParas,
-          })],
-        })],
-      }),
-    ],
-  });
-}
-
-/* ── Footer ───────────────────────────────────────────────────────── */
-
-function buildFallbackFooter(): DocxFooter {
-  return new DocxFooter({
-    children: [
-      new Paragraph({
-        alignment: AlignmentType.CENTER,
-        border: { top: { style: BorderStyle.SINGLE, size: 2, color: BORDER } },
-        spacing: { before: 40 },
-        children: [
-          new TextRun({
-            text: 'وثيقة صادرة إلكترونياً  —  Document généré électroniquement',
-            font: FONT_FR,
-            size: 14,
-            color: LGRAY,
-          }),
-        ],
-      }),
-    ],
-  });
+  return paras;
 }
 
 /* ── Title section ────────────────────────────────────────────────── */
-
-function buildTitle(invoiceNumber: string): Paragraph[] {
+function buildTitle(invoiceNumber: string, fonts: Fonts): Paragraph[] {
   return [
-    emptyPara(160),
+    emptyPara(120),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       bidirectional: true,
       spacing: { before: 0, after: 0 },
-      children: [new TextRun({ text: 'وصل أداء', font: FONT_AR, size: 44, bold: true, color: NAVY, rightToLeft: true })],
+      children: [new TextRun({ text: 'وصل أداء', font: fonts.ar, size: 48, bold: true, color: NAVY, rightToLeft: true })],
     }),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { before: 20, after: 0 },
-      children: [new TextRun({ text: 'Reçu de paiement', font: FONT_FR, size: 20, color: LGRAY })],
+      children: [new TextRun({ text: 'Reçu de paiement', font: fonts.fr, size: 22, color: LGRAY })],
     }),
     emptyPara(60),
     new Paragraph({
@@ -252,9 +151,9 @@ function buildTitle(invoiceNumber: string): Paragraph[] {
         bottom: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
       },
       children: [
-        new TextRun({ text: '  ', font: FONT_FR, size: 10 }),
-        new TextRun({ text: invoiceNumber, font: FONT_FR, size: 22, bold: true, color: NAVY_L }),
-        new TextRun({ text: '  ', font: FONT_FR, size: 10 }),
+        new TextRun({ text: '  ', font: fonts.fr, size: 10 }),
+        new TextRun({ text: invoiceNumber, font: fonts.fr, size: 22, bold: true, color: NAVY_L }),
+        new TextRun({ text: '  ', font: fonts.fr, size: 10 }),
       ],
     }),
     emptyPara(120),
@@ -262,8 +161,7 @@ function buildTitle(invoiceNumber: string): Paragraph[] {
 }
 
 /* ── Client / case info table ─────────────────────────────────────── */
-
-function buildInfoTable(invoice: InvoiceRecord): Table {
+function buildInfoTable(invoice: InvoiceRecord, fonts: Fonts): Table {
   const rows: { labelAr: string; labelFr: string; value: string }[] = [];
 
   if (invoice.clients?.full_name)
@@ -282,34 +180,9 @@ function buildInfoTable(invoice: InvoiceRecord): Table {
   return new Table({
     layout: TableLayoutType.FIXED,
     width: { size: 100, type: WidthType.PERCENTAGE },
-    visuallyRightToLeft: true,
     rows: rows.map((row, i) => new TableRow({
       children: [
-        new TableCell({
-          width: { size: 28, type: WidthType.PERCENTAGE },
-          verticalAlign: VerticalAlign.CENTER,
-          shading: { fill: i % 2 === 0 ? BG_ODD : WHITE, type: ShadingType.CLEAR },
-          borders: {
-            top:    { style: BorderStyle.NONE,   size: 0, color: WHITE },
-            bottom: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
-            left:   { style: BorderStyle.NONE,   size: 0, color: WHITE },
-            right:  { style: BorderStyle.SINGLE, size: 4, color: GOLD },
-          },
-          margins: { top: 60, bottom: 60, left: 80, right: 120 },
-          children: [
-            new Paragraph({
-              alignment: AlignmentType.RIGHT,
-              bidirectional: true,
-              spacing: { after: 0 },
-              children: [new TextRun({ text: row.labelAr, font: FONT_AR, size: 19, bold: true, color: NAVY, rightToLeft: true })],
-            }),
-            new Paragraph({
-              alignment: AlignmentType.RIGHT,
-              spacing: { after: 0 },
-              children: [new TextRun({ text: row.labelFr, font: FONT_FR, size: 14, color: LGRAY })],
-            }),
-          ],
-        }),
+        /* RIGHT cell — value (72%), text RIGHT-aligned for Arabic */
         new TableCell({
           width: { size: 72, type: WidthType.PERCENTAGE },
           verticalAlign: VerticalAlign.CENTER,
@@ -318,15 +191,41 @@ function buildInfoTable(invoice: InvoiceRecord): Table {
             top:    { style: BorderStyle.NONE,   size: 0, color: WHITE },
             bottom: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
             left:   { style: BorderStyle.NONE,   size: 0, color: WHITE },
-            right:  { style: BorderStyle.NONE,   size: 0, color: WHITE },
+            right:  { style: BorderStyle.SINGLE, size: 4, color: GOLD },
           },
-          margins: { top: 60, bottom: 60, left: 100, right: 80 },
+          margins: { top: 80, bottom: 80, left: 100, right: 120 },
           children: [
             new Paragraph({
-              alignment: AlignmentType.RIGHT,
+              alignment: AlignmentType.CENTER,
               bidirectional: true,
               spacing: { after: 0 },
-              children: [new TextRun({ text: row.value, font: FONT_AR, size: 22, bold: true, color: DARK, rightToLeft: true })],
+              children: [new TextRun({ text: row.value, font: fonts.ar, size: 22, bold: true, color: DARK, rightToLeft: true })],
+            }),
+          ],
+        }),
+        /* LEFT cell — labels (28%), centered */
+        new TableCell({
+          width: { size: 28, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: { fill: i % 2 === 0 ? BG_ODD : WHITE, type: ShadingType.CLEAR },
+          borders: {
+            top:    { style: BorderStyle.NONE,   size: 0, color: WHITE },
+            bottom: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
+            left:   { style: BorderStyle.NONE,   size: 0, color: WHITE },
+            right:  { style: BorderStyle.NONE,   size: 0, color: WHITE },
+          },
+          margins: { top: 80, bottom: 80, left: 80, right: 80 },
+          children: [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              bidirectional: true,
+              spacing: { after: 0 },
+              children: [new TextRun({ text: row.labelAr, font: fonts.ar, size: 18, bold: true, color: NAVY, rightToLeft: true })],
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 0 },
+              children: [new TextRun({ text: row.labelFr, font: fonts.fr, size: 14, color: LGRAY })],
             }),
           ],
         }),
@@ -336,47 +235,45 @@ function buildInfoTable(invoice: InvoiceRecord): Table {
 }
 
 /* ── Amount section ───────────────────────────────────────────────── */
-
-function buildAmountSection(amount: number): (Paragraph | Table)[] {
-  const tafkeet = numberToArabicWords(amount);
-
+function buildAmountSection(amount: number, tafkeet: string, fonts: Fonts): (Paragraph | Table)[] {
   const amountTable = new Table({
     layout: TableLayoutType.FIXED,
     width: { size: 100, type: WidthType.PERCENTAGE },
-    visuallyRightToLeft: true,
     rows: [new TableRow({
       children: [
-        new TableCell({
-          width: { size: 40, type: WidthType.PERCENTAGE },
-          verticalAlign: VerticalAlign.CENTER,
-          shading: { fill: NAVY, type: ShadingType.CLEAR },
-          borders: noBorder(),
-          margins: { top: 80, bottom: 80, left: 120, right: 120 },
-          children: [
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              bidirectional: true,
-              spacing: { after: 0 },
-              children: [new TextRun({ text: 'المبلغ المستلم', font: FONT_AR, size: 22, bold: true, color: GOLD, rightToLeft: true })],
-            }),
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              spacing: { after: 0 },
-              children: [new TextRun({ text: 'Montant reçu', font: FONT_FR, size: 16, color: 'AAAAAA' })],
-            }),
-          ],
-        }),
+        /* RIGHT cell — amount number */
         new TableCell({
           width: { size: 60, type: WidthType.PERCENTAGE },
           verticalAlign: VerticalAlign.CENTER,
           shading: { fill: NAVY_L, type: ShadingType.CLEAR },
           borders: noBorder(),
-          margins: { top: 80, bottom: 80, left: 120, right: 120 },
+          margins: { top: 100, bottom: 100, left: 120, right: 120 },
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
               spacing: { after: 0 },
-              children: [new TextRun({ text: `${fmt(amount)} MAD`, font: FONT_FR, size: 40, bold: true, color: WHITE })],
+              children: [new TextRun({ text: `${fmt(amount)} MAD`, font: fonts.fr, size: 44, bold: true, color: WHITE })],
+            }),
+          ],
+        }),
+        /* LEFT cell — label */
+        new TableCell({
+          width: { size: 40, type: WidthType.PERCENTAGE },
+          verticalAlign: VerticalAlign.CENTER,
+          shading: { fill: NAVY, type: ShadingType.CLEAR },
+          borders: noBorder(),
+          margins: { top: 100, bottom: 100, left: 120, right: 120 },
+          children: [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              bidirectional: true,
+              spacing: { after: 0 },
+              children: [new TextRun({ text: 'المبلغ المستلم', font: fonts.ar, size: 22, bold: true, color: GOLD, rightToLeft: true })],
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 0 },
+              children: [new TextRun({ text: 'Montant reçu', font: fonts.fr, size: 16, color: 'AAAAAA' })],
             }),
           ],
         }),
@@ -385,49 +282,49 @@ function buildAmountSection(amount: number): (Paragraph | Table)[] {
   });
 
   return [
-    goldDivider(),
     amountTable,
-    emptyPara(80),
+    emptyPara(60),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       bidirectional: true,
       spacing: { before: 0, after: 0 },
-      children: [
-        new TextRun({ text: 'المبلغ بالحروف: ', font: FONT_AR, size: 18, bold: true, color: GRAY, rightToLeft: true }),
-        new TextRun({ text: tafkeet, font: FONT_AR, size: 18, color: DARK, rightToLeft: true }),
-      ],
+      children: [new TextRun({ text: `المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, font: fonts.ar, size: 18, color: GRAY, rightToLeft: true })],
     }),
-    goldDivider(),
+    emptyPara(80),
   ];
 }
 
 /* ── Payment method ───────────────────────────────────────────────── */
+const PAYMENT_LABELS: Record<string, { ar: string; fr: string }> = {
+  cash:     { ar: 'نقداً',         fr: 'Espèces'        },
+  check:    { ar: 'شيك',           fr: 'Chèque'          },
+  transfer: { ar: 'تحويل بنكي',   fr: 'Virement bancaire' },
+  card:     { ar: 'بطاقة بنكية',  fr: 'Carte bancaire'  },
+};
 
-function buildPaymentMethod(method: string): Paragraph[] {
-  const labels = PAYMENT_METHODS[method] || { ar: method, fr: method };
+function buildPaymentMethod(method: string, fonts: Fonts): Paragraph[] {
+  const labels = PAYMENT_LABELS[method] || { ar: method, fr: method };
   return [
-    emptyPara(60),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       bidirectional: true,
       spacing: { before: 0, after: 0 },
       children: [
-        new TextRun({ text: 'طريقة الأداء: ', font: FONT_AR, size: 20, bold: true, color: NAVY, rightToLeft: true }),
-        new TextRun({ text: labels.ar, font: FONT_AR, size: 20, color: DARK, rightToLeft: true }),
+        new TextRun({ text: 'طريقة الأداء: ', font: fonts.ar, size: 20, bold: true, color: NAVY, rightToLeft: true }),
+        new TextRun({ text: labels.ar, font: fonts.ar, size: 20, color: DARK, rightToLeft: true }),
       ],
     }),
     new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: { before: 10, after: 0 },
-      children: [new TextRun({ text: `Mode de paiement : ${labels.fr}`, font: FONT_FR, size: 16, color: LGRAY })],
+      alignment: AlignmentType.LEFT,
+      spacing: { before: 8, after: 0 },
+      children: [new TextRun({ text: `Mode de paiement : ${labels.fr}`, font: fonts.fr, size: 16, color: LGRAY })],
     }),
     emptyPara(60),
   ];
 }
 
 /* ── Optional description ─────────────────────────────────────────── */
-
-function buildDescription(text: string): Paragraph[] {
+function buildDescription(text: string, fonts: Fonts): Paragraph[] {
   return [
     emptyPara(40),
     new Paragraph({
@@ -437,8 +334,8 @@ function buildDescription(text: string): Paragraph[] {
       border: { right: { style: BorderStyle.SINGLE, size: 4, color: BORDER } },
       indent: { right: 120 },
       children: [
-        new TextRun({ text: 'ملاحظات: ', font: FONT_AR, size: 18, bold: true, color: GOLD, rightToLeft: true }),
-        new TextRun({ text: text, font: FONT_AR, size: 18, color: DARK, rightToLeft: true }),
+        new TextRun({ text: 'ملاحظات: ', font: fonts.ar, size: 18, bold: true, color: GOLD, rightToLeft: true }),
+        new TextRun({ text, font: fonts.ar, size: 18, color: DARK, rightToLeft: true }),
       ],
     }),
     emptyPara(40),
@@ -446,45 +343,43 @@ function buildDescription(text: string): Paragraph[] {
 }
 
 /* ── Legal acknowledgment ─────────────────────────────────────────── */
-
 function buildLegalStatement(
   lawyerName: string,
   barName: string,
   clientName: string,
   amount: number,
   tafkeet: string,
-  fontAr = FONT_AR,
-  fontFr = FONT_FR,
+  fonts: Fonts,
 ): Paragraph[] {
   const amtFmt = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const barPart = barName ? `بهيئة المحامين ب${barName}` : 'المحامي';
-  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`;
+  const barPart = barName ? `بهيئة المحامين ب${barName}` : '';
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g, ' ').trim();
 
   const barFr = barName ? `au Barreau de ${barName}` : '';
-  const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD, et le présent reçu vaut quittance pour le règlement de cette somme.`;
+  const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD (${tafkeet}), et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g, ' ').trim();
 
   return [
-    emptyPara(100),
+    emptyPara(80),
     new Paragraph({
       alignment: AlignmentType.RIGHT,
       bidirectional: true,
-      spacing: { before: 0, after: 60 },
+      spacing: { before: 60, after: 60 },
       shading: { fill: BG_ODD, type: ShadingType.CLEAR },
       indent: { right: 120, left: 120 },
-      children: [new TextRun({ text: legalAr, font: fontAr, size: 19, color: DARK, rightToLeft: true })],
+      border: { right: { style: BorderStyle.SINGLE, size: 4, color: GOLD } },
+      children: [new TextRun({ text: legalAr, font: fonts.ar, size: 19, color: DARK, rightToLeft: true })],
     }),
     new Paragraph({
       alignment: AlignmentType.LEFT,
-      spacing: { before: 0, after: 0 },
+      spacing: { before: 20, after: 0 },
       indent: { right: 120, left: 120 },
-      children: [new TextRun({ text: legalFr, font: fontFr, size: 16, color: GRAY, italics: true })],
+      children: [new TextRun({ text: legalFr, font: fonts.fr, size: 16, color: GRAY, italics: true })],
     }),
   ];
 }
 
 /* ── Signature section ────────────────────────────────────────────── */
-
-function buildSignatureSection(date: string, city: string): Paragraph[] {
+function buildSignatureSection(date: string, city: string, fonts: Fonts): Paragraph[] {
   const cityText = city || '...';
   return [
     emptyPara(160),
@@ -492,12 +387,12 @@ function buildSignatureSection(date: string, city: string): Paragraph[] {
       alignment: AlignmentType.RIGHT,
       bidirectional: true,
       spacing: { before: 0, after: 0 },
-      children: [new TextRun({ text: `حُرِّر ب${cityText}  في  ${date}`, font: FONT_AR, size: 20, color: GRAY, rightToLeft: true })],
+      children: [new TextRun({ text: `حُرِّر ب${cityText}  في  ${date}`, font: fonts.ar, size: 20, color: GRAY, rightToLeft: true })],
     }),
     new Paragraph({
-      alignment: AlignmentType.RIGHT,
+      alignment: AlignmentType.LEFT,
       spacing: { before: 10, after: 0 },
-      children: [new TextRun({ text: `Fait à ${cityText} le ${date}`, font: FONT_FR, size: 16, color: LGRAY })],
+      children: [new TextRun({ text: `Fait à ${cityText} le ${date}`, font: fonts.fr, size: 16, color: LGRAY })],
     }),
     emptyPara(200),
     new Paragraph({
@@ -506,12 +401,18 @@ function buildSignatureSection(date: string, city: string): Paragraph[] {
       spacing: { before: 0, after: 0 },
       border: { top: { style: BorderStyle.SINGLE, size: 1, color: BORDER } },
       children: [
-        new TextRun({ text: 'التوقيع والختم', font: FONT_AR, size: 20, bold: true, color: NAVY, rightToLeft: true }),
-        new TextRun({ text: '   /   ', font: FONT_FR, size: 16, color: LGRAY }),
-        new TextRun({ text: 'Signature et cachet', font: FONT_FR, size: 18, color: LGRAY }),
+        new TextRun({ text: 'التوقيع والختم', font: fonts.ar, size: 20, bold: true, color: NAVY, rightToLeft: true }),
+        new TextRun({ text: '   /   ', font: fonts.fr, size: 16, color: LGRAY }),
+        new TextRun({ text: 'Signature et cachet', font: fonts.fr, size: 18, color: LGRAY }),
       ],
     }),
     emptyPara(240),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 40, after: 0 },
+      border: { top: { style: BorderStyle.SINGLE, size: 1, color: BORDER } },
+      children: [new TextRun({ text: 'وثيقة صادرة إلكترونياً  —  Document généré électroniquement', font: fonts.fr, size: 14, color: LGRAY })],
+    }),
   ];
 }
 
@@ -525,41 +426,77 @@ export const generateInvoiceDocxBlob = async (
 ): Promise<Blob> => {
   const lh = overrideLh !== undefined ? overrideLh : invoice.letterheads;
   const lawyerName = lh?.lawyer_name || 'المحامي';
-  const barName = lh?.bar_name_ar || '';
+  const barName    = lh?.bar_name_ar || '';
   const clientName = invoice.clients?.full_name || 'غير محدد';
-  const city = lh?.city || '';
-  const amount = Number(invoice.amount);
-  const tafkeet = numberToArabicWords(amount);
-  const date = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+  const city       = lh?.city || '';
+  const amount     = Number(invoice.amount);
+  const tafkeet    = numberToArabicWords(amount);
+  const date       = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const headerStructure = lh?.header_data as LetterheadStructure | null | undefined;
+
+  /* Extract fonts from the letterhead (fall back to defaults) */
+  const fonts: Fonts = {
+    ar: headerStructure?.defaultFontCs || FONT_AR_DEF,
+    fr: headerStructure?.defaultFont   || FONT_FR_DEF,
+  };
 
   const children: (Paragraph | Table)[] = [];
 
-  children.push(...buildTitle(invoice.invoice_number));
-  children.push(buildInfoTable(invoice));
-  children.push(...buildAmountSection(amount));
-  children.push(...buildPaymentMethod(invoice.payment_method || 'cash'));
-  if (invoice.description) {
-    children.push(...buildDescription(invoice.description));
+  /* ── 1. LETTERHEAD IN BODY ─────────────────────────────────────── */
+  if (headerStructure) {
+    /* Use actual paragraphs/images from the uploaded template */
+    const headerParas = buildHeaderParagraphs(headerStructure);
+    if (headerParas.length > 0) children.push(...headerParas);
+
+    const footerParas = buildFooterParagraphs(headerStructure);
+    if (footerParas.length > 0) {
+      children.push(emptyPara(40));
+      children.push(...footerParas);
+    }
+  } else {
+    /* Text-only fallback letterhead */
+    children.push(...buildFallbackLetterheadParas(lh, fonts));
   }
-  const headerStructure = lh?.header_data as LetterheadStructure | null | undefined;
-  const lhFontAr = headerStructure?.defaultFontCs || FONT_AR;
-  const lhFontFr = headerStructure?.defaultFont || FONT_FR;
 
-  children.push(...buildLegalStatement(lawyerName, barName, clientName, amount, tafkeet, lhFontAr, lhFontFr));
-  children.push(...buildSignatureSection(date, city));
+  /* ── 2. SEPARATOR ──────────────────────────────────────────────── */
+  children.push(goldDivider());
 
-  const docHeader = headerStructure ? buildHeader(headerStructure) : buildFallbackHeader(lh);
-  const docFooter = headerStructure ? buildFooter(headerStructure) : buildFallbackFooter();
-  const storedMargins = headerStructure ? getPageMargins(headerStructure) : undefined;
+  /* ── 3. RECEIPT TITLE ──────────────────────────────────────────── */
+  children.push(...buildTitle(invoice.invoice_number, fonts));
+
+  /* ── 4. INFO TABLE ─────────────────────────────────────────────── */
+  children.push(buildInfoTable(invoice, fonts));
+  children.push(emptyPara(100));
+
+  /* ── 5. AMOUNT ─────────────────────────────────────────────────── */
+  children.push(...buildAmountSection(amount, tafkeet, fonts));
+
+  /* ── 6. PAYMENT METHOD ─────────────────────────────────────────── */
+  children.push(...buildPaymentMethod(invoice.payment_method || 'cash', fonts));
+
+  /* ── 7. DESCRIPTION ────────────────────────────────────────────── */
+  if (invoice.description) {
+    children.push(...buildDescription(invoice.description, fonts));
+  }
+
+  /* ── 8. LEGAL STATEMENT ────────────────────────────────────────── */
+  children.push(...buildLegalStatement(lawyerName, barName, clientName, amount, tafkeet, fonts));
+
+  /* ── 9. SIGNATURE ──────────────────────────────────────────────── */
+  children.push(...buildSignatureSection(date, city, fonts));
+
+  /* ── Build document (NO header/footer sections) ───────────────── */
+  const storedMargins = headerStructure
+    ? undefined  /* let the letterhead determine margins via its own layout */
+    : undefined;
 
   const doc = new Document({
     sections: [{
-      headers: { default: docHeader },
-      footers: { default: docFooter },
       children,
       properties: {
         page: {
-          margin: storedMargins ?? { top: 2800, bottom: 1440, left: 1134, right: 1134, header: 500, footer: 500 },
+          margin: storedMargins ?? { top: 720, bottom: 1134, left: 1134, right: 1134 },
           size: { width: 11906, height: 16838, orientation: undefined },
         },
       },

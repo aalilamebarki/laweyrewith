@@ -12,6 +12,7 @@ import ragRouter from "./routes/rag.js";
 import usersRouter from "./routes/users.js";
 import tasksRouter from "./routes/tasks.js";
 import searchRouter from "./routes/search.js";
+import docxToPdfRouter from "./routes/docxToPdf.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -21,7 +22,7 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.set("trust proxy", true);
-app.use(express.json({ limit: "10mb" }));
+app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: false }));
 
 // ─── المنطقة الزمنية: المغرب UTC+1 دائماً (Africa/Casablanca) ───────────────
@@ -80,6 +81,7 @@ app.use("/api/rag", ragRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/global-search", searchRouter);
+app.use("/api/docx-to-pdf", docxToPdfRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");

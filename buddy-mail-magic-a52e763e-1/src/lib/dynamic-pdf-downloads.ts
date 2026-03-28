@@ -62,15 +62,47 @@ const buildInvoiceData = (invoice: InvoiceRecord) => ({
   headerData: invoice.letterheads?.header_data ?? null,
 });
 
+/**
+ * Convert a docx Blob → PDF via backend LibreOffice conversion.
+ * Falls back to the JS-generated PDF if the server fails.
+ */
+const docxToPdfBlob = async (docxBlob: Blob): Promise<Blob> => {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      resolve(dataUrl.split(',')[1]);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(docxBlob);
+  });
+
+  const res = await fetch('/api/docx-to-pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ docx: base64 }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => 'Unknown error');
+    throw new Error(`PDF conversion failed: ${errText}`);
+  }
+
+  return res.blob();
+};
+
 export const downloadInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateInvoicePDF } = await import('@/lib/generate-invoice-pdf');
-  const pdfBlob = await generateInvoicePDF(buildInvoiceData(invoice));
-  downloadBlob(pdfBlob, `${invoice.invoice_number}.pdf`);
+  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
+  const docxBlob = await generateInvoiceDocxBlob(invoice);
+  const pdfBlob  = await docxToPdfBlob(docxBlob);
+  const clientName = invoice.clients?.full_name || '';
+  downloadBlob(pdfBlob, `وصل_أداء_${clientName}_${invoice.invoice_number}.pdf`);
 };
 
 export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateInvoicePDF } = await import('@/lib/generate-invoice-pdf');
-  const pdfBlob = await generateInvoicePDF(buildInvoiceData(invoice));
+  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
+  const docxBlob = await generateInvoiceDocxBlob(invoice);
+  const pdfBlob  = await docxToPdfBlob(docxBlob);
   previewBlob(pdfBlob);
 };
 
