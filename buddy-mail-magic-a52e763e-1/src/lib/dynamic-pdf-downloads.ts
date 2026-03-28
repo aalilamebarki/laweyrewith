@@ -111,13 +111,16 @@ export const previewInvoiceHtml = async (invoice: InvoiceRecord): Promise<void> 
       html { background: #dde3ec; }
       body { background: #dde3ec !important; display: flex;
              justify-content: center; padding: 28px 16px; min-height: 100vh; }
-      #receipt { background: #ffffff; max-width: 210mm; width: 100%;
-                 padding: 18mm; box-shadow: 0 6px 36px rgba(0,0,0,.22);
+      #receipt { background: #ffffff;
+                 width: 210mm; min-height: 297mm;
+                 padding: 13mm 14mm;
+                 box-shadow: 0 6px 36px rgba(0,0,0,.22);
                  border-radius: 3px; }
     }
     @media print {
       body { background: #fff !important; padding: 0 !important; }
-      #receipt { box-shadow: none !important; padding: 0 !important; max-width: none !important; }
+      #receipt { box-shadow: none !important; padding: 0 !important;
+                 width: 100% !important; min-height: 0 !important; }
     }
     </style>
   </head>`,

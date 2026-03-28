@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { PaginationBar } from '@/components/ui/pagination-bar';
-import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, Users } from 'lucide-react';
+import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, Users, Loader2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
@@ -88,6 +88,34 @@ const Clients = () => {
   const [deletingClient, setDeletingClient] = useState<ClientRecord | null>(null);
   const [form, setForm] = useState<ClientForm>(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const autoTranslatedRef = useRef<string>('');
+
+  useEffect(() => {
+    const name = form.full_name.trim();
+    if (!name || (form.full_name_fr && form.full_name_fr !== autoTranslatedRef.current)) return;
+    const timer = setTimeout(async () => {
+      if (!name) return;
+      setTranslating(true);
+      try {
+        const res = await fetch('/api/translate-name', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        if (res.ok) {
+          const { nameFr } = await res.json();
+          if (nameFr) {
+            autoTranslatedRef.current = nameFr;
+            setForm(f => ({ ...f, full_name_fr: nameFr }));
+          }
+        }
+      } catch { /* silent */ } finally {
+        setTranslating(false);
+      }
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [form.full_name]);
   const [expandedClient, setExpandedClient] = useState<string | null>(null);
   const { invoices } = useInvoices();
   const { statements } = useFeeStatements();
@@ -95,11 +123,13 @@ const Clients = () => {
   const openNew = () => {
     setEditingClient(null);
     setForm(emptyForm);
+    autoTranslatedRef.current = '';
     setDialogOpen(true);
   };
 
   const openEdit = (c: ClientRecord) => {
     setEditingClient(c);
+    autoTranslatedRef.current = c.full_name_fr || '';
     setForm({
       full_name: c.full_name || '',
       full_name_fr: c.full_name_fr || '',
@@ -363,8 +393,19 @@ const Clients = () => {
               <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder="الاسم الكامل" />
             </div>
             <div>
-              <Label>الاسم بالفرنسية (للوثائق الرسمية)</Label>
-              <Input value={form.full_name_fr} onChange={e => updateField('full_name_fr', e.target.value)} placeholder="Nom complet en français" dir="ltr" />
+              <div className="flex items-center gap-2 mb-1">
+                <Label>الاسم بالفرنسية (للوثائق الرسمية)</Label>
+                {translating && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+              </div>
+              <Input
+                value={form.full_name_fr}
+                onChange={e => {
+                  autoTranslatedRef.current = '';
+                  updateField('full_name_fr', e.target.value);
+                }}
+                placeholder="Nom complet en français — يُملأ تلقائياً"
+                dir="ltr"
+              />
             </div>
             <div>
               <Label>البريد الإلكتروني</Label>
