@@ -8,18 +8,30 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Shield, ChevronLeft, AlertTriangle, Clock } from 'lucide-react';
 import { differenceInDays, format, addDays } from 'date-fns';
-import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
 interface DeadlineRow {
   id: string;
   deadline_type: string;
   deadline_date: string;
-  notification_date: string;
   status: string;
   notes: string | null;
   cases: { title: string; case_number: string | null } | null;
 }
+
+interface UrgencyInfo {
+  label: string;
+  cls: string;
+  dotCls: string;
+}
+
+const getUrgencyInfo = (dateStr: string): UrgencyInfo => {
+  const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
+  if (days === 0) return { label: 'اليوم', cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
+  if (days === 1) return { label: 'غداً', cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
+  if (days <= 3) return { label: `${days} أيام`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
+  return { label: `${days} أيام`, cls: 'bg-muted text-muted-foreground border-border', dotCls: 'bg-blue-400' };
+};
 
 const UpcomingDeadlinesWidget = () => {
   const { user } = useAuth();
@@ -27,30 +39,22 @@ const UpcomingDeadlinesWidget = () => {
   const today = format(new Date(), 'yyyy-MM-dd');
   const inSevenDays = format(addDays(new Date(), 7), 'yyyy-MM-dd');
 
-  const { data: deadlines = [], isLoading } = useQuery({
+  const { data: deadlines = [], isLoading } = useQuery<DeadlineRow[]>({
     queryKey: ['upcoming_deadlines_widget', user?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<DeadlineRow[]> => {
       if (!user?.id) return [];
       const { data } = await supabase
         .from('legal_deadlines')
-        .select('id, deadline_type, deadline_date, notification_date, status, notes, cases(title, case_number)')
+        .select('id, deadline_type, deadline_date, status, notes, cases(title, case_number)')
         .eq('status', 'active')
         .gte('deadline_date', today)
         .lte('deadline_date', inSevenDays)
         .order('deadline_date', { ascending: true })
         .limit(8);
-      return (data || []) as DeadlineRow[];
+      return (data ?? []) as DeadlineRow[];
     },
     staleTime: 2 * 60 * 1000,
   });
-
-  const getUrgencyInfo = (dateStr: string) => {
-    const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
-    if (days === 0) return { label: 'اليوم', cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
-    if (days === 1) return { label: 'غداً', cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
-    if (days <= 3) return { label: `${days} أيام`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
-    return { label: `${days} أيام`, cls: 'bg-muted text-muted-foreground border-border', dotCls: 'bg-blue-400' };
-  };
 
   const criticalCount = deadlines.filter(d => {
     const days = differenceInDays(new Date(d.deadline_date + 'T00:00:00'), new Date());
@@ -63,9 +67,7 @@ const UpcomingDeadlinesWidget = () => {
         <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
           <div className={cn(
             'h-5 w-5 rounded-md flex items-center justify-center',
-            criticalCount > 0
-              ? 'bg-red-100 dark:bg-red-900/40'
-              : 'bg-red-50 dark:bg-red-950/40'
+            criticalCount > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-red-50 dark:bg-red-950/40',
           )}>
             <Shield className={cn('h-3 w-3', criticalCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-red-500 dark:text-red-400')} />
           </div>
@@ -102,6 +104,7 @@ const UpcomingDeadlinesWidget = () => {
             {deadlines.map((d) => {
               const urgency = getUrgencyInfo(d.deadline_date);
               const days = differenceInDays(new Date(d.deadline_date + 'T00:00:00'), new Date());
+              const caseRef = d.cases as { title: string; case_number: string | null } | null;
               return (
                 <div
                   key={d.id}
@@ -112,8 +115,8 @@ const UpcomingDeadlinesWidget = () => {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-foreground truncate">{d.deadline_type}</p>
                     <p className="text-[10px] text-muted-foreground truncate">
-                      {d.cases?.title || d.cases?.case_number || '—'}
-                      {d.notes && ` · ${d.notes}`}
+                      {caseRef?.title ?? caseRef?.case_number ?? '—'}
+                      {d.notes ? ` · ${d.notes}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">

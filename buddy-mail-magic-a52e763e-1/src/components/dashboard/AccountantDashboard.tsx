@@ -6,9 +6,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { DollarSign, FileText, ChevronLeft, Receipt, TrendingUp, Wallet, Calculator } from 'lucide-react';
+import { DollarSign, FileText, ChevronLeft, Receipt, TrendingUp, Wallet, Calculator, Plus, CreditCard, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import FinancialSummaryWidget from '@/components/dashboard/widgets/FinancialSummaryWidget';
 
 interface InvoiceRow {
   id: string;
@@ -107,14 +108,38 @@ const AccountantDashboard = () => {
     return new Intl.NumberFormat('ar-MA', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
   };
 
+  const accountantQuickActions = [
+    { icon: Plus,         label: 'فاتورة جديدة',   desc: 'إنشاء فاتورة',       cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing?tab=invoices') },
+    { icon: CreditCard,   label: 'تسجيل دفعة',      desc: 'تسجيل مدفوعات',     cls: 'text-blue-600',    onClick: () => navigate('/dashboard/billing?tab=entries') },
+    { icon: ClipboardList,label: 'بيان أتعاب',       desc: 'إنشاء بيان أتعاب',  cls: 'text-purple-600',  onClick: () => navigate('/dashboard/billing?tab=fees') },
+    { icon: Receipt,      label: 'الفواتير',          desc: 'عرض الفواتير',       cls: 'text-amber-600',   onClick: () => navigate('/dashboard/billing') },
+  ];
+
   return (
     <div className="space-y-6">
+      {/* ── Financial Summary Widget ── */}
+      <FinancialSummaryWidget />
+
+      {/* ── Quick Actions ── */}
       <div>
-        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-          <Calculator className="h-5 w-5 text-green-500" />
-          لوحة المحاسب
-        </h2>
-        <p className="text-sm text-muted-foreground">ملخص مالي شامل</p>
+        <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">إجراءات سريعة</p>
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          {accountantQuickActions.map((action, i) => (
+            <button
+              key={i}
+              onClick={action.onClick}
+              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border bg-card hover:bg-accent hover:border-border/80 transition-all shrink-0 group"
+            >
+              <div className="h-7 w-7 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0">
+                <action.icon className={cn('h-3.5 w-3.5', action.cls)} />
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-semibold text-foreground leading-none">{action.label}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">{action.desc}</p>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

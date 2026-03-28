@@ -5,8 +5,19 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { DollarSign, TrendingUp, AlertCircle, ChevronLeft, Receipt, Wallet } from 'lucide-react';
+import { AlertCircle, ChevronLeft, Wallet, TrendingUp, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+interface InvoiceRow { amount: string; status: string }
+interface InvoiceUnpaidRow { amount: string }
+interface FeeStmtRow { total_amount: string }
+
+interface FinancialData {
+  totalAmount: number;
+  unpaidAmount: number;
+  overdueCount: number;
+  feeCount: number;
+}
 
 const formatAmount = (amount: number) =>
   new Intl.NumberFormat('ar-MA', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
@@ -15,9 +26,9 @@ const FinancialSummaryWidget = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading } = useQuery<FinancialData | null>({
     queryKey: ['financial_summary_widget', user?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<FinancialData | null> => {
       if (!user?.id) return null;
       const [allInvoices, unpaidInvoices, feeStmts] = await Promise.all([
         supabase.from('invoices').select('amount, status'),
@@ -25,38 +36,50 @@ const FinancialSummaryWidget = () => {
         supabase.from('fee_statements').select('total_amount', { count: 'exact' }),
       ]);
 
-      const totalAmount = (allInvoices.data || []).reduce(
-        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0
+      const totalAmount = (allInvoices.data as InvoiceRow[] | null ?? []).reduce(
+        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
       );
-      const unpaidAmount = (unpaidInvoices.data || []).reduce(
-        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0
+      const unpaidAmount = (unpaidInvoices.data as InvoiceUnpaidRow[] | null ?? []).reduce(
+        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
       );
-      const overdueCount = (allInvoices.data || []).filter(i => i.status === 'overdue').length;
-      const feeTotal = (feeStmts.data || []).reduce(
-        (sum, fs) => sum + parseFloat((fs as any).total_amount || '0'), 0
-      );
-
-      return { totalAmount, unpaidAmount, overdueCount, feeCount: feeStmts.count ?? 0, feeTotal };
+      const overdueCount = (allInvoices.data as InvoiceRow[] | null ?? []).filter(
+        i => i.status === 'overdue',
+      ).length;
+      return {
+        totalAmount,
+        unpaidAmount,
+        overdueCount,
+        feeCount: feeStmts.count ?? 0,
+      };
     },
     staleTime: 3 * 60 * 1000,
   });
 
-  const cards = [
+  const cards: Array<{
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    value: string | null;
+    iconCls: string;
+    bgCls: string;
+    borderCls: string;
+    alert: boolean;
+  }> = [
     {
-      icon: DollarSign,
+      icon: Wallet,
       label: 'إجمالي الفواتير',
       value: isLoading ? null : `${formatAmount(data?.totalAmount ?? 0)} د.م`,
       iconCls: 'text-green-600 dark:text-green-400',
       bgCls: 'bg-green-50 dark:bg-green-950/50',
       borderCls: 'border-green-100 dark:border-green-900/50',
+      alert: false,
     },
     {
       icon: AlertCircle,
       label: 'غير محصّل',
       value: isLoading ? null : `${formatAmount(data?.unpaidAmount ?? 0)} د.م`,
-      iconCls: data?.unpaidAmount ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
-      bgCls: data?.unpaidAmount ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-muted/30',
-      borderCls: data?.unpaidAmount ? 'border-amber-100 dark:border-amber-900/50' : 'border-border',
+      iconCls: (data?.unpaidAmount ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
+      bgCls: (data?.unpaidAmount ?? 0) > 0 ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-muted/30',
+      borderCls: (data?.unpaidAmount ?? 0) > 0 ? 'border-amber-100 dark:border-amber-900/50' : 'border-border',
       alert: (data?.unpaidAmount ?? 0) > 0,
     },
     {
@@ -66,6 +89,7 @@ const FinancialSummaryWidget = () => {
       iconCls: 'text-purple-600 dark:text-purple-400',
       bgCls: 'bg-purple-50 dark:bg-purple-950/50',
       borderCls: 'border-purple-100 dark:border-purple-900/50',
+      alert: false,
     },
   ];
 
@@ -74,7 +98,7 @@ const FinancialSummaryWidget = () => {
       <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
         <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
           <div className="h-5 w-5 rounded-md bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
-            <Wallet className="h-3 w-3 text-green-600 dark:text-green-400" />
+            <Receipt className="h-3 w-3 text-green-600 dark:text-green-400" />
           </div>
           الملخص المالي
         </CardTitle>
