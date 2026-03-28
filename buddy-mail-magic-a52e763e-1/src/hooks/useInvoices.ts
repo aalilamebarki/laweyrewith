@@ -89,6 +89,8 @@ export interface LetterheadOption {
   city?: string | null;
   phone?: string | null;
   email?: string | null;
+  header_data?: unknown;
+  template_path?: string | null;
 }
 
 export const useLetterheadOptions = () => {
@@ -101,7 +103,7 @@ export const useLetterheadOptions = () => {
       if (!userId) return [];
       const { data } = await supabase
         .from('letterheads')
-        .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email')
+        .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path')
         .order('created_at', { ascending: false });
       return (data || []) as LetterheadOption[];
     },

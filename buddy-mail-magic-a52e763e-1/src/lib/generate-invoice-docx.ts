@@ -447,9 +447,21 @@ function buildDescription(text: string): Paragraph[] {
 
 /* ── Legal acknowledgment ─────────────────────────────────────────── */
 
-function buildLegalStatement(lawyerName: string, clientName: string): Paragraph[] {
-  const legalAr = `يُشهد الأستاذ ${lawyerName} باستلام المبلغ المذكور أعلاه من السيد(ة) ${clientName}، وذلك رسم مستحقات الملف المشار إليه، ويُعتبر هذا الوصل بمثابة إبراء ذمة نهائي.`;
-  const legalFr = `Maître ${lawyerName} atteste avoir reçu le montant susmentionné de M./Mme ${clientName}, au titre des honoraires du dossier ci-dessus. Ce reçu vaut quittance définitive.`;
+function buildLegalStatement(
+  lawyerName: string,
+  barName: string,
+  clientName: string,
+  amount: number,
+  tafkeet: string,
+  fontAr = FONT_AR,
+  fontFr = FONT_FR,
+): Paragraph[] {
+  const amtFmt = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const barPart = barName ? `بهيئة المحامين ب${barName}` : 'المحامي';
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`;
+
+  const barFr = barName ? `au Barreau de ${barName}` : '';
+  const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD, et le présent reçu vaut quittance pour le règlement de cette somme.`;
 
   return [
     emptyPara(100),
@@ -459,13 +471,13 @@ function buildLegalStatement(lawyerName: string, clientName: string): Paragraph[
       spacing: { before: 0, after: 60 },
       shading: { fill: BG_ODD, type: ShadingType.CLEAR },
       indent: { right: 120, left: 120 },
-      children: [new TextRun({ text: legalAr, font: FONT_AR, size: 19, color: DARK, rightToLeft: true })],
+      children: [new TextRun({ text: legalAr, font: fontAr, size: 19, color: DARK, rightToLeft: true })],
     }),
     new Paragraph({
       alignment: AlignmentType.LEFT,
       spacing: { before: 0, after: 0 },
       indent: { right: 120, left: 120 },
-      children: [new TextRun({ text: legalFr, font: FONT_FR, size: 16, color: GRAY, italics: true })],
+      children: [new TextRun({ text: legalFr, font: fontFr, size: 16, color: GRAY, italics: true })],
     }),
   ];
 }
@@ -507,26 +519,35 @@ function buildSignatureSection(date: string, city: string): Paragraph[] {
    MAIN EXPORT FUNCTION
    ══════════════════════════════════════════════ */
 
-export const generateInvoiceDocxBlob = async (invoice: InvoiceRecord): Promise<Blob> => {
-  const lh = invoice.letterheads;
+export const generateInvoiceDocxBlob = async (
+  invoice: InvoiceRecord,
+  overrideLh?: InvoiceRecord['letterheads'],
+): Promise<Blob> => {
+  const lh = overrideLh !== undefined ? overrideLh : invoice.letterheads;
   const lawyerName = lh?.lawyer_name || 'المحامي';
+  const barName = lh?.bar_name_ar || '';
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const city = lh?.city || '';
+  const amount = Number(invoice.amount);
+  const tafkeet = numberToArabicWords(amount);
   const date = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
 
   const children: (Paragraph | Table)[] = [];
 
   children.push(...buildTitle(invoice.invoice_number));
   children.push(buildInfoTable(invoice));
-  children.push(...buildAmountSection(Number(invoice.amount)));
+  children.push(...buildAmountSection(amount));
   children.push(...buildPaymentMethod(invoice.payment_method || 'cash'));
   if (invoice.description) {
     children.push(...buildDescription(invoice.description));
   }
-  children.push(...buildLegalStatement(lawyerName, clientName));
+  const headerStructure = lh?.header_data as LetterheadStructure | null | undefined;
+  const lhFontAr = headerStructure?.defaultFontCs || FONT_AR;
+  const lhFontFr = headerStructure?.defaultFont || FONT_FR;
+
+  children.push(...buildLegalStatement(lawyerName, barName, clientName, amount, tafkeet, lhFontAr, lhFontFr));
   children.push(...buildSignatureSection(date, city));
 
-  const headerStructure = lh?.header_data as LetterheadStructure | null | undefined;
   const docHeader = headerStructure ? buildHeader(headerStructure) : buildFallbackHeader(lh);
   const docFooter = headerStructure ? buildFooter(headerStructure) : buildFallbackFooter();
   const storedMargins = headerStructure ? getPageMargins(headerStructure) : undefined;

@@ -12,9 +12,12 @@ import {
   Receipt, FileText, Plus, Download, Loader2, QrCode, Search, Pencil,
   BookOpen, TrendingUp, Eye, Scale, Banknote, Building2,
   CreditCard, Calculator, PiggyBank, ChevronDown, CalendarDays,
-  User, Briefcase, ChevronLeft, ShieldCheck,
+  User, Briefcase, ChevronLeft, ShieldCheck, LayoutTemplate, Check,
 } from 'lucide-react';
-import { useInvoices, type InvoiceRecord } from '@/hooks/useInvoices';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog';
+import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadOption } from '@/hooks/useInvoices';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
@@ -87,6 +90,7 @@ const BillingSkeleton = () => (
 const Billing = () => {
   const { invoices, loading: invLoading, refetch: refetchInv } = useInvoices();
   const { statements, loading: fsLoading, refetch: refetchFs } = useFeeStatements();
+  const letterheads = useLetterheadOptions();
   const { toast } = useToast();
 
   const [activeTab, setActiveTab]         = useState('invoices');
@@ -96,6 +100,10 @@ const Billing = () => {
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
+
+  const [lhPickerOpen, setLhPickerOpen]   = useState(false);
+  const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
+  const [selectedLhId, setSelectedLhId]   = useState<string | null>(null);
   const docxPreviewRef                    = useRef<DocxPreviewHandle>(null);
 
   const [accYear, setAccYear] = useState(currentYear);
@@ -139,14 +147,37 @@ const Billing = () => {
     finally { setPreviewing(null); }
   };
 
-  const dlInvoiceDocx = async (inv: InvoiceRecord) => {
+  const triggerDocxDownload = async (inv: InvoiceRecord, lh?: LetterheadOption | null) => {
     setDownloading(`docx-${inv.id}`);
     try {
       const { downloadInvoiceDocx } = await import('@/lib/dynamic-pdf-downloads');
-      await downloadInvoiceDocx(inv);
+      const overrideLh = lh
+        ? { lawyer_name: lh.lawyer_name, name_fr: lh.name_fr, title_ar: lh.title_ar, title_fr: lh.title_fr,
+            bar_name_ar: lh.bar_name_ar, bar_name_fr: lh.bar_name_fr, address: lh.address, city: lh.city,
+            phone: lh.phone, email: lh.email, header_data: lh.header_data, template_path: lh.template_path }
+        : undefined;
+      await downloadInvoiceDocx(inv, overrideLh);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e), variant: 'destructive' }); }
     finally { setDownloading(null); }
+  };
+
+  const dlInvoiceDocx = (inv: InvoiceRecord) => {
+    if (letterheads.length > 1) {
+      setPendingDocxInv(inv);
+      setSelectedLhId(inv.letterhead_id || letterheads[0]?.id || null);
+      setLhPickerOpen(true);
+    } else {
+      triggerDocxDownload(inv, letterheads[0]);
+    }
+  };
+
+  const confirmLhAndDownload = () => {
+    if (!pendingDocxInv) return;
+    const lh = letterheads.find(l => l.id === selectedLhId) ?? null;
+    setLhPickerOpen(false);
+    triggerDocxDownload(pendingDocxInv, lh);
+    setPendingDocxInv(null);
   };
 
   const previewInvDocx = async (inv: InvoiceRecord) => {
@@ -155,7 +186,7 @@ const Billing = () => {
       const { previewInvoiceDocx } = await import('@/lib/dynamic-pdf-downloads');
       await previewInvoiceDocx(inv, (blob) => docxPreviewRef.current?.previewBlob(blob));
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
   };
 
@@ -765,6 +796,54 @@ const Billing = () => {
       <CreateInvoiceDialog open={invDialogOpen} onOpenChange={setInvDialogOpen} onCreated={refetchInv} />
       <CreateFeeStatementDialog open={fsDialogOpen} onOpenChange={closeFsDialog} onCreated={refetchFs} editData={editStatement} />
       <DocxPreview ref={docxPreviewRef} title="معاينة بيان الأتعاب" />
+
+      {/* Letterhead Picker Dialog */}
+      <Dialog open={lhPickerOpen} onOpenChange={setLhPickerOpen}>
+        <DialogContent className="max-w-sm" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <LayoutTemplate className="h-4 w-4 text-primary" />
+              اختر الرأسية
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              اختر الرأسية التي ستُستخدم في الوصل
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            {letterheads.map(lh => (
+              <button
+                key={lh.id}
+                onClick={() => setSelectedLhId(lh.id)}
+                className={`w-full flex items-center justify-between gap-3 p-3 rounded-lg border text-right transition-colors ${
+                  selectedLhId === lh.id
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-primary/40 hover:bg-muted/40'
+                }`}
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{lh.lawyer_name}</p>
+                  {lh.bar_name_ar && (
+                    <p className="text-xs text-muted-foreground truncate">هيئة المحامين ب{lh.bar_name_ar}</p>
+                  )}
+                  {lh.city && (
+                    <p className="text-xs text-muted-foreground truncate">{lh.city}</p>
+                  )}
+                </div>
+                {selectedLhId === lh.id && (
+                  <Check className="h-4 w-4 text-primary flex-shrink-0" />
+                )}
+              </button>
+            ))}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => setLhPickerOpen(false)}>إلغاء</Button>
+            <Button size="sm" onClick={confirmLhAndDownload} disabled={!selectedLhId}>
+              <Download className="h-3.5 w-3.5 ml-1.5" />
+              تحميل
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

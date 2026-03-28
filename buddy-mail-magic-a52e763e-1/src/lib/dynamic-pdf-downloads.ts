@@ -74,9 +74,12 @@ export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
   previewBlob(pdfBlob);
 };
 
-export const downloadInvoiceDocx = async (invoice: InvoiceRecord) => {
+export const downloadInvoiceDocx = async (
+  invoice: InvoiceRecord,
+  overrideLh?: InvoiceRecord['letterheads'],
+) => {
   const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const blob = await generateInvoiceDocxBlob(invoice);
+  const blob = await generateInvoiceDocxBlob(invoice, overrideLh);
   const clientName = invoice.clients?.full_name || '';
   downloadBlob(blob, `وصل_أداء_${clientName}_${invoice.invoice_number}.docx`);
 };
@@ -84,9 +87,10 @@ export const downloadInvoiceDocx = async (invoice: InvoiceRecord) => {
 export const previewInvoiceDocx = async (
   invoice: InvoiceRecord,
   previewFn: (blob: Blob) => void,
+  overrideLh?: InvoiceRecord['letterheads'],
 ) => {
   const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
-  const blob = await generateInvoiceDocxBlob(invoice);
+  const blob = await generateInvoiceDocxBlob(invoice, overrideLh);
   previewFn(blob);
 };
 
