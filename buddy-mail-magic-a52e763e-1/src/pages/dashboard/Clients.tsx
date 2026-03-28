@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,8 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, ChevronDown, Users } from 'lucide-react';
+import { PaginationBar } from '@/components/ui/pagination-bar';
+import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, Users } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,8 +18,12 @@ import { toast } from 'sonner';
 import { formatPhoneMA } from '@/lib/formatters';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useFeeStatements } from '@/hooks/useFeeStatements';
+import { useClientsPaginated, type ClientRecord } from '@/hooks/useClients';
 import ClientFinanceSection from '@/components/clients/ClientFinanceSection';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+
+const PAGE_SIZE = 20;
 
 interface ClientForm {
   full_name: string;
@@ -35,49 +39,51 @@ const emptyForm: ClientForm = { full_name: '', email: '', phone: '', cin: '', ad
 const Clients = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [clients, setClients] = useState<unknown[]>([]);
-  const [caseCounts, setCaseCounts] = useState<Record<string, number>>({});
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+
+  // Pagination & search state
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+
+  // Debounce search — 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Reset to page 1 when search changes
+  useEffect(() => { setPage(1); }, [debouncedSearch]);
+
+  const { clients, totalCount, pageCount, loading, refetch } = useClientsPaginated({
+    page,
+    pageSize: PAGE_SIZE,
+    search: debouncedSearch,
+  });
+
+  // Separate query for case counts — lightweight, all clients
+  const { data: caseCounts = {} } = useQuery<Record<string, number>>({
+    queryKey: ['case_counts_by_client', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return {};
+      const { data } = await supabase.from('cases').select('client_id');
+      const counts: Record<string, number> = {};
+      (data || []).forEach((c: { client_id: string | null }) => {
+        if (c.client_id) counts[c.client_id] = (counts[c.client_id] || 0) + 1;
+      });
+      return counts;
+    },
+    enabled: !!user?.id,
+  });
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<unknown>(null);
-  const [deletingClient, setDeletingClient] = useState<unknown>(null);
+  const [editingClient, setEditingClient] = useState<ClientRecord | null>(null);
+  const [deletingClient, setDeletingClient] = useState<ClientRecord | null>(null);
   const [form, setForm] = useState<ClientForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [expandedClient, setExpandedClient] = useState<string | null>(null);
   const { invoices } = useInvoices();
   const { statements } = useFeeStatements();
-
-  const fetchClients = async () => {
-    if (!user?.id) return;
-    const [clientsRes, casesRes] = await Promise.all([
-      supabase.from('clients').select('*').order('created_at', { ascending: false }),
-      supabase.from('cases').select('client_id'),
-    ]);
-    if (clientsRes.data) {
-      // تحديث الموكلين القدامى الذين ليس لهم user_id
-      const orphanIds = clientsRes.data.filter((c: unknown) => !c.user_id).map((c: unknown) => c.id);
-      if (orphanIds.length > 0) {
-        await supabase.from('clients').update({ user_id: user.id }).in('id', orphanIds);
-      }
-      setClients(clientsRes.data);
-    }
-    if (casesRes.data) {
-      const counts: Record<string, number> = {};
-      casesRes.data.forEach((c: unknown) => {
-        if (c.client_id) counts[c.client_id] = (counts[c.client_id] || 0) + 1;
-      });
-      setCaseCounts(counts);
-    }
-    setLoading(false);
-  };
-
-  useEffect(() => { fetchClients(); }, [user?.id]);
-
-  const filtered = clients.filter(c =>
-    c.full_name?.includes(search) || c.email?.includes(search) || c.phone?.includes(search)
-  );
 
   const openNew = () => {
     setEditingClient(null);
@@ -85,7 +91,7 @@ const Clients = () => {
     setDialogOpen(true);
   };
 
-  const openEdit = (c: unknown) => {
+  const openEdit = (c: ClientRecord) => {
     setEditingClient(c);
     setForm({
       full_name: c.full_name || '',
@@ -98,7 +104,7 @@ const Clients = () => {
     setDialogOpen(true);
   };
 
-  const openDelete = (c: unknown) => {
+  const openDelete = (c: ClientRecord) => {
     setDeletingClient(c);
     setDeleteDialogOpen(true);
   };
@@ -143,9 +149,9 @@ const Clients = () => {
         toast.success('تمت إضافة الموكل بنجاح');
       }
       setDialogOpen(false);
-      fetchClients();
+      refetch();
     } catch (err: unknown) {
-      toast.error(err.message || 'حدث خطأ');
+      toast.error((err as Error).message || 'حدث خطأ');
     } finally {
       setSaving(false);
     }
@@ -159,20 +165,22 @@ const Clients = () => {
       toast.success('تم حذف الموكل');
       setDeleteDialogOpen(false);
       setDeletingClient(null);
-      fetchClients();
+      refetch();
     } catch (err: unknown) {
-      toast.error(err.message || 'حدث خطأ أثناء الحذف');
+      toast.error((err as Error).message || 'حدث خطأ أثناء الحذف');
     }
   };
 
-  const updateField = (field: keyof ClientForm, value: string) => setForm(prev => ({ ...prev, [field]: value }));
+  const updateField = useCallback((field: keyof ClientForm, value: string) => {
+    setForm(prev => ({ ...prev, [field]: value }));
+  }, []);
 
   return (
     <div className="space-y-4 md:space-y-5">
 
       <PageHeader
         title="الموكلين"
-        subtitle={`${filtered.length} موكل${filtered.length !== clients.length ? ` من ${clients.length}` : ''}`}
+        subtitle={debouncedSearch ? `${totalCount} نتيجة` : `${totalCount} موكل`}
         icon={<Users className="h-4 w-4" />}
         actions={
           <Button size="sm" onClick={openNew} className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20">
@@ -185,8 +193,8 @@ const Clients = () => {
         <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
           placeholder="بحث باسم الموكل أو الهاتف أو البريد..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
           className="pr-9 h-9 text-sm"
           data-testid="input-search-clients"
         />
@@ -198,7 +206,7 @@ const Clients = () => {
           <div className="space-y-2.5">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 w-full rounded-xl" />)}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : clients.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
             <div className="h-14 w-14 rounded-2xl bg-muted/60 flex items-center justify-center">
               <Users className="h-6 w-6 text-muted-foreground/40" />
@@ -212,43 +220,46 @@ const Clients = () => {
             </Button>
           </div>
         ) : (
-          filtered.map((c) => (
-            <div key={c.id} className="rounded-xl border border-border/60 bg-card overflow-hidden">
-              <div className="flex items-center gap-3 p-3.5">
-                <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0 border border-emerald-100/60 dark:border-emerald-900/40">
-                  <span className="text-xs font-bold text-emerald-600">{c.full_name.charAt(0)}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground text-sm truncate">{c.full_name}</p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    {c.phone && <span className="text-[11px] text-muted-foreground" dir="ltr">{c.phone}</span>}
-                    <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{caseCounts[c.id] || 0} ملف</Badge>
+          <>
+            {clients.map((c) => (
+              <div key={c.id} className="rounded-xl border border-border/60 bg-card overflow-hidden">
+                <div className="flex items-center gap-3 p-3.5">
+                  <div className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0 border border-emerald-100/60 dark:border-emerald-900/40">
+                    <span className="text-xs font-bold text-emerald-600">{c.full_name.charAt(0)}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-foreground text-sm truncate">{c.full_name}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      {c.phone && <span className="text-[11px] text-muted-foreground" dir="ltr">{c.phone}</span>}
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{caseCounts[c.id] || 0} ملف</Badge>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => setExpandedClient(expandedClient === c.id ? null : c.id)}>
+                      <DollarSign className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => navigate(`/dashboard/cases?client_id=${c.id}`)}>
+                      <FolderOpen className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => openEdit(c)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-destructive hover:bg-destructive/10" onClick={() => openDelete(c)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => setExpandedClient(expandedClient === c.id ? null : c.id)}>
-                    <DollarSign className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => navigate(`/dashboard/cases?client_id=${c.id}`)}>
-                    <FolderOpen className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground" onClick={() => openEdit(c)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-destructive hover:bg-destructive/10" onClick={() => openDelete(c)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                {expandedClient === c.id && (
+                  <div className="px-3.5 pb-3.5 pt-0 border-t border-border/60 mt-0">
+                    <div className="pt-3">
+                      <ClientFinanceSection clientId={c.id} invoices={invoices} statements={statements} />
+                    </div>
+                  </div>
+                )}
               </div>
-              {expandedClient === c.id && (
-                <div className="px-3.5 pb-3.5 pt-0 border-t border-border/60 mt-0">
-                  <div className="pt-3">
-                    <ClientFinanceSection clientId={c.id} invoices={invoices} statements={statements} />
-                  </div>
-                </div>
-              )}
-            </div>
-          ))
+            ))}
+            <PaginationBar page={page} pageCount={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} />
+          </>
         )}
       </div>
 
@@ -271,10 +282,10 @@ const Clients = () => {
               <TableBody>
                 {loading ? (
                   <TableRow><TableCell colSpan={7} className="text-center py-8">جاري التحميل...</TableCell></TableRow>
-                ) : filtered.length === 0 ? (
+                ) : clients.length === 0 ? (
                   <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">لا يوجد موكلين</TableCell></TableRow>
                 ) : (
-                  filtered.map((c) => (
+                  clients.map((c) => (
                     <>
                       <TableRow key={c.id}>
                         <TableCell className="font-medium">{c.full_name}</TableCell>
@@ -321,6 +332,11 @@ const Clients = () => {
               </TableBody>
             </Table>
           </div>
+          {!loading && clients.length > 0 && (
+            <div className="px-4">
+              <PaginationBar page={page} pageCount={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} />
+            </div>
+          )}
         </CardContent>
       </Card>
 

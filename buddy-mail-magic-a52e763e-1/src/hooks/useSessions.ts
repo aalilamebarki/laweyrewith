@@ -133,3 +133,90 @@ export const useSessions = () => {
     refetch,
   };
 };
+
+/* ─────────────────────────────────────────
+   Paginated variant — server-side search
+   ───────────────────────────────────────── */
+
+export interface UseSessionsPaginatedOptions {
+  page: number;
+  pageSize: number;
+  search?: string;
+  dateFilter?: string;
+}
+
+export interface SessionsPaginatedResult {
+  sessions: SessionRecord[];
+  totalCount: number;
+  pageCount: number;
+  loading: boolean;
+  refetch: () => void;
+}
+
+export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): SessionsPaginatedResult => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  const { page, pageSize, search = '', dateFilter = '' } = options;
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const queryKey = ['sessions_paginated', userId, page, pageSize, search, dateFilter] as const;
+
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey,
+    queryFn: async () => {
+      if (!userId) return { sessions: [] as SessionRecord[], totalCount: 0 };
+
+      let query = supabase
+        .from('court_sessions')
+        .select(SELECT_QUERY, { count: 'exact' })
+        .eq('user_id', userId);
+
+      if (search) {
+        query = query.or(`required_action.ilike.%${search}%,court_room.ilike.%${search}%`);
+      }
+      if (dateFilter) {
+        query = query.eq('session_date', dateFilter);
+      }
+
+      const { data: rows, count, error } = await query
+        .order('session_date', { ascending: true })
+        .order('session_time', { ascending: true, nullsFirst: true })
+        .range(from, to);
+
+      if (error) throw error;
+
+      return {
+        sessions: (rows || []) as SessionRecord[],
+        totalCount: count ?? 0,
+      };
+    },
+    enabled: !!userId,
+    placeholderData: (prev) => prev,
+  });
+
+  // Realtime — invalidate all paginated session queries on change
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel(`sessions_paginated_rt_${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'court_sessions', filter: `user_id=eq.${userId}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['sessions_paginated', userId] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient, userId]);
+
+  const totalCount = data?.totalCount ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    sessions: data?.sessions ?? [],
+    totalCount,
+    pageCount,
+    loading,
+    refetch,
+  };
+};

@@ -80,3 +80,88 @@ export const useCases = (options: UseCasesOptions = {}) => {
 
   return { cases, setCases, loading, refetch };
 };
+
+/* ─────────────────────────────────────────
+   Paginated variant — server-side search
+   ───────────────────────────────────────── */
+
+export interface UseCasesPaginatedOptions {
+  page: number;
+  pageSize: number;
+  search?: string;
+  statusFilter?: string;
+  clientId?: string;
+}
+
+export interface CasesPaginatedResult {
+  cases: CaseRecord[];
+  totalCount: number;
+  pageCount: number;
+  loading: boolean;
+  refetch: () => void;
+}
+
+export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPaginatedResult => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  const { page, pageSize, search = '', statusFilter = '', clientId = '' } = options;
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const queryKey = ['cases_paginated', userId, page, pageSize, search, statusFilter, clientId] as const;
+
+  const { data, isLoading: loading, refetch } = useQuery({
+    queryKey,
+    queryFn: async () => {
+      if (!userId) return { cases: [] as CaseRecord[], totalCount: 0 };
+
+      let query = supabase
+        .from('cases')
+        .select('*, clients(full_name)', { count: 'exact' });
+
+      if (search) {
+        query = query.or(`title.ilike.%${search}%,case_number.ilike.%${search}%`);
+      }
+      if (statusFilter) query = query.eq('status', statusFilter);
+      if (clientId) query = query.eq('client_id', clientId);
+
+      const { data: rows, count, error } = await query
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      if (error) throw error;
+
+      return {
+        cases: (rows || []) as unknown as CaseRecord[],
+        totalCount: count ?? 0,
+      };
+    },
+    enabled: !!userId,
+    placeholderData: (prev) => prev,
+  });
+
+  // Realtime — invalidate all paginated pages on any case change
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel(`cases_paginated_rt_${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cases', filter: `assigned_to=eq.${userId}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['cases_paginated', userId] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient, userId]);
+
+  const totalCount = data?.totalCount ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+
+  return {
+    cases: data?.cases ?? [],
+    totalCount,
+    pageCount,
+    loading,
+    refetch,
+  };
+};

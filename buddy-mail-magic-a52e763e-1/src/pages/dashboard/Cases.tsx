@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,15 +8,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { useCases } from '@/hooks/useCases';
+import { useCasesPaginated } from '@/hooks/useCases';
 import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
 import ImportCaseDialog from '@/components/cases/ImportCaseDialog';
 import AssignPartiesDialog from '@/components/cases/AssignPartiesDialog';
 import PageHeader from '@/components/PageHeader';
+
+const PAGE_SIZE = 20;
 
 const StatusBadge = ({ status }: { status: string }) => {
   const map: Record<string, { label: string; className: string }> = {
@@ -35,46 +38,55 @@ const Cases = () => {
   const navigate = useNavigate();
   const preselectedClientId = searchParams.get('client_id');
 
-  const { cases, setCases, loading: casesLoading, refetch: refetchCases } = useCases();
-  const { clients, loading: clientsLoading } = useClients();
-  const loading = casesLoading || clientsLoading;
-
-  const [search, setSearch] = useState('');
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [editingCase, setEditingCase] = useState<unknown>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletingCase, setDeletingCase] = useState<unknown>(null);
+  // Pagination & search state
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterClientId, setFilterClientId] = useState<string>(preselectedClientId || '');
-  const [assignPartiesOpen, setAssignPartiesOpen] = useState(false);
-  const [assigningCase, setAssigningCase] = useState<unknown>(null);
+
+  // Debounce search input — 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Reset to page 1 when search or filter changes
+  useEffect(() => { setPage(1); }, [debouncedSearch, filterClientId]);
 
   useEffect(() => {
     if (preselectedClientId) setFilterClientId(preselectedClientId);
   }, [preselectedClientId]);
 
+  const { cases, totalCount, pageCount, loading: casesLoading, refetch: refetchCases } = useCasesPaginated({
+    page,
+    pageSize: PAGE_SIZE,
+    search: debouncedSearch,
+    clientId: filterClientId,
+  });
+
+  const { clients, loading: clientsLoading } = useClients();
+  const loading = casesLoading || clientsLoading;
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [editingCase, setEditingCase] = useState<unknown>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingCase, setDeletingCase] = useState<unknown>(null);
+  const [assignPartiesOpen, setAssignPartiesOpen] = useState(false);
+  const [assigningCase, setAssigningCase] = useState<unknown>(null);
+
   // ملف من محاكم: رقم الملف بتنسيق رقم/رمز/سنة (مثال: 16/1613/2025)
-  // الرمز والسنة دائماً 4 أرقام — الرقم يمكن أن يكون أقل
   const MAHAKIM_NUM_RE = /^\d+\/\d{4}\/\d{4}$/;
-  const isMahakimCase = (c: unknown) => !!c.case_number && MAHAKIM_NUM_RE.test(c.case_number.trim());
-  // الجلب لا يزال جارياً: لم تتم المزامنة بعد
-  const isPendingScrape = (c: unknown) => isMahakimCase(c) && !c.last_synced_at;
-  // الجلب انتهى لكن لم يُجلب أي بيانات (فشل الجلب)
-  // last_sync_result يُحفظ دائماً في Supabase عند أي مزامنة ناجحة
-  // حتى لو كان الملف بدون قاضٍ أو حكم أو غرفة (ملفات حديثة)
-  const isSyncFailed = (c: unknown) =>
-    isMahakimCase(c) &&
-    !!c.last_synced_at &&
-    !c.last_sync_result &&
-    !c.mahakim_status &&
-    !c.mahakim_judge &&
-    !c.mahakim_department;
-  // الجلب نجح وتم استرداد بيانات، لكن لم يُعيَّن موكل بعد
-  const needsPartyAssign = (c: unknown) =>
-    isMahakimCase(c) &&
-    !!c.last_synced_at &&
-    (c.mahakim_status || c.mahakim_judge || c.mahakim_department) &&
-    !c.client_id;
+  const isMahakimCase = (c: unknown) => !!(c as { case_number?: string }).case_number && MAHAKIM_NUM_RE.test(((c as { case_number: string }).case_number).trim());
+  const isPendingScrape = (c: unknown) => isMahakimCase(c) && !(c as { last_synced_at?: string }).last_synced_at;
+  const isSyncFailed = (c: unknown) => {
+    const r = c as { last_synced_at?: string; last_sync_result?: unknown; mahakim_status?: string; mahakim_judge?: string; mahakim_department?: string };
+    return isMahakimCase(c) && !!r.last_synced_at && !r.last_sync_result && !r.mahakim_status && !r.mahakim_judge && !r.mahakim_department;
+  };
+  const needsPartyAssign = (c: unknown) => {
+    const r = c as { last_synced_at?: string; mahakim_status?: string; mahakim_judge?: string; mahakim_department?: string; client_id?: string };
+    return isMahakimCase(c) && !!r.last_synced_at && (r.mahakim_status || r.mahakim_judge || r.mahakim_department) && !r.client_id;
+  };
 
   const openAssignParties = (e: React.MouseEvent, c: unknown) => {
     e.stopPropagation();
@@ -82,46 +94,27 @@ const Cases = () => {
     setAssignPartiesOpen(true);
   };
 
-  const getClientName = (c: unknown) => c.clients?.full_name || '—';
-  const getOpposingLabel = (c: unknown) => c.opposing_party || '—';
+  const getClientName = (c: unknown) => (c as { clients?: { full_name: string } | null }).clients?.full_name || '—';
+  const getOpposingLabel = (c: unknown) => (c as { opposing_party?: string | null }).opposing_party || '—';
 
-  const filtered = cases.filter(c => {
-    const matchesSearch = !search || c.title?.includes(search) || c.case_number?.includes(search) || getClientName(c).includes(search);
-    const matchesClient = !filterClientId || c.client_id === filterClientId;
-    return matchesSearch && matchesClient;
-  });
-
-  const openNew = () => {
-    setEditingCase(null);
-    setDialogOpen(true);
-  };
-
-  const openEdit = (c: unknown) => {
-    setEditingCase(c);
-    setDialogOpen(true);
-  };
-
-  const openDelete = (c: unknown) => {
-    setDeletingCase(c);
-    setDeleteDialogOpen(true);
-  };
+  const openNew = () => { setEditingCase(null); setDialogOpen(true); };
+  const openEdit = (c: unknown) => { setEditingCase(c); setDialogOpen(true); };
+  const openDelete = (c: unknown) => { setDeletingCase(c); setDeleteDialogOpen(true); };
 
   const handleDelete = async () => {
     if (!deletingCase) return;
-    const { error } = await supabase.from('cases').delete().eq('id', deletingCase.id);
+    const { error } = await supabase.from('cases').delete().eq('id', (deletingCase as { id: string }).id);
     if (error) {
       toast.error('خطأ في حذف الملف');
     } else {
-      setCases(prev => prev.filter(c => c.id !== deletingCase.id));
+      await refetchCases();
       toast.success('تم حذف الملف وجميع مستنداته ✅');
     }
     setDeleteDialogOpen(false);
     setDeletingCase(null);
   };
 
-  const handleCaseCreated = () => {
-    refetchCases();
-  };
+  const handleCaseCreated = useCallback(() => { refetchCases(); }, [refetchCases]);
 
   const handleDialogClose = (open: boolean) => {
     setDialogOpen(open);
@@ -135,7 +128,11 @@ const Cases = () => {
 
       <PageHeader
         title="الملفات"
-        subtitle={selectedClientName ? `عرض ملفات: ${selectedClientName}` : `${filtered.length} ملف${filtered.length !== cases.length ? ` من ${cases.length}` : ''}`}
+        subtitle={selectedClientName
+          ? `عرض ملفات: ${selectedClientName}`
+          : debouncedSearch
+            ? `${totalCount} نتيجة`
+            : `${totalCount} ملف`}
         icon={<Gavel className="h-4 w-4" />}
         actions={
           <>
@@ -159,9 +156,9 @@ const Cases = () => {
         <div className="relative flex-1">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="بحث بالعنوان أو رقم الملف أو اسم الموكل..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            placeholder="بحث بالعنوان أو رقم الملف..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             className="pr-9 h-9 text-sm"
             data-testid="input-search-cases"
           />
@@ -185,7 +182,7 @@ const Cases = () => {
           <div className="space-y-2.5">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : cases.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
             <div className="h-14 w-14 rounded-2xl bg-muted/60 flex items-center justify-center">
               <FolderOpen className="h-6 w-6 text-muted-foreground/40" />
@@ -199,61 +196,64 @@ const Cases = () => {
             </Button>
           </div>
         ) : (
-          filtered.map((c) => (
-            <div
-              key={c.id}
-              className="group flex items-start gap-3 p-3.5 rounded-xl border border-border/60 bg-card hover:bg-accent/30 hover:border-border cursor-pointer transition-all"
-              onClick={() => navigate(`/dashboard/cases/${c.id}`)}
-              data-testid={`case-card-${c.id}`}
-            >
-              <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center shrink-0 border border-indigo-100/60 dark:border-indigo-900/40">
-                <Gavel className="h-4 w-4 text-indigo-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground text-sm truncate">{getClientName(c)}</p>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">ضد: {getOpposingLabel(c)}</p>
+          <>
+            {cases.map((c) => (
+              <div
+                key={c.id}
+                className="group flex items-start gap-3 p-3.5 rounded-xl border border-border/60 bg-card hover:bg-accent/30 hover:border-border cursor-pointer transition-all"
+                onClick={() => navigate(`/dashboard/cases/${c.id}`)}
+                data-testid={`case-card-${c.id}`}
+              >
+                <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center shrink-0 border border-indigo-100/60 dark:border-indigo-900/40">
+                  <Gavel className="h-4 w-4 text-indigo-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-foreground text-sm truncate">{getClientName(c)}</p>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">ضد: {getOpposingLabel(c)}</p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg" onClick={(e) => { e.stopPropagation(); openEdit(c); }} data-testid={`btn-edit-case-${c.id}`}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }} data-testid={`btn-delete-case-${c.id}`}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg" onClick={(e) => { e.stopPropagation(); openEdit(c); }} data-testid={`btn-edit-case-${c.id}`}>
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }} data-testid={`btn-delete-case-${c.id}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    <StatusBadge status={c.status} />
+                    {c.case_type && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{c.case_type}</Badge>}
+                    {c.court && <span className="text-[10px] text-muted-foreground">{c.court}</span>}
+                    {isPendingScrape(c) && (
+                      <Badge variant="outline" className="text-[10px] h-4 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
+                        <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
+                      </Badge>
+                    )}
+                    {isSyncFailed(c) && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}
+                        className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
+                        title="فشل جلب البيانات — انقر لمعرفة السبب وإعادة المحاولة"
+                      >
+                        <AlertCircle className="h-2.5 w-2.5" /> فشل الجلب
+                      </button>
+                    )}
+                    {needsPartyAssign(c) && (
+                      <button
+                        onClick={(e) => openAssignParties(e, c)}
+                        className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 transition-colors"
+                      >
+                        <UserPlus className="h-2.5 w-2.5" /> حدد الأطراف
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                  <StatusBadge status={c.status} />
-                  {c.case_type && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{c.case_type}</Badge>}
-                  {c.court && <span className="text-[10px] text-muted-foreground">{c.court}</span>}
-                  {isPendingScrape(c) && (
-                    <Badge variant="outline" className="text-[10px] h-4 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
-                      <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
-                    </Badge>
-                  )}
-                  {isSyncFailed(c) && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}
-                      className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-                      title="فشل جلب البيانات — انقر لمعرفة السبب وإعادة المحاولة"
-                    >
-                      <AlertCircle className="h-2.5 w-2.5" /> فشل الجلب
-                    </button>
-                  )}
-                  {needsPartyAssign(c) && (
-                    <button
-                      onClick={(e) => openAssignParties(e, c)}
-                      className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 transition-colors"
-                    >
-                      <UserPlus className="h-2.5 w-2.5" /> حدد الأطراف
-                    </button>
-                  )}
-                </div>
               </div>
-            </div>
-          ))
+            ))}
+            <PaginationBar page={page} pageCount={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} />
+          </>
         )}
       </div>
 
@@ -284,10 +284,10 @@ const Cases = () => {
                       ))}
                     </TableRow>
                   ))
-                ) : filtered.length === 0 ? (
+                ) : cases.length === 0 ? (
                   <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">لا توجد ملفات</TableCell></TableRow>
                 ) : (
-                  filtered.map((c) => (
+                  cases.map((c) => (
                     <TableRow key={c.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${c.id}`)}>
                       <TableCell className="font-medium">{c.title}</TableCell>
                       <TableCell>{getClientName(c)}</TableCell>
@@ -338,6 +338,11 @@ const Cases = () => {
               </TableBody>
             </Table>
           </div>
+          {!loading && cases.length > 0 && (
+            <div className="px-4">
+              <PaginationBar page={page} pageCount={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} />
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -372,8 +377,8 @@ const Cases = () => {
         <AssignPartiesDialog
           open={assignPartiesOpen}
           onOpenChange={setAssignPartiesOpen}
-          caseId={assigningCase.id}
-          caseTitle={assigningCase.title}
+          caseId={(assigningCase as { id: string }).id}
+          caseTitle={(assigningCase as { title: string }).title}
           onAssigned={refetchCases}
         />
       )}

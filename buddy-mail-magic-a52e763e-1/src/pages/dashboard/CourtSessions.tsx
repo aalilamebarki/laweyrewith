@@ -11,11 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { PaginationBar } from '@/components/ui/pagination-bar';
 import { CalendarDays, Plus, Search, ChevronsUpDown, Check, FolderOpen, Pencil, Trash2, FileDown, CalendarRange, List } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useSessions, type SessionRecord } from '@/hooks/useSessions';
+import { useSessions, useSessionsPaginated, type SessionRecord } from '@/hooks/useSessions';
 import { useCases } from '@/hooks/useCases';
 import { toast } from 'sonner';
 import { format, startOfWeek, endOfWeek } from 'date-fns';
@@ -24,19 +25,52 @@ import { cn } from '@/lib/utils';
 import CalendarView from '@/components/sessions/CalendarView';
 import GoogleCalendarQuickAction from '@/components/sessions/GoogleCalendarQuickAction';
 
+const PAGE_SIZE = 25;
+
 const CourtSessions = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { sessions, setSessions, loading: sessionsLoading, refetch: refetchSessions } = useSessions();
-  const { cases, loading: casesLoading, refetch: refetchCases } = useCases({ status: 'active' });
-  const loading = sessionsLoading || casesLoading;
+
+  // Full sessions list — used for calendar view and Word export
+  const { sessions, setSessions, refetch: refetchSessions } = useSessions();
+  // Cases list — used only for the "new session" form
+  const { cases } = useCases({ status: 'active' });
+
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
 
-  const fetchData = () => { refetchSessions(); refetchCases(); };
+  // Pagination & search state for table view
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [filterDate, setFilterDate] = useState<Date | undefined>(undefined);
+
+  // Debounce search — 300ms
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Reset to page 1 when search or date filter changes
+  useEffect(() => { setPage(1); }, [debouncedSearch, filterDate]);
+
+  const dateFilterStr = filterDate ? format(filterDate, 'yyyy-MM-dd') : '';
+
+  // Paginated sessions — used in table view
+  const {
+    sessions: pagedSessions,
+    totalCount,
+    pageCount,
+    loading: pagedLoading,
+  } = useSessionsPaginated({
+    page,
+    pageSize: PAGE_SIZE,
+    search: debouncedSearch,
+    dateFilter: dateFilterStr,
+  });
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [casePopoverOpen, setCasePopoverOpen] = useState(false);
   const [caseSearch, setCaseSearch] = useState('');
-  const [filterDate, setFilterDate] = useState<Date | undefined>(undefined);
   const [caseNumber, setCaseNumber] = useState('');
   const [exportMode, setExportMode] = useState<'day' | 'week' | null>(null);
   const [exportDate, setExportDate] = useState<Date>(new Date());
@@ -67,11 +101,10 @@ const CourtSessions = () => {
 
   const filteredActions = useMemo(() => {
     if (!actionSearch) return actionOptions;
-    // Normalize Arabic: remove ال, diacritics, normalize hamza forms
     const normalize = (s: string) =>
-      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '') // strip tashkeel
-       .replace(/^ال/g, '').replace(/ ال/g, ' ')      // strip ال
-       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي') // normalize
+      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
+       .replace(/^ال/g, '').replace(/ ال/g, ' ')
+       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
        .toLowerCase().trim();
     const words = normalize(actionSearch).split(/\s+/).filter(Boolean);
     return actionOptions.filter(a => {
@@ -91,33 +124,18 @@ const CourtSessions = () => {
     );
   }, [cases, caseSearch]);
 
-  const displayedSessions = useMemo(() => {
-    if (!filterDate) return sessions;
-    const target = format(filterDate, 'yyyy-MM-dd');
-    return sessions.filter(s => s.session_date === target);
-  }, [sessions, filterDate]);
-
-  const upcomingSessions = useMemo(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
-    return displayedSessions.filter(s => s.session_date >= today);
-  }, [displayedSessions]);
-
-  const pastSessions = useMemo(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
-    return displayedSessions.filter(s => s.session_date < today);
-  }, [displayedSessions]);
-
   const selectedCase = cases.find(c => c.id === selectedCaseId);
   const needsCaseNumber = selectedCase && !selectedCase.case_number;
 
   const openEditSession = (session: unknown) => {
-    setEditingSession(session);
-    setSelectedCaseId(session.case_id);
-    setSessionDate(new Date(session.session_date + 'T00:00:00'));
-    setRequiredAction(session.required_action || '');
-    setNotes(session.notes || '');
-    setSessionTime(session.session_time || '');
-    setCourtRoom(session.court_room || '');
+    const s = session as SessionRecord;
+    setEditingSession(s);
+    setSelectedCaseId(s.case_id);
+    setSessionDate(new Date(s.session_date + 'T00:00:00'));
+    setRequiredAction(s.required_action || '');
+    setNotes(s.notes || '');
+    setSessionTime(s.session_time || '');
+    setCourtRoom(s.court_room || '');
     setCaseNumber('');
     setDialogOpen(true);
   };
@@ -141,7 +159,7 @@ const CourtSessions = () => {
         .select('id')
         .eq('user_id', user!.id)
         .maybeSingle();
-      if (!tokenRow) return; // not connected, skip silently
+      if (!tokenRow) return;
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -154,7 +172,7 @@ const CourtSessions = () => {
         toast.success('تمت مزامنة الجلسة مع Google Calendar', { icon: '📅' });
       }
     } catch {
-      // Silent fail - don't block the main flow
+      // Silent fail
     }
   };
 
@@ -180,10 +198,11 @@ const CourtSessions = () => {
     }
     setSaving(true);
     try {
+      const s = editingSession as SessionRecord | null;
       if (!editingSession && needsCaseNumber && caseNumber.trim()) {
         await supabase.from('cases').update({ case_number: caseNumber.trim() }).eq('id', selectedCaseId);
       }
-      if (editingSession) {
+      if (s) {
         const updatedFields = {
           session_date: format(sessionDate, 'yyyy-MM-dd'),
           required_action: requiredAction.trim(),
@@ -191,11 +210,10 @@ const CourtSessions = () => {
           session_time: sessionTime || null,
           court_room: courtRoom || null,
         };
-        const { error } = await supabase.from('court_sessions').update(updatedFields).eq('id', editingSession.id);
+        const { error } = await supabase.from('court_sessions').update(updatedFields).eq('id', s.id);
         if (error) throw error;
-        // Optimistic update — patch local state
-        setSessions(prev => prev.map(s =>
-          s.id === editingSession.id ? { ...s, ...updatedFields } : s
+        setSessions(prev => prev.map(sess =>
+          sess.id === s.id ? { ...sess, ...updatedFields } : sess
         ));
         toast.success('تم تعديل الجلسة');
       } else {
@@ -213,11 +231,10 @@ const CourtSessions = () => {
           .select('*, cases(title, case_number, court, opposing_party, clients(full_name))')
           .single();
         if (error) throw error;
-        // Optimistic insert — add to local state
         if (data) setSessions(prev => [...prev, data as SessionRecord].sort((a, b) => a.session_date.localeCompare(b.session_date)));
         toast.success('تمت إضافة الجلسة');
       }
-      // Auto-save custom action if not in options
+      // Auto-save custom action
       const trimmedAction = requiredAction.trim();
       if (trimmedAction && !actionOptions.includes(trimmedAction) && user) {
         setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, 'ar')));
@@ -232,8 +249,6 @@ const CourtSessions = () => {
       setSessionTime('');
       setCourtRoom('');
       setCaseNumber('');
-
-      // Auto-sync to Google Calendar in background
       syncToGoogleCalendar();
     } catch {
       toast.error('خطأ في حفظ الجلسة');
@@ -244,12 +259,11 @@ const CourtSessions = () => {
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!confirm('هل تريد حذف هذه الجلسة؟')) return;
-    // Optimistic delete
     setSessions(prev => prev.filter(s => s.id !== sessionId));
     const { error } = await supabase.from('court_sessions').delete().eq('id', sessionId);
     if (error) {
       toast.error('خطأ في حذف الجلسة');
-      refetchSessions(); // rollback
+      refetchSessions();
       return;
     }
     toast.success('تم حذف الجلسة');
@@ -262,16 +276,11 @@ const CourtSessions = () => {
     return <Badge variant="secondary">منتهية</Badge>;
   };
 
-  // ---- Word Export Logic ----
-
+  // ---- Word Export ----
   const handleExportWord = useCallback(async (mode: 'day' | 'week') => {
     try {
       const { exportCourtSessionsWord } = await import('@/lib/export-court-sessions-docx');
-      await exportCourtSessionsWord({
-        exportDate,
-        mode,
-        sessions,
-      });
+      await exportCourtSessionsWord({ exportDate, mode, sessions });
       toast.success('تم تحميل ملف Word بنجاح');
       setExportMode(null);
     } catch (error) {
@@ -280,45 +289,66 @@ const CourtSessions = () => {
     }
   }, [sessions, exportDate]);
 
-  const renderSessionTable = (items: unknown[], title: string) => (
-    items.length > 0 && (
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">{title} ({items.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="w-full">
-            <Table className="min-w-[960px]">
-              <TableHeader>
-                 <TableRow>
-                   <TableHead className="text-right">التاريخ</TableHead>
-                   <TableHead className="text-right">الساعة</TableHead>
-                   <TableHead className="text-right">القاعة</TableHead>
-                   <TableHead className="text-right">الموكل</TableHead>
-                   <TableHead className="text-right">الخصم</TableHead>
-                   <TableHead className="text-right">رقم الملف</TableHead>
-                   <TableHead className="text-right">المحكمة</TableHead>
-                   <TableHead className="text-right">المطلوب</TableHead>
-                   <TableHead className="text-right">ملاحظات</TableHead>
-                   <TableHead className="text-right">الحالة</TableHead>
-                   <TableHead className="text-right w-[80px]">إجراءات</TableHead>
-                 </TableRow>
-               </TableHeader>
-               <TableBody>
-                 {items.map(s => (
-                   <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
-                     <TableCell className="text-sm whitespace-nowrap">
-                       {new Date(s.session_date + 'T00:00:00').toLocaleDateString('ar-u-nu-latn', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                     </TableCell>
-                     <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
-                     <TableCell className="text-sm">{s.court_room || '—'}</TableCell>
-                     <TableCell className="text-sm font-medium">{s.cases?.clients?.full_name || '—'}</TableCell>
-                     <TableCell className="text-sm">{s.cases?.opposing_party || '—'}</TableCell>
-                     <TableCell className="text-sm" dir="ltr">{s.cases?.case_number || '—'}</TableCell>
-                     <TableCell className="text-sm">{s.cases?.court || '—'}</TableCell>
-                     <TableCell className="text-sm">{s.required_action || '—'}</TableCell>
-                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{s.notes || '—'}</TableCell>
-                     <TableCell>{getSessionBadge(s.session_date)}</TableCell>
+  const renderPagedTable = () => (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base flex items-center justify-between">
+          <span>الجلسات</span>
+          {totalCount > 0 && (
+            <span className="text-xs font-normal text-muted-foreground">{totalCount} جلسة</span>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <div className="w-full overflow-x-auto">
+          <Table className="min-w-[960px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-right">التاريخ</TableHead>
+                <TableHead className="text-right">الساعة</TableHead>
+                <TableHead className="text-right">القاعة</TableHead>
+                <TableHead className="text-right">الموكل</TableHead>
+                <TableHead className="text-right">الخصم</TableHead>
+                <TableHead className="text-right">رقم الملف</TableHead>
+                <TableHead className="text-right">المحكمة</TableHead>
+                <TableHead className="text-right">المطلوب</TableHead>
+                <TableHead className="text-right">ملاحظات</TableHead>
+                <TableHead className="text-right">الحالة</TableHead>
+                <TableHead className="text-right w-[80px]">إجراءات</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pagedLoading ? (
+                [...Array(5)].map((_, i) => (
+                  <TableRow key={i}>
+                    {[...Array(11)].map((_, j) => (
+                      <TableCell key={j}><div className="h-4 bg-muted/60 rounded animate-pulse" /></TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : pagedSessions.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={11} className="text-center py-12">
+                    <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/40 mb-2" />
+                    <p className="text-muted-foreground">لا توجد جلسات {filterDate ? 'في هذا التاريخ' : debouncedSearch ? 'تطابق البحث' : 'بعد'}</p>
+                    <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>إضافة جلسة</Button>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pagedSessions.map(s => (
+                  <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
+                    <TableCell className="text-sm whitespace-nowrap">
+                      {new Date(s.session_date + 'T00:00:00').toLocaleDateString('ar-u-nu-latn', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </TableCell>
+                    <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
+                    <TableCell className="text-sm">{s.court_room || '—'}</TableCell>
+                    <TableCell className="text-sm font-medium">{s.cases?.clients?.full_name || '—'}</TableCell>
+                    <TableCell className="text-sm">{s.cases?.opposing_party || '—'}</TableCell>
+                    <TableCell className="text-sm" dir="ltr">{s.cases?.case_number || '—'}</TableCell>
+                    <TableCell className="text-sm">{s.cases?.court || '—'}</TableCell>
+                    <TableCell className="text-sm">{s.required_action || '—'}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{s.notes || '—'}</TableCell>
+                    <TableCell>{getSessionBadge(s.session_date)}</TableCell>
                     <TableCell>
                       <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditSession(s)}>
@@ -330,16 +360,25 @@ const CourtSessions = () => {
                       </div>
                     </TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+        {!pagedLoading && pagedSessions.length > 0 && (
+          <div className="px-4">
+            <PaginationBar
+              page={page}
+              pageCount={pageCount}
+              totalCount={totalCount}
+              pageSize={PAGE_SIZE}
+              onPageChange={setPage}
+            />
           </div>
-        </CardContent>
-      </Card>
-    )
+        )}
+      </CardContent>
+    </Card>
   );
-
-  if (loading) return <div className="text-center py-12 text-muted-foreground">جاري التحميل...</div>;
 
   return (
     <div className="space-y-4 md:space-y-5">
@@ -356,7 +395,7 @@ const CourtSessions = () => {
           }
         />
 
-        {/* Toolbar - single row, scrollable on mobile */}
+        {/* Toolbar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {/* View toggle */}
           <div className="flex gap-0.5 bg-muted rounded-lg p-0.5 shrink-0">
@@ -378,23 +417,38 @@ const CourtSessions = () => {
             </Button>
           </div>
 
-          {/* Filter by date - always visible */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1 h-8 text-xs shrink-0">
-                <Search className="h-3.5 w-3.5" />
-                {filterDate ? format(filterDate, 'dd/MM/yyyy') : 'تصفية'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar mode="single" selected={filterDate} onSelect={(d) => setFilterDate(d)} className={cn("p-3 pointer-events-auto")} />
-              {filterDate && (
-                <div className="p-2 border-t">
-                  <Button variant="ghost" size="sm" className="w-full" onClick={() => setFilterDate(undefined)}>مسح التصفية</Button>
-                </div>
-              )}
-            </PopoverContent>
-          </Popover>
+          {/* Search — table mode only */}
+          {viewMode === 'table' && (
+            <div className="relative shrink-0 w-48 sm:w-64">
+              <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder="بحث بالمطلوب أو القاعة..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="pr-8 h-8 text-xs"
+              />
+            </div>
+          )}
+
+          {/* Filter by date */}
+          {viewMode === 'table' && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1 h-8 text-xs shrink-0">
+                  <Search className="h-3.5 w-3.5" />
+                  {filterDate ? format(filterDate, 'dd/MM/yyyy') : 'تصفية بالتاريخ'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end">
+                <Calendar mode="single" selected={filterDate} onSelect={(d) => setFilterDate(d)} className={cn("p-3 pointer-events-auto")} />
+                {filterDate && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setFilterDate(undefined)}>مسح التصفية</Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          )}
 
           {/* Export Word */}
           <Popover open={exportMode !== null} onOpenChange={(open) => { if (!open) setExportMode(null); }}>
@@ -427,10 +481,7 @@ const CourtSessions = () => {
             </PopoverContent>
           </Popover>
 
-          {/* Spacer */}
           <div className="flex-1 min-w-[8px]" />
-
-          {/* Google Calendar */}
           <GoogleCalendarQuickAction />
         </div>
       </div>
@@ -439,22 +490,7 @@ const CourtSessions = () => {
       {viewMode === 'calendar' ? (
         <CalendarView sessions={sessions} />
       ) : (
-        <>
-          {displayedSessions.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center">
-                <CalendarDays className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
-                <p className="text-muted-foreground">لا توجد جلسات {filterDate ? 'في هذا التاريخ' : 'بعد'}</p>
-                <Button variant="outline" className="mt-3" onClick={() => setDialogOpen(true)}>إضافة أول جلسة</Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-4">
-              {renderSessionTable(upcomingSessions, 'الجلسات القادمة')}
-              {renderSessionTable(pastSessions, 'الجلسات السابقة')}
-            </div>
-          )}
-        </>
+        renderPagedTable()
       )}
 
       {/* Session Dialog */}
@@ -510,12 +546,12 @@ const CourtSessions = () => {
                   value={caseNumber}
                   onChange={e => setCaseNumber(e.target.value)}
                   placeholder="مثال: 123/1234/2025"
-                  className=""
                   dir="ltr"
                 />
                 <p className="text-xs text-muted-foreground">هذا الملف لا يحتوي على رقم بعد. أدخل الرقم الكامل (رقم/رمز/سنة)</p>
               </div>
             )}
+
             {/* Date picker */}
             <div className="space-y-2">
               <Label>تاريخ الجلسة *</Label>
