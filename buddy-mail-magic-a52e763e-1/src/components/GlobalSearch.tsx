@@ -84,14 +84,18 @@ const GlobalSearch = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const navigate = useNavigate();
 
   const closeDropdown = useCallback(() => setOpen(false), []);
 
   const clearSearch = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (abortRef.current) { abortRef.current.abort(); abortRef.current = null; }
     setQuery('');
     setApiResults(null);
+    setLoading(false);
     setOpen(false);
     inputRef.current?.blur();
   }, []);
@@ -121,6 +125,10 @@ const GlobalSearch = () => {
       return;
     }
 
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setLoading(true);
     try {
       const session = await supabase.auth.getSession();
@@ -133,6 +141,7 @@ const GlobalSearch = () => {
 
       const res = await fetch(`/api/global-search?q=${encodeURIComponent(q)}`, {
         headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
       });
 
       if (!res.ok) {
@@ -141,10 +150,13 @@ const GlobalSearch = () => {
         const data: SearchApiResponse = await res.json();
         setApiResults(data);
       }
-    } catch {
-      setApiResults(null);
+    } catch (err: unknown) {
+      if ((err as { name?: string }).name !== 'AbortError') setApiResults(null);
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        setLoading(false);
+        abortRef.current = null;
+      }
     }
   }, []);
 
