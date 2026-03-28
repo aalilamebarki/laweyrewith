@@ -157,6 +157,9 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
         const safeId = (ruling.rulingNumber || Date.now().toString()).replace(/[^a-zA-Z0-9_-]/g, "_");
         const fileName = `${ruling.chamber || "unknown"}/${ruling.year || "unknown"}/${safeId}.pdf`;
         storagePath = await uploadToStorage(ruling.pdfBuffer, fileName);
+        if (!storagePath) {
+          console.warn(`[cassation] PDF storage failed for ${ruling.sourceUrl}, proceeding without stored PDF`);
+        }
       }
 
       const existingCheck = ruling.sourceUrl

@@ -113,7 +113,12 @@ async function discoverRulingLinks(page: Page): Promise<string[]> {
   return links;
 }
 
-async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promise<string[]> {
+interface PaginatedResult {
+  links: string[];
+  lastPage: number;
+}
+
+async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promise<PaginatedResult> {
   const allLinks: string[] = [];
   const maxPages = 500;
   let currentPage = options.startPage || 1;
@@ -182,7 +187,7 @@ async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promi
     }
   }
 
-  return allLinks;
+  return { links: allLinks, lastPage: currentPage };
 }
 
 async function extractRulingFromPage(page: Page, url: string): Promise<ScrapedRuling> {
@@ -346,13 +351,14 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
 
       await randomDelay(2000, 4000);
 
-      const links = await discoverPaginatedLinks(page, { ...options, startPage });
-      progress.totalFound = links.length;
+      const paginatedResult = await discoverPaginatedLinks(page, { ...options, startPage });
+      progress.totalFound = paginatedResult.links.length;
+      progress.currentPage = paginatedResult.lastPage;
 
       onProgress?.(progress);
-      console.log(`[cassation] Found ${links.length} ruling links across paginated pages`);
+      console.log(`[cassation] Found ${paginatedResult.links.length} ruling links across paginated pages (last page: ${paginatedResult.lastPage})`);
 
-      linksToProcess = links.slice(0, batchSize);
+      linksToProcess = paginatedResult.links.slice(0, batchSize);
     }
 
     for (const link of linksToProcess) {
@@ -389,7 +395,6 @@ export async function scrapeRulings(options: ScrapeOptions = {}): Promise<{
         });
       }
 
-      progress.currentPage = Math.ceil(progress.scraped / batchSize) + (startPage - 1);
       onProgress?.(progress);
     }
 

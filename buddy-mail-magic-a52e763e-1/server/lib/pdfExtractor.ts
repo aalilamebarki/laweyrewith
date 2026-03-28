@@ -140,73 +140,79 @@ function chunkText(text: string, maxChunkSize = 1500, overlap = 200): string[] {
 
 const MIN_TEXT_LENGTH = 100;
 
-async function pdfPageToImage(buffer: Buffer): Promise<Buffer | null> {
+async function pdfToPageImages(buffer: Buffer): Promise<Buffer[]> {
+  const { exec } = await import("child_process");
+  const { promisify } = await import("util");
+  const execAsync = promisify(exec);
+
+  const tmpDir = os.tmpdir();
+  const uid = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+  const pdfPath = path.join(tmpDir, `ocr_input_${uid}.pdf`);
+  const outPrefix = path.join(tmpDir, `ocr_page_${uid}`);
+
+  fs.writeFileSync(pdfPath, buffer);
+  const images: Buffer[] = [];
+
   try {
-    const { exec } = await import("child_process");
-    const { promisify } = await import("util");
-    const execAsync = promisify(exec);
+    await execAsync(
+      `pdftoppm -png -r 300 "${pdfPath}" "${outPrefix}"`,
+      { timeout: 120000 }
+    );
 
-    const tmpDir = os.tmpdir();
-    const pdfPath = path.join(tmpDir, `ocr_input_${Date.now()}.pdf`);
-    const pngPath = path.join(tmpDir, `ocr_output_${Date.now()}.png`);
+    const files = fs.readdirSync(tmpDir)
+      .filter((f) => f.startsWith(`ocr_page_${uid}`) && f.endsWith(".png"))
+      .sort();
 
-    fs.writeFileSync(pdfPath, buffer);
-
+    for (const file of files) {
+      const fullPath = path.join(tmpDir, file);
+      images.push(fs.readFileSync(fullPath));
+      try { fs.unlinkSync(fullPath); } catch {}
+    }
+  } catch {
     try {
       await execAsync(
-        `convert -density 300 "${pdfPath}[0]" -quality 95 "${pngPath}"`,
-        { timeout: 30000 }
+        `convert -density 300 "${pdfPath}" -quality 95 "${outPrefix}-%d.png"`,
+        { timeout: 120000 }
       );
-      if (fs.existsSync(pngPath)) {
-        return fs.readFileSync(pngPath);
+
+      const files = fs.readdirSync(tmpDir)
+        .filter((f) => f.startsWith(`ocr_page_${uid}`) && f.endsWith(".png"))
+        .sort();
+
+      for (const file of files) {
+        const fullPath = path.join(tmpDir, file);
+        images.push(fs.readFileSync(fullPath));
+        try { fs.unlinkSync(fullPath); } catch {}
       }
-    } catch {
-      try {
-        await execAsync(
-          `pdftoppm -png -r 300 -f 1 -l 1 "${pdfPath}" "${pngPath.replace('.png', '')}"`,
-          { timeout: 30000 }
-        );
-        const generatedPng = pngPath.replace('.png', '-1.png');
-        if (fs.existsSync(generatedPng)) {
-          const data = fs.readFileSync(generatedPng);
-          try { fs.unlinkSync(generatedPng); } catch {}
-          return data;
-        }
-      } catch {}
-    } finally {
-      try { fs.unlinkSync(pdfPath); } catch {}
-      try { fs.unlinkSync(pngPath); } catch {}
-    }
-  } catch {}
-  return null;
+    } catch {}
+  } finally {
+    try { fs.unlinkSync(pdfPath); } catch {}
+  }
+
+  return images;
 }
 
 async function ocrFromPdfBuffer(buffer: Buffer): Promise<string> {
   try {
-    const imageBuffer = await pdfPageToImage(buffer);
+    const pageImages = await pdfToPageImages(buffer);
+
+    if (pageImages.length === 0) {
+      console.warn("[pdfExtractor] No page images generated from PDF");
+      return "";
+    }
 
     const tesseract = await loadTesseract();
     const worker = await tesseract.createWorker("ara");
 
     try {
-      let input: Buffer | string;
-      if (imageBuffer) {
-        input = imageBuffer;
-      } else {
-        const tmpDir = os.tmpdir();
-        const tmpFile = path.join(tmpDir, `ocr_${Date.now()}.pdf`);
-        fs.writeFileSync(tmpFile, buffer);
-        input = tmpFile;
+      const pageTexts: string[] = [];
+      for (const imgBuffer of pageImages) {
+        const { data } = await worker.recognize(imgBuffer);
+        const pageText = (data?.text || "").trim();
+        if (pageText) pageTexts.push(pageText);
       }
-
-      const { data } = await worker.recognize(input);
       await worker.terminate();
-
-      if (typeof input === "string") {
-        try { fs.unlinkSync(input); } catch {}
-      }
-
-      return (data?.text || "").trim();
+      return pageTexts.join("\n\n--- صفحة ---\n\n");
     } catch (err) {
       await worker.terminate();
       throw err;
