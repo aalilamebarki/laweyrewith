@@ -10,8 +10,9 @@ import {
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, ChevronUp, MapPin, Building2, Brain,
-  ListTodo, Shield, Zap,
+  ListTodo, Shield, Zap, Search,
 } from 'lucide-react';
+import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -604,12 +605,13 @@ const SidebarContent = ({
 
 const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <>
       {/* ── Mobile top bar ── */}
       <div
-        className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background/95 backdrop-blur-sm border-b border-border/60 flex items-center px-4 gap-3"
+        className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background/95 backdrop-blur-sm border-b border-border/60 flex items-center px-4 gap-2"
         dir="rtl"
       >
         <Sheet open={open} onOpenChange={setOpen}>
@@ -623,14 +625,30 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           </SheetContent>
         </Sheet>
 
-        <Link to="/dashboard" className="flex items-center gap-2">
+        <Link to="/dashboard" className="flex items-center gap-2 shrink-0">
           <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center shadow-sm">
             <Scale className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
           <span className="font-bold text-sm text-foreground">محاماة ذكية</span>
         </Link>
 
-        <div className="flex-1 flex justify-end items-center gap-2">
+        <div className="flex-1" />
+
+        {/* ── Mobile Search Sheet ── */}
+        <Sheet open={searchOpen} onOpenChange={setSearchOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="بحث">
+              <Search className="h-4.5 w-4.5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="top" className="p-4 bg-background border-b border-border h-auto">
+            <div className="pt-2">
+              <GlobalSearch />
+            </div>
+          </SheetContent>
+        </Sheet>
+
+        <div className="flex items-center gap-1">
           {syncIndicator}
           <NotificationBell />
         </div>

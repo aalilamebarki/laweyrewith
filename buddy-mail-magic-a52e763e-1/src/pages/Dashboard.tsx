@@ -3,11 +3,11 @@ import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import DashboardSidebar from '@/components/DashboardSidebar';
 import AutoBreadcrumb from '@/components/AutoBreadcrumb';
+import GlobalSearch from '@/components/GlobalSearch';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
 import { useAuth } from '@/hooks/useAuth';
 import { useSyncQueue } from '@/hooks/useSyncQueue';
-
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[50vh]">
     <div className="flex flex-col items-center gap-3">
@@ -31,6 +31,12 @@ const Dashboard = () => {
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
         <main className="flex-1 overflow-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
+
+          {/* ── Desktop header bar with global search (hidden on mobile) ── */}
+          <div className="hidden lg:flex h-12 shrink-0 items-center px-4 md:px-6 border-b border-border/60 bg-background/80 backdrop-blur-sm sticky top-0 z-30" dir="rtl">
+            <GlobalSearch />
+          </div>
+
           <div className="flex-1 p-4 md:p-6 max-w-screen-xl mx-auto w-full">
             <AutoBreadcrumb />
             <SyncFailureNotifier state={syncState} />
