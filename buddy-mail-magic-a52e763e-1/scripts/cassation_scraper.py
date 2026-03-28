@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """
 ═══════════════════════════════════════════════════════════════════
-محكمة النقض — كاشط Python (requests + BeautifulSoup)
-juriscassation.cspj.ma
+محكمة النقض — عميل API مباشر (بدون HTML scraping)
+https://juriscassation.cspj.ma/Decisions/RechercheDecisions
 ═══════════════════════════════════════════════════════════════════
 
+النهج: DataTables JSON API + RSS polling
+لا يوجد Playwright، لا يوجد BeautifulSoup
+
 الاستخدام:
-  python cassation_scraper.py [خيارات]
-  python cassation_scraper.py --chamber civil --year 2024 --limit 50
-  python cassation_scraper.py --page 1 --limit 20 --proxy socks5://127.0.0.1:4000
+  python cassation_scraper.py --page 1 --limit 20
+  python cassation_scraper.py --chamber CIVILE --year 2024 --limit 50
+  python cassation_scraper.py --proxy socks5://127.0.0.1:4000 --rss
+  python cassation_scraper.py --test
 
-المخرجات: JSON إلى stdout  |  التقدم/الأخطاء إلى stderr
-
-متطلبات:
-  pip install requests beautifulsoup4 lxml
+المخرجات: JSON إلى stdout  |  السجلات إلى stderr
 """
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -25,43 +28,51 @@ import time
 import random
 from datetime import datetime
 from typing import Optional
-from urllib.parse import urljoin, urlencode, urlparse
+from urllib.parse import urljoin
+import xml.etree.ElementTree as ET
 
 import requests
-from bs4 import BeautifulSoup
 
-# ── إعدادات عامة ─────────────────────────────────────────────────
+# ── الثوابت ──────────────────────────────────────────────────────
 
-BASE_URL = "https://juriscassation.cspj.ma"
+BASE_URL     = "https://juriscassation.cspj.ma"
+SEARCH_PAGE  = "/Decisions/RechercheDecisions"
 
+# نقاط API المحتملة (DataTables — POST)
+API_CANDIDATES = [
+    "/Decisions/RechercheDecisions",          # نفس الصفحة (GET=عرض, POST=بيانات)
+    "/Decisions/GetDecisions",
+    "/Decisions/SearchDecisions",
+    "/Decisions/DecisionsList",
+    "/Decisions/GetDecisionsList",
+    "/Decisions/AjaxHandler",
+    "/api/decisions/search",
+]
+
+# مصادر RSS المحتملة
+RSS_CANDIDATES = [
+    "/Decisions/Rss",
+    "/rss.xml",
+    "/feed",
+    "/ar/rss",
+    "/Decisions/Feed",
+    "/feed/decisions",
+]
+
+# رؤوس HTTP
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                  "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "ar,fr;q=0.8,en;q=0.6",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "ar,fr;q=0.9,en;q=0.7",
     "Accept-Encoding": "gzip, deflate, br",
     "Connection": "keep-alive",
     "DNT": "1",
 }
 
-JSON_HEADERS = {
-    **HEADERS,
-    "Accept": "application/json, text/javascript, */*; q=0.01",
-    "X-Requested-With": "XMLHttpRequest",
-    "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-}
-
 TIMEOUT = 30
-
-# الغرف بالعربية وترجمتها
-CHAMBER_MAP = {
-    "مدني": "civil",     "المدنية": "civil",    "مدنية": "civil",
-    "جنائي": "criminal", "الجنائية": "criminal", "جنائية": "criminal",
-    "تجاري": "commercial","التجارية": "commercial","تجارية": "commercial",
-    "اجتماعي": "social", "الاجتماعية": "social", "اجتماعية": "social",
-    "إداري": "administrative","الإدارية": "administrative","إدارية": "administrative",
-    "أسري": "family",    "الأسرة": "family",
-}
 
 logging.basicConfig(
     level=logging.INFO,
@@ -69,663 +80,583 @@ logging.basicConfig(
     datefmt="%H:%M:%S",
     stream=sys.stderr,
 )
-log = logging.getLogger("cassation")
+log = logging.getLogger("cassation-api")
+
+
+# ── الغرف ────────────────────────────────────────────────────────
+
+CHAMBERS: dict[str, list[str]] = {
+    "civil":            ["CIVILE", "CIVIL", "المدنية", "مدني", "Civile", "Civil"],
+    "criminal":         ["PÉNALE", "PENALE", "CRIMINELLE", "الجنائية", "جنائي", "Pénale"],
+    "commercial":       ["COMMERCIALE", "COMMERCIAL", "التجارية", "تجاري", "Commerciale"],
+    "social":           ["SOCIALE", "SOCIAL", "الاجتماعية", "اجتماعي", "Sociale"],
+    "administrative":   ["ADMINISTRATIVE", "الإدارية", "إداري", "Administrative"],
+    "family":           ["STATUT_PERSONNEL", "FAMILLE", "الأسرة", "أسري", "Famille"],
+}
+
+# قيمة إرسال الغرفة (أول قيمة في القائمة)
+CHAMBER_VALUE: dict[str, str] = {k: v[0] for k, v in CHAMBERS.items()}
 
 
 # ── دوال مساعدة ──────────────────────────────────────────────────
 
-def human_delay(min_s: float = 0.8, max_s: float = 2.5) -> None:
-    time.sleep(random.uniform(min_s, max_s))
-
-
-def detect_chamber(text: str) -> Optional[str]:
-    for ar, en in CHAMBER_MAP.items():
-        if ar in text:
-            return en
-    return None
-
-
-def extract_year(text: str) -> Optional[int]:
-    m = re.search(r"\b(19|20)\d{2}\b", text)
-    return int(m.group()) if m else None
-
-
-def extract_date(text: str) -> Optional[str]:
-    m = re.search(r"(\d{1,2})[/\-\.](\d{1,2})[/\-\.](\d{4})", text)
-    if m:
-        d, mo, y = m.groups()
-        return f"{y}-{mo.zfill(2)}-{d.zfill(2)}"
-    m = re.search(r"(\d{4})[/\-\.](\d{1,2})[/\-\.](\d{1,2})", text)
-    if m:
-        y, mo, d = m.groups()
-        return f"{y}-{mo.zfill(2)}-{d.zfill(2)}"
-    return None
-
-
 def make_session(proxy: Optional[str] = None) -> requests.Session:
-    session = requests.Session()
-    session.headers.update(HEADERS)
+    s = requests.Session()
+    s.headers.update(HEADERS)
     if proxy:
-        session.proxies = {"http": proxy, "https": proxy}
-        log.info(f"Using proxy: {proxy}")
-    # retry adapter
+        s.proxies = {"http": proxy, "https": proxy}
+        log.info("Proxy: %s", proxy)
     adapter = requests.adapters.HTTPAdapter(max_retries=3)
-    session.mount("https://", adapter)
-    session.mount("http://", adapter)
-    return session
+    s.mount("https://", adapter)
+    s.mount("http://", adapter)
+    return s
 
 
-def safe_get(session: requests.Session, url: str, **kwargs) -> Optional[requests.Response]:
+def _get(session: requests.Session, path: str, **kwargs) -> Optional[requests.Response]:
+    url = urljoin(BASE_URL, path)
     for attempt in range(3):
         try:
             resp = session.get(url, timeout=TIMEOUT, **kwargs)
             resp.raise_for_status()
             return resp
-        except requests.exceptions.ConnectionError as e:
-            log.error(f"Connection error (attempt {attempt+1}/3): {e}")
-            if "timed out" in str(e).lower() or attempt == 2:
+        except requests.exceptions.ConnectionError as exc:
+            log.error("Connection error (%d/3): %s", attempt + 1, exc)
+            if attempt == 2:
                 return None
-            human_delay(2, 5)
+            time.sleep(random.uniform(2, 5))
         except requests.exceptions.Timeout:
-            log.warning(f"Timeout (attempt {attempt+1}/3) for {url}")
-            human_delay(3, 7)
-        except requests.exceptions.RequestException as e:
-            log.error(f"Request error: {e}")
+            log.warning("Timeout (%d/3): %s", attempt + 1, url)
+            time.sleep(random.uniform(3, 7))
+        except requests.exceptions.HTTPError as exc:
+            log.warning("HTTP %s for %s", exc.response.status_code, url)
+            return None
+        except requests.exceptions.RequestException as exc:
+            log.error("Request error: %s", exc)
             return None
     return None
 
 
-def safe_post(session: requests.Session, url: str, data: dict, **kwargs) -> Optional[requests.Response]:
+def _post(session: requests.Session, path: str, data: dict, **kwargs) -> Optional[requests.Response]:
+    url = urljoin(BASE_URL, path)
     for attempt in range(3):
         try:
             resp = session.post(url, data=data, timeout=TIMEOUT, **kwargs)
             resp.raise_for_status()
             return resp
-        except requests.exceptions.RequestException as e:
-            log.warning(f"POST error (attempt {attempt+1}/3): {e}")
+        except requests.exceptions.RequestException as exc:
+            log.warning("POST error (%d/3) %s: %s", attempt + 1, url, exc)
             if attempt < 2:
-                human_delay(2, 5)
+                time.sleep(random.uniform(2, 5))
     return None
 
 
-# ── محاولة 1: JSON API ────────────────────────────────────────────
+def _is_json(resp: requests.Response) -> bool:
+    ct = resp.headers.get("Content-Type", "")
+    return "json" in ct or resp.text.lstrip().startswith(("{", "["))
 
-SEARCH_API_CANDIDATES = [
-    "/ar/Arret/SearchArretsApi",
-    "/ar/Home/SearchArretsApi",
-    "/ar/Arret/ArretsApi",
-    "/api/arrets/search",
-    "/ar/Arret/GetArrets",
-]
 
-def try_json_api(
-    session: requests.Session,
-    page: int = 1,
-    limit: int = 20,
+# ── جلب CSRF token إن وُجد ───────────────────────────────────────
+
+def get_csrf_token(session: requests.Session) -> Optional[str]:
+    resp = _get(session, SEARCH_PAGE)
+    if not resp:
+        return None
+    # ASP.NET hidden input: __RequestVerificationToken
+    m = re.search(
+        r'<input[^>]+name=["\']__RequestVerificationToken["\'][^>]+value=["\']([^"\']+)["\']',
+        resp.text,
+    )
+    if m:
+        token = m.group(1)
+        log.info("CSRF token found: %s…", token[:20])
+        return token
+    # Meta tag alternative
+    m2 = re.search(
+        r'<meta[^>]+name=["\']csrf-token["\'][^>]+content=["\']([^"\']+)["\']',
+        resp.text,
+    )
+    if m2:
+        return m2.group(1)
+    return None
+
+
+# ── بناء باراميترات DataTables ────────────────────────────────────
+
+def build_datatables_payload(
+    draw: int = 1,
+    start: int = 0,
+    length: int = 20,
     chamber: Optional[str] = None,
     year: Optional[int] = None,
-) -> Optional[list[dict]]:
-    """محاولة جلب القرارات عبر JSON API."""
+    search: str = "",
+    csrf_token: Optional[str] = None,
+) -> dict:
+    """
+    بناء body طلب DataTables القياسي.
+    يدعم أعمدة بديلة للموقع.
+    """
+    chamber_value = CHAMBER_VALUE.get(chamber or "", chamber or "")
+
     payload: dict = {
-        "page": page,
-        "pageSize": limit,
-        "draw": page,
-        "start": (page - 1) * limit,
-        "length": limit,
+        "draw": draw,
+        "start": start,
+        "length": length,
+        # DataTables columns (نجرب أسماء متعددة)
+        "columns[0][data]": "RulingNumber",
+        "columns[0][name]": "RulingNumber",
+        "columns[0][searchable]": "true",
+        "columns[0][orderable]": "true",
+        "columns[0][search][value]": "",
+        "columns[0][search][regex]": "false",
+        "columns[1][data]": "FileNumber",
+        "columns[1][name]": "FileNumber",
+        "columns[1][searchable]": "true",
+        "columns[1][orderable]": "true",
+        "columns[1][search][value]": "",
+        "columns[1][search][regex]": "false",
+        "columns[2][data]": "RulingDate",
+        "columns[2][name]": "RulingDate",
+        "columns[2][searchable]": "true",
+        "columns[2][orderable]": "true",
+        "columns[2][search][value]": "",
+        "columns[2][search][regex]": "false",
+        "columns[3][data]": "Chamber",
+        "columns[3][name]": "Chamber",
+        "columns[3][searchable]": "true",
+        "columns[3][orderable]": "false",
+        "columns[3][search][value]": "",
+        "columns[3][search][regex]": "false",
+        "order[0][column]": "2",
+        "order[0][dir]": "desc",
+        "search[value]": search,
+        "search[regex]": "false",
+        # Filtres spécifiques au site
+        "ChambreId": chamber_value,
+        "Chambre": chamber_value,
+        "AnneePrononce": str(year) if year else "",
+        "Annee": str(year) if year else "",
+        "annee": str(year) if year else "",
+        "chambre": chamber_value,
     }
-    if chamber:
-        payload["chambre"] = chamber
-    if year:
-        payload["annee"] = year
 
-    for path in SEARCH_API_CANDIDATES:
-        url = urljoin(BASE_URL, path)
-        log.info(f"Trying JSON API: {url}")
-        try:
-            resp = session.post(url, data=payload, headers=JSON_HEADERS, timeout=TIMEOUT)
-            if resp.status_code in (404, 405):
-                continue
-            resp.raise_for_status()
-            ct = resp.headers.get("Content-Type", "")
-            if "json" not in ct and not resp.text.strip().startswith(("{", "[")):
-                continue
-            data = resp.json()
-            # DataTables format
-            if isinstance(data, dict) and "data" in data:
-                return data["data"]
-            if isinstance(data, list):
-                return data
-        except Exception as e:
-            log.debug(f"API attempt {path} failed: {e}")
+    if csrf_token:
+        payload["__RequestVerificationToken"] = csrf_token
 
-    return None
+    return payload
 
 
-# ── محاولة 2: HTML scraping ───────────────────────────────────────
+# ── تحليل استجابة DataTables ─────────────────────────────────────
 
-SEARCH_PAGE_CANDIDATES = [
-    "/ar/Arret/SearchArrets",
-    "/ar/Arret/ArretsListe",
-    "/ar/Arret/Index",
-    "/ar/Home/Index",
-    "/ar/Arret",
-    "/",
-]
+def _text(val: object) -> Optional[str]:
+    if val is None:
+        return None
+    s = str(val).strip()
+    # إزالة HTML tags إن وُجدت
+    s = re.sub(r"<[^>]+>", " ", s).strip()
+    return s if s else None
 
-def find_search_page(session: requests.Session) -> Optional[tuple[str, BeautifulSoup]]:
-    """العثور على صفحة البحث."""
-    for path in SEARCH_PAGE_CANDIDATES:
-        url = urljoin(BASE_URL, path)
-        log.info(f"Trying search page: {url}")
-        resp = safe_get(session, url)
+
+def parse_datatables_row(row: dict) -> dict:
+    """تحويل صف DataTables إلى قرار موحّد."""
+
+    def pick(*keys: str) -> Optional[str]:
+        for k in keys:
+            v = row.get(k) or row.get(k.lower()) or row.get(k.upper())
+            if v:
+                return _text(v)
+        return None
+
+    ruling_number = pick(
+        "RulingNumber", "NumeroDecision", "NumeroArret", "Numero", "numero",
+        "DecisionNumber", "rulingNumber", "NumeroDossier",
+    )
+    file_number = pick(
+        "FileNumber", "NumeroDossier", "Dossier", "dossier", "fileNumber",
+    )
+    ruling_date = pick(
+        "RulingDate", "DateDecision", "DateArret", "Date", "date", "rulingDate",
+    )
+    chamber = pick(
+        "Chamber", "Chambre", "chambre", "ChambreLibelle", "chambreLibelle",
+    )
+    subject = pick(
+        "Subject", "Objet", "objet", "Matiere", "matiere", "Libelle", "libelle",
+    )
+    source_url_raw = pick(
+        "Url", "url", "Link", "link", "DetailUrl", "detailUrl",
+        "DecisionUrl", "HRef", "href",
+    )
+    pdf_url_raw = pick(
+        "PdfUrl", "pdfUrl", "Pdf", "pdf", "PdfLink", "pdfLink",
+        "DocumentUrl", "documentUrl",
+    )
+
+    # بناء URLs كاملة
+    source_url = (
+        source_url_raw
+        if source_url_raw and source_url_raw.startswith("http")
+        else (urljoin(BASE_URL, source_url_raw) if source_url_raw else None)
+    )
+    pdf_url = (
+        pdf_url_raw
+        if pdf_url_raw and pdf_url_raw.startswith("http")
+        else (urljoin(BASE_URL, pdf_url_raw) if pdf_url_raw else None)
+    )
+
+    # استخراج السنة
+    year: Optional[int] = None
+    if ruling_date:
+        m = re.search(r"\b(19|20)\d{2}\b", ruling_date)
+        if m:
+            year = int(m.group())
+    if not year:
+        yr_raw = pick("Year", "Annee", "annee", "AnneePrononce")
+        if yr_raw:
+            m2 = re.search(r"\d{4}", yr_raw)
+            if m2:
+                year = int(m2.group())
+
+    return {
+        "ruling_number": ruling_number,
+        "file_number":   file_number,
+        "ruling_date":   ruling_date,
+        "chamber":       chamber,
+        "year":          year,
+        "subject":       subject,
+        "source_url":    source_url,
+        "pdf_url":       pdf_url,
+        "metadata":      row,   # الصف الكامل كـ metadata
+    }
+
+
+# ── استجابة DataTables الكاملة ────────────────────────────────────
+
+def parse_response(resp: requests.Response) -> Optional[tuple[list[dict], int]]:
+    """
+    يُعيد (قائمة القرارات, إجمالي السجلات).
+    يتعامل مع:
+      - DataTables: {"draw":…, "recordsTotal":…, "data":[…]}
+      - قائمة مباشرة: [{…}, …]
+      - مُغلَّف: {"results":[…]} أو {"decisions":[…]} أو {"items":[…]}
+    """
+    if not _is_json(resp):
+        log.warning("Response is not JSON (Content-Type: %s)", resp.headers.get("Content-Type"))
+        return None
+
+    try:
+        data = resp.json()
+    except Exception as exc:
+        log.error("JSON parse error: %s", exc)
+        return None
+
+    if isinstance(data, list):
+        rows = data
+        total = len(data)
+    elif isinstance(data, dict):
+        rows = (
+            data.get("data") or
+            data.get("Data") or
+            data.get("results") or
+            data.get("Results") or
+            data.get("decisions") or
+            data.get("Decisions") or
+            data.get("items") or
+            data.get("Items") or
+            []
+        )
+        total = int(
+            data.get("recordsTotal") or
+            data.get("RecordsTotal") or
+            data.get("total") or
+            data.get("Total") or
+            len(rows)
+        )
+    else:
+        return None
+
+    if not isinstance(rows, list):
+        return None
+
+    return [parse_datatables_row(r) for r in rows], total
+
+
+# ── محاولة استدعاء API ────────────────────────────────────────────
+
+def try_api(
+    session: requests.Session,
+    csrf_token: Optional[str],
+    page: int,
+    limit: int,
+    chamber: Optional[str],
+    year: Optional[int],
+    search: str = "",
+) -> Optional[tuple[list[dict], int]]:
+    """يجرب نقاط API المحتملة ويُعيد أول استجابة JSON صحيحة."""
+
+    start = (page - 1) * limit
+    payload = build_datatables_payload(
+        draw=page,
+        start=start,
+        length=limit,
+        chamber=chamber,
+        year=year,
+        search=search,
+        csrf_token=csrf_token,
+    )
+
+    post_headers = {
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "X-Requested-With": "XMLHttpRequest",
+        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        "Referer": urljoin(BASE_URL, SEARCH_PAGE),
+    }
+    if csrf_token:
+        post_headers["RequestVerificationToken"] = csrf_token
+
+    for path in API_CANDIDATES:
+        log.info("Trying API: POST %s", urljoin(BASE_URL, path))
+        resp = _post(session, path, payload, headers=post_headers)
         if not resp:
             continue
-        soup = BeautifulSoup(resp.text, "lxml")
-        # Check if it looks like a useful page (has ruling links or a form)
-        has_links = bool(soup.select("a[href*='Arret'], a[href*='arret'], a[href*='decision']"))
-        has_form = bool(soup.find("form"))
-        has_table = bool(soup.find("table"))
-        if has_links or has_form or has_table:
-            return url, soup
-    return None
-
-
-def extract_ruling_links_from_soup(soup: BeautifulSoup) -> list[str]:
-    """استخراج روابط القرارات من HTML."""
-    links = []
-    RULING_PATTERNS = [
-        "ArretsDetails", "ArretDetails", "Details", "decision", "Decision",
-        "ruling", "Ruling", "id=", "qarar", "Qarar",
-    ]
-    for a in soup.find_all("a", href=True):
-        href = a["href"]
-        if any(p in href for p in RULING_PATTERNS):
-            full = href if href.startswith("http") else urljoin(BASE_URL, href)
-            if BASE_URL in full and full not in links:
-                links.append(full)
-    return links
-
-
-def get_next_page_url(soup: BeautifulSoup, current_url: str) -> Optional[str]:
-    """الحصول على رابط الصفحة التالية."""
-    # Try rel="next"
-    next_tag = soup.find("a", rel="next")
-    if next_tag and next_tag.get("href"):
-        return urljoin(current_url, next_tag["href"])
-
-    # Try aria-label="Next" or common Arabic/French text
-    next_texts = {"التالي", "السابق →", "التالي ←", "Next", "»", "›", "Suivant", ">"}
-    for a in soup.find_all("a"):
-        text = (a.get_text() or "").strip()
-        if text in next_texts and a.get("href"):
-            href = a["href"]
-            if href not in ("#", "javascript:void(0)"):
-                return urljoin(current_url, href)
-
-    # Try pagination li.active + next sibling
-    active = soup.select_one(".pagination .active")
-    if active:
-        nxt = active.find_next_sibling("li")
-        if nxt:
-            a = nxt.find("a")
-            if a and a.get("href"):
-                return urljoin(current_url, a["href"])
-
-    # Try ?page= parameter increment
-    parsed = urlparse(current_url)
-    params = dict(p.split("=", 1) for p in parsed.query.split("&") if "=" in p)
-    if "page" in params:
-        try:
-            next_page = int(params["page"]) + 1
-            params["page"] = str(next_page)
-            qs = "&".join(f"{k}={v}" for k, v in params.items())
-            return f"{parsed.scheme}://{parsed.netloc}{parsed.path}?{qs}"
-        except ValueError:
-            pass
-
-    return None
-
-
-def parse_ruling_from_detail(
-    soup: BeautifulSoup, url: str
-) -> dict:
-    """استخراج بيانات قرار من صفحة التفاصيل."""
-    ruling: dict = {
-        "source_url": url,
-        "pdf_url": None,
-        "ruling_number": None,
-        "file_number": None,
-        "ruling_date": None,
-        "chamber": None,
-        "year": None,
-        "subject": None,
-        "metadata": {},
-    }
-
-    # All visible text
-    all_text = soup.get_text(separator=" ", strip=True)
-
-    # PDF link
-    pdf_link = soup.find("a", href=re.compile(r"\.pdf", re.I))
-    if pdf_link:
-        href = pdf_link["href"]
-        ruling["pdf_url"] = href if href.startswith("http") else urljoin(BASE_URL, href)
-
-    # Extract metadata from table or definition list
-    for table in soup.find_all("table"):
-        for row in table.find_all("tr"):
-            cells = row.find_all(["td", "th"])
-            if len(cells) >= 2:
-                key = cells[0].get_text(strip=True)
-                val = cells[1].get_text(strip=True)
-                if key and val:
-                    ruling["metadata"][key] = val
-
-    for dt, dd in zip(soup.find_all("dt"), soup.find_all("dd")):
-        key = dt.get_text(strip=True)
-        val = dd.get_text(strip=True)
-        if key and val:
-            ruling["metadata"][key] = val
-
-    # Try to fill fields from metadata
-    meta = ruling["metadata"]
-    for k, v in meta.items():
-        k_lower = k.lower()
-        if any(w in k_lower for w in ["رقم القرار", "ruling number", "numéro", "رقم"]):
-            if not ruling["ruling_number"]:
-                ruling["ruling_number"] = v
-        elif any(w in k_lower for w in ["رقم الملف", "file number", "dossier"]):
-            if not ruling["file_number"]:
-                ruling["file_number"] = v
-        elif any(w in k_lower for w in ["تاريخ", "date"]):
-            if not ruling["ruling_date"]:
-                ruling["ruling_date"] = extract_date(v) or v
-        elif any(w in k_lower for w in ["غرفة", "chambre", "chamber"]):
-            if not ruling["chamber"]:
-                ruling["chamber"] = detect_chamber(v) or v
-        elif any(w in k_lower for w in ["موضوع", "objet", "subject"]):
-            if not ruling["subject"]:
-                ruling["subject"] = v
-
-    # Fallback: regex from full text
-    if not ruling["ruling_number"]:
-        m = re.search(r"(?:قرار|حكم)\s*(?:عدد|رقم)?\s*[:：]?\s*(\d[\d/]*)", all_text)
-        if not m:
-            m = re.search(r"(?:رقم|عدد)\s*[:：]?\s*(\d[\d/]*)", all_text)
-        if m:
-            ruling["ruling_number"] = m.group(1)
-
-    if not ruling["file_number"]:
-        m = re.search(r"(?:ملف|dossier)\s*(?:رقم|عدد|n°?)?\s*[:：]?\s*(\d[\d/\-]*)", all_text, re.I)
-        if m:
-            ruling["file_number"] = m.group(1)
-
-    if not ruling["ruling_date"]:
-        ruling["ruling_date"] = extract_date(all_text)
-
-    if not ruling["chamber"]:
-        ruling["chamber"] = detect_chamber(all_text)
-
-    if not ruling["year"]:
-        if ruling["ruling_date"]:
-            m = re.match(r"(\d{4})", ruling["ruling_date"])
-            if m:
-                ruling["year"] = int(m.group(1))
-        if not ruling["year"]:
-            ruling["year"] = extract_year(all_text)
-
-    return ruling
-
-
-def parse_ruling_from_list_item(element, base_url: str) -> Optional[dict]:
-    """استخراج بيانات أولية من عنصر في قائمة النتائج."""
-    text = element.get_text(separator=" ", strip=True)
-    link = element.find("a", href=True)
-    if not link:
-        return None
-    href = link["href"]
-    url = href if href.startswith("http") else urljoin(base_url, href)
-
-    ruling: dict = {
-        "source_url": url,
-        "pdf_url": None,
-        "ruling_number": None,
-        "file_number": None,
-        "ruling_date": extract_date(text),
-        "chamber": detect_chamber(text),
-        "year": extract_year(text),
-        "subject": None,
-        "metadata": {},
-    }
-
-    m = re.search(r"(?:رقم|عدد|قرار)\s*[:：]?\s*(\d[\d/]*)", text)
-    if m:
-        ruling["ruling_number"] = m.group(1)
-
-    return ruling
-
-
-def scrape_listing_page(
-    session: requests.Session,
-    url: str,
-    limit: int = 20,
-) -> tuple[list[dict], Optional[str]]:
-    """جلب قائمة القرارات من صفحة واحدة."""
-    resp = safe_get(session, url)
-    if not resp:
-        return [], None
-
-    soup = BeautifulSoup(resp.text, "lxml")
-    rulings = []
-
-    # Strategy 1: table rows
-    tables = soup.find_all("table")
-    for table in tables:
-        rows = table.find_all("tr")
-        for row in rows[1:]:  # skip header
-            if len(rulings) >= limit:
-                break
-            r = parse_ruling_from_list_item(row, url)
-            if r:
-                rulings.append(r)
-
-    # Strategy 2: list items / cards
-    if not rulings:
-        for el in soup.select(".card, .ruling-item, .arret-item, .decision-item, li"):
-            if len(rulings) >= limit:
-                break
-            r = parse_ruling_from_list_item(el, url)
-            if r:
-                rulings.append(r)
-
-    # Strategy 3: all ruling links directly
-    if not rulings:
-        links = extract_ruling_links_from_soup(soup)
-        for link in links[:limit]:
-            rulings.append({
-                "source_url": link,
-                "pdf_url": None,
-                "ruling_number": None,
-                "file_number": None,
-                "ruling_date": None,
-                "chamber": None,
-                "year": None,
-                "subject": None,
-                "metadata": {},
-            })
-
-    next_url = get_next_page_url(soup, url)
-    return rulings, next_url
-
-
-def enrich_ruling(session: requests.Session, ruling: dict) -> dict:
-    """جلب صفحة تفاصيل القرار لإكمال البيانات."""
-    url = ruling["source_url"]
-    resp = safe_get(session, url)
-    if not resp:
-        log.warning(f"Could not fetch detail page: {url}")
-        return ruling
-
-    soup = BeautifulSoup(resp.text, "lxml")
-    enriched = parse_ruling_from_detail(soup, url)
-
-    # Merge: prefer enriched data but keep existing non-null values
-    for key in ["ruling_number", "file_number", "ruling_date", "chamber", "year", "subject", "pdf_url"]:
-        if enriched.get(key) and not ruling.get(key):
-            ruling[key] = enriched[key]
-        elif enriched.get(key):
-            ruling[key] = enriched[key]
-
-    ruling["metadata"].update(enriched.get("metadata", {}))
-    return ruling
-
-
-# ── محاولة 3: Search form submit ─────────────────────────────────
-
-def try_search_form(
-    session: requests.Session,
-    soup: BeautifulSoup,
-    page_url: str,
-    chamber: Optional[str] = None,
-    year: Optional[int] = None,
-    page: int = 1,
-) -> Optional[list[str]]:
-    """إرسال نموذج البحث والحصول على روابط."""
-    form = soup.find("form")
-    if not form:
-        return None
-
-    action = form.get("action", page_url)
-    action_url = action if action.startswith("http") else urljoin(page_url, action)
-    method = form.get("method", "get").lower()
-
-    form_data: dict = {}
-    for inp in form.find_all(["input", "select", "textarea"]):
-        name = inp.get("name")
-        if not name:
+        if resp.status_code in (404, 405, 500):
+            log.debug("  → %d, skipping", resp.status_code)
             continue
-        if inp.name == "input":
-            itype = inp.get("type", "text").lower()
-            if itype in ("submit", "button", "image", "reset"):
-                continue
-            form_data[name] = inp.get("value", "")
-        elif inp.name == "select":
-            selected = inp.find("option", selected=True)
-            form_data[name] = selected["value"] if selected else ""
+        result = parse_response(resp)
+        if result:
+            rulings, total = result
+            log.info("  → ✓ %d rulings (total: %d)", len(rulings), total)
+            return rulings, total
+        log.debug("  → response not recognized as DataTables JSON")
 
-    # Fill in search parameters
-    if chamber:
-        for key in form_data:
-            if "chambre" in key.lower() or "غرفة" in key:
-                form_data[key] = chamber
-    if year:
-        for key in form_data:
-            if "annee" in key.lower() or "سنة" in key or "year" in key.lower():
-                form_data[key] = str(year)
-    if page > 1:
-        for key in form_data:
-            if "page" in key.lower():
-                form_data[key] = str(page)
-
-    log.info(f"Submitting form: {action_url} [{method}]")
-    if method == "post":
-        resp = safe_post(session, action_url, form_data)
-    else:
-        qs = urlencode(form_data)
-        resp = safe_get(session, f"{action_url}?{qs}")
-
-    if not resp:
-        return None
-
-    soup2 = BeautifulSoup(resp.text, "lxml")
-    return extract_ruling_links_from_soup(soup2)
+    return None
 
 
-# ── الدالة الرئيسية للجلب ────────────────────────────────────────
+# ── RSS / Atom ────────────────────────────────────────────────────
 
-def scrape(
+NS = {
+    "atom": "http://www.w3.org/2005/Atom",
+    "media": "http://search.yahoo.com/mrss/",
+}
+
+def _rss_text(el: Optional[ET.Element]) -> Optional[str]:
+    return el.text.strip() if el is not None and el.text else None
+
+
+def parse_rss(content: str) -> list[dict]:
+    """تحليل RSS/Atom وتحويله إلى قرارات."""
+    rulings: list[dict] = []
+    try:
+        root = ET.fromstring(content)
+    except ET.ParseError as exc:
+        log.error("RSS parse error: %s", exc)
+        return rulings
+
+    # RSS 2.0
+    items = root.findall(".//item")
+    if not items:
+        # Atom
+        items = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+    for item in items:
+        def g(tag: str) -> Optional[str]:
+            el = item.find(tag)
+            return _rss_text(el)
+
+        title   = g("title")   or g("{http://www.w3.org/2005/Atom}title")
+        link    = g("link")    or g("{http://www.w3.org/2005/Atom}link")
+        pubdate = g("pubDate") or g("{http://www.w3.org/2005/Atom}published")
+        desc    = g("description") or g("{http://www.w3.org/2005/Atom}summary")
+
+        # Atom link is an attribute
+        if not link:
+            link_el = item.find("{http://www.w3.org/2005/Atom}link")
+            if link_el is not None:
+                link = link_el.get("href")
+
+        # استخراج السنة من التاريخ
+        year: Optional[int] = None
+        if pubdate:
+            m = re.search(r"\b(19|20)\d{2}\b", pubdate)
+            if m:
+                year = int(m.group())
+
+        ruling = {
+            "ruling_number": None,
+            "file_number":   None,
+            "ruling_date":   pubdate,
+            "chamber":       None,
+            "year":          year,
+            "subject":       title,
+            "source_url":    link,
+            "pdf_url":       None,
+            "metadata":      {"title": title, "description": desc},
+        }
+
+        # محاولة استخراج رقم القرار من العنوان
+        if title:
+            m2 = re.search(r"(?:قرار|حكم|عدد|رقم)\s*[:：]?\s*(\d[\d/]*)", title)
+            if m2:
+                ruling["ruling_number"] = m2.group(1)
+
+        rulings.append(ruling)
+
+    return rulings
+
+
+def try_rss(session: requests.Session) -> Optional[list[dict]]:
+    """يجرب جميع مسارات RSS المحتملة."""
+    for path in RSS_CANDIDATES:
+        log.info("Trying RSS: GET %s", urljoin(BASE_URL, path))
+        resp = _get(session, path, headers={"Accept": "application/rss+xml, application/xml, text/xml, */*"})
+        if not resp:
+            continue
+        ct = resp.headers.get("Content-Type", "")
+        text = resp.text.strip()
+        if not (
+            "xml" in ct or "rss" in ct or "atom" in ct or
+            text.startswith("<?xml") or "<rss" in text or "<feed" in text
+        ):
+            continue
+        rulings = parse_rss(text)
+        if rulings:
+            log.info("  → ✓ %d items from RSS", len(rulings))
+            return rulings
+        log.debug("  → RSS found but empty")
+
+    return None
+
+
+# ── الدالة الرئيسية ───────────────────────────────────────────────
+
+def run(
     page: int = 1,
     limit: int = 20,
     chamber: Optional[str] = None,
     year: Optional[int] = None,
-    enrich: bool = True,
+    search: str = "",
     proxy: Optional[str] = None,
-    max_pages: int = 10,
+    rss_mode: bool = False,
 ) -> dict:
-    """
-    الدالة الرئيسية.
-    تُعيد: { rulings: [...], total: int, pages_scraped: int, errors: [...] }
-    """
     session = make_session(proxy)
-    rulings: list[dict] = []
-    errors: list[str] = []
-    pages_scraped = 0
 
-    # ── 1. محاولة الـ home page أولاً للحصول على cookies ────
-    log.info("Loading home page...")
-    home_resp = safe_get(session, BASE_URL)
-    if not home_resp:
+    # ── 1. اختبار الوصول ─────────────────────────────────────────
+    log.info("Connecting to %s…", BASE_URL)
+    resp = _get(session, SEARCH_PAGE)
+    if not resp:
         return {
             "rulings": [],
             "total": 0,
-            "pages_scraped": 0,
-            "errors": ["Cannot reach juriscassation.cspj.ma — site may be geo-blocked or down"],
+            "source": None,
+            "errors": ["Cannot reach juriscassation.cspj.ma — geo-blocked or down"],
             "geo_blocked": True,
         }
+    log.info("Connected ✓ (HTTP %d)", resp.status_code)
 
-    home_soup = BeautifulSoup(home_resp.text, "lxml")
-    log.info(f"Home page title: {home_soup.title.string if home_soup.title else 'N/A'}")
-    human_delay(1, 2)
-
-    # ── 2. محاولة JSON API ────────────────────────────────────
-    log.info("Attempting JSON API...")
-    api_results = try_json_api(session, page=page, limit=limit, chamber=chamber, year=year)
-
-    if api_results:
-        log.info(f"JSON API returned {len(api_results)} items")
-        for item in api_results[:limit]:
-            ruling = {
-                "source_url": item.get("url") or item.get("Url") or item.get("sourceUrl", ""),
-                "pdf_url": item.get("pdfUrl") or item.get("pdf") or item.get("urlPdf"),
-                "ruling_number": (
-                    item.get("rulingNumber") or item.get("NumeroArret") or
-                    item.get("numeroArret") or item.get("numero")
-                ),
-                "file_number": (
-                    item.get("fileNumber") or item.get("NumeroDossier") or
-                    item.get("numeroDossier") or item.get("dossier")
-                ),
-                "ruling_date": (
-                    item.get("rulingDate") or item.get("DateArret") or
-                    item.get("dateArret") or item.get("date")
-                ),
-                "chamber": (
-                    detect_chamber(item.get("chambre", "") or item.get("chamber", "") or "") or
-                    item.get("chambre") or item.get("chamber")
-                ),
-                "year": item.get("year") or item.get("annee") or item.get("Annee"),
-                "subject": item.get("subject") or item.get("objet") or item.get("Objet"),
-                "metadata": {k: v for k, v in item.items()},
+    # ── 2. وضع RSS ────────────────────────────────────────────────
+    if rss_mode:
+        rulings = try_rss(session)
+        if rulings:
+            return {
+                "rulings": rulings[:limit],
+                "total": len(rulings),
+                "source": "rss",
+                "errors": [],
+                "geo_blocked": False,
             }
-            if ruling["source_url"]:
-                rulings.append(ruling)
-        pages_scraped = 1
+        return {
+            "rulings": [],
+            "total": 0,
+            "source": "rss",
+            "errors": ["No RSS feed found or feed is empty"],
+            "geo_blocked": False,
+        }
 
-    # ── 3. HTML Scraping إذا فشل API ─────────────────────────
-    if not rulings:
-        log.info("JSON API failed, falling back to HTML scraping...")
+    # ── 3. CSRF token ─────────────────────────────────────────────
+    csrf_token = get_csrf_token(session)
+    time.sleep(random.uniform(0.5, 1.5))
 
-        search_page = find_search_page(session)
-        if not search_page:
-            errors.append("Could not find any accessible search/listing page")
-            return {"rulings": [], "total": 0, "pages_scraped": 0, "errors": errors, "geo_blocked": False}
+    # ── 4. API مباشر ─────────────────────────────────────────────
+    result = try_api(session, csrf_token, page, limit, chamber, year, search)
+    if result:
+        rulings, total = result
+        return {
+            "rulings": rulings,
+            "total": total,
+            "source": "api",
+            "errors": [],
+            "geo_blocked": False,
+        }
 
-        current_url, current_soup = search_page
-
-        # محاولة نموذج البحث
-        form_links = try_search_form(session, current_soup, current_url, chamber, year, page)
-        if form_links:
-            log.info(f"Form search returned {len(form_links)} links")
-            current_url = form_links[0] if len(form_links) == 1 else current_url
-            human_delay(1, 2)
-
-        # جلب الصفحات
-        remaining = limit
-        current_listing_url = current_url
-
-        # Navigate to the correct starting page
-        if page > 1:
-            params = {"page": str(page)}
-            if chamber:
-                params["chambre"] = chamber
-            if year:
-                params["annee"] = str(year)
-            current_listing_url = f"{current_url}?{urlencode(params)}"
-
-        for _ in range(max_pages):
-            if remaining <= 0:
-                break
-
-            log.info(f"Scraping listing page: {current_listing_url}")
-            page_rulings, next_url = scrape_listing_page(session, current_listing_url, remaining)
-
-            if not page_rulings:
-                break
-
-            rulings.extend(page_rulings[:remaining])
-            remaining -= len(page_rulings)
-            pages_scraped += 1
-
-            if not next_url or remaining <= 0:
-                break
-
-            human_delay(1.5, 3)
-            current_listing_url = next_url
-
-    # ── 4. إثراء البيانات من صفحات التفاصيل ─────────────────
-    if enrich and rulings:
-        log.info(f"Enriching {len(rulings)} rulings from detail pages...")
-        enriched: list[dict] = []
-        for i, ruling in enumerate(rulings):
-            if ruling.get("source_url"):
-                log.info(f"  [{i+1}/{len(rulings)}] {ruling['source_url']}")
-                human_delay(0.8, 2.0)
-                try:
-                    ruling = enrich_ruling(session, ruling)
-                except Exception as e:
-                    errors.append(f"{ruling['source_url']}: {e}")
-            enriched.append(ruling)
-        rulings = enriched
-
-    log.info(f"Done: {len(rulings)} rulings collected, {len(errors)} errors, {pages_scraped} pages")
+    # ── 5. RSS كبديل أخير ────────────────────────────────────────
+    log.info("API failed — trying RSS as fallback…")
+    rss_rulings = try_rss(session)
+    if rss_rulings:
+        return {
+            "rulings": rss_rulings[:limit],
+            "total": len(rss_rulings),
+            "source": "rss_fallback",
+            "errors": ["API unavailable — data from RSS feed"],
+            "geo_blocked": False,
+        }
 
     return {
-        "rulings": rulings,
-        "total": len(rulings),
-        "pages_scraped": pages_scraped,
-        "errors": errors,
+        "rulings": [],
+        "total": 0,
+        "source": None,
+        "errors": [
+            "All API endpoints returned non-JSON responses.",
+            "No RSS feed found.",
+            "The site may require a Moroccan IP — use --proxy socks5://127.0.0.1:4000",
+        ],
         "geo_blocked": False,
     }
 
 
 # ── نقطة الدخول ──────────────────────────────────────────────────
 
-def main():
-    parser = argparse.ArgumentParser(description="كاشط محكمة النقض المغربية")
-    parser.add_argument("--page", type=int, default=1, help="رقم الصفحة (افتراضي: 1)")
-    parser.add_argument("--limit", type=int, default=20, help="عدد القرارات (افتراضي: 20)")
-    parser.add_argument("--chamber", type=str, help="الغرفة: civil/criminal/commercial/social/administrative")
-    parser.add_argument("--year", type=int, help="السنة (مثال: 2024)")
-    parser.add_argument("--proxy", type=str, help="البروكسي (مثال: socks5://127.0.0.1:4000)")
-    parser.add_argument("--no-enrich", action="store_true", help="عدم جلب صفحات التفاصيل")
-    parser.add_argument("--max-pages", type=int, default=5, help="أقصى عدد للصفحات")
-    parser.add_argument("--test", action="store_true", help="اختبار الاتصال فقط")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="عميل API محكمة النقض المغربية")
+    parser.add_argument("--page",    type=int, default=1,  help="رقم الصفحة")
+    parser.add_argument("--limit",   type=int, default=20, help="عدد القرارات")
+    parser.add_argument("--chamber", type=str, help="الغرفة: civil | criminal | commercial | social | administrative | family")
+    parser.add_argument("--year",    type=int, help="السنة")
+    parser.add_argument("--search",  type=str, default="", help="نص البحث")
+    parser.add_argument("--proxy",   type=str, help="البروكسي (مثال: socks5://127.0.0.1:4000)")
+    parser.add_argument("--rss",     action="store_true", help="وضع RSS فقط")
+    parser.add_argument("--test",    action="store_true", help="اختبار الاتصال فقط")
     args = parser.parse_args()
 
     if args.test:
         session = make_session(args.proxy)
-        resp = safe_get(session, BASE_URL)
+        resp = _get(session, SEARCH_PAGE)
         if resp:
-            soup = BeautifulSoup(resp.text, "lxml")
-            title = soup.title.string if soup.title else "N/A"
-            links = extract_ruling_links_from_soup(soup)
-            result = {"success": True, "title": title, "links_found": len(links)}
+            # استخراج عنوان الصفحة
+            m = re.search(r"<title>([^<]+)</title>", resp.text, re.I)
+            title = m.group(1).strip() if m else "N/A"
+            csrf = get_csrf_token(session)
+            result: dict = {
+                "success":    True,
+                "status":     resp.status_code,
+                "url":        resp.url,
+                "title":      title,
+                "csrf_found": csrf is not None,
+                "page_size":  len(resp.text),
+            }
         else:
             result = {"success": False, "error": "Cannot reach site (geo-blocked or down)"}
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return
 
-    result = scrape(
+    output = run(
         page=args.page,
         limit=args.limit,
         chamber=args.chamber,
         year=args.year,
-        enrich=not args.no_enrich,
+        search=args.search,
         proxy=args.proxy,
-        max_pages=args.max_pages,
+        rss_mode=args.rss,
     )
-
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
