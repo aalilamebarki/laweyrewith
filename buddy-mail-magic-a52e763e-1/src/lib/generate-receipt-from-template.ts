@@ -505,7 +505,7 @@ export async function generateReceiptFromTemplate(
 
   // 8. Assemble body XML  (compact — all on one page)
   const body = [
-    emptyP('60'),
+    emptyP('40'),
 
     // ── Title ──
     arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '0' }),
@@ -526,7 +526,7 @@ export async function generateReceiptFromTemplate(
       </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
     </w:p>`,
 
-    emptyP('60'),
+    emptyP('40'),
 
     // ── Info table ──
     infoTable(infoRows, f),
@@ -560,18 +560,24 @@ export async function generateReceiptFromTemplate(
       arP(`ملاحظات: ${invoice.description}`, f, { sz: szLegal, color: GRAY, borderRight: true, indR: '80', indL: '80', after: '20' }),
     ] : []),
 
-    emptyP('40'),
+    // ── Divider: bottom border on this paragraph, then legal statement below ──
+    `<w:p>
+      <w:pPr>
+        <w:spacing w:before="20" w:after="20"/>
+        <w:pBdr>
+          <w:bottom w:val="single" w:sz="6" w:space="4" w:color="${GOLD}"/>
+        </w:pBdr>
+      </w:pPr>
+    </w:p>`,
 
     // ── Legal statement (Arabic only — official Moroccan language) ──
-    // Has a top border acting as divider — replaces the old divP() + emptyP
     `<w:p>
       <w:pPr>
         <w:bidi/>
         <w:jc w:val="right"/>
-        <w:spacing w:before="40" w:after="20"/>
+        <w:spacing w:before="0" w:after="20"/>
         <w:pBdr>
-          <w:top    w:val="single" w:sz="6" w:space="4" w:color="${GOLD}"/>
-          <w:right  w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/>
+          <w:right w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/>
         </w:pBdr>
         <w:ind w:right="120" w:left="120"/>
       </w:pPr>
@@ -586,7 +592,7 @@ export async function generateReceiptFromTemplate(
       </w:r>
     </w:p>`,
 
-    emptyP('80'),
+    emptyP('40'),
 
     // ── QR (left) + Signature (right) — side by side ──
     sigQrTable,
