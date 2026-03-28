@@ -521,44 +521,43 @@ const DocumentGenerator = () => {
     };
 
     try {
-      let ragContext = "";
+      let resp: Response | null = null;
+
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
         if (token) {
-          const ragResp = await fetch("/api/rag/rag-context", {
+          const ragResp = await fetch("/api/rag/generate-doc", {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ query: fullUserContent, limit: 5 }),
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              messages: newMessages,
+              threadContext,
+              query: fullUserContent,
+            }),
           });
           if (ragResp.ok) {
-            const ragData = await ragResp.json();
-            ragContext = ragData.context || "";
+            resp = ragResp;
           }
         }
-      } catch { /* RAG context fetch is optional */ }
+      } catch { /* RAG generate-doc is best-effort; fall back below */ }
 
-      const messagesToSend = ragContext
-        ? [
-            {
-              role: "system" as const,
-              content: `قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${ragContext}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`,
+      if (!resp) {
+        resp = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
             },
-            ...newMessages,
-          ]
-        : newMessages;
-
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({ messages: messagesToSend, threadContext }),
-        }
-      );
+            body: JSON.stringify({ messages: newMessages, threadContext }),
+          }
+        );
+      }
 
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({ error: 'خطأ' }));

@@ -128,27 +128,47 @@ router.post(
           console.log("[rag] Cleared all existing chunks for re-embedding");
         }
 
-        const rulings = await db
-          .select({
-            id: cassationRulings.id,
-            full_text: cassationRulings.full_text,
-            text_chunks: cassationRulings.text_chunks,
-            ai_summary: cassationRulings.ai_summary,
-            subject: cassationRulings.subject,
-            chamber: cassationRulings.chamber,
-            legal_branch: cassationRulings.legal_branch,
-            year: cassationRulings.year,
-            ruling_number: cassationRulings.ruling_number,
-          })
+        const PAGE_SIZE = 200;
+        const countResult = await db
+          .select({ count: sql<number>`count(*)::int` })
           .from(cassationRulings);
+        const totalRulings = countResult[0]?.count ?? 0;
 
-        embeddingJob!.total = rulings.length;
-        console.log(`[rag] Starting embedding for ${rulings.length} rulings (batchSize=${batchSize})`);
+        embeddingJob!.total = totalRulings;
+        console.log(`[rag] Starting embedding for ${totalRulings} rulings (batchSize=${batchSize})`);
 
-        for (let batchStart = 0; batchStart < rulings.length; batchStart += batchSize) {
-          if (embeddingJob!.shouldStop) break;
+        let pageOffset = 0;
+        let hasMore = true;
 
-          const batch = rulings.slice(batchStart, batchStart + batchSize);
+        while (hasMore && !embeddingJob!.shouldStop) {
+          const rulings = await db
+            .select({
+              id: cassationRulings.id,
+              full_text: cassationRulings.full_text,
+              text_chunks: cassationRulings.text_chunks,
+              ai_summary: cassationRulings.ai_summary,
+              subject: cassationRulings.subject,
+              chamber: cassationRulings.chamber,
+              legal_branch: cassationRulings.legal_branch,
+              year: cassationRulings.year,
+              ruling_number: cassationRulings.ruling_number,
+            })
+            .from(cassationRulings)
+            .orderBy(cassationRulings.id)
+            .limit(PAGE_SIZE)
+            .offset(pageOffset);
+
+          if (rulings.length === 0) {
+            hasMore = false;
+            break;
+          }
+          pageOffset += rulings.length;
+          if (rulings.length < PAGE_SIZE) hasMore = false;
+
+          for (let batchStart = 0; batchStart < rulings.length; batchStart += batchSize) {
+            if (embeddingJob!.shouldStop) break;
+
+            const batch = rulings.slice(batchStart, batchStart + batchSize);
 
           const batchPromises = batch.map(async (ruling) => {
             if (embeddingJob!.shouldStop) return;
@@ -242,6 +262,7 @@ router.post(
           });
 
           await Promise.all(batchPromises);
+          }
         }
 
         console.log(
@@ -468,20 +489,24 @@ const DOC_GENERATION_PROMPT = `أنت محامٍ مغربي متمرس متخص�
 
 router.post("/generate-doc", requireRagAccess, async (req: Request, res: Response) => {
   try {
-    const { docType, brief, clientInfo, caseDetails } = req.body;
-    if (!brief) return res.status(400).json({ error: "Brief required" });
+    const { docType, brief, clientInfo, caseDetails, messages, threadContext, query } = req.body;
 
-    const searchQuery = [
-      brief,
-      docType ? `نوع الوثيقة: ${docType}` : "",
-      caseDetails?.caseType ? `نوع القضية: ${caseDetails.caseType}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const isStreamMode = Array.isArray(messages);
+    const searchQuery = isStreamMode
+      ? (query || (messages.length > 0 ? messages[messages.length - 1]?.content : ""))
+      : [
+          brief,
+          docType ? `نوع الوثيقة: ${docType}` : "",
+          caseDetails?.caseType ? `نوع القضية: ${caseDetails.caseType}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+    if (!searchQuery && !brief) return res.status(400).json({ error: "Brief or query required" });
 
     let context = "";
     try {
-      const queryEmbedding = await generateEmbedding(searchQuery);
+      const queryEmbedding = await generateEmbedding(searchQuery || brief || "");
       const searchResults = await semanticSearchDB(queryEmbedding, {
         limit: 5,
         threshold: 0.35,
@@ -492,6 +517,34 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.warn("[rag] Doc search failed:", msg);
+    }
+
+    if (isStreamMode) {
+      const lastUserMsg = messages[messages.length - 1]?.content || "";
+      const systemContext = context
+        ? `قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${context}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`
+        : "";
+
+      const aiResponse = await generateAIResponse(
+        DOC_GENERATION_PROMPT,
+        lastUserMsg,
+        systemContext
+      );
+
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+
+      const words = aiResponse.split(/(\s+)/);
+      for (const word of words) {
+        const data = JSON.stringify({
+          choices: [{ delta: { content: word } }],
+        });
+        res.write(`data: ${data}\n\n`);
+      }
+      res.write("data: [DONE]\n\n");
+      res.end();
+      return;
     }
 
     const userMessage = [
