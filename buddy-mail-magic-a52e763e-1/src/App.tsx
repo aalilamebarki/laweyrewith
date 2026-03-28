@@ -33,6 +33,7 @@ const BlogArticle = lazy(() => import("./pages/BlogArticle"));
 const LegalFeeCalculator = lazy(() => import("./pages/LegalFeeCalculator"));
 const CaseTracker = lazy(() => import("./pages/CaseTracker"));
 const CourtMap = lazy(() => import("./pages/CourtMap"));
+const CourtDetail = lazy(() => import("./pages/CourtDetail"));
 const AIConsultation = lazy(() => import("./pages/AIConsultation"));
 const About = lazy(() => import("./pages/About"));
 const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
@@ -101,6 +102,7 @@ const AnimatedRoutes = () => {
           <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
           <Route path="/case-tracker" element={<CaseTracker />} />
           <Route path="/court-map" element={<CourtMap />} />
+          <Route path="/court-map/:courtSlug" element={<CourtDetail />} />
           <Route path="/ai-consultation" element={<AIConsultation />} />
           <Route path="/about" element={<About />} />
           <Route path="/documents" element={<DocumentCenter />} />

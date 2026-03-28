@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { createClient } from "@supabase/supabase-js";
+import { getAllCourtPages } from "../../src/lib/court-mapping";
 
 const router = Router();
 
@@ -48,6 +49,22 @@ router.get("/sitemap.xml", async (req: Request, res: Response) => {
     <priority>${p.priority}</priority>
   </url>`
     );
+
+    try {
+      const courtPages = getAllCourtPages();
+      for (const court of courtPages) {
+        urls.push(
+          `  <url>
+    <loc>${escapeXml(origin + "/court-map/" + court.slug)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>`
+        );
+      }
+    } catch (e) {
+      console.error("[sitemap] Error generating court pages:", e);
+    }
 
     if (supabase) {
       const { data: articles } = await supabase

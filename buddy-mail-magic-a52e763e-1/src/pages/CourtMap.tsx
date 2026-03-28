@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import SEOHead from '@/components/SEOHead';
 import AutoBreadcrumb from '@/components/AutoBreadcrumb';
@@ -8,7 +8,7 @@ import {
   Scale, Search, ChevronDown, ChevronUp, Building2, MapPin,
   ExternalLink, Filter, LayoutGrid, List, TreePine, X, Menu,
   Landmark, Briefcase, ShieldCheck, Hash, FolderOpen, CalendarDays,
-  BarChart3, ArrowLeft, Gavel,
+  BarChart3, ArrowLeft, Gavel, Map as MapIcon, Navigation,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,11 +19,14 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory } from '@/lib/court-mapping';
+import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory, generateCourtSlug } from '@/lib/court-mapping';
 import { supabase } from '@/integrations/supabase/client';
 import ThemeToggle from '@/components/ThemeToggle';
+import DirectionsButton from '@/components/DirectionsButton';
 
-type ViewMode = 'tree' | 'cards' | 'table';
+const InteractiveCourtMap = lazy(() => import('@/components/InteractiveCourtMap'));
+
+type ViewMode = 'tree' | 'cards' | 'table' | 'map';
 type CategoryFilter = 'all' | CourtCategory;
 
 const categoryConfig: Record<CategoryFilter, { label: string; icon: typeof Scale; color: string }> = {
@@ -226,6 +229,8 @@ const CourtMap = () => {
         jurisdiction: info.jurisdiction,
         codeTypes: info.codeTypes,
         mahakimLink: buildMahakimLink(ac.portalLabel),
+        lat: ac.lat,
+        lng: ac.lng,
       };
     }
     const pc = ac.primaryCourts[selectedCourt.pcIdx!];
@@ -240,6 +245,8 @@ const CourtMap = () => {
       jurisdiction: info.jurisdiction,
       codeTypes: info.codeTypes,
       mahakimLink: buildMahakimLink(pc.portalLabel),
+      lat: pc.lat,
+      lng: pc.lng,
     };
   }, [selectedCourt]);
 
@@ -408,6 +415,7 @@ const CourtMap = () => {
                     { mode: 'tree' as ViewMode, icon: TreePine, label: 'شجرة' },
                     { mode: 'cards' as ViewMode, icon: LayoutGrid, label: 'بطاقات' },
                     { mode: 'table' as ViewMode, icon: List, label: 'جدول' },
+                    { mode: 'map' as ViewMode, icon: MapIcon, label: 'خريطة' },
                   ]).map(v => (
                     <Tooltip key={v.mode}>
                       <TooltipTrigger asChild>
@@ -459,7 +467,16 @@ const CourtMap = () => {
                 </motion.div>
               )}
 
-              {filteredHierarchy.length === 0 ? (
+              {viewMode === 'map' ? (
+                <Suspense fallback={<div className="flex items-center justify-center h-[600px] bg-muted/20 rounded-xl"><div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>}>
+                  <InteractiveCourtMap
+                    categoryFilter={categoryFilter}
+                    cityFilter={cityFilter}
+                    searchQuery={searchQuery}
+                    height="calc(100vh - 280px)"
+                  />
+                </Suspense>
+              ) : filteredHierarchy.length === 0 ? (
                 <div className="text-center py-16 space-y-4">
                   <Search className="h-12 w-12 text-muted-foreground/30 mx-auto" />
                   <p className="text-lg font-semibold">لا توجد نتائج</p>
@@ -754,7 +771,9 @@ const CardsView = ({ courts, onSelectCourt, selectedCourt, courtStats, isLoggedI
                 <Badge variant="outline" className="text-[10px]">{categoryLabel[ac.category]}</Badge>
               </div>
               <div>
-                <h3 className="text-sm font-bold text-foreground leading-relaxed">{ac.label}</h3>
+                <Link to={`/court-map/${generateCourtSlug(ac.label)}`} className="hover:text-primary transition-colors">
+                  <h3 className="text-sm font-bold text-foreground leading-relaxed">{ac.label}</h3>
+                </Link>
                 <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
                   <MapPin className="h-3 w-3" /> {extractCity(ac.label) || ac.portalLabel}
                 </p>
@@ -811,7 +830,11 @@ const TableView = ({ courts, courtStats, isLoggedIn }: TableViewProps) => (
             const stat = courtStats?.[ac.label];
             return (
               <TableRow key={ac._idx} className="hover:bg-accent/30">
-                <TableCell className="text-sm font-medium">{ac.label}</TableCell>
+                <TableCell className="text-sm font-medium">
+                  <Link to={`/court-map/${generateCourtSlug(ac.label)}`} className="hover:text-primary transition-colors">
+                    {ac.label}
+                  </Link>
+                </TableCell>
                 <TableCell>
                   <Badge className={cn('text-[10px]', categoryBadgeColor[ac.category])}>
                     {categoryLabel[ac.category]}
@@ -851,6 +874,8 @@ interface CourtDetailCardProps {
     jurisdiction: string;
     codeTypes: { range: string; label: string }[];
     mahakimLink: string;
+    lat: number;
+    lng: number;
   };
   stats?: { cases: number; sessions: number };
   isLoggedIn: boolean;
@@ -938,11 +963,28 @@ const CourtDetailCard = ({ data, stats, isLoggedIn, onClose }: CourtDetailCardPr
         </div>
       )}
 
-      <a href={data.mahakimLink} target="_blank" rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 w-full py-2 px-4 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-medium rounded-lg transition-colors">
-        <ExternalLink className="h-3.5 w-3.5" />
-        فتح في بوابة محاكم
-      </a>
+      <DirectionsButton
+        lat={data.lat} lng={data.lng}
+        label={data.name}
+        address={`${data.name}، ${data.city}، المملكة المغربية`}
+        size="sm"
+        className="justify-center"
+      />
+
+      <div className="flex gap-2">
+        <Link
+          to={`/court-map/${generateCourtSlug(data.name)}`}
+          className="flex-1 flex items-center justify-center gap-2 py-2 px-4 bg-primary text-primary-foreground text-xs font-medium rounded-lg transition-colors hover:bg-primary/90"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          صفحة المحكمة
+        </Link>
+        <a href={data.mahakimLink} target="_blank" rel="noopener noreferrer"
+          className="flex-1 flex items-center justify-center gap-2 py-2 px-4 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-medium rounded-lg transition-colors">
+          <ExternalLink className="h-3.5 w-3.5" />
+          بوابة محاكم
+        </a>
+      </div>
     </CardContent>
   </Card>
 );

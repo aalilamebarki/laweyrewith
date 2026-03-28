@@ -68,10 +68,18 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - In-app notifications with real-time bell indicator
 - Comprehensive court map (خريطة المحاكم):
   - Interactive hierarchy: محكمة النقض → 32 appellate courts → 120+ primary courts
-  - 3 view modes (tree/cards/table), 3 tabs (civil/commercial/administrative)
+  - 4 view modes (tree/cards/table/map), 3 tabs (civil/commercial/administrative)
+  - Interactive Leaflet map with OpenStreetMap tiles, colored markers by court category, marker clustering
+  - GPS navigation: one-click directions (deep-link on mobile, Google Maps on desktop) + copy address
+  - 163 individual court detail pages at `/court-map/:courtSlug` with:
+    - Mini Leaflet map, address, postal code, GPS button
+    - JSON-LD (GovernmentBuilding + BreadcrumbList), per-page meta tags
+    - Related courts sidebar: parent, children, siblings, same-city courts
+  - All court pages included in XML sitemap (163 URLs)
   - Search/filter, smart badges for logged-in users, SEO meta + JSON-LD
   - Court analytics: pie chart by type, top courts bar chart, monthly trend, financial table
   - Dashboard court-type distribution cards and case-type badges
+  - Key packages: leaflet@1.9.4, react-leaflet@4.2.1, react-leaflet-cluster
 - Knowledge base of Moroccan laws and rulings
 
 ## Scraper API Endpoints
@@ -113,10 +121,10 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 ## Project Structure
 ```
 ├── src/               # React frontend
-│   ├── components/    # UI components
+│   ├── components/    # UI components (incl. InteractiveCourtMap, DirectionsButton)
 │   ├── hooks/         # React Query data hooks
-│   ├── pages/         # Route pages
-│   ├── lib/           # Utilities (PDF, DOCX, formatters)
+│   ├── pages/         # Route pages (incl. CourtDetail.tsx for /court-map/:slug)
+│   ├── lib/           # Utilities (PDF, DOCX, formatters, court-mapping.ts with geo data)
 │   └── integrations/supabase/  # Supabase auth client
 ├── server/            # Express backend
 │   ├── index.ts       # Server entry + scraper proxy
