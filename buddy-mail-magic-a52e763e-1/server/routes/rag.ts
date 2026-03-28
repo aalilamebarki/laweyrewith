@@ -107,7 +107,9 @@ router.post(
       });
     }
 
-    const { batchSize = 20, forceReembed = false } = req.body;
+    const rawBatchSize = Number(req.body.batchSize) || 20;
+    const batchSize = Math.max(1, Math.min(100, rawBatchSize));
+    const forceReembed = req.body.forceReembed === true;
 
     await ensurePgvectorExtension();
 
@@ -312,7 +314,7 @@ router.get("/embed/stats", async (_req: Request, res: Response) => {
 
     res.json({
       totalRulings: totalRulings[0]?.count ?? 0,
-      embeddedRulings: embeddedRulingsRows?.[0]?.count ?? 0,
+      embeddedRulings: Number(embeddedRulingsRows?.[0]?.count ?? 0),
       totalChunks: totalChunks[0]?.count ?? 0,
       embeddedChunks: embeddedChunks[0]?.count ?? 0,
     });
