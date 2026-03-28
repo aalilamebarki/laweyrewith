@@ -16,6 +16,8 @@ import {
   getCaseParties,
   getCaseDecisions,
 } from "../lib/mahakim.js";
+import { sendPushToUser } from "../lib/pushService.js";
+import { triggerGcalSyncForUser } from "../lib/gcalAutoSync.js";
 
 const router = Router();
 
@@ -860,6 +862,22 @@ async function saveScraperResult(
           is_read: false,
         }).catch(() => {});
       }
+    }
+
+    // إرسال Push Notification مجمّع
+    if (notifMessages.length > 0) {
+      const pushBody = notifMessages.join("\n");
+      sendPushToUser(userId, {
+        title: "⚖️ تحديث من بوابة محاكم",
+        body: pushBody.length > 200 ? pushBody.slice(0, 197) + "..." : pushBody,
+        url: `/dashboard/cases/${caseId}`,
+        tag: `sync-${caseId}`,
+      }).catch(() => {});
+    }
+
+    // مزامنة تلقائية مع Google Calendar
+    if (nextSessionDate && sessionId) {
+      triggerGcalSyncForUser(userId).catch(() => {});
     }
   }
 

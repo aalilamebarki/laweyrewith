@@ -3,6 +3,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import mahakimRouter from "./routes/mahakim.js";
 import adminRouter from "./routes/admin.js";
+import pushRouter from "./routes/push.js";
+import { runSessionReminders } from "./lib/sessionReminders.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -59,6 +61,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/mahakim", mahakimRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/push", pushRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
@@ -123,12 +126,32 @@ app.listen(PORT, () => {
     }, 2 * 60 * 1000);
   }, 5 * 60 * 1000);
 
+  // ─── تذكيرات الجلسات الذكية (كل 30 دقيقة) ────────────────────────────────
+  const REMINDER_INTERVAL_MS = 30 * 60 * 1000;
+
+  const runReminders = async () => {
+    try {
+      const result = await runSessionReminders();
+      if (result.sent > 0) {
+        const rt = moroccoNow();
+        console.log(`[reminders] تذكيرات: ${result.sent} إشعار — ${rt.timeStr} (المغرب)`);
+      }
+    } catch (err: unknown) {
+      console.warn("[reminders] خطأ:", (err as Error).message);
+    }
+  };
+
+  setTimeout(() => {
+    runReminders();
+    setInterval(runReminders, REMINDER_INTERVAL_MS);
+  }, 3 * 60 * 1000);
+
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMoroccoBusinessHours();
   console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
   console.log(`ساعات عمل محاكم: ${BUSINESS_HOUR_START}:00 – ${BUSINESS_HOUR_END}:00`);
-  console.log(`الجدولة: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة`);
+  console.log(`الجدولة: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة + تذكيرات كل 30 دقيقة`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل — في انتظار الساعة " + BUSINESS_HOUR_START + ":00"}`);
 });
 

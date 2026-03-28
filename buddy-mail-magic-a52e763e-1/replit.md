@@ -23,6 +23,12 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `POST /api/mahakim/sync-all` — مزامنة جميع الملفات المسجّلة
   - `GET /api/mahakim/jobs` — سجل مهام المزامنة
   - `GET /api/mahakim/case/:caseId/procedures` — إجراءات ملف
+- **Push Notifications API**: `server/routes/push.ts`
+  - `GET /api/push/vapid-key` — VAPID public key
+  - `POST /api/push/subscribe` — subscribe (auth required)
+  - `POST /api/push/unsubscribe` — unsubscribe (auth required)
+- **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min)
+- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`
 
 ### Mahakim Scraper — TypeScript/Node.js (integrated in Express 3001)
 - **Engine**: Playwright + Chromium (NixOS bundled at `/nix/store/*/bin/chromium`)
@@ -40,7 +46,11 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - Automated court data scraping from mahakime.justice.gov.ma
 - Legal document scraping from adala.justice.gov.ma
 - Financial management (invoices, fee statements, accounting entries)
-- Automated notification system
+- Multi-channel smart notifications:
+  - Push notifications (web-push with VAPID keys, service worker)
+  - Auto Google Calendar sync after mahakim sync
+  - Smart session reminders (24h + 1h before, cron every 30min)
+  - In-app notifications with real-time bell indicator
 - Knowledge base of Moroccan laws and rulings
 
 ## Scraper API Endpoints

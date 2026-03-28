@@ -9,12 +9,14 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal } from 'lucide-react';
+import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal, Bell, BellOff } from 'lucide-react';
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
 import SyncStatsSection from '@/components/settings/SyncStatsSection';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 
 const SettingsPage = () => {
   const { role } = useAuth();
+  const push = usePushNotifications();
   const [officeName, setOfficeName] = useState('');
   const [officeAddress, setOfficeAddress] = useState('');
   const [officePhone, setOfficePhone] = useState('');
@@ -351,6 +353,105 @@ const SettingsPage = () => {
           </div>
         </CardContent>
       </Card>
+      {/* Push Notifications */}
+      {push.supported && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Bell className="h-5 w-5 text-muted-foreground" />
+              الإشعارات الفورية (Push)
+            </CardTitle>
+            <CardDescription>
+              استلم تنبيهات بالجلسات والقضايا حتى لو كان المتصفح مغلقاً
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">حالة الإشعارات:</span>
+                {push.isSubscribed ? (
+                  <Badge className="bg-green-100 text-green-800 gap-1">
+                    <CheckCircle2 className="h-3 w-3" /> مفعّلة
+                  </Badge>
+                ) : push.permission === 'denied' ? (
+                  <Badge variant="destructive" className="gap-1">
+                    <BellOff className="h-3 w-3" /> محظورة
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary">غير مفعّلة</Badge>
+                )}
+              </div>
+            </div>
+
+            {push.permission === 'denied' && (
+              <div className="flex items-start gap-2 text-xs bg-red-50 text-red-800 rounded-lg p-3 border border-red-200">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium">تم رفض إذن الإشعارات</p>
+                  <p>لتفعيلها، اذهب إلى إعدادات المتصفح وأعد السماح بالإشعارات لهذا الموقع.</p>
+                </div>
+              </div>
+            )}
+
+            {push.isSubscribed ? (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await push.unsubscribe();
+                  toast.success('تم تعطيل الإشعارات الفورية');
+                }}
+                disabled={push.loading}
+                className="gap-2 text-destructive hover:text-destructive"
+              >
+                <BellOff className="h-4 w-4" />
+                {push.loading ? 'جاري التعطيل...' : 'تعطيل الإشعارات الفورية'}
+              </Button>
+            ) : push.permission !== 'denied' ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  فعّل الإشعارات الفورية لتستلم تذكيرات بالجلسات (قبل 24 ساعة وقبل ساعة) وتحديثات القضايا من بوابة محاكم.
+                </p>
+                <Button
+                  onClick={async () => {
+                    const ok = await push.subscribe();
+                    if (ok) toast.success('تم تفعيل الإشعارات الفورية بنجاح');
+                  }}
+                  disabled={push.loading}
+                  className="gap-2"
+                >
+                  <Bell className="h-4 w-4" />
+                  {push.loading ? 'جاري التفعيل...' : 'تفعيل الإشعارات الفورية'}
+                </Button>
+              </div>
+            ) : null}
+
+            <Separator />
+
+            <div className="space-y-3">
+              <Label className="text-sm font-semibold">أنواع التنبيهات:</Label>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                  <span>تذكير قبل 24 ساعة من الجلسة</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                  <span>تذكير عاجل قبل ساعة من الجلسة</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                  <span>تحديثات حالة القضايا من بوابة محاكم</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                  <span>إجراءات جديدة وأحكام</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Google Calendar */}
       <GoogleCalendarSection />
       {/* Sync Stats */}

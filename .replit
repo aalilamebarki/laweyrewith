@@ -75,3 +75,10 @@ externalPort = 8000
 deploymentTarget = "vm"
 run = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx --env-file=.env server/index.ts"]
 build = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && npm run build"]
+
+[userenv]
+
+[userenv.shared]
+VAPID_PUBLIC_KEY = "BLp-C0R83MmFy1jPES7bBNgISkvPnIhgtbdZxqcco9xF8DydDVUSW0fwofFI0XDP4AtEP4XwhbckQOBZTNL8zbw"
+VAPID_PRIVATE_KEY = "-haVljO5ZhbhQRT86HQMTfCzmNRe66_Z_607HhVIt9o"
+VAPID_EMAIL = "mailto:admin@mahakimapp.com"

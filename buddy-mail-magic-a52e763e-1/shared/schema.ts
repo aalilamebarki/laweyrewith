@@ -382,6 +382,23 @@ export const requiredActions = pgTable("required_actions", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  endpoint: text("endpoint").notNull(),
+  subscription: jsonb("subscription").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const sessionRemindersSent = pgTable("session_reminders_sent", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  session_id: uuid("session_id").notNull().references(() => courtSessions.id),
+  user_id: uuid("user_id").notNull(),
+  reminder_type: text("reminder_type").notNull(),
+  sent_at: timestamp("sent_at", { withTimezone: true }).defaultNow(),
+});
+
 export const siteSettings = pgTable("site_settings", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   office_name: text("office_name"),

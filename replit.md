@@ -1,0 +1,141 @@
+# محاماة ذكية — Moroccan Legal Practice Management System
+
+## Overview
+
+A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management (invoices and fee statements), AI-powered legal consultation, a legal knowledge blog, and automated court data synchronization from the Moroccan courts portal (mahakim.ma). The interface is fully RTL (right-to-left) Arabic with a role-based access control system.
+
+The main application lives in the `buddy-mail-magic-a52e763e-1/` subdirectory. The root `main.py` is a placeholder and not part of the main application.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend (Vite + React, port 5000)
+
+- **Framework**: React 18 with Vite 5 as the build tool
+- **Routing**: React Router v6 with lazy-loaded secondary pages to reduce initial bundle size
+- **State Management**: TanStack Query (React Query) for server state caching and real-time invalidation
+- **UI Components**: shadcn/ui built on Radix UI primitives + Tailwind CSS configured for RTL Arabic layout
+- **Rich Text Editing**: TipTap editor for blog articles and legal document authoring
+- **Notifications**: Web Push API via service worker (`/public/sw.js`) with VAPID keys
+- **Theme**: Light/dark mode toggle persisted in localStorage
+- **Error Handling**: Custom `ErrorBoundary` component with auto-reload for chunk load failures (common after deployments)
+
+The Vite dev server proxies `/api` and `/scraper` paths to the Express backend on port 3001.
+
+### Backend (Express + TypeScript, port 3001)
+
+- **Server**: Express.js running via `tsx` (TypeScript execution without compile step)
+- **ORM**: Drizzle ORM with PostgreSQL dialect
+- **Database**: Neon PostgreSQL (serverless Postgres), connection string via `DATABASE_URL` environment variable
+- **Schema**: Defined in `shared/schema.ts` — shared between frontend and backend
+- **Key route groups**:
+  - `/api/mahakim/*` — court case sync from mahakim.ma portal
+  - `/api/admin/*` — deploy webhook (git pull + restart)
+  - `/api/push/*` — Web Push subscription management
+  - `/api/health` — health check with Morocco business hours awareness
+
+### Database Schema (Drizzle + PostgreSQL)
+
+Key tables in `shared/schema.ts`:
+- `profiles` — user profile data
+- `user_roles` — role assignments (`director`, `partner`, `clerk`, `content_writer`, `client`)
+- `clients` — law firm clients
+- `cases` — legal cases with Mahakim sync fields
+- `case_procedures` — court procedures fetched from mahakim.ma
+- `court_sessions` — scheduled hearing dates
+- `notifications` — in-app notifications
+- `push_subscriptions` — Web Push subscriber endpoints
+- `mahakim_sync_jobs` — background sync job tracking
+- `accounting_entries`, `invoices`, `fee_statements` — financial records
+
+### Authentication & Authorization
+
+- **Auth Provider**: Supabase Auth (JWT-based, client-side)
+- **Role System**: Custom `user_roles` table queried after login; roles control UI visibility via `RoleGuard` component and route access via `ProtectedRoute`
+- **Five roles**: `director` > `partner` > `clerk` > `content_writer` > `client`
+
+### Mahakim Court Portal Integration
+
+The most complex integration — connects to `mahakim.ma` to fetch case status and procedures:
+
+- **Encryption**: All API parameters are AES-256-CBC encrypted before sending; responses are decrypted. Keys are hardcoded in `server/lib/mahakim.ts`
+- **API Base**: `https://www.mahakim.ma/middleware/api/` with `Authorization: Bearer test`
+- **Sync Flow**: Frontend triggers `POST /api/mahakim/sync/:caseId` → Express parses the case number, looks up the court hierarchy, calls mahakim API, stores procedures in DB, sends push notification
+- **Business Hours Guard**: Sync only runs during Morocco business hours (08:00–18:00 Africa/Casablanca)
+- **Sync Queue**: `useSyncQueue` hook manages background batch sync (currently disabled via `SYNC_ENABLED = false` flag)
+- **Alternative proxy**: `public/gas-mahakim-proxy.js` — a Google Apps Script bridge for environments where direct calls are blocked (Cloud IP blocking by mahakim.ma)
+
+### Google Calendar Integration
+
+Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcalAutoSync.ts` lib calls a `google-calendar-sync` Supabase function when cases are updated.
+
+### Session Reminders
+
+`server/lib/sessionReminders.ts` runs a scheduled job checking upcoming court sessions and sends push notifications via Web Push and stores entries in the `notifications` table.
+
+### Python Scraper (FastAPI, port 8000) — Optional
+
+- Scripts in `scripts/` use Playwright + playwright-stealth to scrape mahakim.ma and adala.justice.gov.ma
+- Requires Cloudflare WARP proxy (`socks5://127.0.0.1:4000`) to bypass cloud IP blocks
+- Currently optional/fallback — Express handles mahakim sync directly without the Python service
+- PM2 `ecosystem.config.js` manages both Node and Python processes in production
+
+### Legal Knowledge Base
+
+- PDFs scraped from `adala.justice.gov.ma` (Moroccan Ministry of Justice portal)
+- Stored in Supabase Storage bucket `legal-pdfs`
+- Indexed for AI-powered RAG (Retrieval-Augmented Generation) legal consultation
+
+## External Dependencies
+
+### Supabase
+- **Auth**: User authentication and session management
+- **Database** (secondary): Some data (articles, blog, knowledge base) may use Supabase Postgres directly via the JS client
+- **Storage**: `legal-pdfs` bucket for legal document PDFs
+- **Edge Functions**: `google-calendar-sync` for Calendar integration
+- **Realtime**: Used in hooks (`useClients`, `useSessions`, etc.) for live data updates via `postgres_changes`
+- Required env vars: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+
+### Neon PostgreSQL
+- Primary database for Express backend
+- Required env var: `DATABASE_URL`
+
+### Google Calendar API
+- OAuth tokens stored in `google_calendar_tokens` Supabase table
+- Sync triggered via Supabase Edge Function
+
+### Web Push (VAPID)
+- Browser push notifications for court session reminders and sync completions
+- Required env vars: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_EMAIL`
+
+### mahakim.ma (Moroccan Courts Portal)
+- External API at `https://www.mahakim.ma/middleware/api/`
+- AES-256-CBC encrypted communication
+- No API key required beyond `Authorization: Bearer test`
+- Subject to IP blocking for cloud environments
+
+### adala.justice.gov.ma (Ministry of Justice Portal)
+- Source for legal PDF documents (laws, decrees, rulings)
+- Scraped via Python scripts
+
+### Google Fonts
+- IBM Plex Sans Arabic (primary UI font)
+- Playfair Display (headings)
+- Loaded non-blocking via `<link>` tags in `index.html`
+
+### PM2
+- Process manager for production deployment of both Express and Python scraper
+- Config in `ecosystem.config.js`
+
+### Key npm Packages
+- `drizzle-orm` + `drizzle-kit` — ORM and migrations
+- `@supabase/supabase-js` — Supabase client
+- `@tanstack/react-query` — server state management
+- `@tiptap/*` — rich text editor
+- `framer-motion` — animations
+- `web-push` — Web Push notifications (server-side)
+- `date-fns` — date formatting with Arabic locale
+- `react-helmet-async` — SEO meta tags per page

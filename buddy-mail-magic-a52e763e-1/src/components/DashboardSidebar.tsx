@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
+import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
@@ -312,6 +313,8 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
       <aside className="hidden lg:flex w-60 bg-background border-l border-border/60 flex-col h-screen sticky top-0 shrink-0">
         <SidebarContent syncIndicator={syncIndicator} />
       </aside>
+
+      <PushNotificationPrompt />
     </>
   );
 };
