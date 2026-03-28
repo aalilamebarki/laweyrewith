@@ -38,7 +38,6 @@ const DocumentDetail = lazy(() => import("./pages/DocumentDetail"));
 const VerifyInvoice = lazy(() => import("./pages/VerifyInvoice"));
 const FeeStatementPreview = lazy(() => import("./pages/FeeStatementPreview"));
 const InvoicePreview = lazy(() => import("./pages/InvoicePreview"));
-const CourtMap = lazy(() => import("./pages/CourtMap"));
 
 // Dashboard secondary pages (lazy — accessed less frequently)
 const Articles = lazy(() => import("./pages/dashboard/Articles"));
@@ -117,7 +116,6 @@ const App = () => {
                   <Route path="/verify/:uuid" element={<VerifyInvoice />} />
                   <Route path="/fee-statement-preview/:id" element={<FeeStatementPreview />} />
                   <Route path="/invoice-preview/:id" element={<InvoicePreview />} />
-                  <Route path="/court-map" element={<CourtMap />} />
 
                   {/* Dashboard routes */}
                   <Route
