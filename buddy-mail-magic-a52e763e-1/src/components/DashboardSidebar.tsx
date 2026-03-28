@@ -268,9 +268,8 @@ const quickActionsMap: Partial<Record<AppRole, QuickAction[]>> = {
     { icon: MapPin, label: 'خريطة المحاكم', path: '/court-map' },
   ],
   accountant: [
-    { icon: DollarSign, label: 'الفوترة', path: '/dashboard/billing' },
-    { icon: FileBarChart, label: 'التقارير', path: '/dashboard/reports' },
-    { icon: BarChart3, label: 'الإحصائيات', path: '/dashboard/analytics' },
+    { icon: LayoutDashboard, label: 'لوحة التحكم', path: '/dashboard' },
+    { icon: DollarSign, label: 'الفوترة والمالية', path: '/dashboard/billing' },
   ],
   content_writer: [
     { icon: FileText, label: 'المقالات', path: '/dashboard/articles' },
