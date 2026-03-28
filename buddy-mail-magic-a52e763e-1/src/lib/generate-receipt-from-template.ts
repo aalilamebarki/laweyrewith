@@ -160,7 +160,7 @@ function infoTable(rows: {ar: string; fr: string; val: string}[], f: Fonts): str
         <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
         ${tcBdrRowGold}
         <w:vAlign w:val="center"/>
-        <w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+        <w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
       </w:tcPr>
       <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
         <w:r><w:rPr>
@@ -178,7 +178,7 @@ function infoTable(rows: {ar: string; fr: string; val: string}[], f: Fonts): str
         <w:shd w:val="clear" w:color="auto" w:fill="${bg}"/>
         ${tcBdrRow}
         <w:vAlign w:val="center"/>
-        <w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar>
+        <w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tcMar>
       </w:tcPr>
       <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
         <w:r><w:rPr>
@@ -229,7 +229,7 @@ function amountTable(amtFmt: string, f: Fonts): string {
       <w:shd w:val="clear" w:color="auto" w:fill="${NAVY_L}"/>
       ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
       <w:vAlign w:val="center"/>
-      <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+      <w:tcMar><w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
     </w:tcPr>
     <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
       <w:r><w:rPr>
@@ -246,7 +246,7 @@ function amountTable(amtFmt: string, f: Fonts): string {
       <w:shd w:val="clear" w:color="auto" w:fill="${NAVY}"/>
       ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
       <w:vAlign w:val="center"/>
-      <w:tcMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
+      <w:tcMar><w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar>
     </w:tcPr>
     <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
       <w:r><w:rPr>
@@ -380,9 +380,7 @@ export async function generateReceiptFromTemplate(
 
   // 5. Build data
   const lawyerName   = lh.lawyer_name || 'المحامي';
-  const lawyerNameFr = lh.name_fr || lawyerName;          // French name for the French legal sentence
   const barAr        = lh.bar_name_ar || '';
-  const barFr        = lh.bar_name_fr || barAr;
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const city       = lh.city || 'الرباط';
   const amount     = Number(invoice.amount);
@@ -422,15 +420,9 @@ export async function generateReceiptFromTemplate(
   };
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  // Legal statement
-  const barAr2 = barAr ? `بهيئة المحامين ب${barAr}` : '';
-  // Fix: if bar_name_fr already starts with "Barreau", don't add "Barreau de" prefix (avoids "Barreau de Barreau de Rabat")
-  const barFr2 = barFr
-    ? (/^barreau/i.test(barFr.trim()) ? `au ${barFr}` : `au Barreau de ${barFr}`)
-    : '';
+  // Legal statement (Arabic only — official Moroccan legal language)
+  const barAr2  = barAr ? `بهيئة المحامين ب${barAr}` : '';
   const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g,' ').trim();
-  // French: use lawyerNameFr (lh.name_fr), no Arabic tafkeet
-  const legalFr = `Maître ${lawyerNameFr}, avocat inscrit ${barFr2}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD, et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g,' ').trim();
 
   const szLg = String(parseInt(f.sz) + 12);
   const szSm = String(Math.max(18, parseInt(f.sz) - 4));
@@ -516,13 +508,15 @@ export async function generateReceiptFromTemplate(
     <w:tr>${qrCell}${sigCell}</w:tr>
   </w:tbl>`;
 
+  const szLegal = String(Math.max(18, parseInt(f.sz) - 8));  // compact legal size
+
   // 8. Assemble body XML  (compact — all on one page)
   const body = [
-    emptyP('80'),
+    emptyP('60'),
 
     // ── Title ──
-    arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '20' }),
-    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '40' }),
+    arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '0' }),
+    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '20' }),
 
     // ── Invoice number badge ──
     `<w:p>
@@ -534,60 +528,81 @@ export async function generateReceiptFromTemplate(
       </w:pPr>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
-        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
         <w:b/><w:bCs/><w:color w:val="${NAVY}"/>
       </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
     </w:p>`,
 
-    emptyP('80'),
+    emptyP('60'),
 
     // ── Info table ──
     infoTable(infoRows, f),
-    emptyP('60'),
+    emptyP('40'),
 
     // ── Amount table ──
     amountTable(amtFmt, f),
-    emptyP('40'),
+    emptyP('20'),
 
     // Amount in words
-    arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szSm, color: GRAY, align: 'center', after: '40' }),
+    arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szLegal, color: GRAY, align: 'center', after: '20' }),
 
-    // ── Payment method ──
+    // ── Payment method (one bilingual line, right-aligned) ──
     `<w:p>
-      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="40"/></w:pPr>
+      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="20"/></w:pPr>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
-        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
         <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
       </w:rPr><w:t xml:space="preserve">طريقة الأداء:  </w:t></w:r>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
-        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
         <w:color w:val="${DARK}"/><w:rtl/>
-      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}</w:t></w:r>
+      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}  —  </w:t></w:r>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.ar}"/>
+        <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.fr)}</w:t></w:r>
     </w:p>`,
-    frP(`Mode de paiement : ${pay.fr}`, f, { sz: szSm, color: LGRAY, after: '0' }),
 
     // ── Description (optional) ──
     ...(invoice.description ? [
-      emptyP('40'),
-      arP(`ملاحظات: ${invoice.description}`, f, { sz: szSm, color: GRAY, borderRight: true, indR: '120', indL: '120' }),
+      arP(`ملاحظات: ${invoice.description}`, f, { sz: szLegal, color: GRAY, borderRight: true, indR: '80', indL: '80', after: '20' }),
     ] : []),
 
+    emptyP('40'),
+
+    // ── Legal statement (Arabic only — official Moroccan language) ──
+    // Has a top border acting as divider — replaces the old divP() + emptyP
+    `<w:p>
+      <w:pPr>
+        <w:bidi/>
+        <w:jc w:val="right"/>
+        <w:spacing w:before="40" w:after="20"/>
+        <w:pBdr>
+          <w:top    w:val="single" w:sz="6" w:space="4" w:color="${GOLD}"/>
+          <w:right  w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/>
+        </w:pBdr>
+        <w:ind w:right="120" w:left="120"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+          <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
+          <w:color w:val="${DARK}"/>
+          <w:rtl/>
+        </w:rPr>
+        <w:t xml:space="preserve">${escapeXml(legalAr)}</w:t>
+      </w:r>
+    </w:p>`,
+
     emptyP('80'),
-    divP(),
-    emptyP('60'),
-
-    // ── Legal statement ──
-    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '40', after: '40' }),
-    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '20', after: '0' }),
-
-    emptyP('120'),
 
     // ── QR (left) + Signature (right) — side by side ──
     sigQrTable,
 
-    emptyP('60'),
+    emptyP('40'),
 
     // ── Footer note ──
     `<w:p>
