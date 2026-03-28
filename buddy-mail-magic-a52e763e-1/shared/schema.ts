@@ -552,3 +552,64 @@ export const cassationChunks = pgTable("cassation_chunks", {
   year: integer("year"),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
+
+export const taskPriorityEnum = pgEnum("task_priority", ["low", "medium", "high", "urgent"]);
+export const taskStatusEnum = pgEnum("task_status", ["new", "in_progress", "completed", "overdue", "cancelled"]);
+
+export const tasks = pgTable("tasks", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").default("new").notNull(),
+  priority: text("priority").default("medium").notNull(),
+  created_by: uuid("created_by").notNull(),
+  assigned_to: uuid("assigned_to"),
+  case_id: uuid("case_id").references(() => cases.id),
+  due_date: text("due_date"),
+  completed_at: timestamp("completed_at", { withTimezone: true }),
+  is_automated: boolean("is_automated").default(false).notNull(),
+  automation_source: text("automation_source"),
+  office_id: uuid("office_id").references(() => offices.id),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const taskComments = pgTable("task_comments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  task_id: uuid("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
+  user_id: uuid("user_id").notNull(),
+  content: text("content").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+});
+
+export const legalDeadlines = pgTable("legal_deadlines", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  case_id: uuid("case_id").notNull().references(() => cases.id),
+  deadline_type: text("deadline_type").notNull(),
+  notification_date: text("notification_date").notNull(),
+  deadline_date: text("deadline_date").notNull(),
+  days_total: integer("days_total").notNull(),
+  status: text("status").default("active").notNull(),
+  notes: text("notes"),
+  created_by: uuid("created_by").notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const taskAutomationRules = pgTable("task_automation_rules", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  trigger_event: text("trigger_event").notNull(),
+  task_title_template: text("task_title_template").notNull(),
+  task_description_template: text("task_description_template"),
+  assign_to_role: text("assign_to_role"),
+  priority: text("priority").default("medium").notNull(),
+  due_days: integer("due_days").default(3).notNull(),
+  is_active: boolean("is_active").default(true).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
+  created_by: uuid("created_by").notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});

@@ -17,6 +17,7 @@ import {
   getCaseDecisions,
 } from "../lib/mahakim.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
+import { runAutomation } from "../lib/taskAutomation.js";
 
 const router = Router();
 
@@ -890,6 +891,36 @@ async function saveScraperResult(
         pushTag: `session-${caseId}`,
         triggerGcalSync: true,
       }).catch((e) => console.warn("[mahakim] dispatch error:", e));
+    }
+  }
+
+  if (userId) {
+    try {
+      const caseSubject = card["موضوع القضية"] || card["نوع القضية"] || "";
+      const caseNum = card["رقم الملف"] || "";
+      if (nextSessionDate && sessionId) {
+        await runAutomation({
+          event: "new_session",
+          userId,
+          caseId,
+          caseTitle: caseSubject,
+          caseNumber: caseNum,
+          court: appealCourt,
+          sessionDate: nextSessionDate,
+        });
+      }
+      if (procedures.length > 0) {
+        await runAutomation({
+          event: "mahakim_update",
+          userId,
+          caseId,
+          caseTitle: caseSubject,
+          caseNumber: caseNum,
+          court: appealCourt,
+        });
+      }
+    } catch (autoErr) {
+      console.warn("[mahakim] automation error:", (autoErr as Error).message);
     }
   }
 

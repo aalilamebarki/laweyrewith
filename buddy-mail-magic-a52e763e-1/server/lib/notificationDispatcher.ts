@@ -9,7 +9,12 @@ export type NotificationType =
   | "session_reminder_24h"
   | "session_reminder_1h"
   | "case_status_update"
-  | "new_procedure";
+  | "new_procedure"
+  | "task_assigned"
+  | "task_overdue"
+  | "task_due_soon"
+  | "deadline_warning"
+  | "deadline_expired";
 
 interface DispatchOptions {
   userId: string;

@@ -10,8 +10,10 @@ import sitemapRouter from "./routes/sitemap.js";
 import cassationRouter from "./routes/cassation.js";
 import ragRouter from "./routes/rag.js";
 import usersRouter from "./routes/users.js";
+import tasksRouter from "./routes/tasks.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
+import { runTaskReminders } from "./lib/taskReminders.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -75,6 +77,7 @@ app.use("/api/court-stats", courtStatsRouter);
 app.use("/api/cassation", cassationRouter);
 app.use("/api/rag", ragRouter);
 app.use("/api/users", usersRouter);
+app.use("/api/tasks", tasksRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
@@ -161,6 +164,26 @@ app.listen(PORT, () => {
     runReminders();
     setInterval(runReminders, REMINDER_INTERVAL_MS);
   }, 3 * 60 * 1000);
+
+  // ─── تذكيرات المهام والآجال القانونية (كل 60 دقيقة) ─────────────────────
+  const TASK_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+
+  const runTaskRemindersCycle = async () => {
+    try {
+      const result = await runTaskReminders();
+      if (result.overdue > 0 || result.reminders > 0) {
+        const rt = moroccoNow();
+        console.log(`[task-reminders] متأخرة: ${result.overdue} | تذكيرات: ${result.reminders} — ${rt.timeStr} (المغرب)`);
+      }
+    } catch (err: unknown) {
+      console.warn("[task-reminders] خطأ:", (err as Error).message);
+    }
+  };
+
+  setTimeout(() => {
+    runTaskRemindersCycle();
+    setInterval(runTaskRemindersCycle, TASK_REMINDER_INTERVAL_MS);
+  }, 4 * 60 * 1000);
 
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();

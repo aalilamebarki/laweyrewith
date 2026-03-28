@@ -30,9 +30,27 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Court Map API**: `server/routes/courts.ts`
   - `GET /api/courts/stats` — court case/session stats (auth required)
   - `GET /api/courts/analytics` — court analytics: by type, top courts, monthly trend, financials (auth required)
-- **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min)
-- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`, `server/lib/embeddingService.ts`
-- **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`
+- **Task Management API**: `server/routes/tasks.ts`
+  - `GET /api/tasks` — list tasks (filtered by status, assignee, priority, case)
+  - `GET /api/tasks/my` — user's pending/overdue tasks
+  - `GET /api/tasks/stats` — task counts by status
+  - `POST /api/tasks` — create task (auto-notifies assignee)
+  - `PUT /api/tasks/:id` — update task
+  - `DELETE /api/tasks/:id` — delete task
+  - `GET /api/tasks/:id/comments` — task comments
+  - `POST /api/tasks/:id/comments` — add comment
+  - `GET /api/tasks/deadlines` — legal deadlines with case info
+  - `POST /api/tasks/deadlines` — create deadline (auto-calculates end date)
+  - `PUT /api/tasks/deadlines/:id` — update deadline
+  - `DELETE /api/tasks/deadlines/:id` — delete deadline
+  - `GET /api/tasks/automation-rules` — automation rules
+  - `POST /api/tasks/automation-rules` — create rule
+  - `PUT /api/tasks/automation-rules/:id` — update rule
+  - `DELETE /api/tasks/automation-rules/:id` — delete rule
+  - `GET /api/tasks/team-members` — office team members
+- **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min), Task reminders & deadline checks (every 60min)
+- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`, `server/lib/embeddingService.ts`, `server/lib/taskAutomation.ts`, `server/lib/taskReminders.ts`
+- **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`, `tasks`, `task_comments`, `legal_deadlines`, `task_automation_rules`
 - **RAG System API**: `server/routes/rag.ts`
   - `POST /api/rag/embed/start` — start batch embedding pipeline (admin only)
   - `POST /api/rag/embed/stop` — stop embedding job (admin only)
@@ -62,7 +80,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Server-side**: Drizzle ORM queries (Express routes) use `resolveOfficeId()` helper from `server/lib/resolveOffice.ts` to filter by office
 - **Settings**: Office info (name, address, etc.) managed in Settings page from `offices` table; restricted to director/partner roles
 - **Migration**: `supabase/migrations/20260328000001_multi_tenancy_offices.sql`
-- **Affected tables**: profiles, user_roles, cases, clients, court_sessions, invoices, fee_statements, accounting_entries, articles, generated_documents, letterheads, notifications, push_subscriptions, case_opponents, case_procedures, accounting_counters, mahakim_sync_jobs, document_attachments, reference_documents, required_actions, notification_preferences, session_reminders_sent, google_calendar_tokens, site_settings
+- **Affected tables**: profiles, user_roles, cases, clients, court_sessions, invoices, fee_statements, accounting_entries, articles, generated_documents, letterheads, notifications, push_subscriptions, case_opponents, case_procedures, accounting_counters, mahakim_sync_jobs, document_attachments, reference_documents, required_actions, notification_preferences, session_reminders_sent, google_calendar_tokens, site_settings, tasks, task_comments, legal_deadlines, task_automation_rules
 
 ## Features
 - Case management (ملفات القضايا)
@@ -72,6 +90,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - AI document generation (letters, motions, fee statements)
 - Automated court data scraping from mahakime.justice.gov.ma
 - Legal document scraping from adala.justice.gov.ma
+- Task management (Kanban + list view, task assignment, priority, due dates)
+- Legal deadlines tracker (appeal 30d, cassation 30d, opposition 10d — auto-calculated from notification date)
+- Task automation engine (auto-create tasks on events: new session, mahakim update, new case)
 - Financial management (invoices, fee statements, accounting entries)
 - Multi-channel smart notifications:
   - Push notifications (web-push with VAPID keys, service worker)

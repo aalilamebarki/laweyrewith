@@ -62,6 +62,8 @@ const DocumentTemplates = lazy(() => import("./pages/dashboard/DocumentTemplates
 const Billing = lazy(() => import("./pages/dashboard/Billing"));
 const CassationManager = lazy(() => import("./pages/dashboard/CassationManager"));
 const RulingSearch = lazy(() => import("./pages/dashboard/RulingSearch"));
+const Tasks = lazy(() => import("./pages/dashboard/Tasks"));
+const LegalDeadlines = lazy(() => import("./pages/dashboard/LegalDeadlines"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -148,6 +150,8 @@ const AnimatedRoutes = () => {
             <Route path="billing" element={<Billing />} />
             <Route path="cassation" element={<CassationManager />} />
             <Route path="ruling-search" element={<RulingSearch />} />
+            <Route path="tasks" element={<Tasks />} />
+            <Route path="legal-deadlines" element={<LegalDeadlines />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

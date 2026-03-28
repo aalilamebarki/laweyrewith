@@ -12,6 +12,7 @@ import {
   Plus, RefreshCw, FolderOpen, ChevronLeft, ChevronRight,
   Activity, TrendingUp, Scale, FileText, FileSignature,
   Sparkles, ArrowUpRight, Circle, Landmark, Briefcase, ShieldCheck,
+  ListTodo, CheckCircle2, Flag, Shield,
 } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -19,6 +20,90 @@ import { cn } from '@/lib/utils';
 import TraineeDashboard from '@/components/dashboard/TraineeDashboard';
 import ProceduresClerkDashboard from '@/components/dashboard/ProceduresClerkDashboard';
 import AccountantDashboard from '@/components/dashboard/AccountantDashboard';
+
+async function fetchMyTasks() {
+  const { data: { session } } = await supabase.auth.getSession();
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${session?.access_token || ''}`,
+  };
+  const res = await fetch('/api/tasks/my', { headers });
+  const data = await res.json();
+  return data.tasks || [];
+}
+
+const priorityColors: Record<string, string> = {
+  urgent: 'text-red-600',
+  high: 'text-orange-500',
+  medium: 'text-blue-500',
+  low: 'text-slate-400',
+};
+
+const MyTasksWidget = ({ navigate }: { navigate: (path: string) => void }) => {
+  const { data: myTasks = [], isLoading: tasksLoading } = useQuery({
+    queryKey: ['dashboard_my_tasks'],
+    queryFn: fetchMyTasks,
+    staleTime: 60_000,
+  });
+
+  const overdueTasks = myTasks.filter((t: any) => t.status === 'overdue');
+  const pendingTasks = myTasks.filter((t: any) => t.status !== 'overdue');
+
+  if (tasksLoading) return null;
+  if (myTasks.length === 0) return null;
+
+  return (
+    <Card className="border-border/60 shadow-sm">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
+        <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+          <div className="h-5 w-5 rounded-md bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
+            <ListTodo className="h-3 w-3 text-violet-600 dark:text-violet-400" />
+          </div>
+          مهامي
+          {myTasks.length > 0 && (
+            <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{myTasks.length}</Badge>
+          )}
+          {overdueTasks.length > 0 && (
+            <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} متأخرة</Badge>
+          )}
+        </CardTitle>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground"
+          onClick={() => navigate('/dashboard/tasks')}
+        >
+          عرض الكل <ChevronLeft className="h-3 w-3" />
+        </Button>
+      </CardHeader>
+      <CardContent className="px-5 pb-4">
+        <div className="space-y-1.5">
+          {myTasks.slice(0, 5).map((task: any) => {
+            const daysLeft = task.due_date ? differenceInDays(new Date(task.due_date), new Date()) : null;
+            return (
+              <div
+                key={task.id}
+                className="group flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-accent/40 cursor-pointer transition-all"
+                onClick={() => navigate('/dashboard/tasks')}
+              >
+                <div className={cn('h-2 w-2 rounded-full shrink-0', task.status === 'overdue' ? 'bg-red-500' : task.status === 'in_progress' ? 'bg-amber-500' : 'bg-blue-500')} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-foreground truncate">{task.title}</p>
+                  {task.due_date && (
+                    <p className={cn('text-[10px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
+                      {daysLeft !== null && daysLeft < 0 ? `متأخر ${Math.abs(daysLeft)} يوم` : daysLeft === 0 ? 'اليوم' : daysLeft === 1 ? 'غداً' : `${daysLeft} يوم`}
+                    </p>
+                  )}
+                </div>
+                <Flag className={cn('h-3 w-3 shrink-0', priorityColors[task.priority] || 'text-slate-400')} />
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
 
 const DashboardHome = () => {
   const { user, role } = useAuth();
@@ -534,6 +619,9 @@ const DashboardHome = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── My Tasks Widget ── */}
+      <MyTasksWidget navigate={navigate} />
 
       {/* ── Summary Bar ── */}
       {!statsLoading && (
