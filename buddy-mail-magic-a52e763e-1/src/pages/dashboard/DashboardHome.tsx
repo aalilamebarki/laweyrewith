@@ -16,6 +16,9 @@ import {
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import TraineeDashboard from '@/components/dashboard/TraineeDashboard';
+import ProceduresClerkDashboard from '@/components/dashboard/ProceduresClerkDashboard';
+import AccountantDashboard from '@/components/dashboard/AccountantDashboard';
 
 const DashboardHome = () => {
   const { user, role } = useAuth();
@@ -117,7 +120,7 @@ const DashboardHome = () => {
   const greeting = greetingHour < 12 ? 'صباح الخير' : greetingHour < 17 ? 'مساء الخير' : 'مساء النور';
   const dateStr = format(new Date(), 'EEEE، d MMMM yyyy', { locale: ar });
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'المستخدم';
-  const roleTitle = (role === 'director' || role === 'partner') ? 'الأستاذ' : role === 'clerk' ? 'السيد' : '';
+  const roleTitle = (role === 'director' || role === 'partner') ? 'الأستاذ' : (role === 'clerk' || role === 'trainee' || role === 'procedures_clerk' || role === 'accountant') ? 'السيد' : '';
 
   const statCards = [
     {
@@ -179,6 +182,63 @@ const DashboardHome = () => {
     appealed: { label: 'استئناف',  cls: 'bg-blue-500' },
     archived: { label: 'مؤرشف',   cls: 'bg-neutral-400' },
   };
+
+  if (role === 'trainee') {
+    return (
+      <div className="space-y-6" data-testid="dashboard-home">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <p className="text-xs text-primary font-medium">{dateStr}</p>
+            </div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
+            </h1>
+          </div>
+        </div>
+        <TraineeDashboard />
+      </div>
+    );
+  }
+
+  if (role === 'procedures_clerk') {
+    return (
+      <div className="space-y-6" data-testid="dashboard-home">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <p className="text-xs text-primary font-medium">{dateStr}</p>
+            </div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
+            </h1>
+          </div>
+        </div>
+        <ProceduresClerkDashboard />
+      </div>
+    );
+  }
+
+  if (role === 'accountant') {
+    return (
+      <div className="space-y-6" data-testid="dashboard-home">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <p className="text-xs text-primary font-medium">{dateStr}</p>
+            </div>
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
+              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
+            </h1>
+          </div>
+        </div>
+        <AccountantDashboard />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6" data-testid="dashboard-home">

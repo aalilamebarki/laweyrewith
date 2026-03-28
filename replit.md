@@ -42,7 +42,7 @@ The Vite dev server proxies `/api` and `/scraper` paths to the Express backend o
 
 Key tables in `shared/schema.ts`:
 - `profiles` — user profile data
-- `user_roles` — role assignments (`director`, `partner`, `clerk`, `content_writer`, `client`)
+- `user_roles` — role assignments (`director`, `partner`, `clerk`, `content_writer`, `client`, `trainee`, `procedures_clerk`, `accountant`)
 - `clients` — law firm clients
 - `cases` — legal cases with Mahakim sync fields
 - `case_procedures` — court procedures fetched from mahakim.ma

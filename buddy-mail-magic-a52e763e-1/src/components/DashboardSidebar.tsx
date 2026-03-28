@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Badge } from '@/components/ui/badge';
 import RoleGuard from './RoleGuard';
 
-type Role = 'director' | 'partner' | 'clerk' | 'content_writer' | 'client';
+type Role = 'director' | 'partner' | 'clerk' | 'content_writer' | 'client' | 'trainee' | 'procedures_clerk' | 'accountant';
 
 interface MenuItem {
   icon: React.ComponentType<{ className?: string }>;
@@ -41,25 +41,25 @@ const menuGroups: MenuGroup[] = [
   {
     label: '',
     items: [
-      { icon: LayoutDashboard, label: 'الرئيسية', path: '/dashboard', roles: ['director', 'partner', 'clerk', 'content_writer'], iconColor: 'text-blue-500' },
+      { icon: LayoutDashboard, label: 'الرئيسية', path: '/dashboard', roles: ['director', 'partner', 'clerk', 'content_writer', 'trainee', 'procedures_clerk', 'accountant'], iconColor: 'text-blue-500' },
     ],
   },
   {
     label: 'إدارة الملفات',
     collapsible: false,
     items: [
-      { icon: Gavel,        label: 'الملفات',         path: '/dashboard/cases',          roles: ['director', 'partner', 'clerk'], iconColor: 'text-indigo-500' },
-      { icon: CalendarDays, label: 'يومية الجلسات',   path: '/dashboard/court-sessions', roles: ['director', 'partner', 'clerk'], iconColor: 'text-cyan-500' },
+      { icon: Gavel,        label: 'الملفات',         path: '/dashboard/cases',          roles: ['director', 'partner', 'clerk', 'trainee'], iconColor: 'text-indigo-500' },
+      { icon: CalendarDays, label: 'يومية الجلسات',   path: '/dashboard/court-sessions', roles: ['director', 'partner', 'clerk', 'trainee', 'procedures_clerk'], iconColor: 'text-cyan-500' },
       { icon: Users,        label: 'الموكلين',         path: '/dashboard/clients',        roles: ['director', 'partner', 'clerk'], iconColor: 'text-emerald-500' },
-      { icon: MapPin,       label: 'خريطة المحاكم',    path: '/court-map',                roles: ['director', 'partner', 'clerk'], iconColor: 'text-rose-500' },
+      { icon: MapPin,       label: 'خريطة المحاكم',    path: '/court-map',                roles: ['director', 'partner', 'clerk', 'trainee'], iconColor: 'text-rose-500' },
     ],
   },
   {
     label: 'المالية والوثائق',
     collapsible: false,
     items: [
-      { icon: DollarSign,    label: 'الفوترة والمالية', path: '/dashboard/billing',            roles: ['director', 'partner', 'clerk'], iconColor: 'text-green-500' },
-      { icon: FileSignature, label: 'مولّد المستندات',  path: '/dashboard/document-generator', roles: ['director', 'partner', 'clerk'], iconColor: 'text-purple-500' },
+      { icon: DollarSign,    label: 'الفوترة والمالية', path: '/dashboard/billing',            roles: ['director', 'partner', 'accountant'], iconColor: 'text-green-500' },
+      { icon: FileSignature, label: 'مولّد المستندات',  path: '/dashboard/document-generator', roles: ['director', 'partner', 'clerk', 'trainee'], iconColor: 'text-purple-500' },
       { icon: Stamp,         label: 'الترويسات',        path: '/dashboard/letterheads',        roles: ['director', 'partner'],          iconColor: 'text-rose-500' },
     ],
   },
@@ -89,7 +89,7 @@ const menuGroups: MenuGroup[] = [
 
 const settingsItems: MenuItem[] = [
   { icon: Settings, label: 'الإعدادات',    path: '/dashboard/settings', roles: ['director', 'partner'], iconColor: 'text-muted-foreground' },
-  { icon: User,     label: 'الملف الشخصي', path: '/dashboard/profile',  roles: ['director', 'partner', 'clerk', 'content_writer', 'client'], iconColor: 'text-muted-foreground' },
+  { icon: User,     label: 'الملف الشخصي', path: '/dashboard/profile',  roles: ['director', 'partner', 'clerk', 'content_writer', 'client', 'trainee', 'procedures_clerk', 'accountant'], iconColor: 'text-muted-foreground' },
 ];
 
 const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolean; onClick?: () => void }) => (
@@ -169,6 +169,9 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
     clerk: 'كاتب',
     content_writer: 'محرر',
     client: 'موكل',
+    trainee: 'متدرب',
+    procedures_clerk: 'كاتب إجراءات',
+    accountant: 'محاسب',
   };
 
   const roleColor: Record<string, string> = {
@@ -177,6 +180,9 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
     clerk: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-400',
     content_writer: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
     client: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
+    trainee: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400',
+    procedures_clerk: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
+    accountant: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
   };
 
   return (

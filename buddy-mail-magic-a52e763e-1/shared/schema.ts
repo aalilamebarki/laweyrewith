@@ -13,7 +13,7 @@ const vector = customType<{ data: string; driverData: string }>({
   },
 });
 
-export const appRoleEnum = pgEnum("app_role", ["director", "partner", "clerk", "content_writer", "client"]);
+export const appRoleEnum = pgEnum("app_role", ["director", "partner", "clerk", "content_writer", "client", "trainee", "procedures_clerk", "accountant"]);
 
 export const offices = pgTable("offices", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
