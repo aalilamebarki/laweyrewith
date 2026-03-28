@@ -15,7 +15,7 @@ const STATIC_PAGES = [
   { path: "/", priority: "1.0", changefreq: "daily" },
   { path: "/blog", priority: "0.9", changefreq: "daily" },
   { path: "/about", priority: "0.7", changefreq: "monthly" },
-  { path: "/court-map", priority: "0.8", changefreq: "monthly" },
+  { path: "/court-map", priority: "0.9", changefreq: "weekly" },
   { path: "/documents", priority: "0.8", changefreq: "weekly" },
   { path: "/ai-consultation", priority: "0.7", changefreq: "monthly" },
   { path: "/legal-fee-calculator", priority: "0.6", changefreq: "monthly" },
@@ -58,7 +58,7 @@ router.get("/sitemap.xml", async (req: Request, res: Response) => {
     <loc>${escapeXml(origin + "/court-map/" + court.slug)}</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.8</priority>
   </url>`
         );
       }

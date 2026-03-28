@@ -61,6 +61,7 @@ const SEOHead = ({
 
       <html lang="ar" dir="rtl" />
       <link rel="alternate" hrefLang="ar" href={canonicalUrl} />
+      <link rel="alternate" hrefLang="fr-MA" href={canonicalUrl} />
       <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
 
       {jsonLdArray.map((ld, i) => (

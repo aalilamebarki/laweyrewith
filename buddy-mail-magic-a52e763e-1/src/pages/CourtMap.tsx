@@ -537,6 +537,79 @@ const CourtMap = () => {
           </div>
         </main>
 
+        {/* JUDICIAL HIERARCHY INTERACTIVE */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-background to-card/30">
+          <div className="container mx-auto px-4 py-12">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-8">
+                <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Scale className="h-3 w-3 ml-1.5" />
+                  التنظيم القضائي المغربي
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">الهرم القضائي المغربي</h2>
+                <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+                  يتكون النظام القضائي المغربي من ثلاث درجات رئيسية تضمن العدالة والتقاضي على مستويات متعددة
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  className="bg-gradient-to-l from-red-500/5 via-primary/5 to-legal-gold/5 border-2 border-red-500/20 rounded-2xl p-6 text-center">
+                  <div className="flex items-center justify-center gap-3 mb-3">
+                    <div className="p-3 rounded-xl bg-red-500/10">
+                      <Scale className="h-7 w-7 text-red-500" />
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-bold text-foreground mb-1">محكمة النقض</h3>
+                  <p className="text-xs text-muted-foreground mb-3">أعلى هيئة قضائية — تراقب تطبيق القانون وتوحّد الاجتهاد القضائي</p>
+                  <Link to="/court-map/محكمة-النقض" className="text-xs text-primary hover:underline">
+                    عرض التفاصيل ←
+                  </Link>
+                </motion.div>
+
+                <div className="flex items-center justify-center">
+                  <div className="w-px h-8 bg-border" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {[
+                    { cat: 'civil' as CourtCategory, count: stats.civil, icon: Landmark, label: 'محاكم الاستئناف العادية', desc: 'القضايا المدنية والجنائية والأسرية', cardClass: 'border-blue-500/20 bg-blue-500/[0.03] hover:border-blue-500/40', iconBgClass: 'bg-blue-500/10', iconClass: 'text-blue-500' },
+                    { cat: 'commercial' as CourtCategory, count: stats.commercial, icon: Briefcase, label: 'محاكم الاستئناف التجارية', desc: 'النزاعات التجارية وصعوبات المقاولة', cardClass: 'border-amber-500/20 bg-amber-500/[0.03] hover:border-amber-500/40', iconBgClass: 'bg-amber-500/10', iconClass: 'text-amber-500' },
+                    { cat: 'administrative' as CourtCategory, count: stats.administrative, icon: ShieldCheck, label: 'محاكم الاستئناف الإدارية', desc: 'الطعون الإدارية والوظيفة العمومية', cardClass: 'border-emerald-500/20 bg-emerald-500/[0.03] hover:border-emerald-500/40', iconBgClass: 'bg-emerald-500/10', iconClass: 'text-emerald-500' },
+                  ].map((item, i) => (
+                    <motion.div key={item.cat} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 + i * 0.1 }}
+                      className={cn('border rounded-xl p-5 text-center cursor-pointer transition-all hover:shadow-md', item.cardClass)}
+                      onClick={() => setCategoryFilter(item.cat)}
+                    >
+                      <div className={cn('p-2.5 rounded-xl mx-auto w-fit mb-3', item.iconBgClass)}>
+                        <item.icon className={cn('h-6 w-6', item.iconClass)} />
+                      </div>
+                      <h4 className="text-sm font-bold text-foreground mb-1">{item.label}</h4>
+                      <p className="text-[11px] text-muted-foreground mb-2">{item.desc}</p>
+                      <Badge variant="outline" className="text-xs">{item.count} محكمة</Badge>
+                    </motion.div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <div className="w-px h-8 bg-border" />
+                </div>
+
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                  className="bg-violet-500/[0.03] border border-violet-500/20 rounded-xl p-5 text-center">
+                  <div className="p-2.5 rounded-xl bg-violet-500/10 mx-auto w-fit mb-3">
+                    <Building2 className="h-6 w-6 text-violet-500" />
+                  </div>
+                  <h4 className="text-sm font-bold text-foreground mb-1">المحاكم الابتدائية</h4>
+                  <p className="text-[11px] text-muted-foreground mb-2">محاكم الدرجة الأولى المنتشرة عبر المملكة</p>
+                  <Badge variant="outline" className="text-xs">{stats.totalPrimary} محكمة</Badge>
+                </motion.div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* GEOGRAPHIC DISTRIBUTION */}
         <section className="border-t border-border/15 bg-card/50">
           <div className="container mx-auto px-4 py-10">
@@ -571,6 +644,84 @@ const CourtMap = () => {
                   و {geoDistribution.length - 20} مدينة أخرى
                 </p>
               )}
+            </div>
+          </div>
+        </section>
+
+        {/* SEO CONTENT — JUDICIAL SYSTEM INFO */}
+        <section className="border-t border-border/15 bg-background">
+          <div className="container mx-auto px-4 py-12">
+            <div className="max-w-4xl mx-auto prose prose-sm dark:prose-invert text-right" dir="rtl">
+              <h2 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
+                <Gavel className="h-5 w-5 text-primary" />
+                النظام القضائي المغربي — دليل شامل
+              </h2>
+              <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+                <div>
+                  <h3 className="text-base font-semibold text-foreground mb-2">التنظيم القضائي بالمغرب</h3>
+                  <p>
+                    يعتمد التنظيم القضائي المغربي على مبدأ ازدواجية القضاء، حيث يضم قضاءً عادياً وقضاءً متخصصاً.
+                    يتكون الهرم القضائي من محكمة النقض في القمة، تليها محاكم الاستئناف ({stats.total} محكمة)، ثم المحاكم الابتدائية ({stats.totalPrimary} محكمة) المنتشرة عبر المملكة.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Card className="border-blue-500/20">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Landmark className="h-4 w-4 text-blue-500" />
+                        <h4 className="text-sm font-bold text-foreground">المحاكم العادية (المدنية)</h4>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        تختص بالنظر في القضايا المدنية والجنائية والأسرية والعقارية والاجتماعية.
+                        تشمل أقسام قضاء الأسرة وقضاء القرب. تتكون من {stats.civil} محكمة استئناف عادية.
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-amber-500/20">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Briefcase className="h-4 w-4 text-amber-500" />
+                        <h4 className="text-sm font-bold text-foreground">المحاكم التجارية</h4>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        تختص بالنزاعات التجارية بين التجار والشركات، وصعوبات المقاولة، والقضايا الاستعجالية التجارية.
+                        تتكون من {stats.commercial} محكمة استئناف تجارية.
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="border-emerald-500/20">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                        <h4 className="text-sm font-bold text-foreground">المحاكم الإدارية</h4>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        تختص بالطعون ضد القرارات الإدارية ومنازعات الوظيفة العمومية والضرائب ونزع الملكية.
+                        تتكون من {stats.administrative} محكمة استئناف إدارية.
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-semibold text-foreground mb-2">كيف تجد المحكمة المختصة؟</h3>
+                  <p>
+                    لتحديد المحكمة المختصة بقضيتك، يجب مراعاة نوع القضية (مدنية، تجارية، إدارية) والاختصاص المكاني
+                    (المحكمة التي يقع في دائرتها موطن المدعى عليه أو مكان وقوع الفعل). يمكنك استخدام خريطة المحاكم أعلاه
+                    للبحث عن المحكمة بالمدينة أو التخصص، والحصول على الاتجاهات عبر Google Maps أو Waze.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-semibold text-foreground mb-2">أوقات عمل المحاكم المغربية</h3>
+                  <p>
+                    تعمل المحاكم المغربية عادةً من الاثنين إلى الجمعة، من الساعة 8:30 صباحاً إلى 4:30 مساءً.
+                    تُعقد الجلسات في أوقات محددة حسب نوع القضية والقسم المختص.
+                    يمكنك متابعة ملفاتك القضائية وجلساتك عبر بوابة محاكم.ما الرسمية.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>

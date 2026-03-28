@@ -82,7 +82,7 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
     if (!result.ok) return res.status(401).json({ error: "Unauthorized" });
     const user = await result.json();
     if (!user?.id) return res.status(401).json({ error: "Unauthorized" });
-    (req as any).userId = user.id;
+    (req as Request & { userId: string }).userId = user.id;
     next();
   } catch {
     return res.status(401).json({ error: "Unauthorized" });
@@ -240,9 +240,10 @@ router.get("/stats", requireAdminRole, async (_req: Request, res: Response) => {
       isRunning: activeJob !== null,
       currentProgress: activeJob?.progress ?? null,
     });
-  } catch (err: any) {
-    console.error("[cassation] Stats error:", err.message);
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[cassation] Stats error:", message);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -255,7 +256,7 @@ router.get("/rulings", async (req: Request, res: Response) => {
     const year = req.query.year ? parseInt(req.query.year as string) : undefined;
     const search = req.query.search as string;
 
-    const conditions: any[] = [];
+    const conditions: ReturnType<typeof eq>[] = [];
     if (chamber) conditions.push(eq(cassationRulings.chamber, chamber));
     if (year) conditions.push(eq(cassationRulings.year, year));
     if (search) {
@@ -264,7 +265,7 @@ router.get("/rulings", async (req: Request, res: Response) => {
           ilike(cassationRulings.full_text, `%${search}%`),
           ilike(cassationRulings.subject, `%${search}%`),
           ilike(cassationRulings.ruling_number, `%${search}%`)
-        )
+        )!
       );
     }
 
@@ -285,16 +286,17 @@ router.get("/rulings", async (req: Request, res: Response) => {
     const total = totalResult[0]?.count ?? 0;
 
     res.json({
-      rulings: results.map((r: any) => ({
+      rulings: results.map((r) => ({
         ...r,
         full_text: r.full_text ? r.full_text.substring(0, 500) + "..." : null,
         text_chunks: undefined,
       })),
       pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     });
-  } catch (err: any) {
-    console.error("[cassation] Rulings list error:", err.message);
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[cassation] Rulings list error:", message);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -311,8 +313,9 @@ router.get("/rulings/:id", async (req: Request, res: Response) => {
     }
 
     res.json(result[0]);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -320,8 +323,9 @@ router.post("/test-connection", requireAdminRole, async (_req: Request, res: Res
   try {
     const result = await testConnection();
     res.json(result);
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ success: false, error: message });
   }
 });
 
@@ -407,13 +411,14 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
           .where(eq(cassationScrapingJobs.id, job.id));
 
         console.log(`[cassation] Job ${job.id} completed: ${progress.scraped} scraped, ${progress.failed} failed`);
-      } catch (err: any) {
-        console.error("[cassation] Job error:", err.message);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("[cassation] Job error:", message);
         await db
           .update(cassationScrapingJobs)
           .set({
             status: "failed",
-            error_log: [{ error: err.message, timestamp: new Date().toISOString() }],
+            error_log: [{ error: message, timestamp: new Date().toISOString() }],
             completed_at: new Date(),
             updated_at: new Date(),
           })
@@ -422,9 +427,10 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
         activeJob = null;
       }
     })();
-  } catch (err: any) {
+  } catch (err: unknown) {
     activeJob = null;
-    res.status(500).json({ error: err.message });
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -458,8 +464,9 @@ router.get("/jobs", requireAdminRole, async (_req: Request, res: Response) => {
       .limit(20);
 
     res.json(jobs);
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -546,11 +553,12 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
           updated_at: new Date(),
         }).where(eq(cassationScrapingJobs.id, newJob.id));
 
-      } catch (err: any) {
-        console.error("[cassation] Retry job error:", err.message);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("[cassation] Retry job error:", message);
         await db.update(cassationScrapingJobs).set({
           status: "failed",
-          error_log: [{ error: err.message, timestamp: new Date().toISOString() }],
+          error_log: [{ error: message, timestamp: new Date().toISOString() }],
           completed_at: new Date(),
           updated_at: new Date(),
         }).where(eq(cassationScrapingJobs.id, newJob.id));
@@ -558,8 +566,9 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
         activeJob = null;
       }
     })();
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: message });
   }
 });
 

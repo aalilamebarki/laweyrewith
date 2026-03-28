@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useMemo } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import SEOHead from '@/components/SEOHead';
 import DirectionsButton from '@/components/DirectionsButton';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
@@ -10,7 +10,7 @@ import {
 } from '@/lib/court-mapping';
 import {
   Scale, MapPin, Building2, ArrowLeft, ExternalLink, Landmark, Briefcase,
-  ShieldCheck, Gavel, ChevronLeft,
+  ShieldCheck, Gavel, ChevronLeft, Share2, Check, Link as LinkIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,6 +53,57 @@ const MARKER_COLORS: Record<CourtCategory, string> = {
 
 const MAHAKIM_PORTAL = 'https://www.mahakim.ma';
 
+const jurisdictionDescriptions: Record<CourtCategory, string> = {
+  civil: 'تختص هذه المحكمة بالنظر في القضايا المدنية والجنائية والأسرية والعقارية والاجتماعية وقضاء القرب.',
+  commercial: 'تختص هذه المحكمة بالنظر في النزاعات التجارية وصعوبات المقاولة والقضايا الاستعجالية التجارية.',
+  administrative: 'تختص هذه المحكمة بالنظر في الطعون ضد القرارات الإدارية ومنازعات الوظيفة العمومية والضرائب.',
+};
+
+const ShareButtons = ({ url, title }: { url: string; title: string }) => {
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleWhatsApp = useCallback(() => {
+    const text = encodeURIComponent(`${title}\n${url}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  }, [url, title]);
+
+  const handleCopyLink = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch {
+      const textArea = document.createElement('textarea');
+      textArea.value = url;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2000);
+    }
+  }, [url]);
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground flex items-center gap-1">
+        <Share2 className="h-3.5 w-3.5" />
+        مشاركة:
+      </span>
+      <Button size="sm" variant="outline" className="gap-1.5 rounded-full text-xs" onClick={handleWhatsApp}>
+        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+        </svg>
+        WhatsApp
+      </Button>
+      <Button size="sm" variant="outline" className="gap-1.5 rounded-full text-xs" onClick={handleCopyLink}>
+        {linkCopied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <LinkIcon className="h-3.5 w-3.5" />}
+        {linkCopied ? 'تم النسخ' : 'نسخ الرابط'}
+      </Button>
+    </div>
+  );
+};
+
 const CourtDetail = () => {
   const { courtSlug } = useParams<{ courtSlug: string }>();
   const court = useMemo(() => findCourtBySlug(courtSlug || ''), [courtSlug]);
@@ -78,12 +129,33 @@ const CourtDetail = () => {
   const Icon = categoryIcon[court.category];
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const courtUrl = `/court-map/${court.slug}`;
+  const fullUrl = `${origin}${courtUrl}`;
+  const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${court.lat},${court.lng}&travelmode=driving`;
+
+  const seoTitle = `عنوان ${court.label} — الموقع والاتجاهات`;
+  const seoDescription = `أين تقع ${court.label}؟ عنوان المحكمة: ${court.address}، ${court.city}. ${court.jurisdiction}. كيف أصل إلى ${court.label}؟ احصل على الاتجاهات والموقع الدقيق على الخريطة.`;
+
+  const faqItems = [
+    {
+      question: `أين تقع ${court.label}؟`,
+      answer: `تقع ${court.label} في ${court.address}، ${court.city}، المملكة المغربية.${court.postalCode ? ` الرمز البريدي: ${court.postalCode}.` : ''}`,
+    },
+    {
+      question: `ما هو اختصاص ${court.label}؟`,
+      answer: jurisdictionDescriptions[court.category],
+    },
+    {
+      question: `كيف أصل إلى ${court.label}؟`,
+      answer: `يمكنك الوصول إلى ${court.label} عبر العنوان: ${court.address}، ${court.city}. يمكنك استخدام Google Maps أو Waze للحصول على الاتجاهات المباشرة إلى المحكمة.`,
+    },
+  ];
 
   const jsonLd = [
     {
       '@context': 'https://schema.org',
-      '@type': 'GovernmentBuilding',
+      '@type': 'GovernmentOffice',
       name: court.label,
+      description: jurisdictionDescriptions[court.category],
       address: {
         '@type': 'PostalAddress',
         streetAddress: court.address,
@@ -96,8 +168,22 @@ const CourtDetail = () => {
         latitude: court.lat,
         longitude: court.lng,
       },
-      url: `${origin}${courtUrl}`,
+      url: fullUrl,
+      hasMap: googleMapsUrl,
+      ...(court.phone ? { telephone: court.phone } : {}),
+      openingHours: 'Mo-Fr 08:30-16:30',
+      openingHoursSpecification: {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        opens: '08:30',
+        closes: '16:30',
+      },
       ...(court.parentCourt ? { parentOrganization: { '@type': 'GovernmentOrganization', name: court.parentCourt.label } } : {}),
+      potentialAction: {
+        '@type': 'Action',
+        name: `الاتجاهات إلى ${court.label}`,
+        target: googleMapsUrl,
+      },
     },
     {
       '@context': 'https://schema.org',
@@ -106,8 +192,20 @@ const CourtDetail = () => {
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: origin },
         { '@type': 'ListItem', position: 2, name: 'خريطة المحاكم', item: `${origin}/court-map` },
         { '@type': 'ListItem', position: 3, name: categoryLabel[court.category], item: `${origin}/court-map?category=${court.category}` },
-        { '@type': 'ListItem', position: 4, name: court.label, item: `${origin}${courtUrl}` },
+        { '@type': 'ListItem', position: 4, name: court.label, item: fullUrl },
       ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map(faq => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faq.answer,
+        },
+      })),
     },
   ];
 
@@ -121,8 +219,8 @@ const CourtDetail = () => {
   return (
     <>
       <SEOHead
-        title={`${court.label} — العنوان والموقع والاتجاهات`}
-        description={`${court.label}: ${court.address}، ${court.city}. ${court.jurisdiction}. احصل على الاتجاهات والموقع الدقيق على الخريطة.`}
+        title={seoTitle}
+        description={seoDescription}
         path={courtUrl}
         jsonLd={jsonLd}
       />
@@ -200,6 +298,8 @@ const CourtDetail = () => {
                     size="default"
                   />
                 </div>
+
+                <ShareButtons url={fullUrl} title={court.label} />
               </div>
 
               <div className="rounded-xl overflow-hidden border border-border/30 shadow-md" style={{ height: '350px' }}>
@@ -251,6 +351,27 @@ const CourtDetail = () => {
                       <ExternalLink className="h-4 w-4" />
                       فتح في بوابة محاكم.ما
                     </a>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-5 space-y-4">
+                  <h2 className="text-lg font-bold flex items-center gap-2">
+                    <svg className="h-5 w-5 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                      <line x1="12" y1="17" x2="12.01" y2="17" />
+                    </svg>
+                    أسئلة شائعة
+                  </h2>
+                  <div className="space-y-4">
+                    {faqItems.map((faq, i) => (
+                      <div key={i} className="border-b border-border/20 pb-3 last:border-0">
+                        <h3 className="text-sm font-semibold text-foreground mb-1">{faq.question}</h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{faq.answer}</p>
+                      </div>
+                    ))}
                   </div>
                 </CardContent>
               </Card>
