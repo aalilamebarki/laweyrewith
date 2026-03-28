@@ -55,36 +55,33 @@ function nameHue(name: string): number {
 }
 function hsl(hue: number, s: number, l: number) { return `hsl(${hue},${s}%,${l}%)`; }
 
-// ─── Legal scales-of-justice SVG icon (unique per lawyer) ───────────────────
-function legalIconSvg(lawyerName: string, initials: string): string {
+// ─── Legal scales-of-justice SVG icon (unique color per lawyer) ─────────────
+function legalIconSvg(lawyerName: string): string {
   const hue  = nameHue(lawyerName);
   const main = hsl(hue, 55, 42);
-  const pan  = hsl(hue, 45, 90);
-  const ring = hsl(hue, 60, 30);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"
-       width="90" height="108" style="display:block; margin:0 auto;">
-    <!-- Monogram circle -->
-    <circle cx="50" cy="11" r="11" fill="${ring}"/>
-    <text x="50" y="16" text-anchor="middle" font-size="11" font-weight="bold"
-          fill="#fff" font-family="Cairo,Arial,sans-serif">${esc(initials)}</text>
+  const pan  = hsl(hue, 40, 92);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110"
+       width="82" height="90" style="display:block; margin:0 auto;">
     <!-- Pillar -->
-    <rect x="47.5" y="28" width="5" height="64" rx="2" fill="${main}"/>
+    <rect x="47.5" y="22" width="5" height="62" rx="2" fill="${main}"/>
     <!-- Base -->
-    <rect x="26" y="89" width="48" height="6" rx="3" fill="${main}"/>
+    <rect x="26" y="81" width="48" height="6" rx="3" fill="${main}"/>
     <!-- Crossbeam -->
-    <rect x="10" y="26" width="80" height="4" rx="2" fill="${main}"/>
+    <rect x="10" y="20" width="80" height="4" rx="2" fill="${main}"/>
+    <!-- Pivot gem -->
+    <circle cx="50" cy="22" r="6" fill="${main}"/>
     <!-- Left chain -->
-    <line x1="19" y1="30" x2="19" y2="54" stroke="${main}" stroke-width="2"/>
+    <line x1="19" y1="24" x2="19" y2="46" stroke="${main}" stroke-width="2"/>
     <!-- Right chain -->
-    <line x1="81" y1="30" x2="81" y2="54" stroke="${main}" stroke-width="2"/>
+    <line x1="81" y1="24" x2="81" y2="46" stroke="${main}" stroke-width="2"/>
     <!-- Left pan rim -->
-    <line x1="6"  y1="54" x2="32" y2="54" stroke="${main}" stroke-width="2"/>
+    <line x1="6"  y1="46" x2="32" y2="46" stroke="${main}" stroke-width="2"/>
     <!-- Right pan rim -->
-    <line x1="68" y1="54" x2="94" y2="54" stroke="${main}" stroke-width="2"/>
+    <line x1="68" y1="46" x2="94" y2="46" stroke="${main}" stroke-width="2"/>
     <!-- Left pan bowl -->
-    <path d="M6 54 Q19 72 32 54" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
+    <path d="M6 46 Q19 64 32 46" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
     <!-- Right pan bowl -->
-    <path d="M68 54 Q81 72 94 54" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
+    <path d="M68 46 Q81 64 94 46" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
   </svg>`;
 }
 
@@ -159,11 +156,6 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const tafkeetFr = numberToFrenchWords(amount);
   const arDate    = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
   const frDate    = dateFr(invoice.created_at);
-
-  // Lawyer initials for icon (first letter of each word in French/Arabic name)
-  const initials = (lawyerFr || lawyerAr)
-    .split(/\s+/).filter(Boolean).slice(0, 2)
-    .map(w => w[0].toUpperCase()).join('');
 
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
@@ -241,7 +233,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 
     <!-- CENTER: Scales of justice icon (unique per lawyer) -->
     <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
-      ${legalIconSvg(lawyerFr || lawyerAr || 'avocat', initials || 'م')}
+      ${legalIconSvg(lawyerFr || lawyerAr || 'avocat')}
     </td>
 
     <!-- LEFT: French info (LTR) -->
