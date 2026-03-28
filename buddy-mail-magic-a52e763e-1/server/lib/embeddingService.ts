@@ -1,5 +1,9 @@
-const LOVABLE_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+import { db } from "../db.js";
+import { sql } from "drizzle-orm";
+
 const EMBEDDING_DIM = 768;
+
+const LOVABLE_GATEWAY_BASE = "https://ai.gateway.lovable.dev/v1";
 
 function getLovableKey(): string {
   return process.env.LOVABLE_API_KEY || "";
@@ -12,82 +16,142 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   const cleanText = text.slice(0, 4000).trim();
   if (!cleanText) return new Array(EMBEDDING_DIM).fill(0);
 
-  const response = await fetch(LOVABLE_GATEWAY, {
+  const response = await fetch(`${LOVABLE_GATEWAY_BASE}/embeddings`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash-lite",
-      messages: [
-        {
-          role: "system",
-          content: `You are an embedding generator. Output ONLY a JSON array of exactly ${EMBEDDING_DIM} floating-point numbers between -1 and 1 representing the semantic embedding of the input text. Focus on legal concepts, judicial themes, and Moroccan law. No explanation, no markdown, just the raw JSON array.`,
-        },
-        { role: "user", content: cleanText },
-      ],
-      temperature: 0,
-      max_tokens: 16000,
+      model: "text-embedding-004",
+      input: cleanText,
     }),
   });
 
   if (!response.ok) {
-    const err = await response.text();
-    throw new Error(`Embedding API error: ${response.status} ${err}`);
+    const errText = await response.text();
+    throw new Error(`Embedding API error: ${response.status} ${errText}`);
   }
 
-  const data = await response.json();
-  const content = data.choices?.[0]?.message?.content?.trim() || "";
-
-  const jsonMatch = content.match(/\[[\s\S]*\]/);
-  if (!jsonMatch) {
-    console.warn("[embedding] Failed to parse embedding, using hash fallback");
-    return generateHashEmbedding(cleanText);
+  const data: EmbeddingResponse = await response.json();
+  const embedding = data.data?.[0]?.embedding;
+  if (!embedding || !Array.isArray(embedding)) {
+    throw new Error("Invalid embedding response format");
   }
 
-  try {
-    const parsed = JSON.parse(jsonMatch[0]);
-    if (!Array.isArray(parsed) || parsed.length < 100) {
-      return generateHashEmbedding(cleanText);
-    }
-    const embedding = parsed.slice(0, EMBEDDING_DIM).map((v: any) => {
-      const n = Number(v);
-      return isNaN(n) ? 0 : Math.max(-1, Math.min(1, n));
-    });
-    while (embedding.length < EMBEDDING_DIM) embedding.push(0);
-    return embedding;
-  } catch {
-    return generateHashEmbedding(cleanText);
+  if (embedding.length !== EMBEDDING_DIM) {
+    const padded = embedding.slice(0, EMBEDDING_DIM);
+    while (padded.length < EMBEDDING_DIM) padded.push(0);
+    return padded;
   }
-}
 
-function generateHashEmbedding(text: string): number[] {
-  const embedding = new Array(EMBEDDING_DIM).fill(0);
-  for (let i = 0; i < text.length; i++) {
-    const charCode = text.charCodeAt(i);
-    const idx = (charCode * 31 + i * 17) % EMBEDDING_DIM;
-    embedding[idx] = Math.sin(charCode * 0.1 + i * 0.01);
-  }
-  const norm = Math.sqrt(embedding.reduce((s: number, v: number) => s + v * v, 0));
-  if (norm > 0) {
-    for (let i = 0; i < EMBEDDING_DIM; i++) embedding[i] /= norm;
-  }
   return embedding;
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  let dotProduct = 0;
-  let normA = 0;
-  let normB = 0;
-  const len = Math.min(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    dotProduct += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
+interface EmbeddingResponse {
+  data: Array<{ embedding: number[]; index: number }>;
+  model: string;
+  usage: { prompt_tokens: number; total_tokens: number };
+}
+
+export async function semanticSearchDB(
+  queryEmbedding: number[],
+  options: {
+    chamber?: string;
+    year?: number;
+    legalBranch?: string;
+    limit?: number;
+    threshold?: number;
+  } = {}
+): Promise<SemanticSearchResult[]> {
+  const { chamber, year, legalBranch, limit = 15, threshold = 0.3 } = options;
+  const embeddingStr = `[${queryEmbedding.join(",")}]`;
+
+  const conditions: string[] = [];
+  const params: Record<string, string | number> = {};
+
+  if (chamber) {
+    conditions.push(`cc.chamber = '${chamber}'`);
   }
-  const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  return denom > 0 ? dotProduct / denom : 0;
+  if (year) {
+    conditions.push(`cc.year = ${year}`);
+  }
+  if (legalBranch) {
+    conditions.push(`cc.legal_branch = '${legalBranch}'`);
+  }
+
+  const whereClause = conditions.length > 0
+    ? `AND ${conditions.join(" AND ")}`
+    : "";
+
+  const result = await db.execute(sql.raw(`
+    SELECT
+      cc.id AS chunk_id,
+      cc.ruling_id,
+      cc.chunk_text,
+      cc.chamber,
+      cc.legal_branch,
+      cc.year,
+      1 - (cc.embedding <=> '${embeddingStr}'::vector) AS similarity,
+      cr.ruling_number,
+      cr.file_number,
+      cr.ruling_date,
+      cr.subject,
+      cr.ai_summary,
+      cr.pdf_url,
+      cr.source_url
+    FROM cassation_chunks cc
+    JOIN cassation_rulings cr ON cr.id = cc.ruling_id
+    WHERE cc.embedding IS NOT NULL
+    ${whereClause}
+    ORDER BY cc.embedding <=> '${embeddingStr}'::vector ASC
+    LIMIT ${limit * 3}
+  `));
+
+  const rows = (result as any).rows || [];
+  const seen = new Set<string>();
+  const deduplicated: SemanticSearchResult[] = [];
+
+  for (const row of rows) {
+    const sim = parseFloat(row.similarity);
+    if (sim < threshold) continue;
+    if (seen.has(row.ruling_id)) continue;
+    seen.add(row.ruling_id);
+    deduplicated.push({
+      ruling_id: row.ruling_id,
+      similarity: sim,
+      matched_text: row.chunk_text,
+      ruling_number: row.ruling_number,
+      file_number: row.file_number,
+      ruling_date: row.ruling_date,
+      chamber: row.chamber,
+      legal_branch: row.legal_branch,
+      subject: row.subject,
+      ai_summary: row.ai_summary,
+      year: row.year ? parseInt(row.year) : null,
+      pdf_url: row.pdf_url,
+      source_url: row.source_url,
+    });
+    if (deduplicated.length >= limit) break;
+  }
+
+  return deduplicated;
+}
+
+export interface SemanticSearchResult {
+  ruling_id: string;
+  similarity: number;
+  matched_text: string;
+  ruling_number: string | null;
+  file_number: string | null;
+  ruling_date: string | null;
+  chamber: string | null;
+  legal_branch: string | null;
+  subject: string | null;
+  ai_summary: string | null;
+  year: number | null;
+  pdf_url: string | null;
+  source_url: string | null;
 }
 
 export async function generateAIResponse(
@@ -98,7 +162,7 @@ export async function generateAIResponse(
   const apiKey = getLovableKey();
   if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
 
-  const response = await fetch(LOVABLE_GATEWAY, {
+  const response = await fetch(`${LOVABLE_GATEWAY_BASE}/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -121,11 +185,22 @@ export async function generateAIResponse(
   });
 
   if (!response.ok) {
-    throw new Error(`AI API error: ${response.status}`);
+    const errText = await response.text();
+    throw new Error(`AI API error: ${response.status} ${errText}`);
   }
 
   const data = await response.json();
-  return data.choices?.[0]?.message?.content || "";
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error("Empty AI response");
+  return content;
+}
+
+export async function formatEmbeddingForStorage(embedding: number[]): Promise<string> {
+  return `[${embedding.join(",")}]`;
+}
+
+export async function ensurePgvectorExtension(): Promise<void> {
+  await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector`);
 }
 
 export { EMBEDDING_DIM };

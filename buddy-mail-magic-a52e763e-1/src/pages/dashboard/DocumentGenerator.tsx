@@ -521,6 +521,27 @@ const DocumentGenerator = () => {
     };
 
     try {
+      let ragContext = "";
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          const ragResp = await fetch("/api/rag/rag-context", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ query: fullUserContent, limit: 5 }),
+          });
+          if (ragResp.ok) {
+            const ragData = await ragResp.json();
+            ragContext = ragData.context || "";
+          }
+        }
+      } catch { /* RAG context fetch is optional */ }
+
+      const enrichedThreadContext = ragContext
+        ? { ...threadContext, cassationRulings: ragContext }
+        : threadContext;
+
       const resp = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
         {
@@ -529,7 +550,7 @@ const DocumentGenerator = () => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           },
-          body: JSON.stringify({ messages: newMessages, threadContext }),
+          body: JSON.stringify({ messages: newMessages, threadContext: enrichedThreadContext }),
         }
       );
 

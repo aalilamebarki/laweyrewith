@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Message { role: 'user' | 'assistant'; content: string; }
 
@@ -42,14 +43,44 @@ const PARTY_ROLES = [
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/legal-chat`;
 
+async function fetchRagContext(query: string): Promise<string> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return "";
+
+    const resp = await fetch("/api/rag/rag-context", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ query, limit: 5 }),
+    });
+
+    if (!resp.ok) return "";
+    const data = await resp.json();
+    return data.context || "";
+  } catch {
+    return "";
+  }
+}
+
 async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
   messages: Message[]; caseContext?: string;
   onDelta: (text: string) => void; onDone: () => void; onError: (err: string) => void;
 }) {
+  const lastUserMsg = [...messages].reverse().find(m => m.role === "user");
+  const ragQuery = lastUserMsg?.content || caseContext || "";
+  const ragContext = ragQuery ? await fetchRagContext(ragQuery) : "";
+  const enrichedContext = ragContext
+    ? `${caseContext || ""}\n\n## قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${ragContext}`
+    : caseContext;
+
   const resp = await fetch(CHAT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
-    body: JSON.stringify({ messages, caseContext }),
+    body: JSON.stringify({ messages, caseContext: enrichedContext }),
   });
   if (!resp.ok) {
     if (resp.status === 429) { onError('تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً.'); return; }

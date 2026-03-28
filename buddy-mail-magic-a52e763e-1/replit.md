@@ -38,11 +38,13 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `POST /api/rag/embed/stop` — stop embedding job (admin only)
   - `GET /api/rag/embed/progress` — embedding job progress
   - `GET /api/rag/embed/stats` — embedding statistics
-  - `POST /api/rag/search` — semantic search in cassation rulings
+  - `POST /api/rag/search` — semantic search in cassation rulings (pgvector cosine similarity)
   - `POST /api/rag/consult` — AI consultation with RAG context
   - `POST /api/rag/generate-doc` — document generation with RAG context
-- **DB tables (RAG)**: `cassation_chunks` (chunk text + embedding vectors, linked to `cassation_rulings`)
-- **AI Gateway**: Uses LOVABLE_API_KEY with Lovable AI gateway (OpenAI-compatible) for Gemini models
+  - `POST /api/rag/rag-context` — fetch RAG context (used by AIConsultation & DocumentGenerator)
+- **DB tables (RAG)**: `cassation_chunks` (chunk text + `vector(768)` embedding via pgvector, linked to `cassation_rulings`, HNSW index)
+- **AI Gateway**: Uses LOVABLE_API_KEY with Lovable AI gateway — `/v1/embeddings` for text-embedding-004, `/v1/chat/completions` for Gemini
+- **RAG Integration**: AIConsultation.tsx and DocumentGenerator.tsx automatically fetch RAG context from `/api/rag/rag-context` before calling Supabase edge functions
 
 ### Mahakim Scraper — TypeScript/Node.js (integrated in Express 3001)
 - **Engine**: Playwright + Chromium (NixOS bundled at `/nix/store/*/bin/chromium`)

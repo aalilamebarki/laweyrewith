@@ -60,6 +60,7 @@ async function authHeaders(): Promise<HeadersInit> {
 export default function RulingSearch() {
   const [searchQuery, setSearchQuery] = useState("");
   const [chamber, setChamber] = useState("");
+  const [legalBranch, setLegalBranch] = useState("");
   const [yearFilter, setYearFilter] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -81,6 +82,7 @@ export default function RulingSearch() {
         body: JSON.stringify({
           query: searchQuery,
           chamber: chamber && chamber !== "all" ? chamber : undefined,
+          legalBranch: legalBranch && legalBranch !== "all" ? legalBranch : undefined,
           year: yearFilter ? parseInt(yearFilter) : undefined,
           limit: 15,
         }),
@@ -92,12 +94,13 @@ export default function RulingSearch() {
       if (data.results?.length === 0) {
         toast.info("لم يتم العثور على قرارات مشابهة");
       }
-    } catch (err: any) {
-      toast.error(err.message || "خطأ في البحث");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "خطأ في البحث";
+      toast.error(msg);
     } finally {
       setSearching(false);
     }
-  }, [searchQuery, chamber, yearFilter]);
+  }, [searchQuery, chamber, legalBranch, yearFilter]);
 
   const handleConsult = useCallback(async () => {
     if (!consultQuery.trim()) return;
@@ -113,8 +116,9 @@ export default function RulingSearch() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setConsultResponse(data.response || "");
-    } catch (err: any) {
-      toast.error(err.message || "خطأ في الاستشارة");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "خطأ في الاستشارة";
+      toast.error(msg);
     } finally {
       setConsulting(false);
     }
@@ -177,6 +181,24 @@ export default function RulingSearch() {
                       {Object.entries(CHAMBER_LABELS).map(([key, label]) => (
                         <SelectItem key={key} value={key}>{label}</SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-48">
+                  <label className="text-sm font-medium mb-1 block">الفرع القانوني</label>
+                  <Select value={legalBranch} onValueChange={setLegalBranch}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="جميع الفروع" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">جميع الفروع</SelectItem>
+                      <SelectItem value="القانون المدني">القانون المدني</SelectItem>
+                      <SelectItem value="القانون الجنائي">القانون الجنائي</SelectItem>
+                      <SelectItem value="القانون التجاري">القانون التجاري</SelectItem>
+                      <SelectItem value="قانون الشغل">قانون الشغل</SelectItem>
+                      <SelectItem value="القانون الإداري">القانون الإداري</SelectItem>
+                      <SelectItem value="قانون الأسرة">قانون الأسرة</SelectItem>
+                      <SelectItem value="القانون العقاري">القانون العقاري</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

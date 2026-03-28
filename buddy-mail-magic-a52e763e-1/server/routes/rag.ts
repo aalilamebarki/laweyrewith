@@ -1,11 +1,13 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { db } from "../db.js";
 import { cassationRulings, cassationChunks, userRoles } from "../../shared/schema.js";
-import { eq, desc, and, count, ilike, or, sql, inArray } from "drizzle-orm";
+import { eq, count, sql, inArray } from "drizzle-orm";
 import {
   generateEmbedding,
-  cosineSimilarity,
+  semanticSearchDB,
   generateAIResponse,
+  formatEmbeddingForStorage,
+  ensurePgvectorExtension,
   EMBEDDING_DIM,
 } from "../lib/embeddingService.js";
 
@@ -107,6 +109,8 @@ router.post(
 
     const { batchSize = 20 } = req.body;
 
+    await ensurePgvectorExtension();
+
     embeddingJob = {
       running: true,
       processed: 0,
@@ -115,7 +119,7 @@ router.post(
       shouldStop: false,
     };
 
-    res.json({ status: "started" });
+    res.json({ status: "started", batchSize });
 
     (async () => {
       try {
@@ -137,35 +141,35 @@ router.post(
           );
 
         embeddingJob!.total = rulings.length;
-        console.log(`[rag] Starting embedding for ${rulings.length} rulings`);
+        console.log(`[rag] Starting embedding for ${rulings.length} rulings (batchSize=${batchSize})`);
 
         for (const ruling of rulings) {
           if (embeddingJob!.shouldStop) break;
 
           try {
-            let chunks: string[] = [];
+            let textChunks: string[] = [];
 
             if (
               ruling.text_chunks &&
               Array.isArray(ruling.text_chunks) &&
               ruling.text_chunks.length > 0
             ) {
-              chunks = ruling.text_chunks as string[];
+              textChunks = ruling.text_chunks as string[];
             } else if (ruling.full_text) {
-              chunks = chunkText(ruling.full_text, 1500, 200);
+              textChunks = chunkText(ruling.full_text, 1500, 200);
             } else if (ruling.ai_summary) {
-              chunks = [ruling.ai_summary];
+              textChunks = [ruling.ai_summary];
             }
 
-            if (chunks.length === 0) {
+            if (textChunks.length === 0) {
               embeddingJob!.processed++;
               continue;
             }
 
-            for (let i = 0; i < chunks.length; i++) {
+            for (let i = 0; i < textChunks.length; i++) {
               if (embeddingJob!.shouldStop) break;
 
-              const chunkText = chunks[i];
+              const chunk = textChunks[i];
               const contextPrefix = [
                 ruling.chamber ? `الغرفة: ${ruling.chamber}` : "",
                 ruling.legal_branch
@@ -177,24 +181,26 @@ router.post(
                 .join(" | ");
 
               const textForEmbedding = contextPrefix
-                ? `${contextPrefix}\n${chunkText}`
-                : chunkText;
+                ? `${contextPrefix}\n${chunk}`
+                : chunk;
 
               try {
                 const embedding = await generateEmbedding(textForEmbedding);
+                const vectorStr = await formatEmbeddingForStorage(embedding);
 
                 await db.insert(cassationChunks).values({
                   ruling_id: ruling.id,
                   chunk_index: i,
-                  chunk_text: chunkText,
-                  embedding: JSON.stringify(embedding),
+                  chunk_text: chunk,
+                  embedding: vectorStr,
                   chamber: ruling.chamber,
                   legal_branch: ruling.legal_branch,
                   year: ruling.year,
                 });
-              } catch (err: any) {
+              } catch (err: unknown) {
+                const msg = err instanceof Error ? err.message : String(err);
                 console.warn(
-                  `[rag] Failed to embed chunk ${i} of ${ruling.id}: ${err.message}`
+                  `[rag] Failed to embed chunk ${i} of ${ruling.id}: ${msg}`
                 );
                 embeddingJob!.failed++;
               }
@@ -203,9 +209,10 @@ router.post(
             }
 
             embeddingJob!.processed++;
-          } catch (err: any) {
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
             console.warn(
-              `[rag] Failed to process ruling ${ruling.id}: ${err.message}`
+              `[rag] Failed to process ruling ${ruling.id}: ${msg}`
             );
             embeddingJob!.failed++;
             embeddingJob!.processed++;
@@ -215,8 +222,9 @@ router.post(
         console.log(
           `[rag] Embedding complete: ${embeddingJob!.processed} processed, ${embeddingJob!.failed} failed`
         );
-      } catch (err: any) {
-        console.error("[rag] Embedding job error:", err.message);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error("[rag] Embedding job error:", msg);
       } finally {
         if (embeddingJob) embeddingJob.running = false;
       }
@@ -250,18 +258,21 @@ router.get("/embed/stats", async (_req: Request, res: Response) => {
     const totalRulings = await db
       .select({ count: count() })
       .from(cassationRulings);
-    const embeddedRulings = await db.execute(
+    const embeddedRulingsResult = await db.execute(
       sql`SELECT COUNT(DISTINCT ruling_id) as count FROM cassation_chunks WHERE embedding IS NOT NULL`
     );
 
+    const embeddedRulingsRows = (embeddedRulingsResult as { rows: Array<{ count: string }> }).rows;
+
     res.json({
       totalRulings: totalRulings[0]?.count ?? 0,
-      embeddedRulings: (embeddedRulings as any)[0]?.count ?? 0,
+      embeddedRulings: embeddedRulingsRows?.[0]?.count ?? 0,
       totalChunks: totalChunks[0]?.count ?? 0,
       embeddedChunks: embeddedChunks[0]?.count ?? 0,
     });
-  } catch (err: any) {
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(500).json({ error: msg });
   }
 });
 
@@ -281,95 +292,46 @@ router.post("/search", requireRagAccess, async (req: Request, res: Response) => 
 
     const queryEmbedding = await generateEmbedding(query);
 
-    const conditions: any[] = [];
-    if (chamber) conditions.push(eq(cassationChunks.chamber, chamber));
-    if (year) conditions.push(eq(cassationChunks.year, year));
-    if (legalBranch)
-      conditions.push(eq(cassationChunks.legal_branch, legalBranch));
-    conditions.push(sql`${cassationChunks.embedding} IS NOT NULL`);
-
-    const whereClause =
-      conditions.length > 0 ? and(...conditions) : undefined;
-
-    const chunks = await db
-      .select()
-      .from(cassationChunks)
-      .where(whereClause)
-      .limit(500);
-
-    const scored = chunks
-      .map((chunk) => {
-        let chunkEmbedding: number[];
-        try {
-          chunkEmbedding = JSON.parse(chunk.embedding || "[]");
-        } catch {
-          return null;
-        }
-        if (!chunkEmbedding.length) return null;
-        const similarity = cosineSimilarity(queryEmbedding, chunkEmbedding);
-        return { ...chunk, similarity };
-      })
-      .filter((c): c is NonNullable<typeof c> => c !== null && c.similarity > 0.3)
-      .sort((a, b) => b.similarity - a.similarity);
-
-    const seenRulings = new Set<string>();
-    const topChunks = [];
-    for (const chunk of scored) {
-      if (topChunks.length >= resultLimit) break;
-      if (seenRulings.has(chunk.ruling_id)) continue;
-      seenRulings.add(chunk.ruling_id);
-      topChunks.push(chunk);
-    }
-
-    if (topChunks.length === 0) {
-      return res.json({ results: [], query, totalMatches: 0 });
-    }
-
-    const rulingIds = topChunks.map((c) => c.ruling_id);
-    const rulings = await db
-      .select({
-        id: cassationRulings.id,
-        ruling_number: cassationRulings.ruling_number,
-        file_number: cassationRulings.file_number,
-        ruling_date: cassationRulings.ruling_date,
-        chamber: cassationRulings.chamber,
-        legal_branch: cassationRulings.legal_branch,
-        subject: cassationRulings.subject,
-        ai_summary: cassationRulings.ai_summary,
-        year: cassationRulings.year,
-        pdf_url: cassationRulings.pdf_url,
-        source_url: cassationRulings.source_url,
-      })
-      .from(cassationRulings)
-      .where(inArray(cassationRulings.id, rulingIds));
-
-    const rulingMap = new Map(rulings.map((r) => [r.id, r]));
-
-    const results = topChunks.map((chunk) => {
-      const ruling = rulingMap.get(chunk.ruling_id);
-      return {
-        ruling_id: chunk.ruling_id,
-        similarity: Math.round(chunk.similarity * 100) / 100,
-        matched_text: chunk.chunk_text.substring(0, 300),
-        ruling_number: ruling?.ruling_number,
-        file_number: ruling?.file_number,
-        ruling_date: ruling?.ruling_date,
-        chamber: ruling?.chamber,
-        legal_branch: ruling?.legal_branch,
-        subject: ruling?.subject,
-        ai_summary: ruling?.ai_summary,
-        year: ruling?.year,
-        pdf_url: ruling?.pdf_url,
-        source_url: ruling?.source_url,
-      };
+    const results = await semanticSearchDB(queryEmbedding, {
+      chamber,
+      year,
+      legalBranch,
+      limit: resultLimit,
+      threshold: 0.3,
     });
 
-    res.json({ results, query, totalMatches: scored.length });
-  } catch (err: any) {
-    console.error("[rag] Search error:", err.message);
-    res.status(500).json({ error: err.message });
+    res.json({
+      results: results.map((r) => ({
+        ...r,
+        matched_text: r.matched_text.substring(0, 500),
+      })),
+      query,
+      totalMatches: results.length,
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[rag] Search error:", msg);
+    res.status(500).json({ error: msg });
   }
 });
+
+function buildRulingContext(
+  searchResults: Awaited<ReturnType<typeof semanticSearchDB>>
+): string {
+  return searchResults
+    .map((result, i) => {
+      return `--- قرار رقم ${i + 1} (نسبة التشابه: ${Math.round(result.similarity * 100)}%) ---
+رقم القرار: ${result.ruling_number || "غير متوفر"}
+التاريخ: ${result.ruling_date || "غير متوفر"}
+الغرفة: ${result.chamber || "غير محددة"}
+الفرع القانوني: ${result.legal_branch || "غير محدد"}
+الموضوع: ${result.subject || "غير محدد"}
+الملخص: ${result.ai_summary || "غير متوفر"}
+المقتطف ذو الصلة:
+${result.matched_text}`;
+    })
+    .join("\n\n");
+}
 
 const CONSULTATION_PROMPT = `أنت مستشار قانوني مغربي أول متخصص في القانون المغربي. تقدم استشارات قانونية دقيقة ومهنية بالعربية الفصحى القانونية الرصينة.
 
@@ -403,63 +365,16 @@ router.post("/consult", requireRagAccess, async (req: Request, res: Response) =>
     let context = "";
     try {
       const queryEmbedding = await generateEmbedding(searchQuery);
-
-      const chunks = await db
-        .select()
-        .from(cassationChunks)
-        .where(sql`${cassationChunks.embedding} IS NOT NULL`)
-        .limit(300);
-
-      const scored = chunks
-        .map((chunk) => {
-          try {
-            const emb = JSON.parse(chunk.embedding || "[]");
-            if (!emb.length) return null;
-            return { ...chunk, similarity: cosineSimilarity(queryEmbedding, emb) };
-          } catch {
-            return null;
-          }
-        })
-        .filter((c): c is NonNullable<typeof c> => c !== null && c.similarity > 0.35)
-        .sort((a, b) => b.similarity - a.similarity);
-
-      const seenRulings = new Set<string>();
-      const topChunks = [];
-      for (const c of scored) {
-        if (topChunks.length >= 5) break;
-        if (seenRulings.has(c.ruling_id)) continue;
-        seenRulings.add(c.ruling_id);
-        topChunks.push(c);
+      const searchResults = await semanticSearchDB(queryEmbedding, {
+        limit: 5,
+        threshold: 0.35,
+      });
+      if (searchResults.length > 0) {
+        context = buildRulingContext(searchResults);
       }
-
-      if (topChunks.length > 0) {
-        const rulingIds = topChunks.map((c) => c.ruling_id);
-        const rulings = await db
-          .select()
-          .from(cassationRulings)
-          .where(inArray(cassationRulings.id, rulingIds));
-
-        const rulingMap = new Map(rulings.map((r) => [r.id, r]));
-
-        context = topChunks
-          .map((chunk, i) => {
-            const ruling = rulingMap.get(chunk.ruling_id);
-            if (!ruling) return "";
-            return `--- قرار رقم ${i + 1} (نسبة التشابه: ${Math.round(chunk.similarity * 100)}%) ---
-رقم القرار: ${ruling.ruling_number || "غير متوفر"}
-التاريخ: ${ruling.ruling_date || "غير متوفر"}
-الغرفة: ${ruling.chamber || "غير محددة"}
-الفرع القانوني: ${ruling.legal_branch || "غير محدد"}
-الموضوع: ${ruling.subject || "غير محدد"}
-الملخص: ${ruling.ai_summary || "غير متوفر"}
-المقتطف ذو الصلة:
-${chunk.chunk_text}`;
-          })
-          .filter(Boolean)
-          .join("\n\n");
-      }
-    } catch (err: any) {
-      console.warn("[rag] Semantic search failed, proceeding without context:", err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[rag] Semantic search failed, proceeding without context:", msg);
     }
 
     const aiResponse = await generateAIResponse(
@@ -472,9 +387,41 @@ ${chunk.chunk_text}`;
       response: aiResponse,
       relatedRulings: context ? context.split("---").filter((s) => s.trim().startsWith("قرار رقم")).length : 0,
     });
-  } catch (err: any) {
-    console.error("[rag] Consultation error:", err.message);
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[rag] Consultation error:", msg);
+    res.status(500).json({ error: msg });
+  }
+});
+
+router.post("/rag-context", requireRagAccess, async (req: Request, res: Response) => {
+  try {
+    const { query, limit = 5 } = req.body;
+    if (!query) return res.status(400).json({ error: "Query required" });
+
+    const queryEmbedding = await generateEmbedding(query);
+    const searchResults = await semanticSearchDB(queryEmbedding, {
+      limit,
+      threshold: 0.3,
+    });
+
+    const context = searchResults.length > 0 ? buildRulingContext(searchResults) : "";
+
+    res.json({
+      context,
+      rulingCount: searchResults.length,
+      results: searchResults.map((r) => ({
+        ruling_number: r.ruling_number,
+        ruling_date: r.ruling_date,
+        chamber: r.chamber,
+        subject: r.subject,
+        similarity: r.similarity,
+      })),
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[rag] RAG context error:", msg);
+    res.status(500).json({ error: msg });
   }
 });
 
@@ -510,61 +457,16 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
     let context = "";
     try {
       const queryEmbedding = await generateEmbedding(searchQuery);
-
-      const chunks = await db
-        .select()
-        .from(cassationChunks)
-        .where(sql`${cassationChunks.embedding} IS NOT NULL`)
-        .limit(300);
-
-      const scored = chunks
-        .map((chunk) => {
-          try {
-            const emb = JSON.parse(chunk.embedding || "[]");
-            if (!emb.length) return null;
-            return { ...chunk, similarity: cosineSimilarity(queryEmbedding, emb) };
-          } catch {
-            return null;
-          }
-        })
-        .filter((c): c is NonNullable<typeof c> => c !== null && c.similarity > 0.35)
-        .sort((a, b) => b.similarity - a.similarity);
-
-      const seenRulings = new Set<string>();
-      const topChunks = [];
-      for (const c of scored) {
-        if (topChunks.length >= 5) break;
-        if (seenRulings.has(c.ruling_id)) continue;
-        seenRulings.add(c.ruling_id);
-        topChunks.push(c);
+      const searchResults = await semanticSearchDB(queryEmbedding, {
+        limit: 5,
+        threshold: 0.35,
+      });
+      if (searchResults.length > 0) {
+        context = buildRulingContext(searchResults);
       }
-
-      if (topChunks.length > 0) {
-        const rulingIds = topChunks.map((c) => c.ruling_id);
-        const rulings = await db
-          .select()
-          .from(cassationRulings)
-          .where(inArray(cassationRulings.id, rulingIds));
-
-        const rulingMap = new Map(rulings.map((r) => [r.id, r]));
-
-        context = topChunks
-          .map((chunk, i) => {
-            const ruling = rulingMap.get(chunk.ruling_id);
-            if (!ruling) return "";
-            return `--- قرار ${i + 1} ---
-رقم القرار: ${ruling.ruling_number || "غير متوفر"}
-التاريخ: ${ruling.ruling_date || "غير متوفر"}
-الغرفة: ${ruling.chamber || "غير محددة"}
-الموضوع: ${ruling.subject || "غير محدد"}
-المقتطف:
-${chunk.chunk_text}`;
-          })
-          .filter(Boolean)
-          .join("\n\n");
-      }
-    } catch (err: any) {
-      console.warn("[rag] Doc search failed:", err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[rag] Doc search failed:", msg);
     }
 
     const userMessage = [
@@ -591,9 +493,10 @@ ${chunk.chunk_text}`;
       document: aiResponse,
       relatedRulings: context ? context.split("---").filter((s) => s.trim().startsWith("قرار")).length : 0,
     });
-  } catch (err: any) {
-    console.error("[rag] Doc generation error:", err.message);
-    res.status(500).json({ error: err.message });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[rag] Doc generation error:", msg);
+    res.status(500).json({ error: msg });
   }
 });
 

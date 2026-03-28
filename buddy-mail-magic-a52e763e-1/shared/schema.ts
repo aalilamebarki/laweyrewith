@@ -1,5 +1,17 @@
-import { pgTable, text, uuid, boolean, integer, numeric, timestamp, jsonb, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, uuid, boolean, integer, numeric, timestamp, jsonb, pgEnum, customType } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+
+const vector = customType<{ data: string; driverData: string }>({
+  dataType() {
+    return "vector(768)";
+  },
+  toDriver(value: string): string {
+    return value;
+  },
+  fromDriver(value: string): string {
+    return value;
+  },
+});
 
 export const appRoleEnum = pgEnum("app_role", ["director", "partner", "clerk", "content_writer", "client"]);
 
@@ -518,7 +530,7 @@ export const cassationChunks = pgTable("cassation_chunks", {
   ruling_id: uuid("ruling_id").notNull().references(() => cassationRulings.id, { onDelete: "cascade" }),
   chunk_index: integer("chunk_index").notNull(),
   chunk_text: text("chunk_text").notNull(),
-  embedding: text("embedding"),
+  embedding: vector("embedding"),
   chamber: text("chamber"),
   legal_branch: text("legal_branch"),
   year: integer("year"),
