@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import DashboardSidebar from '@/components/DashboardSidebar';
@@ -8,6 +8,9 @@ import { SyncIndicator } from '@/components/SyncIndicator';
 import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
 import { useAuth } from '@/hooks/useAuth';
 import { useSyncQueue } from '@/hooks/useSyncQueue';
+import SetupWizard, { isWizardDone } from '@/components/SetupWizard';
+import { SetupWizardProvider, useSetupWizard } from '@/context/SetupWizardContext';
+
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[50vh]">
     <div className="flex flex-col items-center gap-3">
@@ -17,9 +20,23 @@ const PageLoader = () => (
   </div>
 );
 
-const Dashboard = () => {
-  const { role } = useAuth();
+const DashboardInner = () => {
+  const { role, user, loading } = useAuth();
   const syncState = useSyncQueue();
+  const { open, openWizard, closeWizard } = useSetupWizard();
+  const [wizardDismissed, setWizardDismissed] = useState(false);
+
+  useEffect(() => {
+    if (loading || role !== 'director' || !user?.id) return;
+    if (!isWizardDone(user.id)) {
+      openWizard();
+    }
+  }, [loading, role, user?.id, openWizard]);
+
+  const handleWizardDismiss = () => {
+    setWizardDismissed(true);
+    closeWizard();
+  };
 
   return (
     <>
@@ -46,8 +63,22 @@ const Dashboard = () => {
           </div>
         </main>
       </div>
+
+      {!wizardDismissed && (
+        <SetupWizard
+          open={open}
+          onClose={closeWizard}
+          onDismiss={handleWizardDismiss}
+        />
+      )}
     </>
   );
 };
+
+const Dashboard = () => (
+  <SetupWizardProvider>
+    <DashboardInner />
+  </SetupWizardProvider>
+);
 
 export default Dashboard;

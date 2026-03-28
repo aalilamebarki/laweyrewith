@@ -9,14 +9,16 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal, Bell, BellOff } from 'lucide-react';
+import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal, Bell, BellOff, Wand2 } from 'lucide-react';
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
 import SyncStatsSection from '@/components/settings/SyncStatsSection';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
+import { useSetupWizard } from '@/context/SetupWizardContext';
 
 const SettingsPage = () => {
   const { role, officeId } = useAuth();
+  const { openWizard } = useSetupWizard();
   const push = usePushNotifications();
   const notifPrefs = useNotificationPreferences();
   const [officeName, setOfficeName] = useState('');
@@ -207,9 +209,17 @@ const SettingsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl md:text-2xl font-bold text-foreground">الإعدادات</h1>
-        <p className="text-sm text-muted-foreground">إعدادات المكتب والبريد الإلكتروني</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-xl md:text-2xl font-bold text-foreground">الإعدادات</h1>
+          <p className="text-sm text-muted-foreground">إعدادات المكتب والبريد الإلكتروني</p>
+        </div>
+        {role === 'director' && (
+          <Button variant="outline" size="sm" onClick={openWizard} className="gap-2 shrink-0">
+            <Wand2 className="h-3.5 w-3.5" />
+            معالج الإعداد
+          </Button>
+        )}
       </div>
 
       {/* Office Info */}
