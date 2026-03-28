@@ -302,9 +302,6 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 <body>
 <div id="receipt">
 
-<!-- ══ MICROTEXT SECURITY RIBBON ══ -->
-<div class="microtext-ribbon">${micro}</div>
-
 <!-- ══════════════ HEADER ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
@@ -451,8 +448,8 @@ ${invoice.description ? `
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
     <td style="text-align:center; vertical-align:top; padding:6px 0 2px;">
-      <div style="font-size:13px; font-weight:bold; color:${DARK}; margin-bottom:4px;">التوقيع والختم</div>
-      <div style="font-size:12px; color:${MUTED}; direction:ltr; margin-bottom:0;">Signature et cachet</div>
+      <div style="font-size:12px; color:${MUTED}; margin-bottom:2px;">وقعه الأستاذ</div>
+      <div style="font-size:13px; font-weight:700; color:${DARK};">${esc(lawyerAr || lawyerFr || '')}</div>
       <div style="height:62px;"></div>
     </td>
   </tr>
@@ -516,7 +513,7 @@ ${invoice.description ? `
       <!-- CENTER: Seal info -->
       <div style="flex:1; text-align:center; padding:8px 10px; display:flex; flex-direction:column; justify-content:center; gap:4px;">
         <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl;">
-          ختم التحقق الرقمي (SHA-256)
+          ختم التحقق الرقمي
         </div>
         <div class="seal-code" style="font-size:8.5px;">${seal}</div>
         <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
@@ -540,13 +537,6 @@ ${invoice.description ? `
       </div>
 
     </div><!-- end QR row -->
-
-    <!-- Bottom microtext ribbon -->
-    <div class="microtext-ribbon" style="
-      border-top:1px solid ${BORDER};
-      margin:0; padding:2px 0;
-      background:${BG};
-    ">${micro}</div>
 
   </div><!-- end security bar -->
 </div>
