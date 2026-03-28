@@ -70,7 +70,7 @@ function arP(text: string, f: Fonts, opts: {
   const clr = opts.color ? `<w:color w:val="${opts.color}"/>` : '';
   const bld = opts.bold ? '<w:b/><w:bCs/>' : '';
   const before = opts.before || '0';
-  const after  = opts.after  || '100';
+  const after  = opts.after  || '60';
   const line   = opts.lineH ? `<w:line w:val="${opts.lineH}" w:lineRule="auto"/>` : '';
   const bdr = opts.borderRight
     ? `<w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/></w:pBdr>`
@@ -113,11 +113,11 @@ function frP(text: string, f: Fonts, opts: {
   return `<w:p>
     <w:pPr>
       <w:jc w:val="${align}"/>
-      <w:spacing w:before="${opts.before||'0'}" w:after="${opts.after||'60'}"/>
+      <w:spacing w:before="${opts.before||'0'}" w:after="${opts.after||'40'}"/>
     </w:pPr>
     <w:r>
       <w:rPr>
-        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.ar}"/>
         <w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>
         ${bld}${itl}${clr}
       </w:rPr>
@@ -294,10 +294,10 @@ async function addQrToZip(
   const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
   zip.file('word/media/receipt_qr.png', bytes);
 
-  // 2.5 cm × 2.5 cm in EMU
-  const emu = '900000';
+  // 2 cm × 2 cm in EMU
+  const emu = '720000';
   return `<w:p>
-    <w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="0"/></w:pPr>
+    <w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="0"/></w:pPr>
     <w:r>
       <w:rPr><w:noProof/></w:rPr>
       <w:drawing>
@@ -454,7 +454,7 @@ export async function generateReceiptFromTemplate(
         <w:color w:val="${GRAY}"/><w:rtl/>
       </w:rPr><w:t xml:space="preserve">حُرِّر ب${escapeXml(city)}  في  ${escapeXml(date)}</w:t></w:r>
     </w:p>
-    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="160"/></w:pPr>
+    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
         <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
@@ -510,20 +510,19 @@ export async function generateReceiptFromTemplate(
       <w:tblLayout w:type="fixed"/>
     </w:tblPr>
     <w:tblGrid>
-      <w:gridCol w:w="${SIG_W}"/>
       <w:gridCol w:w="${QR_W}"/>
+      <w:gridCol w:w="${SIG_W}"/>
     </w:tblGrid>
-    <w:tr>${sigCell}${qrCell}</w:tr>
+    <w:tr>${qrCell}${sigCell}</w:tr>
   </w:tbl>`;
 
-  // 8. Assemble body XML
+  // 8. Assemble body XML  (compact — all on one page)
   const body = [
-    emptyP('200'),
+    emptyP('80'),
 
     // ── Title ──
-    arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '40' }),
-    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '80' }),
-    emptyP('80'),
+    arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '20' }),
+    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '40' }),
 
     // ── Invoice number badge ──
     `<w:p>
@@ -540,23 +539,22 @@ export async function generateReceiptFromTemplate(
       </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
     </w:p>`,
 
-    emptyP('180'),
+    emptyP('80'),
 
     // ── Info table ──
     infoTable(infoRows, f),
-    emptyP('160'),
+    emptyP('60'),
 
     // ── Amount table ──
     amountTable(amtFmt, f),
-    emptyP('100'),
+    emptyP('40'),
 
     // Amount in words
-    arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szSm, color: GRAY, align: 'center' }),
-    emptyP('120'),
+    arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szSm, color: GRAY, align: 'center', after: '40' }),
 
     // ── Payment method ──
     `<w:p>
-      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="60"/></w:pPr>
+      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="40"/></w:pPr>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
         <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
@@ -568,36 +566,36 @@ export async function generateReceiptFromTemplate(
         <w:color w:val="${DARK}"/><w:rtl/>
       </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}</w:t></w:r>
     </w:p>`,
-    frP(`Mode de paiement : ${pay.fr}`, f, { sz: szSm, color: LGRAY }),
+    frP(`Mode de paiement : ${pay.fr}`, f, { sz: szSm, color: LGRAY, after: '0' }),
 
     // ── Description (optional) ──
     ...(invoice.description ? [
-      emptyP('60'),
+      emptyP('40'),
       arP(`ملاحظات: ${invoice.description}`, f, { sz: szSm, color: GRAY, borderRight: true, indR: '120', indL: '120' }),
     ] : []),
 
-    emptyP('160'),
+    emptyP('80'),
     divP(),
-    emptyP('120'),
+    emptyP('60'),
 
     // ── Legal statement ──
-    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '80', after: '80' }),
-    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '40', after: '0' }),
+    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '40', after: '40' }),
+    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '20', after: '0' }),
 
-    emptyP('240'),
+    emptyP('120'),
 
-    // ── Signature (right) + QR (left) — side by side ──
+    // ── QR (left) + Signature (right) — side by side ──
     sigQrTable,
 
-    emptyP('100'),
+    emptyP('60'),
 
     // ── Footer note ──
     `<w:p>
-      <w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/>
+      <w:pPr><w:jc w:val="center"/><w:spacing w:before="20" w:after="0"/>
         <w:pBdr><w:top w:val="single" w:sz="2" w:space="1" w:color="${BORDER}"/></w:pBdr>
       </w:pPr>
       <w:r><w:rPr>
-        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.ar}"/>
         <w:sz w:val="14"/><w:szCs w:val="14"/>
         <w:color w:val="${LGRAY}"/>
       </w:rPr><w:t>وثيقة صادرة إلكترونياً — Document généré électroniquement</w:t></w:r>
