@@ -704,9 +704,14 @@ const CaseDetail = () => {
                 سجل الوثائق والإجراءات
                 <span className="text-muted-foreground font-normal text-sm">({documents.length})</span>
               </CardTitle>
-              <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
-                <FileText className="h-4 w-4 ml-1" /> إنشاء مستند
-              </Button>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/document-templates?case=${caseData.id}&client=${caseData.client_id || ''}`)}>
+                  <ClipboardList className="h-4 w-4 ml-1" /> إنشاء من قالب
+                </Button>
+                <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
+                  <FileText className="h-4 w-4 ml-1" /> إنشاء بالذكاء الاصطناعي
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {documents.length === 0 ? (

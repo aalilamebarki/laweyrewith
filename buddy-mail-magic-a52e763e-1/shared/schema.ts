@@ -486,6 +486,22 @@ export const cassationChamberEnum = pgEnum("cassation_chamber", [
   "civil", "criminal", "commercial", "social", "administrative", "family"
 ]);
 
+export const documentTemplates = pgTable("document_templates", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id"),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  description: text("description"),
+  content: text("content").notNull(),
+  placeholders: jsonb("placeholders"),
+  court_required: boolean("court_required").default(false).notNull(),
+  case_number_required: boolean("case_number_required").default(false).notNull(),
+  is_builtin: boolean("is_builtin").default(false).notNull(),
+  office_id: uuid("office_id").references(() => offices.id),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
 export const cassationRulings = pgTable("cassation_rulings", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   ruling_number: text("ruling_number"),

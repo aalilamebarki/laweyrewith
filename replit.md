@@ -156,6 +156,19 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 - API endpoint: `GET /api/court-stats` returns case/session counts grouped by court name
 - Navigation: linked from Navbar, DashboardSidebar footer, and Blog-style nav
 
+### Document Templates System
+
+- **Page**: `/dashboard/document-templates` — Template library with auto-fill and export
+- **Built-in Templates**: 10 Moroccan legal templates (مقال افتتاحي, مذكرة جوابية, مذكرة تعقيبية, مقال استئنافي, عريضة نقض, إنذار بالإفراغ, إنذار بالأداء, شكاية, توكيل, طلب تأجيل)
+- **Auto-fill Engine**: `src/lib/template-autofill.ts` — replaces `{{PLACEHOLDER}}` tokens with client/case/court data
+- **Template Definitions**: `src/lib/legal-templates.ts` — all built-in template content and metadata
+- **PDF Export**: `src/lib/generate-legal-pdf.ts` — generates legal document PDFs using shared pdf-utils
+- **Word Export**: Uses existing `docx-template-engine.ts` for letterhead-aware Word export
+- **AI Enhancement**: Optional "تحسين بالذكاء الاصطناعي" button sends content to Gemini for legal rephrasing
+- **Custom Templates**: Admin can create/edit/delete custom templates stored in `document_templates` table
+- **Case Integration**: Documents tab in CaseDetail links directly to template system with pre-selected case/client
+- **Schema**: `document_templates` table defined in `shared/schema.ts`
+
 ### Key npm Packages
 - `drizzle-orm` + `drizzle-kit` — ORM and migrations
 - `@supabase/supabase-js` — Supabase client

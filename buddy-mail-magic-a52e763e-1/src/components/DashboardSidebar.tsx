@@ -60,6 +60,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       { icon: DollarSign,    label: 'الفوترة والمالية', path: '/dashboard/billing',            roles: ['director', 'partner', 'accountant'], iconColor: 'text-green-500' },
       { icon: FileSignature, label: 'مولّد المستندات',  path: '/dashboard/document-generator', roles: ['director', 'partner', 'clerk', 'trainee'], iconColor: 'text-purple-500' },
+      { icon: BookOpen,      label: 'قوالب المستندات',  path: '/dashboard/document-templates', roles: ['director', 'partner', 'clerk'], iconColor: 'text-orange-500' },
       { icon: Stamp,         label: 'الترويسات',        path: '/dashboard/letterheads',        roles: ['director', 'partner'],          iconColor: 'text-rose-500' },
     ],
   },
