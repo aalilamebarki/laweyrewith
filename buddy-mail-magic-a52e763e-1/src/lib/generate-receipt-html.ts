@@ -81,16 +81,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const phone    = lh?.phone        || '';
   const email    = lh?.email        || '';
 
-  // Avoid duplication: if barAr already contains "هيئة"/"محامين", don't prepend them again
-  const barLineAr = barAr
-    ? (/هيئة|محامين/.test(barAr) ? `المحامي بـ${barAr}` : `المحامي بهيئة المحامين بـ${barAr}`)
-    : (titleAr || 'المحامي');
-  // Avoid duplication: if titleFr already contains "Barreau", just use titleFr; else build it
-  const barLineFr = barFr
-    ? (/barreau/i.test(titleFr)
-        ? titleFr
-        : `Avocat au ${/^barreau/i.test(barFr.trim()) ? barFr : `Barreau de ${barFr}`}`)
-    : (titleFr || 'Avocat');
+  // Build bar line from city — avoids any duplication from bar_name_ar/fr fields
+  const barLineAr = city ? `المحامي بهيئة المحامين بـ${city}` : (titleAr || 'المحامي');
+  const barLineFr = city ? `Avocat au Barreau de ${city}`      : (titleFr || 'Avocat');
 
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const clientCin  = invoice.clients?.cin        || '';
@@ -106,10 +99,10 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${barAr ? ` بهيئة المحامين بـ${barAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${city ? ` بهيئة المحامين بـ${city}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
-  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${barFr ? `, ${barLineFr}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains. Le présent reçu vaut quittance définitive dudit montant.`
+  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains. Le présent reçu vaut quittance définitive dudit montant.`
     .replace(/\s+/g, ' ').trim();
 
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify/${invoice.signature_uuid || ''}`;
