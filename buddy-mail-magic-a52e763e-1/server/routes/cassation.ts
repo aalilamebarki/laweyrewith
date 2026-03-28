@@ -316,7 +316,19 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
   }
 
   try {
-    const { chamber, year, batchSize = 50 } = req.body;
+    const { chamber, year, batchSize = 50, resumeFromJobId } = req.body;
+
+    let startPage = 1;
+    if (resumeFromJobId) {
+      const prevJobs = await db
+        .select({ current_page: cassationScrapingJobs.current_page })
+        .from(cassationScrapingJobs)
+        .where(eq(cassationScrapingJobs.id, resumeFromJobId))
+        .limit(1);
+      if (prevJobs.length > 0 && prevJobs[0].current_page) {
+        startPage = prevJobs[0].current_page;
+      }
+    }
 
     const [job] = await db
       .insert(cassationScrapingJobs)
@@ -350,6 +362,7 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
           chamber: chamber || undefined,
           year: year || undefined,
           batchSize: Math.min(batchSize, 100),
+          startPage,
           onProgress: (progress) => {
             if (activeJob) activeJob.progress = progress;
           },

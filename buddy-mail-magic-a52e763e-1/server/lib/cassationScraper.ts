@@ -115,7 +115,7 @@ async function discoverRulingLinks(page: Page): Promise<string[]> {
 
 async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promise<string[]> {
   const allLinks: string[] = [];
-  const maxPages = 20;
+  const maxPages = 500;
   let currentPage = options.startPage || 1;
 
   for (let pageNum = 0; pageNum < maxPages; pageNum++) {

@@ -197,6 +197,50 @@ export default function CassationManager() {
     }
   };
 
+  const handleRetryJob = async (jobId: string) => {
+    try {
+      const headers = await authHeaders();
+      const res = await fetch(`/api/cassation/retry/${jobId}`, {
+        method: "POST",
+        headers,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setScraping(true);
+        toast.success(`تم بدء إعادة المحاولة — ${data.failedCount} قرار`);
+        fetchStats();
+      } else {
+        toast.error(data.error || data.message || "فشل إعادة المحاولة");
+      }
+    } catch {
+      toast.error("خطأ في إعادة المحاولة");
+    }
+  };
+
+  const handleResumeJob = async (jobId: string) => {
+    try {
+      const body: Record<string, unknown> = { batchSize, resumeFromJobId: jobId };
+      if (chamberFilter) body.chamber = chamberFilter;
+      if (yearFilter) body.year = parseInt(yearFilter);
+
+      const headers = await authHeaders();
+      const res = await fetch("/api/cassation/start", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setScraping(true);
+        toast.success("تم استئناف عملية الجلب");
+      } else {
+        toast.error(data.error || "فشل الاستئناف");
+      }
+    } catch {
+      toast.error("خطأ في الاستئناف");
+    }
+  };
+
   const handleViewRuling = async (id: string) => {
     try {
       const headers = await authHeaders();
@@ -646,6 +690,32 @@ export default function CassationManager() {
                         <div className="text-xs text-muted-foreground">
                           الغرفة: {CHAMBER_LABELS[job.chamber] || job.chamber}
                           {job.year ? ` | السنة: ${job.year}` : ""}
+                        </div>
+                      )}
+                      {job.status !== "running" && (
+                        <div className="flex gap-2 mt-2">
+                          {(job.total_failed > 0 || (job.error_log && job.error_log.length > 0)) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRetryJob(job.id)}
+                              disabled={scraping}
+                            >
+                              <RefreshCw className="h-3 w-3 ml-1" />
+                              إعادة المحاولة ({job.total_failed || job.error_log?.length || 0} فاشل)
+                            </Button>
+                          )}
+                          {(job.status === "stopped" || job.status === "failed") && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleResumeJob(job.id)}
+                              disabled={scraping}
+                            >
+                              <Play className="h-3 w-3 ml-1" />
+                              استئناف من الصفحة {job.current_page || 1}
+                            </Button>
+                          )}
                         </div>
                       )}
                     </div>
