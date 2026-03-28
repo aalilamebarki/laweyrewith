@@ -850,36 +850,36 @@ async function saveScraperResult(
       );
     }
 
-    // Neon DB — فقط إذا كان الملف موجوداً (لتجنب FK violation)
-    if (caseExistsInNeon) {
+    if (caseExistsInNeon && notifMessages.length > 0) {
       for (const message of notifMessages) {
-        await db.insert(notifications).values({
-          user_id: userId,
-          case_id: caseId,
-          ...(sessionId ? { session_id: sessionId } : {}),
+        const notifType = message.includes("إجراء") ? "new_procedure" as const : "case_status_update" as const;
+        await dispatchNotification({
+          userId,
+          caseId,
+          sessionId: sessionId || undefined,
           message,
-          is_read: false,
-        }).catch(() => {});
+          type: notifType,
+          pushTitle: "⚖️ تحديث من بوابة محاكم",
+          pushUrl: `/dashboard/cases/${caseId}`,
+          pushTag: `sync-${caseId}-${Date.now()}`,
+          triggerGcalSync: false,
+        }).catch((e) => console.warn("[mahakim] dispatch error:", e));
       }
-    }
-
-    if (notifMessages.length > 0) {
-      const pushBody = notifMessages.join("\n");
-      const truncBody = pushBody.length > 200 ? pushBody.slice(0, 197) + "..." : pushBody;
-      const notifType = notifMessages.some((m: string) => m.includes("إجراء")) ? "new_procedure" as const : "case_status_update" as const;
-      dispatchNotification({
-        userId,
-        caseId,
-        sessionId: sessionId || undefined,
-        message: truncBody,
-        type: notifType,
-        pushTitle: "⚖️ تحديث من بوابة محاكم",
-        pushUrl: `/dashboard/cases/${caseId}`,
-        pushTag: `sync-${caseId}`,
-        triggerGcalSync: !!(nextSessionDate && sessionId),
-      }).catch((e) => console.warn("[mahakim] dispatch error:", e));
-    } else if (nextSessionDate && sessionId) {
-      dispatchNotification({
+      if (nextSessionDate && sessionId) {
+        await dispatchNotification({
+          userId,
+          caseId,
+          sessionId,
+          message: `تم تحديث موعد الجلسة القادمة: ${nextSessionDate}`,
+          type: "case_status_update",
+          pushTitle: "📅 موعد جلسة جديد",
+          pushUrl: `/dashboard/cases/${caseId}`,
+          pushTag: `session-${caseId}`,
+          triggerGcalSync: true,
+        }).catch((e) => console.warn("[mahakim] gcal dispatch error:", e));
+      }
+    } else if (caseExistsInNeon && nextSessionDate && sessionId) {
+      await dispatchNotification({
         userId,
         caseId,
         sessionId,

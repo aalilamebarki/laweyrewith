@@ -5,6 +5,7 @@ import mahakimRouter from "./routes/mahakim.js";
 import adminRouter from "./routes/admin.js";
 import pushRouter from "./routes/push.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
+import { startNotificationListener } from "./lib/notificationListener.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -72,6 +73,8 @@ app.get("/{*path}", (_req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
+
+  startNotificationListener();
   console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
 
   // ─── المزامنة التلقائية للجلسات المنتهية (كل ساعة) ─────────────────────

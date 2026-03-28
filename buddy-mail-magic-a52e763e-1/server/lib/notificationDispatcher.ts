@@ -64,16 +64,18 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
   const { userId, caseId, sessionId, message, type, pushTitle, pushUrl, pushTag, triggerGcalSync } = opts;
 
   try {
-    await db.insert(notifications).values({
+    const prefs = await getUserPreferences(userId);
+    const shouldPush = isTypeEnabled(prefs, type);
+
+    const [inserted] = await db.insert(notifications).values({
       user_id: userId,
       case_id: caseId,
       session_id: sessionId || null,
       message,
-    });
+      push_sent: shouldPush ? new Date() : null,
+    }).returning({ id: notifications.id });
 
-    const prefs = await getUserPreferences(userId);
-
-    if (isTypeEnabled(prefs, type)) {
+    if (shouldPush) {
       await sendPushToUser(userId, {
         title: pushTitle,
         body: message,
