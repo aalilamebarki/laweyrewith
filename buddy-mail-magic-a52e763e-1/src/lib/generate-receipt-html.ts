@@ -137,12 +137,16 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 <head>
   <meta charset="UTF-8"/>
   <title>وصل أداء — ${esc(invoice.invoice_number)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"/>
   <style>
     @page { size:A4 portrait; margin:13mm 14mm 13mm 14mm; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:Arial,Tahoma,'DejaVu Sans',sans-serif; font-size:12px;
-           color:${DARK}; direction:rtl; background:${WHITE}; }
+    * { box-sizing:border-box; margin:0; padding:0;
+        letter-spacing:0 !important; word-spacing:0 !important; }
+    body { font-family:'Cairo',Arial,sans-serif; font-size:12px;
+           color:${DARK}; direction:rtl; background:${WHITE};
+           -webkit-font-smoothing:antialiased; }
     #receipt { width:100%; }
+    div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
   </style>
 </head>
 <body>
@@ -189,8 +193,8 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     </td>
     <td width="28%" style="text-align:center; vertical-align:middle;">
       <span style="display:inline-block; background:${BG}; border:1px solid ${BORDER};
-                   font-size:12px; font-weight:bold; color:${ACCENT}; letter-spacing:.8px;
-                   padding:3px 14px; border-radius:20px; font-family:monospace;">
+                   font-size:12px; font-weight:600; color:${ACCENT};
+                   padding:3px 16px; border-radius:20px;">
         ${esc(invoice.invoice_number)}
       </span>
     </td>
@@ -233,8 +237,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     </td>
     <!-- amount LEFT -->
     <td width="70%" style="padding:10px 18px; text-align:center; vertical-align:middle;">
-      <span style="font-size:24px; font-weight:bold; color:${NAVY};
-                   direction:ltr; letter-spacing:1px;">
+      <span style="font-size:24px; font-weight:bold; color:${NAVY}; direction:ltr;">
         ${esc(amtFmt)} MAD
       </span>
     </td>
@@ -299,8 +302,7 @@ ${invoice.description ? `
       </div>
       <div style="border-top:1px solid ${BORDER}; width:70%; margin:0 auto; padding-top:5px;">
         <div style="font-size:13px; font-weight:bold; color:${DARK};">التوقيع والختم</div>
-        <div style="font-size:9.5px; color:${MUTED}; font-family:'Times New Roman',serif;
-                    direction:ltr; font-style:italic; margin-top:2px;">Signature et cachet</div>
+        <div style="font-size:13px; color:${MUTED}; direction:ltr; margin-top:2px;">Signature et cachet</div>
       </div>
     </td>
 
@@ -325,8 +327,7 @@ ${invoice.description ? `
         ${email ? esc(email) : ''}
       </div>`
     : ''}
-  <div style="font-size:8.5px; color:#b0bcc8; text-align:center; direction:ltr;
-              font-family:'Times New Roman',serif; font-style:italic;">
+  <div style="font-size:9px; color:#b0bcc8; text-align:center; direction:ltr;">
     وثيقة صادرة إلكترونياً — Document généré électroniquement
     &nbsp;|&nbsp; ${esc(invoice.invoice_number)}
   </div>
