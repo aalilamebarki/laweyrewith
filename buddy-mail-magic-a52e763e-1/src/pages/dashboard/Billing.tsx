@@ -100,7 +100,9 @@ const Billing = () => {
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
-  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml]         = useState<string | null>(null);
+  const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
+  const [previewPdfUrl, setPreviewPdfUrl]     = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
@@ -141,7 +143,7 @@ const Billing = () => {
   const previewInv = async (inv: InvoiceRecord) => {
     setPreviewing(inv.id);
     try {
-      const { buildReceiptHtmlForPreview } = await import('@/lib/dynamic-pdf-downloads');
+      const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
       const effectiveInv = inv.letterheads
         ? inv
         : { ...inv, letterheads: letterheads[0]
@@ -152,9 +154,28 @@ const Billing = () => {
                 phone: letterheads[0].phone, email: letterheads[0].email,
                 header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
             : null };
-      const { buildReceiptPdfBlobUrl } = await import('@/lib/dynamic-pdf-downloads');
-      const url = await buildReceiptPdfBlobUrl(effectiveInv);
-      setPreviewPdfUrl(url);
+      const rawHtml = await generateReceiptHtml(effectiveInv as InvoiceRecord);
+      const html = rawHtml.replace('</head>', `<style>
+        html,body{margin:0;padding:0;background:#525659;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+        #receipt{background:#fff;width:210mm;min-height:297mm;padding:13mm 14mm;margin:24px auto;
+                 box-shadow:0 4px 24px rgba(0,0,0,.5);box-sizing:border-box;transform-origin:top center;}
+        @media print{html,body{background:#fff!important;}#receipt{margin:0!important;box-shadow:none!important;width:100%!important;transform:none!important;}}
+      </style>
+      <script>
+      (function(){
+        function fit(){
+          var el=document.getElementById('receipt');if(!el)return;
+          var vw=window.innerWidth,rw=el.scrollWidth;
+          if(vw>=rw+16){el.style.transform='';el.style.marginBottom='';return;}
+          var s=(vw-8)/rw;
+          el.style.transform='scale('+s+')';
+          el.style.marginBottom=(el.offsetHeight*(s-1))+'px';
+        }
+        window.addEventListener('load',fit);window.addEventListener('resize',fit);
+      })();
+      </script></head>`);
+      setPreviewHtml(html);
+      setPreviewInvRecord(effectiveInv as InvoiceRecord);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -860,33 +881,45 @@ const Billing = () => {
       </Dialog>
     </div>
 
-    {/* ── Receipt PDF Preview ──────────────────────── */}
-    {previewPdfUrl && (
+    {/* ── Receipt Preview ──────────────────────────── */}
+    {previewHtml && (
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-gray-800"
+        className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
         role="dialog"
         aria-modal="true"
         aria-label="معاينة الوصل"
       >
         {/* Toolbar */}
-        <div className="flex items-center justify-between bg-white border-b px-4 py-2 shrink-0">
-          <span className="font-semibold text-sm text-gray-700">معاينة الوصل — PDF</span>
-          <button
-            onClick={() => {
-              URL.revokeObjectURL(previewPdfUrl);
-              setPreviewPdfUrl(null);
-            }}
-            className="rounded-full p-1.5 hover:bg-gray-100 transition-colors"
-            aria-label="إغلاق"
-          >
-            <X className="h-5 w-5 text-gray-600" />
-          </button>
+        <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
+          <span className="font-semibold text-sm text-gray-700 truncate">معاينة الوصل</span>
+          <div className="flex items-center gap-2">
+            {previewInvRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                onClick={() => dlInvoicePdf(previewInvRecord)}
+                disabled={!!downloading}
+              >
+                {downloading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
+                تحميل PDF
+              </Button>
+            )}
+            <button
+              onClick={() => { setPreviewHtml(null); setPreviewInvRecord(null); }}
+              className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
+              aria-label="إغلاق"
+            >
+              <X className="h-5 w-5 text-gray-600" />
+            </button>
+          </div>
         </div>
-        {/* PDF viewer */}
+        {/* A4 preview in iframe */}
         <iframe
-          src={previewPdfUrl}
+          srcDoc={previewHtml}
           className="flex-1 w-full border-0"
           title="معاينة الوصل"
+          sandbox="allow-same-origin allow-scripts"
         />
       </div>
     )}
