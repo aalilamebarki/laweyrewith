@@ -27,6 +27,7 @@ const PAGE_SIZE = 20;
 
 interface ClientForm {
   full_name: string;
+  full_name_fr: string;
   email: string;
   phone: string;
   cin: string;
@@ -34,7 +35,7 @@ interface ClientForm {
   notes: string;
 }
 
-const emptyForm: ClientForm = { full_name: '', email: '', phone: '', cin: '', address: '', notes: '' };
+const emptyForm: ClientForm = { full_name: '', full_name_fr: '', email: '', phone: '', cin: '', address: '', notes: '' };
 
 const Clients = () => {
   const navigate = useNavigate();
@@ -101,6 +102,7 @@ const Clients = () => {
     setEditingClient(c);
     setForm({
       full_name: c.full_name || '',
+      full_name_fr: c.full_name_fr || '',
       email: c.email || '',
       phone: c.phone || '',
       cin: c.cin || '',
@@ -133,6 +135,7 @@ const Clients = () => {
       if (editingClient) {
         const { error } = await supabase.from('clients').update({
           full_name: form.full_name.trim(),
+          full_name_fr: form.full_name_fr.trim() || null,
           email: form.email.trim() || null,
           phone: formatPhoneMA(form.phone.trim()) || null,
           cin: form.cin.trim() || null,
@@ -144,6 +147,7 @@ const Clients = () => {
       } else {
         const { error } = await supabase.from('clients').insert({
           full_name: form.full_name.trim(),
+          full_name_fr: form.full_name_fr.trim() || null,
           email: form.email.trim() || null,
           phone: formatPhoneMA(form.phone.trim()) || null,
           cin: form.cin.trim() || null,
@@ -357,6 +361,10 @@ const Clients = () => {
             <div>
               <Label>الاسم الكامل *</Label>
               <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder="الاسم الكامل" />
+            </div>
+            <div>
+              <Label>الاسم بالفرنسية (للوثائق الرسمية)</Label>
+              <Input value={form.full_name_fr} onChange={e => updateField('full_name_fr', e.target.value)} placeholder="Nom complet en français" dir="ltr" />
             </div>
             <div>
               <Label>البريد الإلكتروني</Label>

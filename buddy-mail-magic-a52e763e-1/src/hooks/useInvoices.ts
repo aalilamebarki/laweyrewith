@@ -23,7 +23,7 @@ export interface InvoiceRecord {
   status: string;
   created_at: string;
   updated_at: string;
-  clients?: { full_name: string; cin?: string | null; phone?: string | null } | null;
+  clients?: { full_name: string; full_name_fr?: string | null; cin?: string | null; phone?: string | null } | null;
   cases?: { title: string; case_number: string | null; case_type?: string | null } | null;
   letterheads?: {
     lawyer_name: string;
@@ -42,7 +42,7 @@ export interface InvoiceRecord {
   fee_statements?: { statement_number: string; total_amount: number; lawyer_fees: number } | null;
 }
 
-const SELECT_QUERY = '*, clients(full_name, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
+const SELECT_QUERY = '*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
 
 export const useInvoices = () => {
   const queryClient = useQueryClient();

@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 export interface ClientRecord {
   id: string;
   full_name: string;
+  full_name_fr: string | null;
   email: string | null;
   phone: string | null;
   address: string | null;

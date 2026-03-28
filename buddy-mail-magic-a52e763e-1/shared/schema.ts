@@ -49,6 +49,7 @@ export const clients = pgTable("clients", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   user_id: uuid("user_id"),
   full_name: text("full_name").notNull(),
+  full_name_fr: text("full_name_fr"),
   phone: text("phone"),
   email: text("email"),
   address: text("address"),

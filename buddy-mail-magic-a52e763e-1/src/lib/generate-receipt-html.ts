@@ -144,8 +144,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const barLineAr = city ? `المحامي بهيئة المحامين بـ${cityInAr}` : (titleAr || 'المحامي');
   const barLineFr = city ? `Avocat au Barreau de ${city}`          : (titleFr || 'Avocat');
 
-  const clientName = invoice.clients?.full_name || 'غير محدد';
-  const clientCin  = invoice.clients?.cin        || '';
+  const clientName   = invoice.clients?.full_name    || 'غير محدد';
+  const clientNameFr = invoice.clients?.full_name_fr || clientName;
+  const clientCin    = invoice.clients?.cin           || '';
   const caseNumber = invoice.cases?.case_number  || '';
   const caseTitle  = invoice.cases?.title        || '';
   const caseType   = invoice.cases?.case_type    || '';
@@ -162,7 +163,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
-  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`
+  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientNameFr} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`
     .replace(/\s+/g, ' ').trim();
 
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify/${invoice.signature_uuid || ''}`;
