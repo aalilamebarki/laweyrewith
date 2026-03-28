@@ -1,35 +1,28 @@
 /**
  * generate-receipt-html.ts
- *
- * Generates a bilingual (Arabic + French) HTML receipt.
- * Elegant, light-colored design suitable for legal documents.
- * QR code embedded as base64 data URL.
+ * Bilingual Arabic/French legal receipt — elegant single-page A4.
  */
 
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { numberToArabicWords, formatDateArabic } from '@/lib/formatters';
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
+// ─── HTML escaping ───────────────────────────────────────────────────────────
 function esc(s: string): string {
-  return s
+  return String(s ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
 
-function formatDateFr(dateStr: string | null | undefined): string {
-  if (!dateStr) return '';
-  try {
-    return new Date(dateStr).toLocaleDateString('fr-MA', {
-      year: 'numeric', month: 'long', day: 'numeric',
-    });
-  } catch {
-    return dateStr;
-  }
+// ─── French date ─────────────────────────────────────────────────────────────
+function dateFr(d: string | null | undefined): string {
+  if (!d) return '';
+  try { return new Date(d).toLocaleDateString('fr-MA', { year: 'numeric', month: 'long', day: 'numeric' }); }
+  catch { return d; }
 }
 
+// ─── Payment labels ──────────────────────────────────────────────────────────
 const PAY: Record<string, { ar: string; fr: string }> = {
   cash:     { ar: 'نقداً',       fr: 'Espèces' },
   check:    { ar: 'شيك',         fr: 'Chèque' },
@@ -37,33 +30,48 @@ const PAY: Record<string, { ar: string; fr: string }> = {
   card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
 };
 
-// ─── Palette — light & elegant ───────────────────────────────────────────────
-const DARK    = '#2c3e50';       // dark blue-gray — headers & text
-const ACCENT  = '#5b7fa6';       // soft steel blue — accents
-const BORDER  = '#d4dce8';       // light border
-const BG      = '#f8f9fb';       // very light gray background
-const WHITE   = '#ffffff';
-const MUTED   = '#8496aa';       // muted text
-const AMOUNT  = '#1a3a5c';       // deep navy for the amount only
+// ─── Unique lawyer icon (colored circle with first letter) ───────────────────
+const ICON_COLORS = ['#5b7fa6','#6b8a6b','#8a6b5b','#7a5b8a','#5b8a7a','#8a7a5b','#6b5b8a','#8a5b6b'];
+function lawyerIcon(name: string): string {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+  const bg  = ICON_COLORS[h % ICON_COLORS.length];
+  const ltr = name ? esc(name[0]) : '⚖';
+  // Circle via padding trick (works in LibreOffice & browsers)
+  return `<div style="display:inline-block; width:58px; height:58px;
+    background:${bg}; border-radius:50%;
+    text-align:center; line-height:58px;
+    font-size:28px; font-weight:bold; color:#fff;">${ltr}</div>`;
+}
 
-// ─── Main export ────────────────────────────────────────────────────────────
+// ─── Palette ─────────────────────────────────────────────────────────────────
+const DARK   = '#2c3e50';
+const ACCENT = '#5b7fa6';
+const BORDER = '#d4dce8';
+const BG     = '#f8f9fb';
+const WHITE  = '#ffffff';
+const MUTED  = '#8496aa';
+const NAVY   = '#1a3a5c';
 
+// ─── Main export ─────────────────────────────────────────────────────────────
 export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<string> {
   const lh = invoice.letterheads;
 
-  const lawyerAr  = lh?.lawyer_name || '';
-  const lawyerFr  = lh?.name_fr     || lawyerAr;
-  const barAr     = lh?.bar_name_ar || '';
-  const barFr     = lh?.bar_name_fr || barAr;
-  const address   = lh?.address     || '';
-  const city      = lh?.city        || '';
-  const phone     = lh?.phone       || '';
-  const email     = lh?.email       || '';
+  const lawyerAr = lh?.lawyer_name  || '';
+  const lawyerFr = lh?.name_fr      || lawyerAr;
+  const titleAr  = lh?.title_ar     || 'المحامي';
+  const titleFr  = lh?.title_fr     || 'Avocat';
+  const barAr    = lh?.bar_name_ar  || '';
+  const barFr    = lh?.bar_name_fr  || barAr;
+  const address  = lh?.address      || '';
+  const city     = lh?.city         || 'الرباط';
+  const phone    = lh?.phone        || '';
+  const email    = lh?.email        || '';
 
-  const barArLine = barAr ? `هيئة المحامين بـ${barAr}` : 'المحامي';
-  const barFrLine = barFr
-    ? (/^barreau/i.test(barFr.trim()) ? barFr : `Barreau de ${barFr}`)
-    : 'Avocat';
+  const barLineAr = barAr ? `${titleAr} بهيئة المحامين بـ${barAr}` : titleAr;
+  const barLineFr = barFr
+    ? `${titleFr} au ${(/^barreau/i.test(barFr.trim()) ? barFr : `Barreau de ${barFr}`)}`
+    : titleFr;
 
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const clientCin  = invoice.clients?.cin        || '';
@@ -74,47 +82,39 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const amount  = Number(invoice.amount || 0);
   const amtFmt  = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const tafkeet = numberToArabicWords(amount);
-  const dateAr  = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
-  const dateFr  = formatDateFr(invoice.created_at);
-  const cityStr = city || 'الرباط';
+  const arDate  = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+  const frDate  = dateFr(invoice.created_at);
 
-  const pay = PAY[invoice.payment_method || 'cash']
-           || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
+  const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  const barNote = barAr ? ` بهيئة المحامين بـ${barAr}` : '';
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${barNote} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${barAr ? ` بهيئة المحامين بـ${barAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
-  const uuid      = invoice.signature_uuid || '';
-  const origin    = typeof window !== 'undefined' ? window.location.origin : 'https://app.local';
-  const verifyUrl = `${origin}/verify/${uuid}`;
-
+  const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify/${invoice.signature_uuid || ''}`;
   const QRCode    = (await import('qrcode')).default;
-  const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
-    width: 120, margin: 1, color: { dark: '#2c3e50', light: '#ffffff' },
-  });
+  const qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
 
-  const infoRows: { labelAr: string; labelFr: string; val: string }[] = [];
-  if (clientName) infoRows.push({ labelAr: 'الموكِّل',      labelFr: 'Client',     val: clientName });
-  if (clientCin)  infoRows.push({ labelAr: 'بطاقة التعريف', labelFr: 'CIN',        val: clientCin  });
-  if (caseNumber) infoRows.push({ labelAr: 'رقم الملف',      labelFr: 'N° Dossier', val: caseNumber });
-  if (caseTitle)  infoRows.push({ labelAr: 'موضوع الملف',    labelFr: 'Objet',      val: caseTitle  });
-  if (caseType)   infoRows.push({ labelAr: 'طبيعة القضية',   labelFr: 'Nature',     val: caseType   });
+  // ── Info rows: RTL order → label (right) | value (left) ──────────────────
+  const rows: { ar: string; fr: string; val: string }[] = [];
+  if (clientName) rows.push({ ar: 'الموكِّل',       fr: 'Client',      val: clientName });
+  if (clientCin)  rows.push({ ar: 'بطاقة التعريف',  fr: 'CIN',         val: clientCin  });
+  if (caseNumber) rows.push({ ar: 'رقم الملف',       fr: 'N° Dossier',  val: caseNumber });
+  if (caseTitle)  rows.push({ ar: 'موضوع الملف',     fr: 'Objet',       val: caseTitle  });
+  if (caseType)   rows.push({ ar: 'طبيعة القضية',    fr: 'Nature',      val: caseType   });
 
-  const infoRowsHtml = infoRows.map((row, i) => `
+  const infoRows = rows.map((r, i) => `
   <tr style="background:${i % 2 === 0 ? WHITE : BG};">
-    <td style="padding:9px 16px; text-align:center; font-size:13px; color:${DARK};
-               border-bottom:1px solid ${BORDER}; font-weight:500;">
-      ${esc(row.val)}
+    <td style="width:30%; padding:8px 12px; border-bottom:1px solid ${BORDER};
+               border-left:2px solid ${ACCENT}; text-align:right; vertical-align:middle;">
+      <div style="font-weight:700; color:${DARK}; font-size:12px; text-align:right;">${esc(r.ar)}</div>
+      <div style="color:${MUTED}; font-size:10px; font-family:'Times New Roman',serif;
+                  direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
     </td>
-    <td style="padding:9px 14px; text-align:right; width:28%;
-               border-bottom:1px solid ${BORDER}; border-right:2px solid ${ACCENT};">
-      <div style="font-weight:700; color:${DARK}; font-size:12px;">${esc(row.labelAr)}</div>
-      <div style="color:${MUTED}; font-size:9.5px; font-family:'Times New Roman',serif; direction:ltr; text-align:left; margin-top:1px;">${esc(row.labelFr)}</div>
+    <td style="padding:8px 14px; border-bottom:1px solid ${BORDER};
+               text-align:right; font-size:12.5px; color:${DARK}; vertical-align:middle;">
+      ${esc(r.val)}
     </td>
   </tr>`).join('');
-
-  const contactItems = [phone, email, address].filter(Boolean);
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -122,105 +122,105 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   <meta charset="UTF-8"/>
   <title>وصل أداء — ${esc(invoice.invoice_number)}</title>
   <style>
-    @page { size: A4 portrait; margin: 14mm 14mm 14mm 14mm; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: Arial, Tahoma, 'DejaVu Sans', sans-serif;
-      font-size: 13px;
-      color: ${DARK};
-      direction: rtl;
-      background: ${WHITE};
-    }
-    #receipt { width: 100%; }
+    @page { size:A4 portrait; margin:13mm 14mm 13mm 14mm; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:Arial,Tahoma,'DejaVu Sans',sans-serif; font-size:12px;
+           color:${DARK}; direction:rtl; background:${WHITE}; }
+    #receipt { width:100%; }
   </style>
 </head>
 <body>
 <div id="receipt">
 
-<!-- ══ HEADER ══ -->
-<table width="100%" cellspacing="0" cellpadding="0"
-       style="border-bottom:2px solid ${ACCENT}; padding-bottom:14px; margin-bottom:14px;">
+<!-- ══════════════ HEADER ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0">
   <tr>
-    <!-- Arabic (right) -->
-    <td width="40%" style="text-align:right; vertical-align:top; padding-right:4px;">
+
+    <!-- RIGHT: Arabic info -->
+    <td width="38%" style="text-align:right; vertical-align:top; padding-bottom:10px;">
       ${lawyerAr
-        ? `<div style="font-size:17px; font-weight:bold; color:${DARK};">${esc(lawyerAr)}</div>
-           <div style="font-size:11px; color:${ACCENT}; margin-top:3px;">${esc(barArLine)}</div>`
+        ? `<div style="font-size:15px; font-weight:bold; color:${DARK};">الأستاذ ${esc(lawyerAr)}</div>
+           <div style="font-size:11px; color:${ACCENT}; margin-top:3px; text-align:right;">${esc(barLineAr)}</div>
+           ${phone ? `<div style="font-size:10.5px; color:${MUTED}; margin-top:4px; text-align:right;">رقم الهاتف: ${esc(phone)}</div>` : ''}`
         : `<div style="font-size:12px; color:${MUTED}; font-style:italic;">— يرجى ربط الترويسة —</div>`}
-      ${contactItems.length
-        ? `<div style="font-size:10px; color:${MUTED}; margin-top:5px; line-height:1.6;">${contactItems.map(esc).join(' &nbsp;·&nbsp; ')}</div>`
-        : ''}
     </td>
 
-    <!-- Center: scale + title -->
-    <td width="20%" style="text-align:center; vertical-align:middle; padding:4px 0;">
-      <div style="font-size:28px; color:${ACCENT}; line-height:1;">&#x2696;</div>
+    <!-- CENTER: Unique lawyer icon -->
+    <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
+      ${lawyerAr ? lawyerIcon(lawyerAr) : `<div style="font-size:36px; color:${ACCENT};">&#x2696;</div>`}
     </td>
 
-    <!-- French (left) -->
-    <td width="40%" style="text-align:left; direction:ltr; vertical-align:top; padding-left:4px;
+    <!-- LEFT: French info (LTR) -->
+    <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;
                            font-family:'Times New Roman',Georgia,serif;">
       ${lawyerFr
-        ? `<div style="font-size:16px; font-weight:bold; color:${DARK}; font-style:italic;">${esc(lawyerFr)}</div>
-           <div style="font-size:11px; color:${ACCENT}; margin-top:3px; font-style:italic;">${esc(barFrLine)}</div>`
+        ? `<div style="font-size:14px; font-weight:bold; color:${DARK}; font-style:italic;">Maître ${esc(lawyerFr)}</div>
+           <div style="font-size:11px; color:${ACCENT}; margin-top:3px; font-style:italic;">${esc(barLineFr)}</div>
+           ${phone ? `<div style="font-size:10px; color:${MUTED}; margin-top:4px;">Tél : ${esc(phone)}</div>` : ''}`
         : `<div style="font-size:12px; color:${MUTED}; font-style:italic;">— En-tête non lié —</div>`}
-      ${contactItems.length
-        ? `<div style="font-size:10px; color:${MUTED}; margin-top:5px; line-height:1.6;">${contactItems.map(esc).join(' · ')}</div>`
-        : ''}
     </td>
+
   </tr>
 </table>
 
-<!-- ══ DOCUMENT TITLE ROW ══ -->
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:16px;">
+<!-- separator -->
+<div style="border-top:2px solid ${ACCENT}; margin-bottom:10px;"></div>
+
+<!-- ══════════════ TITLE ROW ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:8px;">
   <tr>
-    <!-- AR title -->
-    <td width="35%" style="text-align:right; vertical-align:bottom;">
-      <span style="font-size:22px; font-weight:bold; color:${DARK}; letter-spacing:.3px;">وصل أداء</span>
+    <td width="36%" style="text-align:right; vertical-align:bottom;">
+      <span style="font-size:20px; font-weight:bold; color:${DARK};">وصل أداء</span>
     </td>
-    <!-- Number badge (center) -->
-    <td width="30%" style="text-align:center; vertical-align:middle;">
+    <td width="28%" style="text-align:center; vertical-align:middle;">
       <span style="display:inline-block; background:${BG}; border:1px solid ${BORDER};
-                   font-size:13px; font-weight:bold; color:${ACCENT}; letter-spacing:1px;
-                   padding:4px 16px; border-radius:20px; font-family:monospace;">
+                   font-size:12px; font-weight:bold; color:${ACCENT}; letter-spacing:.8px;
+                   padding:3px 14px; border-radius:20px; font-family:monospace;">
         ${esc(invoice.invoice_number)}
       </span>
     </td>
-    <!-- FR title -->
-    <td width="35%" style="text-align:left; direction:ltr; vertical-align:bottom;
+    <td width="36%" style="text-align:left; direction:ltr; vertical-align:bottom;
                            font-family:'Times New Roman',serif;">
-      <span style="font-size:15px; color:${MUTED}; font-style:italic;">Reçu de paiement</span>
+      <span style="font-size:14px; color:${MUTED}; font-style:italic;">Reçu de paiement</span>
     </td>
   </tr>
 </table>
 
-<!-- ══ DATE LINE ══ -->
-<div style="font-size:11.5px; color:${MUTED}; margin-bottom:16px; text-align:right;">
-  ${esc(cityStr)}، ${esc(dateAr)}
-  <span style="direction:ltr; display:inline-block; margin-right:12px; font-family:'Times New Roman',serif; font-style:italic; font-size:11px;">
-    &nbsp; ${esc(dateFr)}
-  </span>
-</div>
-
-<!-- ══ INFO TABLE ══ -->
-<table width="100%" cellspacing="0" cellpadding="0"
-       style="border-collapse:collapse; border:1px solid ${BORDER}; margin-bottom:14px;">
-  ${infoRowsHtml}
+<!-- ══════════════ DATE ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
+  <tr>
+    <td style="text-align:right; font-size:11px; color:${MUTED};">
+      ${esc(city)}، ${esc(arDate)}
+    </td>
+    <td style="text-align:left; direction:ltr; font-size:11px; color:${MUTED};
+               font-family:'Times New Roman',serif; font-style:italic;">
+      ${esc(frDate)}
+    </td>
+  </tr>
 </table>
 
-<!-- ══ AMOUNT ROW ══ -->
+<!-- ══════════════ INFO TABLE ══════════════
+     RTL col order: [label RIGHT] [value LEFT]
+═══════════════════════════════════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0"
        style="border-collapse:collapse; border:1px solid ${BORDER}; margin-bottom:10px;">
+  ${infoRows}
+</table>
+
+<!-- ══════════════ AMOUNT ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0"
+       style="border-collapse:collapse; border:1px solid ${BORDER}; margin-bottom:8px;">
   <tr>
-    <!-- Label -->
-    <td width="30%" style="background:${BG}; padding:12px 14px; text-align:center;
+    <!-- label RIGHT -->
+    <td width="30%" style="background:${BG}; padding:10px 12px; text-align:right;
                            border-left:2px solid ${ACCENT}; vertical-align:middle;">
-      <div style="font-weight:700; color:${DARK}; font-size:13px;">المبلغ المستلم</div>
-      <div style="color:${MUTED}; font-size:10px; font-family:'Times New Roman',serif; direction:ltr; margin-top:2px; font-style:italic;">Montant reçu</div>
+      <div style="font-weight:700; color:${DARK}; font-size:12px;">المبلغ المستلم</div>
+      <div style="color:${MUTED}; font-size:9.5px; font-family:'Times New Roman',serif;
+                  direction:ltr; text-align:left; margin-top:2px; font-style:italic;">Montant reçu</div>
     </td>
-    <!-- Amount value -->
-    <td width="70%" style="padding:12px 20px; text-align:center; vertical-align:middle;">
-      <span style="font-size:26px; font-weight:bold; color:${AMOUNT};
+    <!-- amount LEFT -->
+    <td width="70%" style="padding:10px 18px; text-align:center; vertical-align:middle;">
+      <span style="font-size:24px; font-weight:bold; color:${NAVY};
                    font-family:'Times New Roman',serif; direction:ltr; letter-spacing:1px;">
         ${esc(amtFmt)} MAD
       </span>
@@ -228,75 +228,88 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   </tr>
 </table>
 
-<!-- ══ AMOUNT IN WORDS ══ -->
-<div style="background:${BG}; border-right:3px solid ${ACCENT}; padding:8px 12px;
-            font-size:11.5px; color:${DARK}; margin-bottom:10px; line-height:1.6;">
+<!-- ══════════════ AMOUNT IN WORDS ══════════════ -->
+<div style="background:${BG}; border-right:3px solid ${ACCENT};
+            padding:7px 11px; font-size:11px; color:${DARK};
+            margin-bottom:8px; line-height:1.6; text-align:right;">
   <span style="font-weight:bold;">المبلغ بالحروف:</span>
   <span style="color:#3d5166;"> ${esc(tafkeet)} درهم مغربي، لا غير.</span>
 </div>
 
-<!-- ══ PAYMENT METHOD ══ -->
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:14px;">
+<!-- ══════════════ PAYMENT METHOD ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
   <tr>
-    <td style="text-align:right; font-size:12px; color:${DARK}; padding:3px 0;">
-      <span style="font-weight:bold;">طريقة الأداء: </span>${esc(pay.ar)}
+    <td style="text-align:right; font-size:11.5px; color:${DARK};">
+      <span style="font-weight:bold;">طريقة الأداء:</span> ${esc(pay.ar)}
     </td>
-    <td style="text-align:left; font-size:11px; color:${MUTED}; padding:3px 0;
-               font-family:'Times New Roman',serif; direction:ltr; font-style:italic;">
+    <td style="text-align:left; direction:ltr; font-size:10.5px; color:${MUTED};
+               font-family:'Times New Roman',serif; font-style:italic;">
       Mode de paiement : ${esc(pay.fr)}
     </td>
   </tr>
 </table>
 
 ${invoice.description ? `
-<!-- ══ DESCRIPTION ══ -->
+<!-- ══════════════ DESCRIPTION ══════════════ -->
 <div style="background:${BG}; border:1px solid ${BORDER}; border-right:3px solid ${ACCENT};
-            padding:8px 12px; font-size:12px; color:${DARK}; margin-bottom:14px; line-height:1.6;">
-  <span style="font-weight:bold;">ملاحظات: </span>${esc(invoice.description)}
+            padding:7px 11px; font-size:11px; color:${DARK}; margin-bottom:10px;
+            line-height:1.6; text-align:right;">
+  <span style="font-weight:bold;">ملاحظات:</span> ${esc(invoice.description)}
 </div>` : ''}
 
-<!-- ══ SEPARATOR ══ -->
-<div style="border-top:1px solid ${BORDER}; margin:14px 0;"></div>
+<!-- ══════════════ SEPARATOR ══════════════ -->
+<div style="border-top:1px solid ${BORDER}; margin:10px 0;"></div>
 
-<!-- ══ LEGAL STATEMENT ══ -->
-<div style="font-size:11px; color:#4a5f72; text-align:justify; margin-bottom:22px; line-height:1.9;">
+<!-- ══════════════ LEGAL STATEMENT ══════════════ -->
+<div style="font-size:10.5px; color:#4a5f72; text-align:right;
+            margin-bottom:14px; line-height:1.9;">
   ${esc(legalAr)}
 </div>
 
-<!-- ══ QR + SIGNATURE ══ -->
+<!-- ══════════════ QR (LEFT) + SIGNATURE (RIGHT) ══════════════
+     RTL: first td = RIGHT, second td = LEFT
+═══════════════════════════════════════════════════════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
-    <!-- QR (right) -->
-    <td width="22%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
-      <img src="${qrDataUrl}" width="90" height="90" alt="QR"
-           style="display:block; margin:0 auto; border:1px solid ${BORDER}; padding:4px;"/>
-      <div style="font-size:8px; color:${MUTED}; margin-top:4px; direction:ltr;">
-        Scan pour vérifier
+
+    <!-- SIGNATURE — RIGHT in RTL (first td) -->
+    <td width="55%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
+      <div style="font-size:11px; color:${MUTED}; margin-bottom:26px; text-align:center;">
+        ${esc(city)}، ${esc(arDate)}
+      </div>
+      <div style="border-top:1px solid ${BORDER}; width:70%; margin:0 auto; padding-top:5px;">
+        <div style="font-size:13px; font-weight:bold; color:${DARK};">التوقيع والختم</div>
+        <div style="font-size:9.5px; color:${MUTED}; font-family:'Times New Roman',serif;
+                    direction:ltr; font-style:italic; margin-top:2px;">Signature et cachet</div>
       </div>
     </td>
 
-    <!-- City + date + signature (left) -->
-    <td width="78%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
-      <div style="font-size:11.5px; color:${MUTED}; margin-bottom:30px;">
-        ${esc(cityStr)}، ${esc(dateAr)}
-      </div>
-      <div style="border-top:1px solid ${BORDER}; width:60%; margin:0 auto; padding-top:6px;">
-        <div style="font-size:13px; font-weight:bold; color:${DARK};">التوقيع والختم</div>
-        <div style="font-size:10px; color:${MUTED}; font-family:'Times New Roman',serif;
-                    direction:ltr; font-style:italic; margin-top:2px;">
-          Signature et cachet
-        </div>
+    <!-- QR — LEFT in RTL (second td) -->
+    <td width="45%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
+      <img src="${qrDataUrl}" width="88" height="88" alt="QR"
+           style="display:block; margin:0 auto; border:1px solid ${BORDER}; padding:3px;"/>
+      <div style="font-size:8px; color:${MUTED}; margin-top:3px; direction:ltr; text-align:center;">
+        Scan pour vérifier l'authenticité
       </div>
     </td>
+
   </tr>
 </table>
 
-<!-- ══ FOOTER ══ -->
-<div style="border-top:2px solid ${ACCENT}; margin-top:18px; padding-top:7px;
-            text-align:center; font-size:9px; color:${MUTED}; direction:ltr;
-            font-family:'Times New Roman',serif;">
-  وثيقة صادرة إلكترونياً — Document généré électroniquement
-  &nbsp;|&nbsp; ${esc(invoice.invoice_number)}
+<!-- ══════════════ FOOTER ══════════════ -->
+<div style="border-top:2px solid ${ACCENT}; margin-top:12px; padding-top:7px; text-align:center;">
+  ${address || email
+    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; margin-bottom:3px; direction:ltr;">
+        ${address ? esc(address) : ''}
+        ${address && email ? ' &nbsp;·&nbsp; ' : ''}
+        ${email ? esc(email) : ''}
+      </div>`
+    : ''}
+  <div style="font-size:8.5px; color:#b0bcc8; text-align:center; direction:ltr;
+              font-family:'Times New Roman',serif; font-style:italic;">
+    وثيقة صادرة إلكترونياً — Document généré électroniquement
+    &nbsp;|&nbsp; ${esc(invoice.invoice_number)}
+  </div>
 </div>
 
 </div><!-- #receipt -->
