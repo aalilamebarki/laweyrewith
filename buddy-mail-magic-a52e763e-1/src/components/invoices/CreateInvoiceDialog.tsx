@@ -212,6 +212,8 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         .eq('id', invoice.id)
         .single();
 
+      let savedPdfPath: string | null = null;
+
       if (fullInvoice) {
         try {
           const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
@@ -231,11 +233,48 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
               .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
             if (!uploadError) {
               await supabase.from('invoices').update({ pdf_path: pdfPath }).eq('id', invoice.id);
+              savedPdfPath = pdfPath;
             }
           }
         } catch {
           // PDF generation failure is non-fatal — invoice is still saved
         }
+      }
+
+      // ── Immutable audit record (append-only archive) ────────────────────────
+      try {
+        const { computeSecuritySeal } = await import('@/lib/generate-receipt-html');
+        const seal = await computeSecuritySeal({
+          invoice_number: invoiceNumber,
+          amount,
+          signature_uuid: invoice.signature_uuid,
+          created_at: now.toISOString(),
+        });
+
+        const fi = fullInvoice as Record<string, unknown> | null;
+        const clientRel  = fi?.clients as Record<string, string> | null;
+        const caseRel    = fi?.cases   as Record<string, string> | null;
+        const lhRel      = fi?.letterheads as Record<string, string> | null;
+
+        await supabase.from('invoice_receipts_audit').insert({
+          invoice_id:         invoice.id,
+          invoice_number:     invoiceNumber,
+          signature_uuid:     invoice.signature_uuid,
+          security_seal:      seal,
+          amount,
+          client_name_ar:     clientRel?.full_name    ?? client?.full_name    ?? null,
+          client_name_fr:     clientRel?.full_name_fr ?? null,
+          client_cin:         clientRel?.cin           ?? null,
+          lawyer_name:        lhRel?.lawyer_name       ?? null,
+          payment_method:     form.paymentMethod,
+          case_number:        caseRel?.case_number     ?? null,
+          pdf_path:           savedPdfPath,
+          issued_by_user_id:  user.id,
+          issued_at:          now.toISOString(),
+          user_agent:         typeof navigator !== 'undefined' ? navigator.userAgent : null,
+        });
+      } catch {
+        // Audit insertion failure is non-fatal
       }
 
       toast({ title: 'تم إنشاء الوصل بنجاح', variant: 'success' });

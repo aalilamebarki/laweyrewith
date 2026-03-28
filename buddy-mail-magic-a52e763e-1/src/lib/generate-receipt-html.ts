@@ -47,6 +47,15 @@ function cityAr(c: string): string {
 }
 
 // ─── Cryptographic security seal (SHA-256 of core invoice fields) ────────────
+export async function computeSecuritySeal(invoice: {
+  invoice_number: string;
+  amount: number | string;
+  signature_uuid?: string | null;
+  created_at?: string | null;
+}): Promise<string> {
+  return securitySeal(invoice as InvoiceRecord);
+}
+
 async function securitySeal(invoice: InvoiceRecord): Promise<string> {
   const raw = [
     invoice.invoice_number,
