@@ -12,7 +12,7 @@ import {
   Receipt, FileText, Plus, Download, Loader2, QrCode, Search, Pencil,
   BookOpen, TrendingUp, Eye, Scale, Banknote, Building2,
   CreditCard, Calculator, PiggyBank, ChevronDown, CalendarDays,
-  User, Briefcase, ChevronLeft, ShieldCheck, LayoutTemplate, Check, X,
+  User, Briefcase, ChevronLeft, ShieldCheck, LayoutTemplate, Check, X, Printer,
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -108,6 +108,7 @@ const Billing = () => {
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
   const [selectedLhId, setSelectedLhId]   = useState<string | null>(null);
   const docxPreviewRef                    = useRef<DocxPreviewHandle>(null);
+  const previewIframeRef                  = useRef<HTMLIFrameElement>(null);
 
   const [accYear, setAccYear] = useState(currentYear);
   const { entries, loading: accLoading, stats } = useAccountingEntries(accYear);
@@ -893,18 +894,15 @@ const Billing = () => {
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
           <span className="font-semibold text-sm text-gray-700 truncate">معاينة الوصل</span>
           <div className="flex items-center gap-2">
-            {previewInvRecord && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 text-xs gap-1.5"
-                onClick={() => dlInvoicePdf(previewInvRecord)}
-                disabled={!!downloading}
-              >
-                {downloading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Download className="h-3 w-3" />}
-                تحميل PDF
-              </Button>
-            )}
+            <Button
+              size="sm"
+              variant="default"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => previewIframeRef.current?.contentWindow?.print()}
+            >
+              <Printer className="h-3 w-3" />
+              طباعة / حفظ PDF
+            </Button>
             <button
               onClick={() => { setPreviewHtml(null); setPreviewInvRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
@@ -916,10 +914,11 @@ const Billing = () => {
         </div>
         {/* A4 preview in iframe */}
         <iframe
+          ref={previewIframeRef}
           srcDoc={previewHtml}
           className="flex-1 w-full border-0"
           title="معاينة الوصل"
-          sandbox="allow-same-origin allow-scripts"
+          sandbox="allow-same-origin allow-scripts allow-modals"
         />
       </div>
     )}
