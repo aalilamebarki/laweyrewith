@@ -136,9 +136,11 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
       color: #1a1a2e;
       direction: rtl;
     }
+    #receipt { width: 100%; }
   </style>
 </head>
 <body>
+<div id="receipt">
 
 <!-- ══ HEADER ══ -->
 <table width="100%" cellspacing="0" cellpadding="0"
@@ -276,6 +278,7 @@ ${invoice.description ? `
   وثيقة صادرة إلكترونياً — Document généré électroniquement
 </div>
 
+</div><!-- #receipt -->
 </body>
 </html>`;
 }

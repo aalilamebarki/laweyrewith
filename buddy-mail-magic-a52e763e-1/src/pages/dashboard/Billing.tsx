@@ -140,8 +140,8 @@ const Billing = () => {
   const previewInv = async (inv: InvoiceRecord) => {
     setPreviewing(inv.id);
     try {
-      const { previewInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
-      await previewInvoicePdf(inv);
+      const { previewInvoiceHtml } = await import('@/lib/dynamic-pdf-downloads');
+      await previewInvoiceHtml(inv);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }

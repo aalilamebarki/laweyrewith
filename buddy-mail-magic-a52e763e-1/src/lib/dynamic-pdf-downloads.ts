@@ -95,6 +95,40 @@ export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
   previewBlob(pdfBlob);
 };
 
+/**
+ * Open the receipt HTML directly in a new browser tab — instant preview,
+ * no LibreOffice conversion needed. User can print/save-as-PDF from the browser.
+ */
+export const previewInvoiceHtml = async (invoice: InvoiceRecord): Promise<void> => {
+  const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
+  const html = await generateReceiptHtml(invoice);
+
+  // Inject screen-view styles — the @page rule in the HTML handles print margins
+  const printable = html.replace(
+    '</head>',
+    `  <style>
+    @media screen {
+      html { background: #dde3ec; }
+      body { background: #dde3ec !important; display: flex;
+             justify-content: center; padding: 28px 16px; min-height: 100vh; }
+      #receipt { background: #ffffff; max-width: 210mm; width: 100%;
+                 padding: 18mm; box-shadow: 0 6px 36px rgba(0,0,0,.22);
+                 border-radius: 3px; }
+    }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      #receipt { box-shadow: none !important; padding: 0 !important; max-width: none !important; }
+    }
+    </style>
+  </head>`,
+  );
+
+  const blob = new Blob([printable], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 120_000);
+};
+
 export const downloadInvoiceDocx = async (
   invoice: InvoiceRecord,
   overrideLh?: InvoiceRecord['letterheads'],
