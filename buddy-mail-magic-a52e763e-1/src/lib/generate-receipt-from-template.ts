@@ -379,9 +379,10 @@ export async function generateReceiptFromTemplate(
   const sectPr = sectPrMatch ? sectPrMatch[0] : '';
 
   // 5. Build data
-  const lawyerName = lh.lawyer_name || 'المحامي';
-  const barAr      = lh.bar_name_ar || '';
-  const barFr      = lh.bar_name_fr || barAr;
+  const lawyerName   = lh.lawyer_name || 'المحامي';
+  const lawyerNameFr = lh.name_fr || lawyerName;          // French name for the French legal sentence
+  const barAr        = lh.bar_name_ar || '';
+  const barFr        = lh.bar_name_fr || barAr;
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const city       = lh.city || 'الرباط';
   const amount     = Number(invoice.amount);
@@ -423,22 +424,106 @@ export async function generateReceiptFromTemplate(
 
   // Legal statement
   const barAr2 = barAr ? `بهيئة المحامين ب${barAr}` : '';
-  const barFr2 = barFr ? `au Barreau de ${barFr}` : '';
+  // Fix: if bar_name_fr already starts with "Barreau", don't add "Barreau de" prefix (avoids "Barreau de Barreau de Rabat")
+  const barFr2 = barFr
+    ? (/^barreau/i.test(barFr.trim()) ? `au ${barFr}` : `au Barreau de ${barFr}`)
+    : '';
   const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g,' ').trim();
-  const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr2}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD (${tafkeet}), et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g,' ').trim();
+  // French: use lawyerNameFr (lh.name_fr), no Arabic tafkeet
+  const legalFr = `Maître ${lawyerNameFr}, avocat inscrit ${barFr2}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD, et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g,' ').trim();
 
   const szLg = String(parseInt(f.sz) + 12);
   const szSm = String(Math.max(18, parseInt(f.sz) - 4));
   const szXs = '14';
 
+  // ─── Signature + QR side-by-side table (right: signature, left: QR) ────
+  // Right cell (55%): date + "التوقيع والختم / Signature et cachet" header
+  const SIG_W = Math.round(TBL_W * 0.55);
+  const QR_W  = Math.round(TBL_W * 0.45);
+  const sigCell = `<w:tc>
+    <w:tcPr>
+      <w:tcW w:w="${SIG_W}" w:type="dxa"/>
+      ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+      <w:vAlign w:val="top"/>
+      <w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="200" w:type="dxa"/></w:tcMar>
+    </w:tcPr>
+    <w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="80"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:color w:val="${GRAY}"/><w:rtl/>
+      </w:rPr><w:t xml:space="preserve">حُرِّر ب${escapeXml(city)}  في  ${escapeXml(date)}</w:t></w:r>
+    </w:p>
+    <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="160"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t xml:space="preserve">Fait à ${escapeXml(city)} le ${escapeXml(date)}</w:t></w:r>
+    </w:p>
+    <w:p>
+      <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/>
+        <w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="${BORDER}"/></w:pBdr>
+      </w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
+      </w:rPr><w:t xml:space="preserve">التوقيع والختم</w:t></w:r>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t xml:space="preserve">  /  Signature et cachet</w:t></w:r>
+    </w:p>
+  </w:tc>`;
+
+  // Left cell (45%): QR code + scan hint
+  const qrCell = `<w:tc>
+    <w:tcPr>
+      <w:tcW w:w="${QR_W}" w:type="dxa"/>
+      ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+      <w:vAlign w:val="center"/>
+      <w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="200" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>
+    </w:tcPr>
+    ${qrPara}
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${szXs}"/><w:szCs w:val="${szXs}"/>
+        <w:color w:val="${LGRAY}"/><w:i/><w:iCs/>
+      </w:rPr><w:t>Scan pour vérifier / امسح للتحقق</w:t></w:r>
+    </w:p>
+    <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+      <w:r><w:rPr>
+        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+        <w:sz w:val="${szXs}"/><w:szCs w:val="${szXs}"/>
+        <w:color w:val="${LGRAY}"/>
+      </w:rPr><w:t xml:space="preserve">ID: ${escapeXml(uuid || '')}</w:t></w:r>
+    </w:p>
+  </w:tc>`;
+
+  const sigQrTable = `<w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="${TBL_W}" w:type="dxa"/>
+      ${noBdrTbl()}
+      <w:tblLayout w:type="fixed"/>
+    </w:tblPr>
+    <w:tblGrid>
+      <w:gridCol w:w="${SIG_W}"/>
+      <w:gridCol w:w="${QR_W}"/>
+    </w:tblGrid>
+    <w:tr>${sigCell}${qrCell}</w:tr>
+  </w:tbl>`;
+
   // 8. Assemble body XML
   const body = [
-    emptyP('120'),
+    emptyP('200'),
 
     // ── Title ──
     arP('وصل أداء', f, { sz: szLg, bold: true, color: NAVY, align: 'center', after: '40' }),
-    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '60' }),
-    emptyP('60'),
+    frP('Reçu de paiement', f, { sz: String(parseInt(szLg) - 8), color: LGRAY, align: 'center', after: '80' }),
+    emptyP('80'),
 
     // ── Invoice number badge ──
     `<w:p>
@@ -455,19 +540,19 @@ export async function generateReceiptFromTemplate(
       </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
     </w:p>`,
 
-    emptyP('120'),
+    emptyP('180'),
 
     // ── Info table ──
     infoTable(infoRows, f),
-    emptyP('100'),
+    emptyP('160'),
 
     // ── Amount table ──
     amountTable(amtFmt, f),
-    emptyP('60'),
+    emptyP('100'),
 
     // Amount in words
     arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szSm, color: GRAY, align: 'center' }),
-    emptyP('80'),
+    emptyP('120'),
 
     // ── Payment method ──
     `<w:p>
@@ -487,51 +572,24 @@ export async function generateReceiptFromTemplate(
 
     // ── Description (optional) ──
     ...(invoice.description ? [
-      emptyP('40'),
+      emptyP('60'),
       arP(`ملاحظات: ${invoice.description}`, f, { sz: szSm, color: GRAY, borderRight: true, indR: '120', indL: '120' }),
     ] : []),
 
-    emptyP('100'),
+    emptyP('160'),
     divP(),
-    emptyP('80'),
+    emptyP('120'),
 
     // ── Legal statement ──
-    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '60', after: '60' }),
-    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '20', after: '0' }),
-
-    emptyP('160'),
-
-    // ── Signature line ──
-    arP(`حُرِّر ب${city}  في  ${date}`, f, { sz: szSm, color: GRAY }),
-    frP(`Fait à ${city} le ${date}`, f, { sz: szSm, color: LGRAY }),
-
-    emptyP('200'),
-
-    `<w:p>
-      <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/>
-        <w:pBdr><w:top w:val="single" w:sz="4" w:space="1" w:color="${BORDER}"/></w:pBdr>
-      </w:pPr>
-      <w:r><w:rPr>
-        <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
-        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
-        <w:b/><w:bCs/><w:color w:val="${NAVY}"/><w:rtl/>
-      </w:rPr><w:t xml:space="preserve">التوقيع والختم</w:t></w:r>
-      <w:r><w:rPr>
-        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
-        <w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>
-        <w:color w:val="${LGRAY}"/>
-      </w:rPr><w:t xml:space="preserve">   /   Signature et cachet</w:t></w:r>
-    </w:p>`,
+    arP(legalAr, f, { sz: szSm, borderRight: true, indR: '120', indL: '120', before: '80', after: '80' }),
+    frP(legalFr, f, { sz: szSm, color: GRAY, italic: true, before: '40', after: '0' }),
 
     emptyP('240'),
 
-    // ── QR code ──
-    qrPara,
-    emptyP('60'),
-    frP(`Scan pour vérifier ce reçu / امسح للتحقق من الوصل`, f, { sz: szXs, color: LGRAY, align: 'center', italic: true }),
-    frP(`ID: ${uuid}`, f, { sz: szXs, color: LGRAY, align: 'center' }),
+    // ── Signature (right) + QR (left) — side by side ──
+    sigQrTable,
 
-    emptyP('80'),
+    emptyP('100'),
 
     // ── Footer note ──
     `<w:p>
