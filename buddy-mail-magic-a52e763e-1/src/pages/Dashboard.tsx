@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import DashboardSidebar from '@/components/DashboardSidebar';
@@ -24,7 +24,6 @@ const DashboardInner = () => {
   const { role, user, loading } = useAuth();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
-  const [wizardDismissed, setWizardDismissed] = useState(false);
 
   useEffect(() => {
     if (loading || role !== 'director' || !user?.id) return;
@@ -34,7 +33,6 @@ const DashboardInner = () => {
   }, [loading, role, user?.id, openWizard]);
 
   const handleWizardDismiss = () => {
-    setWizardDismissed(true);
     closeWizard();
   };
 
@@ -64,13 +62,11 @@ const DashboardInner = () => {
         </main>
       </div>
 
-      {!wizardDismissed && (
-        <SetupWizard
-          open={open}
-          onClose={closeWizard}
-          onDismiss={handleWizardDismiss}
-        />
-      )}
+      <SetupWizard
+        open={open}
+        onClose={closeWizard}
+        onDismiss={handleWizardDismiss}
+      />
     </>
   );
 };

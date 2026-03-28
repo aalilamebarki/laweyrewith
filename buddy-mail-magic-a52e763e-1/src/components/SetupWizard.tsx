@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   X,
   Sparkles,
+  ExternalLink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -68,7 +69,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
   const [officeEmail, setOfficeEmail] = useState('');
   const [officeLogo, setOfficeLogo] = useState('');
 
-  const progressPct = completed ? 100 : Math.round(((step) / TOTAL_STEPS) * 100);
+  const progressPct = completed ? 100 : Math.round(((step + 1) / TOTAL_STEPS) * 100);
 
   const handleDismiss = () => {
     if (user?.id) markWizardDone(user.id);
@@ -233,9 +234,9 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
               setOfficeLogo={setOfficeLogo}
             />
           ) : step === 2 ? (
-            <Step3 />
+            <Step3 onNavigate={path => { if (user?.id) markWizardDone(user.id); onClose(); navigate(path); }} />
           ) : (
-            <Step4 />
+            <Step4 onNavigate={path => { if (user?.id) markWizardDone(user.id); onClose(); navigate(path); }} />
           )}
         </div>
 
@@ -380,7 +381,9 @@ const Step2 = ({ officeLogo, setOfficeLogo }: Step2Props) => (
   </div>
 );
 
-const Step3 = () => (
+interface Step3Props { onNavigate: (path: string) => void; }
+
+const Step3 = ({ onNavigate }: Step3Props) => (
   <div className="space-y-4">
     <div className="rounded-xl bg-muted/40 border p-4 space-y-3">
       <div className="flex items-start gap-3">
@@ -412,13 +415,21 @@ const Step3 = () => (
       ))}
     </div>
 
-    <p className="text-xs text-muted-foreground bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-      بعد الضغط على "التالي"، اذهب إلى <strong>الفريق</strong> في الشريط الجانبي لإضافة الأعضاء.
-    </p>
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => onNavigate('/dashboard/users')}
+      className="gap-2 w-full"
+    >
+      <ExternalLink className="h-3.5 w-3.5" />
+      الانتقال إلى صفحة الفريق الآن
+    </Button>
   </div>
 );
 
-const Step4 = () => (
+interface Step4Props { onNavigate: (path: string) => void; }
+
+const Step4 = ({ onNavigate }: Step4Props) => (
   <div className="space-y-4">
     <div className="rounded-xl bg-muted/40 border p-4 space-y-3">
       <div className="flex items-start gap-3">
@@ -447,6 +458,16 @@ const Step4 = () => (
         </div>
       ))}
     </div>
+
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => onNavigate('/dashboard/cases')}
+      className="gap-2 w-full"
+    >
+      <ExternalLink className="h-3.5 w-3.5" />
+      الانتقال إلى صفحة الملفات الآن
+    </Button>
   </div>
 );
 
