@@ -33,6 +33,7 @@ The Vite dev server proxies `/api` and `/scraper` paths to the Express backend o
 - **Schema**: Defined in `shared/schema.ts` — shared between frontend and backend
 - **Key route groups**:
   - `/api/mahakim/*` — court case sync from mahakim.ma portal
+  - `/api/cassation/*` — Court of Cassation rulings scraping, OCR, and management
   - `/api/admin/*` — deploy webhook (git pull + restart)
   - `/api/push/*` — Web Push subscription management
   - `/api/health` — health check with Morocco business hours awareness
@@ -50,6 +51,8 @@ Key tables in `shared/schema.ts`:
 - `push_subscriptions` — Web Push subscriber endpoints
 - `mahakim_sync_jobs` — background sync job tracking
 - `accounting_entries`, `invoices`, `fee_statements` — financial records
+- `cassation_rulings` — Court of Cassation decisions with full text, OCR flag, metadata, and text chunks
+- `cassation_scraping_jobs` — scraping job tracking (status, progress, error logs)
 
 ### Authentication & Authorization
 
@@ -82,6 +85,17 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 - Requires Cloudflare WARP proxy (`socks5://127.0.0.1:4000`) to bypass cloud IP blocks
 - Currently optional/fallback — Express handles mahakim sync directly without the Python service
 - PM2 `ecosystem.config.js` manages both Node and Python processes in production
+
+### Cassation Court Rulings Scraper
+
+- Scrapes Court of Cassation decisions from `juriscassation.cspj.ma` using Playwright
+- **Scraper**: `server/lib/cassationScraper.ts` — polite scraping with random delays (2-6s), real user-agents, max 100 per batch
+- **PDF Extraction**: `server/lib/pdfExtractor.ts` — uses `pdf-parse` for digital PDFs; detects OCR-only PDFs (image-based)
+- **Metadata Extraction**: Auto-detects ruling number, file number, date, chamber, legal branch, subject from Arabic text
+- **Text Chunking**: Smart paragraph-based chunking (1500 chars, 200 overlap) for future RAG integration
+- **API Routes**: `server/routes/cassation.ts` — start/stop/progress/retry endpoints, ruling search & filtering
+- **Dashboard**: `/dashboard/cassation` — stats overview, live progress tracking, ruling browser with filters, job history
+- **DB Tables**: `cassation_rulings` (rulings), `cassation_scraping_jobs` (job tracking)
 
 ### Legal Knowledge Base
 

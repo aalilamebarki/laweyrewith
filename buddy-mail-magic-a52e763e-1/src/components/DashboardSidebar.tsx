@@ -69,6 +69,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       { icon: FileText, label: 'المقالات',       path: '/dashboard/articles',      roles: ['director', 'partner', 'content_writer'], iconColor: 'text-amber-500' },
       { icon: BookOpen, label: 'قاعدة المعرفة', path: '/dashboard/knowledge-base', roles: ['director', 'partner'],                  iconColor: 'text-teal-500' },
+      { icon: Scale,    label: 'قرارات النقض',   path: '/dashboard/cassation',      roles: ['director', 'partner'],                  iconColor: 'text-amber-600' },
       { icon: Mail,     label: 'النشرة البريدية', path: '/dashboard/newsletter',   roles: ['director', 'content_writer'],           iconColor: 'text-sky-500' },
     ],
   },

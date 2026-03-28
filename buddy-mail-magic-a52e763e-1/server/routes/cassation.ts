@@ -1,0 +1,486 @@
+import { Router, Request, Response, NextFunction } from "express";
+import { db } from "../db.js";
+import { cassationRulings, cassationScrapingJobs } from "../../shared/schema.js";
+import { eq, desc, sql, and, count, ilike, or } from "drizzle-orm";
+import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
+import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
+
+const router = Router();
+
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_ANON_KEY || "";
+
+async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  const token = authHeader.slice(7);
+  try {
+    const result = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
+    });
+    if (!result.ok) return res.status(401).json({ error: "Unauthorized" });
+    const user = await result.json();
+    if (!user?.id) return res.status(401).json({ error: "Unauthorized" });
+    (req as any).userId = user.id;
+    next();
+  } catch {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+}
+
+router.use(requireAuth);
+
+let activeJob: {
+  jobId: string;
+  shouldStop: boolean;
+  progress: ScrapeProgress;
+} | null = null;
+
+router.get("/stats", async (_req: Request, res: Response) => {
+  try {
+    const totalResult = await db.select({ count: count() }).from(cassationRulings);
+    const total = totalResult[0]?.count ?? 0;
+
+    const chamberStats = await db
+      .select({
+        chamber: cassationRulings.chamber,
+        count: count(),
+      })
+      .from(cassationRulings)
+      .groupBy(cassationRulings.chamber);
+
+    const yearStats = await db
+      .select({
+        year: cassationRulings.year,
+        count: count(),
+      })
+      .from(cassationRulings)
+      .groupBy(cassationRulings.year)
+      .orderBy(desc(cassationRulings.year));
+
+    const ocrResult = await db
+      .select({ count: count() })
+      .from(cassationRulings)
+      .where(eq(cassationRulings.is_ocr, true));
+    const ocrCount = ocrResult[0]?.count ?? 0;
+
+    const recentJobs = await db
+      .select()
+      .from(cassationScrapingJobs)
+      .orderBy(desc(cassationScrapingJobs.created_at))
+      .limit(10);
+
+    res.json({
+      total,
+      ocrCount,
+      chamberStats: chamberStats.map((s) => ({
+        chamber: s.chamber || "غير محدد",
+        count: s.count,
+      })),
+      yearStats: yearStats.map((s) => ({
+        year: s.year,
+        count: s.count,
+      })),
+      recentJobs,
+      isRunning: activeJob !== null,
+      currentProgress: activeJob?.progress ?? null,
+    });
+  } catch (err: any) {
+    console.error("[cassation] Stats error:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get("/rulings", async (req: Request, res: Response) => {
+  try {
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
+    const offset = (page - 1) * limit;
+    const chamber = req.query.chamber as string;
+    const year = req.query.year ? parseInt(req.query.year as string) : undefined;
+    const search = req.query.search as string;
+
+    const conditions: any[] = [];
+    if (chamber) conditions.push(eq(cassationRulings.chamber, chamber));
+    if (year) conditions.push(eq(cassationRulings.year, year));
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cassationRulings.full_text, `%${search}%`),
+          ilike(cassationRulings.subject, `%${search}%`),
+          ilike(cassationRulings.ruling_number, `%${search}%`)
+        )
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const results = await db
+      .select()
+      .from(cassationRulings)
+      .where(whereClause)
+      .orderBy(desc(cassationRulings.created_at))
+      .limit(limit)
+      .offset(offset);
+
+    const totalResult = await db
+      .select({ count: count() })
+      .from(cassationRulings)
+      .where(whereClause);
+    const total = totalResult[0]?.count ?? 0;
+
+    res.json({
+      rulings: results.map((r: any) => ({
+        ...r,
+        full_text: r.full_text ? r.full_text.substring(0, 500) + "..." : null,
+        text_chunks: undefined,
+      })),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
+  } catch (err: any) {
+    console.error("[cassation] Rulings list error:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get("/rulings/:id", async (req: Request, res: Response) => {
+  try {
+    const result = await db
+      .select()
+      .from(cassationRulings)
+      .where(eq(cassationRulings.id, req.params.id))
+      .limit(1);
+
+    if (result.length === 0) {
+      return res.status(404).json({ error: "Ruling not found" });
+    }
+
+    res.json(result[0]);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/test-connection", async (_req: Request, res: Response) => {
+  try {
+    const result = await testConnection();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/start", async (req: Request, res: Response) => {
+  if (activeJob) {
+    return res.status(409).json({
+      error: "A scraping job is already running",
+      jobId: activeJob.jobId,
+      progress: activeJob.progress,
+    });
+  }
+
+  try {
+    const { chamber, year, batchSize = 50 } = req.body;
+
+    const [job] = await db
+      .insert(cassationScrapingJobs)
+      .values({
+        status: "running",
+        chamber: chamber || null,
+        year: year || null,
+        batch_size: Math.min(batchSize, 100),
+        started_at: new Date(),
+      })
+      .returning();
+
+    activeJob = {
+      jobId: job.id,
+      shouldStop: false,
+      progress: {
+        totalFound: 0,
+        scraped: 0,
+        failed: 0,
+        ocrCount: 0,
+        currentPage: 1,
+        errors: [],
+      },
+    };
+
+    res.json({ jobId: job.id, status: "started" });
+
+    (async () => {
+      try {
+        const scrapeOptions: ScrapeOptions = {
+          chamber: chamber || undefined,
+          year: year || undefined,
+          batchSize: Math.min(batchSize, 100),
+          onProgress: (progress) => {
+            if (activeJob) activeJob.progress = progress;
+          },
+          shouldStop: () => activeJob?.shouldStop ?? true,
+        };
+
+        const { rulings, progress } = await scrapeRulings(scrapeOptions);
+
+        for (const ruling of rulings) {
+          try {
+            let fullText: string | null = null;
+            let textChunks: string[] | null = null;
+            let isOcr = false;
+            let legalBranch: string | null = null;
+            let extractedSubject: string | null = null;
+
+            if (ruling.pdfBuffer) {
+              const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
+              fullText = extracted.fullText || null;
+              textChunks = extracted.chunks.length > 0 ? extracted.chunks : null;
+              isOcr = extracted.isOcr;
+              legalBranch = extracted.legalBranch;
+              extractedSubject = extracted.subject;
+
+              if (extracted.rulingNumber) ruling.rulingNumber = extracted.rulingNumber;
+              if (extracted.fileNumber) ruling.fileNumber = extracted.fileNumber;
+              if (extracted.rulingDate) ruling.rulingDate = extracted.rulingDate;
+              if (extracted.chamber) ruling.chamber = extracted.chamber;
+            }
+
+            const existingCheck = ruling.sourceUrl
+              ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
+              : [];
+
+            if (existingCheck.length > 0) {
+              console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
+              continue;
+            }
+
+            await db.insert(cassationRulings).values({
+              ruling_number: ruling.rulingNumber,
+              file_number: ruling.fileNumber,
+              ruling_date: ruling.rulingDate,
+              chamber: ruling.chamber,
+              legal_branch: legalBranch,
+              subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
+              full_text: fullText,
+              text_chunks: textChunks,
+              pdf_url: ruling.pdfUrl,
+              source_url: ruling.sourceUrl,
+              year: ruling.year,
+              is_ocr: isOcr,
+              metadata: ruling.metadata,
+            });
+          } catch (err: any) {
+            console.error("[cassation] Failed to save ruling:", err.message);
+          }
+        }
+
+        await db
+          .update(cassationScrapingJobs)
+          .set({
+            status: activeJob?.shouldStop ? "stopped" : "completed",
+            total_found: progress.totalFound,
+            total_scraped: progress.scraped,
+            total_failed: progress.failed,
+            total_ocr: progress.ocrCount,
+            current_page: progress.currentPage,
+            error_log: progress.errors.length > 0 ? progress.errors : null,
+            completed_at: new Date(),
+            updated_at: new Date(),
+          })
+          .where(eq(cassationScrapingJobs.id, job.id));
+
+        console.log(`[cassation] Job ${job.id} completed: ${progress.scraped} scraped, ${progress.failed} failed`);
+      } catch (err: any) {
+        console.error("[cassation] Job error:", err.message);
+        await db
+          .update(cassationScrapingJobs)
+          .set({
+            status: "failed",
+            error_log: [{ error: err.message, timestamp: new Date().toISOString() }],
+            completed_at: new Date(),
+            updated_at: new Date(),
+          })
+          .where(eq(cassationScrapingJobs.id, job.id));
+      } finally {
+        activeJob = null;
+      }
+    })();
+  } catch (err: any) {
+    activeJob = null;
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/stop", async (_req: Request, res: Response) => {
+  if (!activeJob) {
+    return res.json({ status: "no_active_job" });
+  }
+
+  activeJob.shouldStop = true;
+  res.json({ status: "stopping", jobId: activeJob.jobId });
+});
+
+router.get("/progress", async (_req: Request, res: Response) => {
+  if (!activeJob) {
+    return res.json({ isRunning: false, progress: null });
+  }
+
+  res.json({
+    isRunning: true,
+    jobId: activeJob.jobId,
+    progress: activeJob.progress,
+  });
+});
+
+router.get("/jobs", async (_req: Request, res: Response) => {
+  try {
+    const jobs = await db
+      .select()
+      .from(cassationScrapingJobs)
+      .orderBy(desc(cassationScrapingJobs.created_at))
+      .limit(20);
+
+    res.json(jobs);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/retry/:jobId", async (req: Request, res: Response) => {
+  if (activeJob) {
+    return res.status(409).json({ error: "A scraping job is already running" });
+  }
+
+  try {
+    const job = await db
+      .select()
+      .from(cassationScrapingJobs)
+      .where(eq(cassationScrapingJobs.id, req.params.jobId))
+      .limit(1);
+
+    if (job.length === 0) {
+      return res.status(404).json({ error: "Job not found" });
+    }
+
+    const oldJob = job[0];
+    if (oldJob.status === "running") {
+      return res.status(409).json({ error: "Job is still running" });
+    }
+
+    const errorLog = oldJob.error_log as Array<{ url: string; error: string }> | null;
+    if (!errorLog || errorLog.length === 0) {
+      return res.json({ message: "No failed items to retry" });
+    }
+
+    const [newJob] = await db
+      .insert(cassationScrapingJobs)
+      .values({
+        status: "running",
+        chamber: oldJob.chamber,
+        year: oldJob.year,
+        batch_size: oldJob.batch_size,
+        started_at: new Date(),
+      })
+      .returning();
+
+    activeJob = {
+      jobId: newJob.id,
+      shouldStop: false,
+      progress: {
+        totalFound: errorLog.length,
+        scraped: 0,
+        failed: 0,
+        ocrCount: 0,
+        currentPage: 1,
+        errors: [],
+      },
+    };
+
+    res.json({
+      message: "Retry started",
+      jobId: newJob.id,
+      failedCount: errorLog.length,
+    });
+
+    (async () => {
+      try {
+        const { rulings, progress } = await scrapeRulings({
+          chamber: oldJob.chamber || undefined,
+          year: oldJob.year || undefined,
+          batchSize: Math.min(errorLog.length, 100),
+          onProgress: (p) => { if (activeJob) activeJob.progress = p; },
+          shouldStop: () => activeJob?.shouldStop ?? true,
+        });
+
+        for (const ruling of rulings) {
+          try {
+            let fullText: string | null = null;
+            let textChunks: string[] | null = null;
+            let isOcr = false;
+            let legalBranch: string | null = null;
+            let extractedSubject: string | null = null;
+
+            if (ruling.pdfBuffer) {
+              const extracted = await extractFromPdfBuffer(ruling.pdfBuffer);
+              fullText = extracted.fullText || null;
+              textChunks = extracted.chunks.length > 0 ? extracted.chunks : null;
+              isOcr = extracted.isOcr;
+              legalBranch = extracted.legalBranch;
+              extractedSubject = extracted.subject;
+            }
+
+            const existingCheck = ruling.sourceUrl
+              ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
+              : [];
+
+            if (existingCheck.length > 0) continue;
+
+            await db.insert(cassationRulings).values({
+              ruling_number: ruling.rulingNumber,
+              file_number: ruling.fileNumber,
+              ruling_date: ruling.rulingDate,
+              chamber: ruling.chamber,
+              legal_branch: legalBranch,
+              subject: extractedSubject || ruling.metadata?.["الموضوع"] || null,
+              full_text: fullText,
+              text_chunks: textChunks,
+              pdf_url: ruling.pdfUrl,
+              source_url: ruling.sourceUrl,
+              year: ruling.year,
+              is_ocr: isOcr,
+              metadata: ruling.metadata,
+            });
+          } catch (err: any) {
+            console.error("[cassation] Retry save error:", err.message);
+          }
+        }
+
+        await db.update(cassationScrapingJobs).set({
+          status: "completed",
+          total_found: progress.totalFound,
+          total_scraped: progress.scraped,
+          total_failed: progress.failed,
+          total_ocr: progress.ocrCount,
+          completed_at: new Date(),
+          updated_at: new Date(),
+        }).where(eq(cassationScrapingJobs.id, newJob.id));
+
+      } catch (err: any) {
+        console.error("[cassation] Retry job error:", err.message);
+        await db.update(cassationScrapingJobs).set({
+          status: "failed",
+          error_log: [{ error: err.message, timestamp: new Date().toISOString() }],
+          completed_at: new Date(),
+          updated_at: new Date(),
+        }).where(eq(cassationScrapingJobs.id, newJob.id));
+      } finally {
+        activeJob = null;
+      }
+    })();
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+export default router;

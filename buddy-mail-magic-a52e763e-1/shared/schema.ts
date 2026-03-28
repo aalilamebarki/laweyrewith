@@ -469,3 +469,46 @@ export const siteSettings = pgTable("site_settings", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
+
+export const cassationChamberEnum = pgEnum("cassation_chamber", [
+  "civil", "criminal", "commercial", "social", "administrative", "family"
+]);
+
+export const cassationRulings = pgTable("cassation_rulings", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  ruling_number: text("ruling_number"),
+  file_number: text("file_number"),
+  ruling_date: text("ruling_date"),
+  chamber: text("chamber"),
+  legal_branch: text("legal_branch"),
+  subject: text("subject"),
+  full_text: text("full_text"),
+  text_chunks: jsonb("text_chunks"),
+  ai_summary: text("ai_summary"),
+  pdf_url: text("pdf_url"),
+  pdf_storage_path: text("pdf_storage_path"),
+  source_url: text("source_url"),
+  year: integer("year"),
+  is_ocr: boolean("is_ocr").default(false),
+  metadata: jsonb("metadata"),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
+export const cassationScrapingJobs = pgTable("cassation_scraping_jobs", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  status: text("status").default("pending").notNull(),
+  chamber: text("chamber"),
+  year: integer("year"),
+  total_found: integer("total_found").default(0),
+  total_scraped: integer("total_scraped").default(0),
+  total_failed: integer("total_failed").default(0),
+  total_ocr: integer("total_ocr").default(0),
+  batch_size: integer("batch_size").default(50),
+  current_page: integer("current_page").default(1),
+  error_log: jsonb("error_log"),
+  started_at: timestamp("started_at", { withTimezone: true }),
+  completed_at: timestamp("completed_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
