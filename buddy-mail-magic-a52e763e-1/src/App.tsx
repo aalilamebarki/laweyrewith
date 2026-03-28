@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,14 +10,20 @@ import { ThemeProvider } from "@/hooks/useTheme";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
-// Public pages (eager — only Index for SEO)
+// Public pages (eager)
 import Index from "./pages/Index";
+import Auth from "./pages/Auth";
 
-// Public pages (lazy)
-const Auth = lazy(() => import("./pages/Auth"));
+// Dashboard core pages (eager — prevent ChunkLoadError on tab resume)
+import Dashboard from "./pages/Dashboard";
+import DashboardHome from "./pages/dashboard/DashboardHome";
+import Cases from "./pages/dashboard/Cases";
+import CaseDetail from "./pages/dashboard/CaseDetail";
+import CourtSessions from "./pages/dashboard/CourtSessions";
+import Clients from "./pages/dashboard/Clients";
+
+// Public pages (lazy — rarely accessed)
 const NotFound = lazy(() => import("./pages/NotFound"));
-
-// Public pages (lazy)
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Blog = lazy(() => import("./pages/Blog"));
@@ -32,14 +38,7 @@ const VerifyInvoice = lazy(() => import("./pages/VerifyInvoice"));
 const FeeStatementPreview = lazy(() => import("./pages/FeeStatementPreview"));
 const InvoicePreview = lazy(() => import("./pages/InvoicePreview"));
 
-// Dashboard (lazy)
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const DashboardHome = lazy(() => import("./pages/dashboard/DashboardHome"));
-const Cases = lazy(() => import("./pages/dashboard/Cases"));
-const CaseDetail = lazy(() => import("./pages/dashboard/CaseDetail"));
-const CourtSessions = lazy(() => import("./pages/dashboard/CourtSessions"));
-
-const Clients = lazy(() => import("./pages/dashboard/Clients"));
+// Dashboard secondary pages (lazy — accessed less frequently)
 const Articles = lazy(() => import("./pages/dashboard/Articles"));
 
 const Analytics = lazy(() => import("./pages/dashboard/Analytics"));
@@ -82,7 +81,12 @@ const LazyFallback = () => (
   </div>
 );
 
-const App = () => (
+const App = () => {
+  useEffect(() => {
+    sessionStorage.removeItem('eb_reload_count');
+  }, []);
+
+  return (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -154,6 +158,7 @@ const App = () => (
       </ThemeProvider>
     </QueryClientProvider>
   </HelmetProvider>
-);
+  );
+};
 
 export default App;
