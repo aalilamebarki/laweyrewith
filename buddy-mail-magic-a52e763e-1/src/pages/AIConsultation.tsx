@@ -66,12 +66,43 @@ async function fetchRagContext(query: string): Promise<string> {
   }
 }
 
+async function tryRagConsult(query: string, caseContext?: string): Promise<string | null> {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) return null;
+
+    const resp = await fetch("/api/rag/consult", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ query, caseContext }),
+    });
+
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return data.response || null;
+  } catch {
+    return null;
+  }
+}
+
 async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
   messages: Message[]; caseContext?: string;
   onDelta: (text: string) => void; onDone: () => void; onError: (err: string) => void;
 }) {
   const lastUserMsg = [...messages].reverse().find(m => m.role === "user");
   const ragQuery = lastUserMsg?.content || caseContext || "";
+
+  const ragResult = await tryRagConsult(ragQuery, caseContext);
+  if (ragResult) {
+    onDelta(ragResult);
+    onDone();
+    return;
+  }
+
   const ragContext = ragQuery ? await fetchRagContext(ragQuery) : "";
   const enrichedContext = ragContext
     ? `${caseContext || ""}\n\n## قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${ragContext}`

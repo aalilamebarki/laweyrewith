@@ -140,88 +140,108 @@ router.post(
             year: cassationRulings.year,
             ruling_number: cassationRulings.ruling_number,
           })
-          .from(cassationRulings)
-          .where(
-            sql`${cassationRulings.id} NOT IN (SELECT DISTINCT ruling_id FROM cassation_chunks WHERE embedding IS NOT NULL)`
-          );
+          .from(cassationRulings);
 
         embeddingJob!.total = rulings.length;
         console.log(`[rag] Starting embedding for ${rulings.length} rulings (batchSize=${batchSize})`);
 
-        for (const ruling of rulings) {
+        for (let batchStart = 0; batchStart < rulings.length; batchStart += batchSize) {
           if (embeddingJob!.shouldStop) break;
 
-          try {
-            let textChunks: string[] = [];
+          const batch = rulings.slice(batchStart, batchStart + batchSize);
 
-            if (
-              ruling.text_chunks &&
-              Array.isArray(ruling.text_chunks) &&
-              ruling.text_chunks.length > 0
-            ) {
-              textChunks = ruling.text_chunks as string[];
-            } else if (ruling.full_text) {
-              textChunks = chunkText(ruling.full_text, 1500, 200);
-            } else if (ruling.ai_summary) {
-              textChunks = [ruling.ai_summary];
-            }
+          const batchPromises = batch.map(async (ruling) => {
+            if (embeddingJob!.shouldStop) return;
 
-            if (textChunks.length === 0) {
-              embeddingJob!.processed++;
-              continue;
-            }
+            try {
+              let textChunks: string[] = [];
 
-            for (let i = 0; i < textChunks.length; i++) {
-              if (embeddingJob!.shouldStop) break;
-
-              const chunk = textChunks[i];
-              const contextPrefix = [
-                ruling.chamber ? `الغرفة: ${ruling.chamber}` : "",
-                ruling.legal_branch
-                  ? `الفرع: ${ruling.legal_branch}`
-                  : "",
-                ruling.subject ? `الموضوع: ${ruling.subject}` : "",
-              ]
-                .filter(Boolean)
-                .join(" | ");
-
-              const textForEmbedding = contextPrefix
-                ? `${contextPrefix}\n${chunk}`
-                : chunk;
-
-              try {
-                const embedding = await generateEmbedding(textForEmbedding);
-                const vectorStr = await formatEmbeddingForStorage(embedding);
-
-                await db.insert(cassationChunks).values({
-                  ruling_id: ruling.id,
-                  chunk_index: i,
-                  chunk_text: chunk,
-                  embedding: vectorStr,
-                  chamber: ruling.chamber,
-                  legal_branch: ruling.legal_branch,
-                  year: ruling.year,
-                });
-              } catch (err: unknown) {
-                const msg = err instanceof Error ? err.message : String(err);
-                console.warn(
-                  `[rag] Failed to embed chunk ${i} of ${ruling.id}: ${msg}`
-                );
-                embeddingJob!.failed++;
+              if (
+                ruling.text_chunks &&
+                Array.isArray(ruling.text_chunks) &&
+                ruling.text_chunks.length > 0
+              ) {
+                textChunks = ruling.text_chunks as string[];
+              } else if (ruling.full_text) {
+                textChunks = chunkText(ruling.full_text, 1500, 200);
+              } else if (ruling.ai_summary) {
+                textChunks = [ruling.ai_summary];
               }
 
-              await new Promise((r) => setTimeout(r, 500));
-            }
+              if (textChunks.length === 0) {
+                embeddingJob!.processed++;
+                return;
+              }
 
-            embeddingJob!.processed++;
-          } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : String(err);
-            console.warn(
-              `[rag] Failed to process ruling ${ruling.id}: ${msg}`
-            );
-            embeddingJob!.failed++;
-            embeddingJob!.processed++;
-          }
+              const existingChunks = await db
+                .select({ chunk_index: cassationChunks.chunk_index })
+                .from(cassationChunks)
+                .where(
+                  sql`${cassationChunks.ruling_id} = ${ruling.id} AND ${cassationChunks.embedding} IS NOT NULL`
+                );
+              const embeddedIndexes = new Set(existingChunks.map((c) => c.chunk_index));
+
+              for (let i = 0; i < textChunks.length; i++) {
+                if (embeddingJob!.shouldStop) break;
+                if (embeddedIndexes.has(i)) continue;
+
+                const chunk = textChunks[i];
+                const contextPrefix = [
+                  ruling.chamber ? `الغرفة: ${ruling.chamber}` : "",
+                  ruling.legal_branch
+                    ? `الفرع: ${ruling.legal_branch}`
+                    : "",
+                  ruling.subject ? `الموضوع: ${ruling.subject}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" | ");
+
+                const textForEmbedding = contextPrefix
+                  ? `${contextPrefix}\n${chunk}`
+                  : chunk;
+
+                try {
+                  const embedding = await generateEmbedding(textForEmbedding);
+                  const vectorStr = await formatEmbeddingForStorage(embedding);
+
+                  await db
+                    .delete(cassationChunks)
+                    .where(
+                      sql`${cassationChunks.ruling_id} = ${ruling.id} AND ${cassationChunks.chunk_index} = ${i}`
+                    );
+
+                  await db.insert(cassationChunks).values({
+                    ruling_id: ruling.id,
+                    chunk_index: i,
+                    chunk_text: chunk,
+                    embedding: vectorStr,
+                    chamber: ruling.chamber,
+                    legal_branch: ruling.legal_branch,
+                    year: ruling.year,
+                  });
+                } catch (err: unknown) {
+                  const msg = err instanceof Error ? err.message : String(err);
+                  console.warn(
+                    `[rag] Failed to embed chunk ${i} of ${ruling.id}: ${msg}`
+                  );
+                  embeddingJob!.failed++;
+                }
+
+                await new Promise((r) => setTimeout(r, 200));
+              }
+
+              embeddingJob!.processed++;
+            } catch (err: unknown) {
+              const msg = err instanceof Error ? err.message : String(err);
+              console.warn(
+                `[rag] Failed to process ruling ${ruling.id}: ${msg}`
+              );
+              embeddingJob!.failed++;
+              embeddingJob!.processed++;
+            }
+          });
+
+          await Promise.all(batchPromises);
         }
 
         console.log(
