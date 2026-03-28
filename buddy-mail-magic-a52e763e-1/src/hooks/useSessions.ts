@@ -179,9 +179,20 @@ export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): Sess
         .eq('user_id', userId);
 
       if (search) {
-        query = query.or(
-          `required_action.ilike.%${search}%,court_room.ilike.%${search}%`
-        );
+        // Step 1: find case IDs whose title or court matches the search term
+        const { data: matchingCases } = await supabase
+          .from('cases')
+          .select('id')
+          .or(`title.ilike.%${search}%,court.ilike.%${search}%`);
+
+        const caseIds = (matchingCases || []).map((c: { id: string }) => c.id);
+
+        // Step 2: OR across base-table columns + matched case IDs
+        let orParts = `required_action.ilike.%${search}%,court_room.ilike.%${search}%`;
+        if (caseIds.length > 0) {
+          orParts += `,case_id.in.(${caseIds.join(',')})`;
+        }
+        query = query.or(orParts);
       }
       if (dateFilter) {
         query = query.eq('session_date', dateFilter);
