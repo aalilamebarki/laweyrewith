@@ -1,121 +1,98 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, ShieldCheck, ShieldX, ArrowRight } from 'lucide-react';
-import { formatDateShort } from '@/lib/formatters';
+import { Loader2, ShieldCheck, ShieldX } from 'lucide-react';
 
-const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'نقداً',
-  check: 'شيك',
-  transfer: 'تحويل بنكي',
-  card: 'بطاقة بنكية',
-};
+interface InvoiceData {
+  invoice_number: string;
+  amount: number;
+  payment_method: string;
+  created_at: string;
+  status: string;
+  pdf_path: string | null;
+  clients?: { full_name: string } | null;
+  letterheads?: { lawyer_name: string } | null;
+}
 
 const VerifyInvoice = () => {
   const { uuid } = useParams<{ uuid: string }>();
-  const [loading, setLoading] = useState(true);
-  const [invoice, setInvoice] = useState<unknown>(null);
+  const [loading, setLoading]   = useState(true);
+  const [invoice, setInvoice]   = useState<InvoiceData | null>(null);
 
   useEffect(() => {
     if (!uuid) return;
-    const verify = async () => {
-      const { data } = await supabase
-        .from('invoices')
-        .select('invoice_number, amount, payment_method, created_at, description, status, clients(full_name), cases(title, case_number), letterheads(lawyer_name)')
-        .eq('signature_uuid', uuid)
-        .maybeSingle();
-      setInvoice(data);
-      setLoading(false);
-    };
-    verify();
+    supabase
+      .from('invoices')
+      .select('invoice_number, amount, payment_method, created_at, status, pdf_path, clients(full_name), letterheads(lawyer_name)')
+      .eq('signature_uuid', uuid)
+      .maybeSingle()
+      .then(({ data }) => {
+        setInvoice(data as InvoiceData | null);
+        setLoading(false);
+      });
   }, [uuid]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
+      <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-muted/40 to-background flex items-center justify-center p-4" dir="rtl">
-      <Card className="w-full max-w-md shadow-xl border-2">
-        {/* Top accent bar */}
-        <div className="h-2 bg-gradient-to-l from-primary to-primary/60 rounded-t-lg" />
-
-        <CardHeader className="text-center pb-3 pt-6">
-          {invoice ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center ring-4 ring-primary/20">
-                <ShieldCheck className="h-10 w-10 text-primary" />
-              </div>
-              <CardTitle className="text-xl text-primary">وصل موثّق ✓</CardTitle>
-              <p className="text-xs text-muted-foreground">تم التحقق من صحة هذا الوصل بنجاح</p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-20 w-20 rounded-full bg-destructive/10 flex items-center justify-center ring-4 ring-destructive/20">
-                <ShieldX className="h-10 w-10 text-destructive" />
-              </div>
-              <CardTitle className="text-xl text-destructive">وصل غير موجود</CardTitle>
-              <p className="text-xs text-muted-foreground">لم يتم العثور على وصل مطابق لهذا الرمز</p>
-            </div>
-          )}
-        </CardHeader>
-
-        {invoice && (
-          <CardContent className="space-y-0 pt-2 px-6">
-            {/* Lawyer name header */}
-            {invoice.letterheads?.lawyer_name && (
-              <div className="text-center pb-4 mb-4 border-b-2 border-primary/20">
-                <p className="text-sm font-semibold text-primary">{invoice.letterheads.lawyer_name}</p>
-                <p className="text-[10px] text-muted-foreground">محامٍ لدى محاكم المملكة المغربية</p>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <Row label="رقم الوصل" value={invoice.invoice_number} mono />
-              <Row label="المبلغ" value={`${Number(invoice.amount).toLocaleString('ar-u-nu-latn')} درهم`} bold />
-              <Row label="طريقة الأداء" value={PAYMENT_LABELS[invoice.payment_method] || invoice.payment_method} />
-              <Row label="الموكل" value={invoice.clients?.full_name} />
-              <Row label="الملف" value={invoice.cases?.title} />
-              {invoice.cases?.case_number && <Row label="رقم الملف" value={invoice.cases.case_number} ltr />}
-              <Row label="التاريخ" value={formatDateShort(invoice.created_at)} />
-              {invoice.description && <Row label="البيان" value={invoice.description} />}
-            </div>
-
-            <div className="flex justify-center pt-4 mt-3">
-              <Badge
-                variant={invoice.status === 'paid' ? 'default' : 'outline'}
-                className="text-xs px-4 py-1"
-              >
-                {invoice.status === 'paid' ? '✓ مؤدى' : invoice.status}
-              </Badge>
-            </div>
-          </CardContent>
-        )}
-
-        <div className="p-5 pt-3 text-center">
-          <Link to="/" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
-            الرئيسية <ArrowRight className="h-3 w-3" />
-          </Link>
+  if (!invoice) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 gap-4 p-6" dir="rtl">
+        <div className="h-20 w-20 rounded-full bg-red-100 flex items-center justify-center">
+          <ShieldX className="h-10 w-10 text-red-500" />
         </div>
-      </Card>
-    </div>
-  );
-};
+        <h1 className="text-xl font-bold text-red-600">وصل غير موجود</h1>
+        <p className="text-sm text-gray-500 text-center">لم يتم العثور على وصل مطابق لهذا الرمز</p>
+      </div>
+    );
+  }
 
-const Row = ({ label, value, mono, bold, ltr }: { label: string; value?: string | null; mono?: boolean; bold?: boolean; ltr?: boolean }) => {
-  if (!value) return null;
+  const pdfUrl = `/api/invoice-pdf/${uuid}`;
+
   return (
-    <div className="flex justify-between items-center text-sm py-2.5 border-b border-border/40 last:border-b-0">
-      <span className="text-muted-foreground text-xs">{label}</span>
-      <span dir={ltr ? 'ltr' : undefined} className={`${mono ? 'text-xs tracking-wider' : ''} ${bold ? 'font-bold text-base text-primary' : 'text-foreground font-medium'}`}>
-        {value}
-      </span>
+    <div className="flex flex-col min-h-screen bg-gray-100" dir="rtl">
+
+      {/* ── Verification banner ── */}
+      <div className="bg-white border-b shadow-sm px-4 py-3 flex items-center gap-3 shrink-0">
+        <div className="h-9 w-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+          <ShieldCheck className="h-5 w-5 text-green-600" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-green-700 leading-tight">وصل موثّق ✓</p>
+          <p className="text-xs text-gray-500 truncate">
+            {invoice.letterheads?.lawyer_name && `${invoice.letterheads.lawyer_name} — `}
+            {invoice.invoice_number}
+          </p>
+        </div>
+        <div className="text-left shrink-0">
+          <p className="text-base font-bold text-primary">{Number(invoice.amount).toLocaleString('fr-MA')} <span className="text-xs font-normal">د.م</span></p>
+        </div>
+      </div>
+
+      {/* ── PDF viewer ── */}
+      {invoice.pdf_path ? (
+        <iframe
+          src={pdfUrl}
+          className="flex-1 w-full border-0"
+          title="وصل الأداء"
+          style={{ minHeight: 'calc(100vh - 60px)' }}
+        />
+      ) : (
+        /* Fallback: no PDF stored yet */
+        <div className="flex flex-col items-center justify-center flex-1 p-8 gap-4 text-center">
+          <ShieldCheck className="h-16 w-16 text-green-500" />
+          <h2 className="text-lg font-bold text-green-700">وصل موثّق</h2>
+          <p className="text-sm text-gray-600">رقم الوصل: <span className="font-mono font-bold">{invoice.invoice_number}</span></p>
+          <p className="text-sm text-gray-600">الموكل: <span className="font-semibold">{invoice.clients?.full_name}</span></p>
+          <p className="text-xl font-bold text-primary">{Number(invoice.amount).toLocaleString('fr-MA')} درهم</p>
+          <p className="text-xs text-gray-400 mt-4">ملف PDF غير متاح بعد — يرجى مراجعة المحامي</p>
+        </div>
+      )}
     </div>
   );
 };
