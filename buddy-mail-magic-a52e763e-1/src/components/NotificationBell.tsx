@@ -251,16 +251,15 @@ const NotificationBell = () => {
                     {g.items.map((n, idx) => {
                       const { Icon, gradient, ring, tag } = notifMeta(n.message);
                       return (
-                        <motion.button
+                        <button
                           key={n.id}
-                          initial={{ opacity: 0, x: 16 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: idx * 0.04, duration: 0.22 }}
                           onClick={() => handleClick(n)}
+                          style={{ animationDelay: `${idx * 40}ms` }}
                           className={cn(
                             'w-full text-right flex items-start gap-3.5 px-4 py-4',
-                            'border-b border-border/50 transition-colors',
-                            'hover:bg-muted/50 active:bg-muted',
+                            'border-b border-border/50 transition-colors duration-150',
+                            'hover:bg-muted/50 active:scale-[0.99] active:bg-muted',
+                            'animate-in fade-in slide-in-from-right-2',
                             !n.is_read && 'bg-primary/[0.04]'
                           )}
                         >
@@ -301,7 +300,7 @@ const NotificationBell = () => {
                             'h-4 w-4 flex-shrink-0 mt-3',
                             !n.is_read ? 'text-primary' : 'text-muted-foreground/30'
                           )} />
-                        </motion.button>
+                        </button>
                       );
                     })}
                   </div>
