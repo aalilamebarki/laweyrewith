@@ -1,5 +1,7 @@
 {pkgs}: {
   deps = [
+    pkgs.poppler-utils
+    pkgs.imagemagick
     pkgs.chromium
     pkgs.cairo
     pkgs.pango

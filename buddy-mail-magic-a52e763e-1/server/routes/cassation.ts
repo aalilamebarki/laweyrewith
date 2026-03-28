@@ -130,7 +130,7 @@ let activeJob: {
   progress: ScrapeProgress;
 } | null = null;
 
-async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress) {
+async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): Promise<void> {
   for (const ruling of rulings) {
     try {
       let fullText: string | null = null;
@@ -148,6 +148,7 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress) {
         legalBranch = extracted.legalBranch;
         extractedSubject = extracted.subject;
 
+        if (extracted.isOcr) progress.ocrCount++;
         if (extracted.rulingNumber) ruling.rulingNumber = extracted.rulingNumber;
         if (extracted.fileNumber) ruling.fileNumber = extracted.fileNumber;
         if (extracted.rulingDate) ruling.rulingDate = extracted.rulingDate;
