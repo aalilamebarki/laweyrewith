@@ -66,25 +66,16 @@ export async function semanticSearchDB(
 ): Promise<SemanticSearchResult[]> {
   const { chamber, year, legalBranch, limit = 15, threshold = 0.3 } = options;
   const embeddingStr = `[${queryEmbedding.join(",")}]`;
+  const fetchLimit = Math.min(limit * 3, 100);
 
-  const conditions: string[] = [];
-  const params: Record<string, string | number> = {};
+  const conditions = [sql`cc.embedding IS NOT NULL`];
+  if (chamber) conditions.push(sql`cc.chamber = ${chamber}`);
+  if (year) conditions.push(sql`cc.year = ${year}`);
+  if (legalBranch) conditions.push(sql`cc.legal_branch = ${legalBranch}`);
 
-  if (chamber) {
-    conditions.push(`cc.chamber = '${chamber}'`);
-  }
-  if (year) {
-    conditions.push(`cc.year = ${year}`);
-  }
-  if (legalBranch) {
-    conditions.push(`cc.legal_branch = '${legalBranch}'`);
-  }
+  const whereClause = sql.join(conditions, sql` AND `);
 
-  const whereClause = conditions.length > 0
-    ? `AND ${conditions.join(" AND ")}`
-    : "";
-
-  const result = await db.execute(sql.raw(`
+  const result = await db.execute(sql`
     SELECT
       cc.id AS chunk_id,
       cc.ruling_id,
@@ -92,7 +83,7 @@ export async function semanticSearchDB(
       cc.chamber,
       cc.legal_branch,
       cc.year,
-      1 - (cc.embedding <=> '${embeddingStr}'::vector) AS similarity,
+      1 - (cc.embedding <=> ${embeddingStr}::vector) AS similarity,
       cr.ruling_number,
       cr.file_number,
       cr.ruling_date,
@@ -102,13 +93,29 @@ export async function semanticSearchDB(
       cr.source_url
     FROM cassation_chunks cc
     JOIN cassation_rulings cr ON cr.id = cc.ruling_id
-    WHERE cc.embedding IS NOT NULL
-    ${whereClause}
-    ORDER BY cc.embedding <=> '${embeddingStr}'::vector ASC
-    LIMIT ${limit * 3}
-  `));
+    WHERE ${whereClause}
+    ORDER BY cc.embedding <=> ${embeddingStr}::vector ASC
+    LIMIT ${fetchLimit}
+  `);
 
-  const rows = (result as any).rows || [];
+  interface SearchRow {
+    chunk_id: string;
+    ruling_id: string;
+    chunk_text: string;
+    chamber: string | null;
+    legal_branch: string | null;
+    year: string | null;
+    similarity: string;
+    ruling_number: string | null;
+    file_number: string | null;
+    ruling_date: string | null;
+    subject: string | null;
+    ai_summary: string | null;
+    pdf_url: string | null;
+    source_url: string | null;
+  }
+
+  const rows = (result as { rows: SearchRow[] }).rows || [];
   const seen = new Set<string>();
   const deduplicated: SemanticSearchResult[] = [];
 

@@ -538,9 +538,15 @@ const DocumentGenerator = () => {
         }
       } catch { /* RAG context fetch is optional */ }
 
-      const enrichedThreadContext = ragContext
-        ? { ...threadContext, cassationRulings: ragContext }
-        : threadContext;
+      const messagesToSend = ragContext
+        ? [
+            {
+              role: "system" as const,
+              content: `قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${ragContext}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`,
+            },
+            ...newMessages,
+          ]
+        : newMessages;
 
       const resp = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
@@ -550,7 +556,7 @@ const DocumentGenerator = () => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
           },
-          body: JSON.stringify({ messages: newMessages, threadContext: enrichedThreadContext }),
+          body: JSON.stringify({ messages: messagesToSend, threadContext }),
         }
       );
 

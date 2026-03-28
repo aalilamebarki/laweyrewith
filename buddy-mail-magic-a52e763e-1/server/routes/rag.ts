@@ -107,7 +107,7 @@ router.post(
       });
     }
 
-    const { batchSize = 20 } = req.body;
+    const { batchSize = 20, forceReembed = false } = req.body;
 
     await ensurePgvectorExtension();
 
@@ -119,10 +119,15 @@ router.post(
       shouldStop: false,
     };
 
-    res.json({ status: "started", batchSize });
+    res.json({ status: "started", batchSize, forceReembed });
 
     (async () => {
       try {
+        if (forceReembed) {
+          await db.delete(cassationChunks);
+          console.log("[rag] Cleared all existing chunks for re-embedding");
+        }
+
         const rulings = await db
           .select({
             id: cassationRulings.id,
