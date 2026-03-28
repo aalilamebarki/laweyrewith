@@ -30,18 +30,31 @@ const PAY: Record<string, { ar: string; fr: string }> = {
   card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
 };
 
-// ─── Unique lawyer icon (colored circle with first letter) ───────────────────
-const ICON_COLORS = ['#5b7fa6','#6b8a6b','#8a6b5b','#7a5b8a','#5b8a7a','#8a7a5b','#6b5b8a','#8a5b6b'];
-function lawyerIcon(name: string): string {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
-  const bg  = ICON_COLORS[h % ICON_COLORS.length];
-  const ltr = name ? esc(name[0]) : '⚖';
-  // Circle via padding trick (works in LibreOffice & browsers)
-  return `<div style="display:inline-block; width:58px; height:58px;
-    background:${bg}; border-radius:50%;
-    text-align:center; line-height:58px;
-    font-size:28px; font-weight:bold; color:#fff;">${ltr}</div>`;
+// ─── Legal scales-of-justice SVG icon ────────────────────────────────────────
+function legalIconSvg(color: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110"
+       width="72" height="79" style="display:block; margin:0 auto;">
+    <!-- Pillar -->
+    <rect x="47.5" y="22" width="5" height="62" rx="2" fill="${color}"/>
+    <!-- Base -->
+    <rect x="26" y="81" width="48" height="6" rx="3" fill="${color}"/>
+    <!-- Crossbeam -->
+    <rect x="10" y="20" width="80" height="4" rx="2" fill="${color}"/>
+    <!-- Pivot gem -->
+    <circle cx="50" cy="22" r="6" fill="${color}"/>
+    <!-- Left chain -->
+    <line x1="19" y1="24" x2="19" y2="46" stroke="${color}" stroke-width="2"/>
+    <!-- Right chain -->
+    <line x1="81" y1="24" x2="81" y2="46" stroke="${color}" stroke-width="2"/>
+    <!-- Left pan rim -->
+    <line x1="6"  y1="46" x2="32" y2="46" stroke="${color}" stroke-width="2"/>
+    <!-- Right pan rim -->
+    <line x1="68" y1="46" x2="94" y2="46" stroke="${color}" stroke-width="2"/>
+    <!-- Left pan bowl -->
+    <path d="M6 46 Q19 64 32 46" fill="#e8eff7" stroke="${color}" stroke-width="1.8"/>
+    <!-- Right pan bowl -->
+    <path d="M68 46 Q81 64 94 46" fill="#e8eff7" stroke="${color}" stroke-width="1.8"/>
+  </svg>`;
 }
 
 // ─── Palette ─────────────────────────────────────────────────────────────────
@@ -88,6 +101,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
   const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${barAr ? ` بهيئة المحامين بـ${barAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
+    .replace(/\s+/g, ' ').trim();
+
+  const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${barFr ? `, ${barLineFr}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains. Le présent reçu vaut quittance définitive dudit montant.`
     .replace(/\s+/g, ' ').trim();
 
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify/${invoice.signature_uuid || ''}`;
@@ -145,9 +161,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
         : `<div style="font-size:12px; color:${MUTED}; font-style:italic;">— يرجى ربط الترويسة —</div>`}
     </td>
 
-    <!-- CENTER: Unique lawyer icon -->
+    <!-- CENTER: Scales of justice icon -->
     <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
-      ${lawyerAr ? lawyerIcon(lawyerAr) : `<div style="font-size:36px; color:${ACCENT};">&#x2696;</div>`}
+      ${legalIconSvg(ACCENT)}
     </td>
 
     <!-- LEFT: French info (LTR) -->
@@ -261,9 +277,20 @@ ${invoice.description ? `
 <div style="border-top:1px solid ${BORDER}; margin:10px 0;"></div>
 
 <!-- ══════════════ LEGAL STATEMENT ══════════════ -->
-<div style="font-size:10.5px; color:#4a5f72; text-align:right;
-            margin-bottom:14px; line-height:1.9;">
-  ${esc(legalAr)}
+<div style="margin-bottom:14px;">
+  <!-- Arabic -->
+  <div style="font-size:15px; color:${DARK}; text-align:right; line-height:1.9;
+              font-family:Arial,Tahoma,'DejaVu Sans',sans-serif; direction:rtl;
+              padding:8px 12px 6px 12px; background:${BG}; border-right:3px solid ${ACCENT};">
+    ${esc(legalAr)}
+  </div>
+  <!-- French -->
+  <div style="font-size:15px; color:#4a5f72; text-align:left; line-height:1.9;
+              font-family:'Times New Roman',Georgia,serif; direction:ltr; font-style:italic;
+              padding:6px 12px 8px 12px; background:${WHITE}; border-left:3px solid ${ACCENT};
+              border-top:1px solid ${BORDER};">
+    ${esc(legalFr)}
+  </div>
 </div>
 
 <!-- ══════════════ QR (LEFT) + SIGNATURE (RIGHT) ══════════════
