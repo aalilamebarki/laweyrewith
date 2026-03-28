@@ -7,7 +7,7 @@ import {
   generatedDocuments,
   userRoles,
 } from "../../shared/schema.js";
-import { eq, and, or, ilike, sql } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
 
 const router = Router();
@@ -28,11 +28,11 @@ async function verifyUser(authHeader: string | undefined): Promise<{ id: string 
   } catch { return null; }
 }
 
-async function getUserRole(userId: string): Promise<string | null> {
+async function getUserRoleForOffice(userId: string, officeId: string): Promise<string | null> {
   const rows = await db
     .select({ role: userRoles.role })
     .from(userRoles)
-    .where(eq(userRoles.user_id, userId))
+    .where(and(eq(userRoles.user_id, userId), eq(userRoles.office_id, officeId)))
     .limit(1);
   return rows[0]?.role ?? null;
 }
@@ -41,7 +41,7 @@ function stripArabicDiacritics(text: string): string {
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, "");
 }
 
-const normalizedIlike = (col: unknown, pattern: string) =>
+const normIlike = (col: unknown, pattern: string) =>
   sql`regexp_replace(${col}::text, '[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]', '', 'g') ILIKE ${pattern}`;
 
 const MAX = 5;
@@ -60,12 +60,17 @@ router.get("/", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const role = await getUserRole(user.id);
+    const role = await getUserRoleForOffice(user.id, officeId);
 
-    const canSeeCases = ["director", "partner", "clerk", "trainee"].includes(role ?? "");
-    const canSeeClients = ["director", "partner", "clerk"].includes(role ?? "");
-    const canSeeSessions = ["director", "partner", "clerk", "trainee", "procedures_clerk"].includes(role ?? "");
-    const canSeeDocs = ["director", "partner", "clerk", "trainee"].includes(role ?? "");
+    const isDirectorOrPartner = role === "director" || role === "partner";
+    const isClerk = role === "clerk";
+    const isTrainee = role === "trainee";
+    const isProceduresClerk = role === "procedures_clerk";
+
+    const canSeeCases = isDirectorOrPartner || isClerk || isTrainee;
+    const canSeeClients = isDirectorOrPartner || isClerk;
+    const canSeeSessions = isDirectorOrPartner || isClerk || isTrainee || isProceduresClerk;
+    const canSeeDocs = isDirectorOrPartner || isClerk || isTrainee;
 
     const [caseRows, clientRows, sessionRows, docRows] = await Promise.all([
       canSeeCases
@@ -75,10 +80,11 @@ router.get("/", async (req, res) => {
             .where(
               and(
                 eq(cases.office_id, officeId),
+                isTrainee ? eq(cases.assigned_to, user.id) : undefined,
                 or(
-                  normalizedIlike(cases.title, pattern),
-                  normalizedIlike(cases.case_number, pattern),
-                  normalizedIlike(cases.court, pattern)
+                  normIlike(cases.title, pattern),
+                  normIlike(cases.case_number, pattern),
+                  normIlike(cases.court, pattern)
                 )
               )
             )
@@ -93,9 +99,9 @@ router.get("/", async (req, res) => {
               and(
                 eq(clients.office_id, officeId),
                 or(
-                  normalizedIlike(clients.full_name, pattern),
-                  normalizedIlike(clients.phone, pattern),
-                  normalizedIlike(clients.email, pattern)
+                  normIlike(clients.full_name, pattern),
+                  normIlike(clients.phone, pattern),
+                  normIlike(clients.email, pattern)
                 )
               )
             )
@@ -117,10 +123,11 @@ router.get("/", async (req, res) => {
             .where(
               and(
                 eq(courtSessions.office_id, officeId),
+                isTrainee ? eq(cases.assigned_to, user.id) : undefined,
                 or(
-                  normalizedIlike(cases.title, pattern),
-                  normalizedIlike(cases.court, pattern),
-                  normalizedIlike(courtSessions.required_action, pattern)
+                  normIlike(cases.title, pattern),
+                  normIlike(cases.court, pattern),
+                  normIlike(courtSessions.required_action, pattern)
                 )
               )
             )
@@ -134,9 +141,10 @@ router.get("/", async (req, res) => {
             .where(
               and(
                 eq(generatedDocuments.office_id, officeId),
+                isTrainee ? eq(generatedDocuments.user_id, user.id) : undefined,
                 or(
-                  normalizedIlike(generatedDocuments.title, pattern),
-                  normalizedIlike(generatedDocuments.doc_type, pattern)
+                  normIlike(generatedDocuments.title, pattern),
+                  normIlike(generatedDocuments.doc_type, pattern)
                 )
               )
             )
