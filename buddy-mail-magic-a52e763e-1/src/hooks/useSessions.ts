@@ -31,7 +31,11 @@ export interface SessionRecord {
 
 const SELECT_QUERY = '*, cases(title, case_number, court, opposing_party, clients(full_name))';
 
-export const useSessions = () => {
+interface UseSessionsOptions {
+  enabled?: boolean;
+}
+
+export const useSessions = ({ enabled = true }: UseSessionsOptions = {}) => {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id;
@@ -46,7 +50,7 @@ export const useSessions = () => {
         .order('session_date', { ascending: true });
       return (data || []) as SessionRecord[];
     },
-    enabled: !!userId,
+    enabled: !!userId && enabled,
   });
 
   // Realtime — patch cache instantly so the table updates without page refresh
@@ -175,7 +179,9 @@ export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): Sess
         .eq('user_id', userId);
 
       if (search) {
-        query = query.or(`required_action.ilike.%${search}%,court_room.ilike.%${search}%`);
+        query = query.or(
+          `required_action.ilike.%${search}%,court_room.ilike.%${search}%,cases.title.ilike.%${search}%,cases.court.ilike.%${search}%`
+        );
       }
       if (dateFilter) {
         query = query.eq('session_date', dateFilter);

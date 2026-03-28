@@ -31,12 +31,16 @@ const CourtSessions = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Full sessions list — used for calendar view and Word export
-  const { sessions, setSessions, refetch: refetchSessions } = useSessions();
+  // Declare view mode and export mode first — they control whether full sessions are fetched
+  const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
+  const [exportMode, setExportMode] = useState<'day' | 'week' | null>(null);
+  const [exportDate, setExportDate] = useState<Date>(new Date());
+
+  // Full sessions list — only fetched when needed: calendar view or export
+  const needsFullSessions = viewMode === 'calendar' || exportMode !== null;
+  const { sessions, setSessions, refetch: refetchSessions } = useSessions({ enabled: needsFullSessions });
   // Cases list — used only for the "new session" form
   const { cases } = useCases({ status: 'active' });
-
-  const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
 
   // Pagination & search state for table view
   const [page, setPage] = useState(1);
@@ -72,8 +76,6 @@ const CourtSessions = () => {
   const [casePopoverOpen, setCasePopoverOpen] = useState(false);
   const [caseSearch, setCaseSearch] = useState('');
   const [caseNumber, setCaseNumber] = useState('');
-  const [exportMode, setExportMode] = useState<'day' | 'week' | null>(null);
-  const [exportDate, setExportDate] = useState<Date>(new Date());
 
   // Form state
   const [editingSession, setEditingSession] = useState<unknown>(null);
