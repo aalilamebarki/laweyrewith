@@ -63,46 +63,35 @@ const buildInvoiceData = (invoice: InvoiceRecord) => ({
 });
 
 /**
- * Convert a docx Blob → PDF via backend LibreOffice conversion.
- * Falls back to the JS-generated PDF if the server fails.
+ * Convert a raw HTML string → PDF via backend LibreOffice conversion.
  */
-const docxToPdfBlob = async (docxBlob: Blob): Promise<Blob> => {
-  const base64 = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result as string;
-      resolve(dataUrl.split(',')[1]);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(docxBlob);
-  });
-
-  const res = await fetch('/api/docx-to-pdf', {
+const htmlToPdfBlob = async (html: string): Promise<Blob> => {
+  const res = await fetch('/api/html-to-pdf', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ docx: base64 }),
+    body: JSON.stringify({ html }),
   });
 
   if (!res.ok) {
     const errText = await res.text().catch(() => 'Unknown error');
-    throw new Error(`PDF conversion failed: ${errText}`);
+    throw new Error(`HTML→PDF conversion failed: ${errText}`);
   }
 
   return res.blob();
 };
 
 export const downloadInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
-  const docxBlob = await generateReceiptFromTemplate(invoice);
-  const pdfBlob  = await docxToPdfBlob(docxBlob);
+  const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
+  const html    = await generateReceiptHtml(invoice);
+  const pdfBlob = await htmlToPdfBlob(html);
   const clientName = invoice.clients?.full_name || '';
   downloadBlob(pdfBlob, `وصل_أداء_${clientName}_${invoice.invoice_number}.pdf`);
 };
 
 export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
-  const { generateReceiptFromTemplate } = await import('@/lib/generate-receipt-from-template');
-  const docxBlob = await generateReceiptFromTemplate(invoice);
-  const pdfBlob  = await docxToPdfBlob(docxBlob);
+  const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
+  const html    = await generateReceiptHtml(invoice);
+  const pdfBlob = await htmlToPdfBlob(html);
   previewBlob(pdfBlob);
 };
 
