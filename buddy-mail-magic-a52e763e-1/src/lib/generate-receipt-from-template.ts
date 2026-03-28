@@ -130,13 +130,6 @@ function emptyP(before = '120', after = '0') {
   return `<w:p><w:pPr><w:spacing w:before="${before}" w:after="${after}"/></w:pPr></w:p>`;
 }
 
-function divP() {
-  return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="80"/></w:pPr>
-    <w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
-      <w:sz w:val="14"/><w:szCs w:val="14"/><w:color w:val="${GOLD}"/></w:rPr>
-      <w:t>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</w:t></w:r></w:p>`;
-}
-
 // ─── Info table (client / case info) ─────────────────────────────────────
 
 function infoTable(rows: {ar: string; fr: string; val: string}[], f: Fonts): string {
@@ -546,9 +539,9 @@ export async function generateReceiptFromTemplate(
     // Amount in words
     arP(`المبلغ بالحروف: ${tafkeet} درهم، لا غير.`, f, { sz: szLegal, color: GRAY, align: 'center', after: '20' }),
 
-    // ── Payment method (one bilingual line, right-aligned) ──
+    // ── Payment method ──
     `<w:p>
-      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="20"/></w:pPr>
+      <w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="10"/></w:pPr>
       <w:r><w:rPr>
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
         <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
@@ -558,13 +551,9 @@ export async function generateReceiptFromTemplate(
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
         <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
         <w:color w:val="${DARK}"/><w:rtl/>
-      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}  —  </w:t></w:r>
-      <w:r><w:rPr>
-        <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.ar}"/>
-        <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
-        <w:color w:val="${LGRAY}"/>
-      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.fr)}</w:t></w:r>
+      </w:rPr><w:t xml:space="preserve">${escapeXml(pay.ar)}</w:t></w:r>
     </w:p>`,
+    frP(`Mode de paiement : ${pay.fr}`, f, { sz: szLegal, color: LGRAY, after: '20' }),
 
     // ── Description (optional) ──
     ...(invoice.description ? [
@@ -589,7 +578,7 @@ export async function generateReceiptFromTemplate(
       <w:r>
         <w:rPr>
           <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
-          <w:sz w:val="${szLegal}"/><w:szCs w:val="${szLegal}"/>
+          <w:sz w:val="${szXs}"/><w:szCs w:val="${szXs}"/>
           <w:color w:val="${DARK}"/>
           <w:rtl/>
         </w:rPr>
