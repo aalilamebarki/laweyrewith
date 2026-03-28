@@ -295,19 +295,20 @@ ${invoice.description ? `
 <div style="border-top:1px solid ${BORDER}; margin:10px 0;"></div>
 
 <!-- ══════════════ LEGAL STATEMENT — single border box ══════════════ -->
-<div style="border:1px solid ${BORDER}; margin-bottom:14px; overflow:hidden;">
+<div style="border:2px solid ${ACCENT}; margin-bottom:14px; overflow:hidden;">
   <!-- Arabic -->
-  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.8; direction:rtl;
-              padding:9px 14px 7px 14px; background:${BG};
-              border-right:4px solid ${ACCENT};">
+  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl;
+              padding:11px 16px 11px 16px; background:${BG};
+              border-right:5px solid ${ACCENT};">
     ${esc(legalAr)}
   </div>
-  <!-- divider -->
-  <div style="border-top:1px solid ${BORDER};"></div>
+  <!-- divider with space label -->
+  <div style="background:${ACCENT}; height:2px;"></div>
+  <div style="background:${WHITE}; height:10px;"></div>
   <!-- French -->
-  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.8; direction:ltr;
-              padding:7px 14px 9px 14px; background:${WHITE};
-              border-left:4px solid ${ACCENT};">
+  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.9; direction:ltr;
+              padding:11px 16px 11px 16px; background:${WHITE};
+              border-left:5px solid ${ACCENT};">
     ${esc(legalFr)}
   </div>
 </div>
