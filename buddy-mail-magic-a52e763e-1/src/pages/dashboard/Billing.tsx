@@ -883,7 +883,7 @@ const Billing = () => {
           srcDoc={previewHtml}
           className="flex-1 w-full border-0"
           title="معاينة الوصل"
-          sandbox="allow-same-origin"
+          sandbox="allow-same-origin allow-scripts"
         />
       </div>
     )}
