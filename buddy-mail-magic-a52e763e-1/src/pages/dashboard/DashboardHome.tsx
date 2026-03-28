@@ -9,10 +9,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Gavel, Users, Clock, CalendarDays, AlertTriangle,
-  Plus, RefreshCw, FolderOpen, ChevronLeft, ChevronRight,
+  Plus, RefreshCw, FolderOpen, ChevronLeft,
   Activity, TrendingUp, Scale, FileText, FileSignature,
-  Sparkles, ArrowUpRight, Circle, Landmark, Briefcase, ShieldCheck,
-  ListTodo, CheckCircle2, Flag, Shield,
+  Sparkles, Circle, Landmark, Briefcase, ShieldCheck,
+  ListTodo, Flag, Shield, DollarSign, Receipt,
 } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -20,6 +20,10 @@ import { cn } from '@/lib/utils';
 import TraineeDashboard from '@/components/dashboard/TraineeDashboard';
 import ProceduresClerkDashboard from '@/components/dashboard/ProceduresClerkDashboard';
 import AccountantDashboard from '@/components/dashboard/AccountantDashboard';
+import FinancialSummaryWidget from '@/components/dashboard/widgets/FinancialSummaryWidget';
+import TeamActivityWidget from '@/components/dashboard/widgets/TeamActivityWidget';
+import UpcomingDeadlinesWidget from '@/components/dashboard/widgets/UpcomingDeadlinesWidget';
+import { AppRole } from '@/hooks/useAuth';
 
 async function fetchMyTasks() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -47,17 +51,16 @@ const MyTasksWidget = ({ navigate }: { navigate: (path: string) => void }) => {
   });
 
   const overdueTasks = myTasks.filter((t: any) => t.status === 'overdue');
-  const pendingTasks = myTasks.filter((t: any) => t.status !== 'overdue');
 
   if (tasksLoading) return null;
   if (myTasks.length === 0) return null;
 
   return (
-    <Card className="border-border/60 shadow-sm">
+    <Card className={cn('border-border/60 shadow-sm', overdueTasks.length > 0 && 'ring-2 ring-red-400/20')}>
       <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
         <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
-          <div className="h-5 w-5 rounded-md bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
-            <ListTodo className="h-3 w-3 text-violet-600 dark:text-violet-400" />
+          <div className={cn('h-5 w-5 rounded-md flex items-center justify-center', overdueTasks.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-violet-100 dark:bg-violet-900/40')}>
+            <ListTodo className={cn('h-3 w-3', overdueTasks.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-violet-600 dark:text-violet-400')} />
           </div>
           مهامي
           {myTasks.length > 0 && (
@@ -80,17 +83,21 @@ const MyTasksWidget = ({ navigate }: { navigate: (path: string) => void }) => {
         <div className="space-y-1.5">
           {myTasks.slice(0, 5).map((task: any) => {
             const daysLeft = task.due_date ? differenceInDays(new Date(task.due_date), new Date()) : null;
+            const isOverdue = task.status === 'overdue' || (daysLeft !== null && daysLeft < 0);
             return (
               <div
                 key={task.id}
-                className="group flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-accent/40 cursor-pointer transition-all"
+                className={cn(
+                  'group flex items-center gap-2.5 p-2.5 rounded-xl hover:bg-accent/40 cursor-pointer transition-all',
+                  isOverdue && 'bg-red-50/50 dark:bg-red-950/20 hover:bg-red-50 dark:hover:bg-red-950/30',
+                )}
                 onClick={() => navigate('/dashboard/tasks')}
               >
                 <div className={cn('h-2 w-2 rounded-full shrink-0', task.status === 'overdue' ? 'bg-red-500' : task.status === 'in_progress' ? 'bg-amber-500' : 'bg-blue-500')} />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-foreground truncate">{task.title}</p>
                   {task.due_date && (
-                    <p className={cn('text-[10px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
+                    <p className={cn('text-[10px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
                       {daysLeft !== null && daysLeft < 0 ? `متأخر ${Math.abs(daysLeft)} يوم` : daysLeft === 0 ? 'اليوم' : daysLeft === 1 ? 'غداً' : `${daysLeft} يوم`}
                     </p>
                   )}
@@ -105,6 +112,84 @@ const MyTasksWidget = ({ navigate }: { navigate: (path: string) => void }) => {
   );
 };
 
+const GREETING_HEADER = ({
+  greeting, dateStr, roleTitle, userName, statsData, statsLoading, navigate, role,
+}: {
+  greeting: string; dateStr: string; roleTitle: string; userName: string;
+  statsData: any; statsLoading: boolean; navigate: (p: string) => void; role: AppRole | null;
+}) => (
+  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+    <div>
+      <div className="flex items-center gap-2 mb-1">
+        <Sparkles className="h-4 w-4 text-primary" />
+        <p className="text-xs text-primary font-medium">{dateStr}</p>
+      </div>
+      <h1 className="text-2xl font-bold text-foreground tracking-tight">
+        {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
+      </h1>
+      {(role === 'director' || role === 'partner' || role === 'clerk') && (
+        <p className="text-sm text-muted-foreground mt-1">
+          لديك{' '}
+          <span className="font-semibold text-foreground">{statsData?.todaySessions ?? '…'}</span>
+          {' '}جلسة اليوم و
+          <span className="font-semibold text-foreground"> {statsData?.activeCases ?? '…'}</span>
+          {' '}ملف نشط
+        </p>
+      )}
+    </div>
+
+    <div className="flex items-center gap-2 shrink-0">
+      {(statsData?.needsAttention ?? 0) > 0 && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5 text-amber-600 border-amber-300 hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30 h-8 text-xs"
+          onClick={() => navigate('/dashboard/cases')}
+          data-testid="btn-needs-sync"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          {statsData?.needsAttention} تحتاج مزامنة
+        </Button>
+      )}
+      {(role === 'director' || role === 'partner' || role === 'clerk') && (
+        <Button
+          size="sm"
+          className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20"
+          onClick={() => navigate('/dashboard/cases')}
+          data-testid="btn-new-case"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          ملف جديد
+        </Button>
+      )}
+    </div>
+  </div>
+);
+
+const getRoleQuickActions = (role: AppRole | null, navigate: (p: string) => void) => {
+  const allActions = {
+    newFile:      { icon: Plus,          label: 'ملف جديد',       desc: 'إنشاء ملف قضائي',   cls: 'text-primary',     onClick: () => navigate('/dashboard/cases') },
+    newSession:   { icon: CalendarDays,  label: 'جلسة جديدة',     desc: 'إضافة موعد جلسة',   cls: 'text-cyan-600',    onClick: () => navigate('/dashboard/court-sessions') },
+    newClient:    { icon: Users,         label: 'موكل جديد',       desc: 'تسجيل موكل',        cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
+    newDoc:       { icon: FileSignature, label: 'مستند جديد',     desc: 'توليد وثيقة',        cls: 'text-purple-600',  onClick: () => navigate('/dashboard/document-generator') },
+    newInvoice:   { icon: Receipt,       label: 'إضافة فاتورة',   desc: 'إصدار فاتورة',       cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing') },
+    newDeadline:  { icon: Shield,        label: 'أجل قانوني',      desc: 'تسجيل أجل',          cls: 'text-red-600',     onClick: () => navigate('/dashboard/legal-deadlines') },
+    tasks:        { icon: ListTodo,      label: 'المهام',          desc: 'عرض مهامي',          cls: 'text-violet-600',  onClick: () => navigate('/dashboard/tasks') },
+    billing:      { icon: DollarSign,    label: 'الفوترة',         desc: 'المالية والفواتير',  cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing') },
+  };
+
+  if (role === 'director') {
+    return [allActions.newFile, allActions.newSession, allActions.newClient, allActions.newDoc, allActions.newInvoice, allActions.newDeadline];
+  }
+  if (role === 'partner') {
+    return [allActions.newFile, allActions.newSession, allActions.newClient, allActions.newDoc, allActions.newInvoice];
+  }
+  if (role === 'clerk') {
+    return [allActions.newFile, allActions.newSession, allActions.newClient, allActions.newDoc, allActions.newDeadline, allActions.tasks];
+  }
+  return [allActions.newFile, allActions.newSession, allActions.newClient, allActions.newDoc];
+};
+
 const DashboardHome = () => {
   const { user, role } = useAuth();
   const navigate = useNavigate();
@@ -114,7 +199,6 @@ const DashboardHome = () => {
     queryKey: ['dashboard_stats', user?.id],
     queryFn: async () => {
       if (!user?.id) return { activeCases: 0, clients: 0, todaySessions: 0, needsAttention: 0, closedCases: 0 };
-      const uid = user.id;
       const [casesRes, clientsRes, todayRes, staleRes, closedRes] = await Promise.all([
         supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('clients').select('id', { count: 'exact', head: true }),
@@ -167,10 +251,7 @@ const DashboardHome = () => {
     queryKey: ['dashboard_court_type_dist', user?.id],
     queryFn: async () => {
       if (!user?.id) return { civil: 0, commercial: 0, administrative: 0 };
-      const { data } = await supabase
-        .from('cases')
-        .select('court, case_type')
-        .eq('status', 'active');
+      const { data } = await supabase.from('cases').select('court, case_type').eq('status', 'active');
       const dist = { civil: 0, commercial: 0, administrative: 0 };
       for (const c of data || []) {
         const t = (c.case_type || '').toLowerCase();
@@ -194,10 +275,10 @@ const DashboardHome = () => {
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: 'اليوم',  cls: 'bg-blue-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: 'غداً',   cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
+    if (isToday(d))    return { text: 'اليوم', cls: 'bg-blue-600 text-white border-transparent' };
+    if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7) return { text: `${diff}ي`,  cls: 'bg-muted text-muted-foreground border-border' };
+    if (diff <= 7)    return { text: `${diff}ي`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
   };
 
@@ -206,6 +287,8 @@ const DashboardHome = () => {
   const dateStr = format(new Date(), 'EEEE، d MMMM yyyy', { locale: ar });
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'المستخدم';
   const roleTitle = (role === 'director' || role === 'partner') ? 'الأستاذ' : (role === 'clerk' || role === 'trainee' || role === 'procedures_clerk' || role === 'accountant') ? 'السيد' : '';
+
+  const isDirectorOrPartner = role === 'director' || role === 'partner';
 
   const statCards = [
     {
@@ -229,7 +312,7 @@ const DashboardHome = () => {
       borderCls: 'border-indigo-100 dark:border-indigo-900/50',
       onClick: () => navigate('/dashboard/cases'),
     },
-    {
+    ...(role !== 'clerk' ? [{
       icon: Users,
       label: 'الموكلين',
       value: statsData?.clients ?? 0,
@@ -238,7 +321,7 @@ const DashboardHome = () => {
       bgCls: 'bg-emerald-50 dark:bg-emerald-950/50',
       borderCls: 'border-emerald-100 dark:border-emerald-900/50',
       onClick: () => navigate('/dashboard/clients'),
-    },
+    }] : []),
     {
       icon: AlertTriangle,
       label: 'تحتاج مزامنة',
@@ -252,36 +335,20 @@ const DashboardHome = () => {
     },
   ];
 
-  const quickActions = [
-    { icon: Plus,          label: 'ملف جديد',       desc: 'إنشاء ملف قضائي',   cls: 'text-primary',    onClick: () => navigate('/dashboard/cases') },
-    { icon: CalendarDays,  label: 'جلسة جديدة',      desc: 'إضافة موعد',         cls: 'text-cyan-600',   onClick: () => navigate('/dashboard/court-sessions') },
-    { icon: Users,         label: 'موكل جديد',        desc: 'تسجيل موكل',        cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
-    { icon: FileSignature, label: 'مستند جديد',      desc: 'توليد وثيقة',        cls: 'text-purple-600', onClick: () => navigate('/dashboard/document-generator') },
-    { icon: FileText,      label: 'إضافة فاتورة',    desc: 'إصدار فاتورة',      cls: 'text-green-600',  onClick: () => navigate('/dashboard/billing') },
-  ];
+  const quickActions = getRoleQuickActions(role, navigate);
 
   const statusMap: Record<string, { label: string; cls: string }> = {
-    active:   { label: 'نشط',      cls: 'bg-emerald-500' },
-    closed:   { label: 'مغلق',     cls: 'bg-slate-400' },
-    pending:  { label: 'معلق',     cls: 'bg-amber-500' },
-    appealed: { label: 'استئناف',  cls: 'bg-blue-500' },
-    archived: { label: 'مؤرشف',   cls: 'bg-neutral-400' },
+    active:   { label: 'نشط',     cls: 'bg-emerald-500' },
+    closed:   { label: 'مغلق',    cls: 'bg-slate-400' },
+    pending:  { label: 'معلق',    cls: 'bg-amber-500' },
+    appealed: { label: 'استئناف', cls: 'bg-blue-500' },
+    archived: { label: 'مؤرشف',  cls: 'bg-neutral-400' },
   };
 
   if (role === 'trainee') {
     return (
       <div className="space-y-6" data-testid="dashboard-home">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <p className="text-xs text-primary font-medium">{dateStr}</p>
-            </div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
-            </h1>
-          </div>
-        </div>
+        <GREETING_HEADER greeting={greeting} dateStr={dateStr} roleTitle={roleTitle} userName={userName} statsData={statsData} statsLoading={statsLoading} navigate={navigate} role={role} />
         <TraineeDashboard />
       </div>
     );
@@ -290,17 +357,7 @@ const DashboardHome = () => {
   if (role === 'procedures_clerk') {
     return (
       <div className="space-y-6" data-testid="dashboard-home">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <p className="text-xs text-primary font-medium">{dateStr}</p>
-            </div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
-            </h1>
-          </div>
-        </div>
+        <GREETING_HEADER greeting={greeting} dateStr={dateStr} roleTitle={roleTitle} userName={userName} statsData={statsData} statsLoading={statsLoading} navigate={navigate} role={role} />
         <ProceduresClerkDashboard />
       </div>
     );
@@ -309,17 +366,7 @@ const DashboardHome = () => {
   if (role === 'accountant') {
     return (
       <div className="space-y-6" data-testid="dashboard-home">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <p className="text-xs text-primary font-medium">{dateStr}</p>
-            </div>
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">
-              {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
-            </h1>
-          </div>
-        </div>
+        <GREETING_HEADER greeting={greeting} dateStr={dateStr} roleTitle={roleTitle} userName={userName} statsData={statsData} statsLoading={statsLoading} navigate={navigate} role={role} />
         <AccountantDashboard />
       </div>
     );
@@ -329,51 +376,10 @@ const DashboardHome = () => {
     <div className="space-y-6" data-testid="dashboard-home">
 
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <p className="text-xs text-primary font-medium">{dateStr}</p>
-          </div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">
-            {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            لديك{' '}
-            <span className="font-semibold text-foreground">{statsData?.todaySessions ?? '…'}</span>
-            {' '}جلسة اليوم و
-            <span className="font-semibold text-foreground"> {statsData?.activeCases ?? '…'}</span>
-            {' '}ملف نشط
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {(statsData?.needsAttention ?? 0) > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1.5 text-amber-600 border-amber-300 hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30 h-8 text-xs"
-              onClick={() => navigate('/dashboard/cases')}
-              data-testid="btn-needs-sync"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              {statsData?.needsAttention} تحتاج مزامنة
-            </Button>
-          )}
-          <Button
-            size="sm"
-            className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20"
-            onClick={() => navigate('/dashboard/cases')}
-            data-testid="btn-new-case"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            ملف جديد
-          </Button>
-        </div>
-      </div>
+      <GREETING_HEADER greeting={greeting} dateStr={dateStr} roleTitle={roleTitle} userName={userName} statsData={statsData} statsLoading={statsLoading} navigate={navigate} role={role} />
 
       {/* ── Stats Grid ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className={cn('grid gap-3', role === 'clerk' ? 'grid-cols-3' : 'grid-cols-2 lg:grid-cols-4')}>
         {statCards.map((stat, i) => (
           <button
             key={i}
@@ -382,7 +388,7 @@ const DashboardHome = () => {
               'hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99]',
               stat.bgCls, stat.borderCls,
               stat.urgent && 'ring-2 ring-blue-500/30',
-              stat.warn && stat.value > 0 && 'ring-2 ring-amber-500/30',
+              (stat as any).warn && stat.value > 0 && 'ring-2 ring-amber-500/30',
             )}
             onClick={stat.onClick}
             data-testid={`stat-card-${i}`}
@@ -397,7 +403,7 @@ const DashboardHome = () => {
                 )}
                 <p className="text-[10px] text-muted-foreground/70 mt-1">{stat.sub}</p>
               </div>
-              <div className={cn('h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-background/60 shadow-sm')}>
+              <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-background/60 shadow-sm">
                 <stat.icon className={cn('h-4 w-4', stat.iconCls)} />
               </div>
             </div>
@@ -410,19 +416,19 @@ const DashboardHome = () => {
         ))}
       </div>
 
+      {/* ── Financial Summary (director/partner only) ── */}
+      {isDirectorOrPartner && <FinancialSummaryWidget />}
+
       {/* ── Court Type Distribution ── */}
       {courtTypeDist && (courtTypeDist.civil + courtTypeDist.commercial + courtTypeDist.administrative) > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {[
-            { icon: Landmark, label: 'مدني / جنائي', count: courtTypeDist.civil, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/50', border: 'border-blue-100 dark:border-blue-900/50' },
-            { icon: Briefcase, label: 'تجاري', count: courtTypeDist.commercial, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/50', border: 'border-amber-100 dark:border-amber-900/50' },
-            { icon: ShieldCheck, label: 'إداري', count: courtTypeDist.administrative, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
+            { icon: Landmark,   label: 'مدني / جنائي', count: courtTypeDist.civil,           color: 'text-blue-600 dark:text-blue-400',    bg: 'bg-blue-50 dark:bg-blue-950/50',    border: 'border-blue-100 dark:border-blue-900/50' },
+            { icon: Briefcase,  label: 'تجاري',          count: courtTypeDist.commercial,      color: 'text-amber-600 dark:text-amber-400',  bg: 'bg-amber-50 dark:bg-amber-950/50',  border: 'border-amber-100 dark:border-amber-900/50' },
+            { icon: ShieldCheck, label: 'إداري',          count: courtTypeDist.administrative, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
           ].map((item, i) => (
-            <div
-              key={i}
-              className={cn('flex items-center gap-2.5 p-3 rounded-xl border', item.bg, item.border)}
-            >
-              <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center bg-background/60 shadow-sm')}>
+            <div key={i} className={cn('flex items-center gap-2.5 p-3 rounded-xl border', item.bg, item.border)}>
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center bg-background/60 shadow-sm">
                 <item.icon className={cn('h-4 w-4', item.color)} />
               </div>
               <div>
@@ -434,7 +440,7 @@ const DashboardHome = () => {
         </div>
       )}
 
-      {/* ── Quick Actions ── */}
+      {/* ── Quick Actions (role-specific) ── */}
       <div>
         <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">إجراءات سريعة</p>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -445,7 +451,7 @@ const DashboardHome = () => {
               className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border border-border bg-card hover:bg-accent hover:border-border/80 transition-all shrink-0 group"
               data-testid={`quick-action-${i}`}
             >
-              <div className={cn('h-7 w-7 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0')}>
+              <div className="h-7 w-7 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0">
                 <action.icon className={cn('h-3.5 w-3.5', action.cls)} />
               </div>
               <div className="text-right">
@@ -457,7 +463,7 @@ const DashboardHome = () => {
         </div>
       </div>
 
-      {/* ── Main Content ── */}
+      {/* ── Main Content: Sessions + Cases ── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
 
         {/* Upcoming Sessions */}
@@ -470,6 +476,9 @@ const DashboardHome = () => {
               الجلسات القادمة
               {!sessionsLoading && upcomingSessions.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{upcomingSessions.length}</Badge>
+              )}
+              {!sessionsLoading && upcomingSessions.some((s: any) => isToday(new Date(s.session_date + 'T00:00:00'))) && (
+                <Badge variant="default" className="h-4 px-1.5 text-[10px] bg-blue-600">اليوم</Badge>
               )}
             </CardTitle>
             <Button
@@ -502,24 +511,26 @@ const DashboardHome = () => {
               </div>
             ) : (
               <div className="space-y-2">
-                {upcomingSessions.map((s: unknown) => {
+                {upcomingSessions.map((s: any) => {
                   const label = getSessionLabel(s.session_date);
                   const day = new Date(s.session_date + 'T00:00:00');
+                  const isUrgent = isToday(day);
                   return (
                     <div
                       key={s.id}
-                      className="group flex items-center gap-3 p-3 rounded-xl border border-border/60 hover:border-border hover:bg-accent/40 cursor-pointer transition-all"
+                      className={cn(
+                        'group flex items-center gap-3 p-3 rounded-xl border border-border/60 hover:border-border hover:bg-accent/40 cursor-pointer transition-all',
+                        isUrgent && 'border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20',
+                      )}
                       onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}
                       data-testid={`session-item-${s.id}`}
                     >
-                      {/* Date bubble */}
-                      <div className="shrink-0 h-11 w-11 rounded-xl bg-muted/60 flex flex-col items-center justify-center border border-border/60">
-                        <span className="text-[15px] font-black text-foreground leading-none tabular-nums">{day.getDate()}</span>
-                        <span className="text-[9px] text-muted-foreground leading-none mt-0.5">
+                      <div className={cn('shrink-0 h-11 w-11 rounded-xl flex flex-col items-center justify-center border', isUrgent ? 'bg-blue-600 border-blue-600' : 'bg-muted/60 border-border/60')}>
+                        <span className={cn('text-[15px] font-black leading-none tabular-nums', isUrgent ? 'text-white' : 'text-foreground')}>{day.getDate()}</span>
+                        <span className={cn('text-[9px] leading-none mt-0.5', isUrgent ? 'text-blue-100' : 'text-muted-foreground')}>
                           {day.toLocaleDateString('ar-MA', { month: 'short' })}
                         </span>
                       </div>
-
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground truncate">{s.cases?.clients?.full_name || s.cases?.title || '—'}</p>
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5 flex-wrap">
@@ -529,7 +540,6 @@ const DashboardHome = () => {
                           {s.cases?.case_number && <span dir="ltr" className="text-[10px] text-muted-foreground/60">#{s.cases.case_number}</span>}
                         </div>
                       </div>
-
                       <div className="flex items-center gap-1.5 shrink-0">
                         {label && (
                           <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0 font-semibold', label.cls)}>
@@ -585,7 +595,7 @@ const DashboardHome = () => {
               </div>
             ) : (
               <div className="space-y-1.5">
-                {recentCases.map((c: unknown) => {
+                {recentCases.map((c: any) => {
                   const s = statusMap[c.status] || { label: c.status, cls: 'bg-muted-foreground' };
                   const ctBadge = getCourtTypeBadge(c);
                   return (
@@ -622,6 +632,12 @@ const DashboardHome = () => {
 
       {/* ── My Tasks Widget ── */}
       <MyTasksWidget navigate={navigate} />
+
+      {/* ── Upcoming Deadlines (director/partner/clerk) ── */}
+      <UpcomingDeadlinesWidget />
+
+      {/* ── Team Activity (director/partner only) ── */}
+      {isDirectorOrPartner && <TeamActivityWidget />}
 
       {/* ── Summary Bar ── */}
       {!statsLoading && (
