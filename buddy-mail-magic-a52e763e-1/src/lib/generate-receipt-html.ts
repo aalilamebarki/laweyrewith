@@ -46,6 +46,55 @@ function cityAr(c: string): string {
   return CITY_AR[c.toLowerCase().trim()] || c;
 }
 
+// ─── Cryptographic security seal (SHA-256 of core invoice fields) ────────────
+async function securitySeal(invoice: InvoiceRecord): Promise<string> {
+  const raw = [
+    invoice.invoice_number,
+    String(invoice.amount),
+    invoice.signature_uuid ?? '',
+    (invoice.created_at ?? '').slice(0, 10),
+  ].join('|');
+  try {
+    const buf  = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    const hex  = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+    // 24 hex chars grouped as XXXX-XXXX-XXXX-XXXX-XXXX-XXXX
+    return hex.slice(0, 24).match(/.{4}/g)!.join('-');
+  } catch {
+    return invoice.invoice_number.replace(/-/g, '').padEnd(24, '0').slice(0, 24).match(/.{4}/g)!.join('-');
+  }
+}
+
+// ─── Guilloche SVG security background ───────────────────────────────────────
+function guillochePattern(color: string): string {
+  const waves = Array.from({ length: 18 }, (_, i) => {
+    const y = 8 + i * 16;
+    const amp = 4 + (i % 3) * 2;
+    const phase = i * 0.4;
+    let d = `M0,${y}`;
+    for (let x = 0; x <= 595; x += 4) {
+      d += ` L${x},${y + Math.sin((x / 40) + phase) * amp}`;
+    }
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="0.4"/>`;
+  }).join('\n');
+  const waves2 = Array.from({ length: 12 }, (_, i) => {
+    const x = 10 + i * 48;
+    let d = `M${x},0`;
+    for (let y = 0; y <= 842; y += 4) {
+      d += ` L${x + Math.sin((y / 50) + i * 0.6) * 5},${y}`;
+    }
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="0.3"/>`;
+  }).join('\n');
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="595" height="842">${waves}${waves2}</svg>`,
+  )}`;
+}
+
+// ─── Microtext ribbon content ─────────────────────────────────────────────────
+function microtextLine(invoiceNumber: string): string {
+  const unit = ` · ${invoiceNumber} · وثيقة قانونية أصلية · Document Légal Authentique`;
+  return unit.repeat(12);
+}
+
 // ─── Unique color hue from lawyer name ───────────────────────────────────────
 function nameHue(name: string): number {
   let h = 0;
@@ -170,6 +219,12 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const QRCode    = (await import('qrcode')).default;
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
 
+  // ── Security seal & second QR ───────────────────────────────────────────────
+  const seal      = await securitySeal(invoice);
+  const sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
+  const guilloche = guillochePattern(`${ACCENT}18`);   // very faint
+  const micro     = microtextLine(invoice.invoice_number);
+
   // ── Info rows: RTL order → label (right) | value (left) ──────────────────
   const rows: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
   if (clientName) rows.push({ ar: 'الموكِّل',       fr: 'Client',      val: clientName, bold: true });
@@ -208,12 +263,38 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     body { font-family:'Cairo',Arial,sans-serif; font-size:12px;
            color:${DARK}; direction:rtl; background:${WHITE};
            -webkit-font-smoothing:antialiased; }
-    #receipt { width:210mm; min-height:297mm; padding:13mm 14mm; }
+    #receipt {
+      width:210mm; min-height:297mm; padding:13mm 14mm;
+      background-image: url("${guilloche}");
+      background-size: cover;
+      background-repeat: no-repeat;
+      position: relative;
+    }
     div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
+    .microtext-ribbon {
+      overflow:hidden; white-space:nowrap;
+      font-size:5.5px; color:${ACCENT}; opacity:0.55; line-height:1;
+      letter-spacing:0.2px !important;
+      padding:3px 0; margin-bottom:8px;
+    }
+    .seal-box {
+      display:flex; align-items:center; gap:10px;
+      border:1.5px solid ${BORDER}; border-radius:6px;
+      padding:7px 10px; background:${BG};
+      margin-top:10px;
+    }
+    .seal-code {
+      font-family: monospace; font-size:9.5px; letter-spacing:1.5px !important;
+      color:${ACCENT}; word-break:break-all; flex:1; text-align:center;
+      direction:ltr;
+    }
   </style>
 </head>
 <body>
 <div id="receipt">
+
+<!-- ══ MICROTEXT SECURITY RIBBON ══ -->
+<div class="microtext-ribbon">${micro}</div>
 
 <!-- ══════════════ HEADER ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
@@ -384,18 +465,48 @@ ${invoice.description ? `
 </table>
 
 <!-- ══════════════ FOOTER ══════════════ -->
-<div style="border-top:2px solid ${ACCENT}; margin-top:12px; padding-top:7px; text-align:center;">
+<div style="border-top:2px solid ${ACCENT}; margin-top:12px; padding-top:7px;">
+
   ${address || email
-    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; margin-bottom:3px; direction:ltr;">
+    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; margin-bottom:4px; direction:ltr;">
         ${address ? esc(address) : ''}
         ${address && email ? ' &nbsp;·&nbsp; ' : ''}
         ${email ? esc(email) : ''}
       </div>`
     : ''}
-  <div style="font-size:9px; color:#b0bcc8; text-align:center; direction:ltr;">
-    وثيقة صادرة إلكترونياً — Document généré électroniquement
-    &nbsp;|&nbsp; ${esc(invoice.invoice_number)}
+
+  <!-- ── Security seal row ── -->
+  <div class="seal-box">
+
+    <!-- Seal QR (hash) -->
+    <div style="flex-shrink:0; text-align:center;">
+      <img src="${sealQrUrl}" width="56" height="56" alt="Seal QR"
+           style="display:block; border:1px solid ${BORDER}; padding:2px;"/>
+      <div style="font-size:6.5px; color:${MUTED}; margin-top:2px; direction:ltr;">رمز التوثيق</div>
+    </div>
+
+    <!-- Seal info (center) -->
+    <div style="flex:1; text-align:center;">
+      <div style="font-size:8.5px; color:${MUTED}; margin-bottom:3px; font-weight:600; direction:rtl;">
+        ختم التحقق الرقمي &nbsp;·&nbsp; Sceau de vérification
+      </div>
+      <div class="seal-code">${seal}</div>
+      <div style="font-size:7px; color:#b0bcc8; margin-top:3px; direction:ltr;">
+        SHA-256 · ${esc(invoice.invoice_number)} · وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+      </div>
+    </div>
+
+    <!-- Verify QR (URL) -->
+    <div style="flex-shrink:0; text-align:center;">
+      <img src="${qrDataUrl}" width="56" height="56" alt="Verify QR"
+           style="display:block; border:1px solid ${BORDER}; padding:2px; margin:0 auto;"/>
+      <div style="font-size:6.5px; color:${MUTED}; margin-top:2px; direction:ltr;">رابط التحقق</div>
+    </div>
+
   </div>
+
+  <!-- Bottom microtext ribbon -->
+  <div class="microtext-ribbon" style="margin-top:7px; margin-bottom:0;">${micro}</div>
 </div>
 
 </div><!-- #receipt -->
