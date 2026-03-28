@@ -133,7 +133,7 @@ const Billing = () => {
       const { downloadInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
       await downloadInvoicePdf(inv);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
@@ -143,7 +143,7 @@ const Billing = () => {
       const { previewInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
       await previewInvoicePdf(inv);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
   };
 
@@ -196,7 +196,7 @@ const Billing = () => {
       const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
       await downloadFeeStatementPdf(s);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
@@ -206,7 +206,7 @@ const Billing = () => {
       const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx');
       await exportFeeStatementDocx(s);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
@@ -217,7 +217,7 @@ const Billing = () => {
       const blob = await generateFeeStatementDocxBlob(s);
       await docxPreviewRef.current?.previewBlob(blob);
     }
-    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
   };
 

@@ -68,7 +68,7 @@ function buildParagraph(para: LetterheadParagraph, defaults: LetterheadStructure
       after: para.spacingAfter ?? 0,
       line: para.spacingLine,
     },
-    children: para.runs.map(run => buildTextRun(run, defaults)),
+    children: (para.runs || []).map(run => buildTextRun(run, defaults)),
   });
 }
 
@@ -108,7 +108,7 @@ export function buildHeaderParagraphs(structure: LetterheadStructure): Paragraph
   const paragraphs: Paragraph[] = [];
 
   // Add images first (if any header images)
-  const headerImages = structure.images.filter(img => img.section === 'header');
+  const headerImages = (structure.images || []).filter(img => img.section === 'header');
   for (const img of headerImages) {
     const imageRun = buildImageRun(img.data, img.contentType, img.widthEmu, img.heightEmu);
     if (imageRun) {
@@ -120,7 +120,7 @@ export function buildHeaderParagraphs(structure: LetterheadStructure): Paragraph
   }
 
   // Add text paragraphs
-  for (const para of structure.headerParagraphs) {
+  for (const para of (structure.headerParagraphs || [])) {
     paragraphs.push(buildParagraph(para, structure));
   }
 
@@ -133,7 +133,7 @@ export function buildHeaderParagraphs(structure: LetterheadStructure): Paragraph
 export function buildFooterParagraphs(structure: LetterheadStructure): Paragraph[] {
   const paragraphs: Paragraph[] = [];
 
-  const footerImages = structure.images.filter(img => img.section === 'footer');
+  const footerImages = (structure.images || []).filter(img => img.section === 'footer');
   for (const img of footerImages) {
     const imageRun = buildImageRun(img.data, img.contentType, img.widthEmu, img.heightEmu);
     if (imageRun) {
@@ -144,7 +144,7 @@ export function buildFooterParagraphs(structure: LetterheadStructure): Paragraph
     }
   }
 
-  for (const para of structure.footerParagraphs) {
+  for (const para of (structure.footerParagraphs || [])) {
     paragraphs.push(buildParagraph(para, structure));
   }
 
