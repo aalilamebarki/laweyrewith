@@ -91,20 +91,24 @@ async function discoverRulingLinks(page: Page): Promise<string[]> {
   });
 
   for (const link of allLinks) {
+    const href = link.href;
+    const isOnDomain = href.startsWith(BASE_URL) || href.startsWith("/");
+    if (!isOnDomain && href.startsWith("http")) continue;
+
     if (
-      link.href.includes("/decision/") ||
-      link.href.includes("/ruling/") ||
-      link.href.includes("/arret/") ||
-      link.href.includes("/qarar/") ||
-      link.href.match(/\.pdf$/i) ||
-      link.href.includes("id=") ||
-      link.href.includes("details") ||
-      link.href.includes("view")
+      href.includes("/decision/") ||
+      href.includes("/ruling/") ||
+      href.includes("/arret/") ||
+      href.includes("/qarar/") ||
+      href.match(/\.pdf$/i) ||
+      href.includes("id=") ||
+      href.includes("details") ||
+      href.includes("view")
     ) {
-      const fullUrl = link.href.startsWith("http")
-        ? link.href
-        : `${BASE_URL}${link.href.startsWith("/") ? "" : "/"}${link.href}`;
-      if (!links.includes(fullUrl)) {
+      const fullUrl = href.startsWith("http")
+        ? href
+        : `${BASE_URL}${href.startsWith("/") ? "" : "/"}${href}`;
+      if (fullUrl.startsWith(BASE_URL) && !links.includes(fullUrl)) {
         links.push(fullUrl);
       }
     }
