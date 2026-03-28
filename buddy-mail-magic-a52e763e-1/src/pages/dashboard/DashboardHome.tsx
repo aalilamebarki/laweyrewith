@@ -18,7 +18,7 @@ import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
 const DashboardHome = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
   const today = format(new Date(), 'yyyy-MM-dd');
 
@@ -90,6 +90,7 @@ const DashboardHome = () => {
   const greeting = greetingHour < 12 ? 'صباح الخير' : greetingHour < 17 ? 'مساء الخير' : 'مساء النور';
   const dateStr = format(new Date(), 'EEEE، d MMMM yyyy', { locale: ar });
   const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'المستخدم';
+  const roleTitle = (role === 'director' || role === 'partner') ? 'الأستاذ' : role === 'clerk' ? 'السيد' : '';
 
   const statCards = [
     {
@@ -163,7 +164,7 @@ const DashboardHome = () => {
             <p className="text-xs text-primary font-medium">{dateStr}</p>
           </div>
           <h1 className="text-2xl font-bold text-foreground tracking-tight">
-            {greeting}، <span className="text-primary">{userName}</span>
+            {greeting}، {roleTitle && <>{roleTitle}{' '}</>}<span className="text-primary">{userName}</span>
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             لديك{' '}
