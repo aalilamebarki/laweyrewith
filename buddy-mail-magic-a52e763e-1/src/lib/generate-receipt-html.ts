@@ -123,7 +123,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <td style="width:30%; padding:8px 12px; border-bottom:1px solid ${BORDER};
                border-left:2px solid ${ACCENT}; text-align:right; vertical-align:middle;">
       <div style="font-weight:700; color:${DARK}; font-size:12px; text-align:right;">${esc(r.ar)}</div>
-      <div style="color:${MUTED}; font-size:10px; font-family:'Times New Roman',serif;
+      <div style="color:${MUTED}; font-size:12px;
                   direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
     </td>
     <td style="padding:8px 14px; border-bottom:1px solid ${BORDER};
@@ -167,13 +167,12 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     </td>
 
     <!-- LEFT: French info (LTR) -->
-    <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;
-                           font-family:'Times New Roman',Georgia,serif;">
+    <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;">
       ${lawyerFr
-        ? `<div style="font-size:14px; font-weight:bold; color:${DARK}; font-style:italic;">Maître ${esc(lawyerFr)}</div>
-           <div style="font-size:11px; color:${ACCENT}; margin-top:3px; font-style:italic;">${esc(barLineFr)}</div>
-           ${phone ? `<div style="font-size:10px; color:${MUTED}; margin-top:4px;">Tél : ${esc(phone)}</div>` : ''}`
-        : `<div style="font-size:12px; color:${MUTED}; font-style:italic;">— En-tête non lié —</div>`}
+        ? `<div style="font-size:15px; font-weight:bold; color:${DARK};">Maître ${esc(lawyerFr)}</div>
+           <div style="font-size:11px; color:${ACCENT}; margin-top:3px;">${esc(barLineFr)}</div>
+           ${phone ? `<div style="font-size:10.5px; color:${MUTED}; margin-top:4px;">Tél : ${esc(phone)}</div>` : ''}`
+        : `<div style="font-size:12px; color:${MUTED};">— En-tête non lié —</div>`}
     </td>
 
   </tr>
@@ -195,9 +194,8 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
         ${esc(invoice.invoice_number)}
       </span>
     </td>
-    <td width="36%" style="text-align:left; direction:ltr; vertical-align:bottom;
-                           font-family:'Times New Roman',serif;">
-      <span style="font-size:14px; color:${MUTED}; font-style:italic;">Reçu de paiement</span>
+    <td width="36%" style="text-align:left; direction:ltr; vertical-align:bottom;">
+      <span style="font-size:20px; font-weight:bold; color:${DARK};">Reçu de paiement</span>
     </td>
   </tr>
 </table>
@@ -208,8 +206,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <td style="text-align:right; font-size:11px; color:${MUTED};">
       ${esc(city)}، ${esc(arDate)}
     </td>
-    <td style="text-align:left; direction:ltr; font-size:11px; color:${MUTED};
-               font-family:'Times New Roman',serif; font-style:italic;">
+    <td style="text-align:left; direction:ltr; font-size:11px; color:${MUTED};">
       ${esc(frDate)}
     </td>
   </tr>
@@ -231,13 +228,13 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <td width="30%" style="background:${BG}; padding:10px 12px; text-align:right;
                            border-left:2px solid ${ACCENT}; vertical-align:middle;">
       <div style="font-weight:700; color:${DARK}; font-size:12px;">المبلغ المستلم</div>
-      <div style="color:${MUTED}; font-size:9.5px; font-family:'Times New Roman',serif;
-                  direction:ltr; text-align:left; margin-top:2px; font-style:italic;">Montant reçu</div>
+      <div style="color:${MUTED}; font-size:12px;
+                  direction:ltr; text-align:left; margin-top:2px;">Montant reçu</div>
     </td>
     <!-- amount LEFT -->
     <td width="70%" style="padding:10px 18px; text-align:center; vertical-align:middle;">
       <span style="font-size:24px; font-weight:bold; color:${NAVY};
-                   font-family:'Times New Roman',serif; direction:ltr; letter-spacing:1px;">
+                   direction:ltr; letter-spacing:1px;">
         ${esc(amtFmt)} MAD
       </span>
     </td>
@@ -257,9 +254,8 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <td style="text-align:right; font-size:11.5px; color:${DARK};">
       <span style="font-weight:bold;">طريقة الأداء:</span> ${esc(pay.ar)}
     </td>
-    <td style="text-align:left; direction:ltr; font-size:10.5px; color:${MUTED};
-               font-family:'Times New Roman',serif; font-style:italic;">
-      Mode de paiement : ${esc(pay.fr)}
+    <td style="text-align:left; direction:ltr; font-size:11.5px; color:${DARK};">
+      <span style="font-weight:bold;">Mode de paiement :</span> ${esc(pay.fr)}
     </td>
   </tr>
 </table>
@@ -278,15 +274,13 @@ ${invoice.description ? `
 <!-- ══════════════ LEGAL STATEMENT ══════════════ -->
 <div style="margin-bottom:14px;">
   <!-- Arabic -->
-  <div style="font-size:15px; color:${DARK}; text-align:right; line-height:1.9;
-              font-family:Arial,Tahoma,'DejaVu Sans',sans-serif; direction:rtl;
+  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl;
               padding:8px 12px 6px 12px; background:${BG}; border-right:3px solid ${ACCENT};">
     ${esc(legalAr)}
   </div>
   <!-- French -->
-  <div style="font-size:15px; color:#4a5f72; text-align:left; line-height:1.9;
-              font-family:'Times New Roman',Georgia,serif; direction:ltr; font-style:italic;
-              padding:6px 12px 8px 12px; background:${WHITE}; border-left:3px solid ${ACCENT};
+  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.9; direction:ltr;
+              padding:6px 12px 8px 12px; background:${BG}; border-left:3px solid ${ACCENT};
               border-top:1px solid ${BORDER};">
     ${esc(legalFr)}
   </div>
