@@ -76,17 +76,32 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
     }).returning({ id: notifications.id });
 
     if (shouldPush) {
-      await sendPushToUser(userId, {
-        title: pushTitle,
-        body: message,
-        url: pushUrl || `/dashboard/cases/${caseId}`,
-        tag: pushTag || `${type}-${caseId}`,
-      }).catch((e) => console.warn(`[dispatch] push error for ${userId.slice(0, 8)}:`, e));
+      try {
+        const sentCount = await sendPushToUser(userId, {
+          title: pushTitle,
+          body: message,
+          url: pushUrl || `/dashboard/cases/${caseId}`,
+          tag: pushTag || `${type}-${caseId}`,
+        });
 
-      await db
-        .update(notifications)
-        .set({ push_status: "sent", push_sent: new Date() })
-        .where(eq(notifications.id, inserted.id));
+        if (sentCount > 0) {
+          await db
+            .update(notifications)
+            .set({ push_status: "sent", push_sent: new Date() })
+            .where(eq(notifications.id, inserted.id));
+        } else {
+          await db
+            .update(notifications)
+            .set({ push_status: "no_subscription" })
+            .where(eq(notifications.id, inserted.id));
+        }
+      } catch (e) {
+        console.warn(`[dispatch] push error for ${userId.slice(0, 8)}:`, e);
+        await db
+          .update(notifications)
+          .set({ push_status: "failed" })
+          .where(eq(notifications.id, inserted.id));
+      }
     }
 
     if (triggerGcalSync && prefs.gcal_auto_sync) {

@@ -23,18 +23,25 @@ async function processUnsentNotifications(): Promise<number> {
     let sent = 0;
     for (const notif of pending) {
       try {
-        await sendPushToUser(notif.user_id, {
+        const sentCount = await sendPushToUser(notif.user_id, {
           title: "⚖️ إشعار جديد",
           body: notif.message.length > 200 ? notif.message.slice(0, 197) + "..." : notif.message,
           url: `/dashboard/cases/${notif.case_id}`,
           tag: `notif-${notif.id}`,
         });
 
-        await db
-          .update(notifications)
-          .set({ push_status: "sent", push_sent: new Date() })
-          .where(eq(notifications.id, notif.id));
-        sent++;
+        if (sentCount > 0) {
+          await db
+            .update(notifications)
+            .set({ push_status: "sent", push_sent: new Date() })
+            .where(eq(notifications.id, notif.id));
+          sent++;
+        } else {
+          await db
+            .update(notifications)
+            .set({ push_status: "no_subscription" })
+            .where(eq(notifications.id, notif.id));
+        }
       } catch (err) {
         console.warn(`[notif-listener] Error processing notification ${notif.id}:`, (err as Error).message);
         await db
