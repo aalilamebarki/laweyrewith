@@ -8,15 +8,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { AlertCircle, ChevronLeft, Wallet, TrendingUp, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-interface InvoiceRow { amount: string; status: string }
-interface InvoiceUnpaidRow { amount: string }
-interface FeeStmtRow { total_amount: string }
+interface InvoiceAmountRow { amount: string }
 
 interface FinancialData {
-  totalAmount: number;
+  monthlyRevenue: number;
   unpaidAmount: number;
-  overdueCount: number;
-  feeCount: number;
+  pendingCount: number;
 }
 
 const formatAmount = (amount: number) =>
@@ -30,26 +27,25 @@ const FinancialSummaryWidget = () => {
     queryKey: ['financial_summary_widget', user?.id],
     queryFn: async (): Promise<FinancialData | null> => {
       if (!user?.id) return null;
-      const [allInvoices, unpaidInvoices, feeStmts] = await Promise.all([
-        supabase.from('invoices').select('amount, status'),
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+      const [monthlyInvoices, unpaidInvoices, pendingCount] = await Promise.all([
+        supabase.from('invoices').select('amount').gte('created_at', monthStart),
         supabase.from('invoices').select('amount').in('status', ['draft', 'sent']),
-        supabase.from('fee_statements').select('total_amount', { count: 'exact' }),
+        supabase.from('invoices').select('id', { count: 'exact', head: true }).in('status', ['draft', 'sent']),
       ]);
 
-      const totalAmount = (allInvoices.data as InvoiceRow[] | null ?? []).reduce(
+      const monthlyRevenue = (monthlyInvoices.data as InvoiceAmountRow[] | null ?? []).reduce(
         (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
       );
-      const unpaidAmount = (unpaidInvoices.data as InvoiceUnpaidRow[] | null ?? []).reduce(
+      const unpaidAmount = (unpaidInvoices.data as InvoiceAmountRow[] | null ?? []).reduce(
         (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
       );
-      const overdueCount = (allInvoices.data as InvoiceRow[] | null ?? []).filter(
-        i => i.status === 'overdue',
-      ).length;
       return {
-        totalAmount,
+        monthlyRevenue,
         unpaidAmount,
-        overdueCount,
-        feeCount: feeStmts.count ?? 0,
+        pendingCount: pendingCount.count ?? 0,
       };
     },
     staleTime: 3 * 60 * 1000,
@@ -66,8 +62,8 @@ const FinancialSummaryWidget = () => {
   }> = [
     {
       icon: Wallet,
-      label: 'إجمالي الفواتير',
-      value: isLoading ? null : `${formatAmount(data?.totalAmount ?? 0)} د.م`,
+      label: 'إيرادات الشهر',
+      value: isLoading ? null : `${formatAmount(data?.monthlyRevenue ?? 0)} د.م`,
       iconCls: 'text-green-600 dark:text-green-400',
       bgCls: 'bg-green-50 dark:bg-green-950/50',
       borderCls: 'border-green-100 dark:border-green-900/50',
@@ -84,12 +80,12 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: TrendingUp,
-      label: 'بيانات الأتعاب',
-      value: isLoading ? null : `${data?.feeCount ?? 0} بيان`,
-      iconCls: 'text-purple-600 dark:text-purple-400',
-      bgCls: 'bg-purple-50 dark:bg-purple-950/50',
-      borderCls: 'border-purple-100 dark:border-purple-900/50',
-      alert: false,
+      label: 'فواتير معلّقة',
+      value: isLoading ? null : `${data?.pendingCount ?? 0} فاتورة`,
+      iconCls: (data?.pendingCount ?? 0) > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
+      bgCls: (data?.pendingCount ?? 0) > 0 ? 'bg-red-50 dark:bg-red-950/50' : 'bg-muted/30',
+      borderCls: (data?.pendingCount ?? 0) > 0 ? 'border-red-100 dark:border-red-900/50' : 'border-border',
+      alert: (data?.pendingCount ?? 0) > 0,
     },
   ];
 

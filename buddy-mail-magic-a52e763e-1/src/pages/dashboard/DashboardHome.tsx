@@ -135,6 +135,7 @@ const DashboardHome = () => {
       case 'partner':
         return <DirectorDashboard isPartner />;
       case 'clerk':
+      case 'content_writer':
         return <ClerkDashboard />;
       case 'trainee':
         return <TraineeDashboard />;
@@ -143,11 +144,7 @@ const DashboardHome = () => {
       case 'accountant':
         return <AccountantDashboard />;
       default:
-        return (
-          <div className="text-center py-20 text-muted-foreground text-sm">
-            جاري تحميل لوحة التحكم…
-          </div>
-        );
+        return <ClerkDashboard />;
     }
   };
 
