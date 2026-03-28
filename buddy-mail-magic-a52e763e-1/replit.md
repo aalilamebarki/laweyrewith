@@ -27,6 +27,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `GET /api/push/vapid-key` — VAPID public key
   - `POST /api/push/subscribe` — subscribe (auth required)
   - `POST /api/push/unsubscribe` — unsubscribe (auth required)
+- **Court Map API**: `server/routes/courts.ts`
+  - `GET /api/courts/stats` — court case/session stats (auth required)
+  - `GET /api/courts/analytics` — court analytics: by type, top courts, monthly trend, financials (auth required)
 - **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min)
 - **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`
 - **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`
@@ -52,6 +55,12 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - Auto Google Calendar sync after mahakim sync
   - Smart session reminders (24h + 1h before, cron every 30min)
   - In-app notifications with real-time bell indicator
+- Comprehensive court map (خريطة المحاكم):
+  - Interactive hierarchy: محكمة النقض → 32 appellate courts → 120+ primary courts
+  - 3 view modes (tree/cards/table), 3 tabs (civil/commercial/administrative)
+  - Search/filter, smart badges for logged-in users, SEO meta + JSON-LD
+  - Court analytics: pie chart by type, top courts bar chart, monthly trend, financial table
+  - Dashboard court-type distribution cards and case-type badges
 - Knowledge base of Moroccan laws and rulings
 
 ## Scraper API Endpoints

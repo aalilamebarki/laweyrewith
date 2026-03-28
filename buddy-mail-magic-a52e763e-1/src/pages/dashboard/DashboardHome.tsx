@@ -11,7 +11,7 @@ import {
   Gavel, Users, Clock, CalendarDays, AlertTriangle,
   Plus, RefreshCw, FolderOpen, ChevronLeft, ChevronRight,
   Activity, TrendingUp, Scale, FileText, FileSignature,
-  Sparkles, ArrowUpRight, Circle,
+  Sparkles, ArrowUpRight, Circle, Landmark, Briefcase, ShieldCheck,
 } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -68,7 +68,7 @@ const DashboardHome = () => {
       if (!user?.id) return [];
       const { data } = await supabase
         .from('cases')
-        .select('id, title, case_number, status, court, last_synced_at, clients(full_name), mahakim_status')
+        .select('id, title, case_number, status, court, case_type, last_synced_at, clients(full_name), mahakim_status')
         .or(`assigned_to.eq.${user.id},assigned_to.is.null`)
         .order('updated_at', { ascending: false })
         .limit(6);
@@ -76,6 +76,36 @@ const DashboardHome = () => {
     },
     staleTime: 2 * 60 * 1000,
   });
+
+  const { data: courtTypeDist } = useQuery({
+    queryKey: ['dashboard_court_type_dist', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return { civil: 0, commercial: 0, administrative: 0 };
+      const { data } = await supabase
+        .from('cases')
+        .select('court, case_type')
+        .or(`assigned_to.eq.${user.id},assigned_to.is.null`)
+        .eq('status', 'active');
+      const dist = { civil: 0, commercial: 0, administrative: 0 };
+      for (const c of data || []) {
+        const t = (c.case_type || '').toLowerCase();
+        const court = (c.court || '').toLowerCase();
+        if (t.includes('تجاري') || court.includes('تجاري')) dist.commercial++;
+        else if (t.includes('إداري') || court.includes('إداري')) dist.administrative++;
+        else dist.civil++;
+      }
+      return dist;
+    },
+    staleTime: 3 * 60 * 1000,
+  });
+
+  const getCourtTypeBadge = (c: any) => {
+    const t = (c.case_type || '').toLowerCase();
+    const court = (c.court || '').toLowerCase();
+    if (t.includes('تجاري') || court.includes('تجاري')) return { label: 'تجاري', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' };
+    if (t.includes('إداري') || court.includes('إداري')) return { label: 'إداري', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' };
+    return null;
+  };
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
@@ -238,6 +268,30 @@ const DashboardHome = () => {
         ))}
       </div>
 
+      {/* ── Court Type Distribution ── */}
+      {courtTypeDist && (courtTypeDist.civil + courtTypeDist.commercial + courtTypeDist.administrative) > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { icon: Landmark, label: 'مدني / جنائي', count: courtTypeDist.civil, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950/50', border: 'border-blue-100 dark:border-blue-900/50' },
+            { icon: Briefcase, label: 'تجاري', count: courtTypeDist.commercial, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/50', border: 'border-amber-100 dark:border-amber-900/50' },
+            { icon: ShieldCheck, label: 'إداري', count: courtTypeDist.administrative, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
+          ].map((item, i) => (
+            <div
+              key={i}
+              className={cn('flex items-center gap-2.5 p-3 rounded-xl border', item.bg, item.border)}
+            >
+              <div className={cn('h-8 w-8 rounded-lg flex items-center justify-center bg-background/60 shadow-sm')}>
+                <item.icon className={cn('h-4 w-4', item.color)} />
+              </div>
+              <div>
+                <p className="text-lg font-black text-foreground leading-none tabular-nums">{item.count}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{item.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ── Quick Actions ── */}
       <div>
         <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">إجراءات سريعة</p>
@@ -391,6 +445,7 @@ const DashboardHome = () => {
               <div className="space-y-1.5">
                 {recentCases.map((c: unknown) => {
                   const s = statusMap[c.status] || { label: c.status, cls: 'bg-muted-foreground' };
+                  const ctBadge = getCourtTypeBadge(c);
                   return (
                     <div
                       key={c.id}
@@ -405,7 +460,12 @@ const DashboardHome = () => {
                         <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name || c.title || '—'}</p>
                         <p className="text-[10px] text-muted-foreground truncate">{c.case_number || c.court || '—'}</p>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {ctBadge && (
+                          <span className={cn('text-[9px] font-bold px-1.5 py-0.5 rounded-md', ctBadge.cls)}>
+                            {ctBadge.label}
+                          </span>
+                        )}
                         <Circle className={cn('h-1.5 w-1.5 rounded-full fill-current', s.cls)} />
                         <ChevronLeft className="h-3 w-3 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
                       </div>

@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import mahakimRouter from "./routes/mahakim.js";
 import adminRouter from "./routes/admin.js";
 import pushRouter from "./routes/push.js";
+import courtsRouter from "./routes/courts.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 
@@ -63,6 +64,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/mahakim", mahakimRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/push", pushRouter);
+app.use("/api/courts", courtsRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));

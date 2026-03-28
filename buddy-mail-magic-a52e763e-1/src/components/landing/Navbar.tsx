@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 const navLinks = [
   { to: '/blog', label: 'المقالات' },
   { to: '/documents', label: 'الوثائق' },
+  { to: '/court-map', label: 'خريطة المحاكم' },
   { to: '/ai-consultation', label: 'المستشار الذكي' },
   { to: '/about', label: 'من نحن' },
 ];
@@ -15,6 +16,7 @@ const navLinks = [
 const mobileNavLinks = [
   { to: '/blog', label: 'المقالات القانونية' },
   { to: '/documents', label: 'مركز الوثائق' },
+  { to: '/court-map', label: 'خريطة المحاكم' },
   { to: '/legal-fee-calculator', label: 'حاسبة الرسوم' },
   { to: '/ai-consultation', label: 'المستشار الذكي' },
   { to: '/about', label: 'من نحن' },
