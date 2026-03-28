@@ -294,23 +294,20 @@ ${invoice.description ? `
 <!-- ══════════════ SEPARATOR ══════════════ -->
 <div style="border-top:1px solid ${BORDER}; margin:10px 0;"></div>
 
-<!-- ══════════════ LEGAL STATEMENT — single border box ══════════════ -->
-<div style="border:2px solid ${ACCENT}; margin-bottom:14px; overflow:hidden;">
-  <!-- Arabic -->
-  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl;
-              padding:11px 16px 11px 16px; background:${BG};
-              border-right:5px solid ${ACCENT};">
-    ${esc(legalAr)}
-  </div>
-  <!-- divider with space label -->
-  <div style="background:${ACCENT}; height:2px;"></div>
-  <div style="background:${WHITE}; height:10px;"></div>
-  <!-- French -->
-  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.9; direction:ltr;
-              padding:11px 16px 11px 16px; background:${WHITE};
-              border-left:5px solid ${ACCENT};">
-    ${esc(legalFr)}
-  </div>
+<!-- ══════════════ LEGAL STATEMENT ══════════════ -->
+<!-- Arabic paragraph -->
+<div style="border:1px solid ${BORDER}; border-right:4px solid ${ACCENT};
+            background:${BG}; padding:12px 16px; margin-bottom:10px;
+            font-size:13px; color:${DARK}; text-align:right;
+            line-height:1.9; direction:rtl;">
+  ${esc(legalAr)}
+</div>
+<!-- French paragraph -->
+<div style="border:1px solid ${BORDER}; border-left:4px solid ${ACCENT};
+            background:${WHITE}; padding:12px 16px; margin-bottom:14px;
+            font-size:13px; color:${DARK}; text-align:left;
+            line-height:1.9; direction:ltr;">
+  ${esc(legalFr)}
 </div>
 
 <!-- ══════════════ QR (LEFT) + SIGNATURE (RIGHT) ══════════════
