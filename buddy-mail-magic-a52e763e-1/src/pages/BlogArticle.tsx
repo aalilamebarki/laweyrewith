@@ -390,8 +390,8 @@ const NewsletterCTA = () => {
 ═══════════════════════════════════════════════════════════ */
 const BlogArticle = () => {
   const { slug } = useParams();
-  const [article, setArticle] = useState<any>(null);
-  const [related, setRelated] = useState<any[]>([]);
+  const [article, setArticle] = useState<unknown>(null);
+  const [related, setRelated] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);

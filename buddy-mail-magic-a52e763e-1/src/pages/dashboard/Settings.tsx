@@ -50,7 +50,7 @@ const SettingsPage = () => {
     try {
       const res = await fetch('/api/admin/deploy/status');
       if (res.ok) setServerVersion(await res.json());
-    } catch {}
+    } catch { /* ignored */ }
   };
 
   const runDeploy = async () => {
@@ -75,7 +75,7 @@ const SettingsPage = () => {
         toast.success(data.message);
         fetchServerVersion();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('خطأ في الاتصال بالخادم');
       setDeployStatus('error');
     } finally {
@@ -85,7 +85,7 @@ const SettingsPage = () => {
 
   const loadSettings = async () => {
     try {
-      const { data } = await (supabase as any)
+      const { data } = await (supabase as unknown)
         .from('site_settings')
         .select('*')
         .limit(1)
@@ -119,16 +119,16 @@ const SettingsPage = () => {
         office_email: officeEmail,
       };
 
-      const { data: existing } = await (supabase as any)
+      const { data: existing } = await (supabase as unknown)
         .from('site_settings')
         .select('id')
         .limit(1)
         .maybeSingle();
 
       if (existing) {
-        await (supabase as any).from('site_settings').update(settings).eq('id', existing.id);
+        await (supabase as unknown).from('site_settings').update(settings).eq('id', existing.id);
       } else {
-        await (supabase as any).from('site_settings').insert(settings);
+        await (supabase as unknown).from('site_settings').insert(settings);
       }
 
       toast.success('تم حفظ إعدادات المكتب');
@@ -150,16 +150,16 @@ const SettingsPage = () => {
         notify_case: notifyCase,
       };
 
-      const { data: existing } = await (supabase as any)
+      const { data: existing } = await (supabase as unknown)
         .from('site_settings')
         .select('id')
         .limit(1)
         .maybeSingle();
 
       if (existing) {
-        await (supabase as any).from('site_settings').update(settings).eq('id', existing.id);
+        await (supabase as unknown).from('site_settings').update(settings).eq('id', existing.id);
       } else {
-        await (supabase as any).from('site_settings').insert(settings);
+        await (supabase as unknown).from('site_settings').insert(settings);
       }
 
       toast.success('تم حفظ إعدادات البريد');

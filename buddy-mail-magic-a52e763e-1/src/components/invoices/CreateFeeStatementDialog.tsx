@@ -145,7 +145,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
     setCaseBlocks(prev => prev.filter(b => b.caseId !== caseId));
   };
 
-  const updateCaseBlock = (caseId: string, field: keyof CaseBlock, value: any) => {
+  const updateCaseBlock = (caseId: string, field: keyof CaseBlock, value: unknown) => {
     setCaseBlocks(prev => prev.map(b => b.caseId === caseId ? { ...b, [field]: value } : b));
   };
 
@@ -429,7 +429,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       toast({ title: isEdit ? 'تم تحديث البيان بنجاح' : 'تم إنشاء بيان الأتعاب بنجاح', variant: 'success' });
       onOpenChange(false);
       onCreated();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);

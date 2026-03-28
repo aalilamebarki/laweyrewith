@@ -42,12 +42,12 @@ const Cases = () => {
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [editingCase, setEditingCase] = useState<any>(null);
+  const [editingCase, setEditingCase] = useState<unknown>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletingCase, setDeletingCase] = useState<any>(null);
+  const [deletingCase, setDeletingCase] = useState<unknown>(null);
   const [filterClientId, setFilterClientId] = useState<string>(preselectedClientId || '');
   const [assignPartiesOpen, setAssignPartiesOpen] = useState(false);
-  const [assigningCase, setAssigningCase] = useState<any>(null);
+  const [assigningCase, setAssigningCase] = useState<unknown>(null);
 
   useEffect(() => {
     if (preselectedClientId) setFilterClientId(preselectedClientId);
@@ -56,13 +56,13 @@ const Cases = () => {
   // ملف من محاكم: رقم الملف بتنسيق رقم/رمز/سنة (مثال: 16/1613/2025)
   // الرمز والسنة دائماً 4 أرقام — الرقم يمكن أن يكون أقل
   const MAHAKIM_NUM_RE = /^\d+\/\d{4}\/\d{4}$/;
-  const isMahakimCase = (c: any) => !!c.case_number && MAHAKIM_NUM_RE.test(c.case_number.trim());
+  const isMahakimCase = (c: unknown) => !!c.case_number && MAHAKIM_NUM_RE.test(c.case_number.trim());
   // الجلب لا يزال جارياً: لم تتم المزامنة بعد
-  const isPendingScrape = (c: any) => isMahakimCase(c) && !c.last_synced_at;
+  const isPendingScrape = (c: unknown) => isMahakimCase(c) && !c.last_synced_at;
   // الجلب انتهى لكن لم يُجلب أي بيانات (فشل الجلب)
   // last_sync_result يُحفظ دائماً في Supabase عند أي مزامنة ناجحة
   // حتى لو كان الملف بدون قاضٍ أو حكم أو غرفة (ملفات حديثة)
-  const isSyncFailed = (c: any) =>
+  const isSyncFailed = (c: unknown) =>
     isMahakimCase(c) &&
     !!c.last_synced_at &&
     !c.last_sync_result &&
@@ -70,20 +70,20 @@ const Cases = () => {
     !c.mahakim_judge &&
     !c.mahakim_department;
   // الجلب نجح وتم استرداد بيانات، لكن لم يُعيَّن موكل بعد
-  const needsPartyAssign = (c: any) =>
+  const needsPartyAssign = (c: unknown) =>
     isMahakimCase(c) &&
     !!c.last_synced_at &&
     (c.mahakim_status || c.mahakim_judge || c.mahakim_department) &&
     !c.client_id;
 
-  const openAssignParties = (e: React.MouseEvent, c: any) => {
+  const openAssignParties = (e: React.MouseEvent, c: unknown) => {
     e.stopPropagation();
     setAssigningCase(c);
     setAssignPartiesOpen(true);
   };
 
-  const getClientName = (c: any) => c.clients?.full_name || '—';
-  const getOpposingLabel = (c: any) => c.opposing_party || '—';
+  const getClientName = (c: unknown) => c.clients?.full_name || '—';
+  const getOpposingLabel = (c: unknown) => c.opposing_party || '—';
 
   const filtered = cases.filter(c => {
     const matchesSearch = !search || c.title?.includes(search) || c.case_number?.includes(search) || getClientName(c).includes(search);
@@ -96,12 +96,12 @@ const Cases = () => {
     setDialogOpen(true);
   };
 
-  const openEdit = (c: any) => {
+  const openEdit = (c: unknown) => {
     setEditingCase(c);
     setDialogOpen(true);
   };
 
-  const openDelete = (c: any) => {
+  const openDelete = (c: unknown) => {
     setDeletingCase(c);
     setDeleteDialogOpen(true);
   };

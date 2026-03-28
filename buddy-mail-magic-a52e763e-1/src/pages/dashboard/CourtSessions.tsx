@@ -42,7 +42,7 @@ const CourtSessions = () => {
   const [exportDate, setExportDate] = useState<Date>(new Date());
 
   // Form state
-  const [editingSession, setEditingSession] = useState<any>(null);
+  const [editingSession, setEditingSession] = useState<unknown>(null);
   const [selectedCaseId, setSelectedCaseId] = useState('');
   const [sessionDate, setSessionDate] = useState<Date | undefined>(undefined);
   const [requiredAction, setRequiredAction] = useState('');
@@ -110,7 +110,7 @@ const CourtSessions = () => {
   const selectedCase = cases.find(c => c.id === selectedCaseId);
   const needsCaseNumber = selectedCase && !selectedCase.case_number;
 
-  const openEditSession = (session: any) => {
+  const openEditSession = (session: unknown) => {
     setEditingSession(session);
     setSelectedCaseId(session.case_id);
     setSessionDate(new Date(session.session_date + 'T00:00:00'));
@@ -280,7 +280,7 @@ const CourtSessions = () => {
     }
   }, [sessions, exportDate]);
 
-  const renderSessionTable = (items: any[], title: string) => (
+  const renderSessionTable = (items: unknown[], title: string) => (
     items.length > 0 && (
       <Card>
         <CardHeader className="pb-3">

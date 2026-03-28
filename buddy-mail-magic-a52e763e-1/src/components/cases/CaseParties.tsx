@@ -250,7 +250,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     if (!data) return;
 
     // تحديث الموكلين القدامى الذين ليس لهم user_id — نُعيِّنهم للمستخدم الحالي
-    const orphans = data.filter((c: any) => !c.user_id).map((c: any) => c.id);
+    const orphans = data.filter((c: unknown) => !c.user_id).map((c: unknown) => c.id);
     if (orphans.length > 0) {
       await supabase.from('clients').update({ user_id: user.id }).in('id', orphans);
     }
@@ -418,7 +418,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       }
       setDialogOpen(false);
       onRefresh();
-    } catch (err: any) { toast.error(err.message || 'خطأ في الحفظ'); }
+    } catch (err: unknown) { toast.error(err.message || 'خطأ في الحفظ'); }
     setSaving(false);
   };
 
@@ -452,7 +452,8 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       .normalize('NFKC')
       .trim()
       // 2) حذف التشكيل والحركات كاملاً (U+064B → U+065F) + shadda + tatweel
-      .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, '')
+      // eslint-disable-next-line no-misleading-character-class
+      .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/gu, '')
       // 3) توحيد أشكال الألف (أ إ آ ا ى أ ألف مع همزة فوق/تحت)
       .replace(/[\u0621\u0622\u0623\u0625\u0671]/g, '\u0627')  // همزات → ا
       // 4) توحيد الياء وأشكالها
@@ -543,7 +544,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       setSuggestionDismissed(true);
       await loadClients();
       onRefresh();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.message || 'خطأ في تعيين الموكل');
     }
     setAssigningSuggestion(false);
@@ -569,7 +570,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       toast.success(`تم ربط "${matchedClient.full_name}" بالملف كموكل`);
       setClientDialogOpen(false);
       await loadClients(); onRefresh();
-    } catch (err: any) { toast.error(err.message || 'خطأ في الربط'); }
+    } catch (err: unknown) { toast.error(err.message || 'خطأ في الربط'); }
     setSavingClient(false);
   };
 
@@ -597,7 +598,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       setClientDialogOpen(false);
       await loadClients();
       onRefresh();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.message || 'خطأ في تعيين الموكل');
     }
     setSavingClient(false);
@@ -645,7 +646,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       toast.success(`تم حفظ "${clientFormName.trim()}" كموكل بنجاح`);
       setClientDialogOpen(false);
       await loadClients(); onRefresh();
-    } catch (err: any) { toast.error(err.message || 'خطأ في حفظ الموكل'); }
+    } catch (err: unknown) { toast.error(err.message || 'خطأ في حفظ الموكل'); }
     setSavingClient(false);
   };
 

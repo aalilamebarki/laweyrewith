@@ -245,7 +245,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
       setStep('form');
       onOpenChange(false);
       onCreated();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);

@@ -116,7 +116,7 @@ const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolea
   </RoleGuard>
 );
 
-const NavGroup = ({ group, location, onNavigate }: { group: MenuGroup; location: any; onNavigate?: () => void }) => {
+const NavGroup = ({ group, location, onNavigate }: { group: MenuGroup; location: unknown; onNavigate?: () => void }) => {
   const isAnyActive = group.items.some(i => location.pathname === i.path);
   const [collapsed, setCollapsed] = useState(group.collapsible ? false : false);
 

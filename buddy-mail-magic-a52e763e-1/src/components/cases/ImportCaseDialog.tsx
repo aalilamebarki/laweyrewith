@@ -162,7 +162,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
         handleClose();
       }, 1200);
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage('حدث خطأ غير متوقع: ' + (err.message || ''));
       setPhase('idle');
     }

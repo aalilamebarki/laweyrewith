@@ -56,9 +56,9 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
         const jobRes = await fetch(`/api/mahakim/case/${caseId}/latest-job`);
         if (jobRes.ok) {
           const job = await jobRes.json();
-          if (job) setScrapeStatus(job.status as any);
+          if (job) setScrapeStatus(job.status as unknown);
         }
-      } catch {}
+      } catch { /* ignored */ }
 
       // جلب الأطراف
       const { data } = await supabase
@@ -144,7 +144,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
         onOpenChange(false);
       }, 1500);
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error('حدث خطأ أثناء تعيين الموكلين: ' + (err.message || ''));
     } finally {
       setSaving(false);

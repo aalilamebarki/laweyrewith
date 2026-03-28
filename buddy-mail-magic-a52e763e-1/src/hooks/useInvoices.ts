@@ -36,7 +36,7 @@ export interface InvoiceRecord {
     city?: string | null;
     phone?: string | null;
     email?: string | null;
-    header_data?: any;
+    header_data?: unknown;
     template_path?: string | null;
   } | null;
   fee_statements?: { statement_number: string; total_amount: number; lawyer_fees: number } | null;

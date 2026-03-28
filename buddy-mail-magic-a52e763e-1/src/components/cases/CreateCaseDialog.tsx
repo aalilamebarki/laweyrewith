@@ -60,7 +60,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   onCreated: (caseId: string) => void;
   preselectedClientId?: string;
-  editingCase?: any;
+  editingCase?: unknown;
 }
 
 const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, editingCase }: Props) => {
@@ -100,12 +100,12 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       });
       supabase.from('case_opponents').select('*').eq('case_id', editingCase.id).order('sort_order').then(({ data }) => {
         if (data && data.length > 0) {
-          const opps = data.filter((o: any) => o.party_type !== 'presence');
-          const pres = data.filter((o: any) => o.party_type === 'presence');
+          const opps = data.filter((o: unknown) => o.party_type !== 'presence');
+          const pres = data.filter((o: unknown) => o.party_type === 'presence');
           const isAll = opps.length === 1 && opps[0].name === 'كل من له المصلحة';
           setAgainstAllInterested(isAll);
-          setOpponents(isAll ? [{ ...emptyOpponent }] : opps.map((o: any) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
-          setPresenceParties(pres.map((o: any) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
+          setOpponents(isAll ? [{ ...emptyOpponent }] : opps.map((o: unknown) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
+          setPresenceParties(pres.map((o: unknown) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
         } else {
           setOpponents([{ name: editingCase.opposing_party || '', address: editingCase.opposing_party_address || '', phone: editingCase.opposing_party_phone || '' }]);
           setPresenceParties([]);
@@ -253,7 +253,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       const cnParts = form.case_number_raw.split('/');
       const hasFullNumber = cnParts.length === 3 && cnParts[0].trim() && cnParts[1].trim().length === 4 && cnParts[2].trim().length === 4;
       const caseNum = hasFullNumber ? form.case_number_raw.trim() : null;
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         title: form.title.trim(),
         case_type: form.case_type,
         description: form.description.trim() || null,
@@ -296,7 +296,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         toast.info('⏳ جاري جلب البيانات من بوابة محاكم... (60-90 ثانية)', { duration: 6000 });
         triggerAutoSync(caseId, caseNum, selectedCourtEntry);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.message || 'حدث خطأ');
     } finally {
       setSaving(false);

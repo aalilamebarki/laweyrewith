@@ -16,7 +16,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 const VerifyInvoice = () => {
   const { uuid } = useParams<{ uuid: string }>();
   const [loading, setLoading] = useState(true);
-  const [invoice, setInvoice] = useState<any>(null);
+  const [invoice, setInvoice] = useState<unknown>(null);
 
   useEffect(() => {
     if (!uuid) return;

@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDateShort } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 
-const PAYMENT_META: Record<string, { label: string; icon: any; color: string }> = {
+const PAYMENT_META: Record<string, { label: string; icon: unknown; color: string }> = {
   cash:     { label: 'نقداً',         icon: Banknote,    color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
   check:    { label: 'شيك',           icon: FileText,    color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800' },
   transfer: { label: 'تحويل بنكي',   icon: Building2,   color: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800' },
@@ -45,14 +45,14 @@ const Invoices = () => {
   const downloadPdf = async (invoice: InvoiceRecord) => {
     setDownloading(`pdf-${invoice.id}`);
     try { const { downloadInvoicePdf } = await import('@/lib/dynamic-pdf-downloads'); await downloadInvoicePdf(invoice); }
-    catch (e: any) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
   const downloadDocx = async (invoice: InvoiceRecord) => {
     setDownloading(`docx-${invoice.id}`);
     try { const { exportInvoiceDocx } = await import('@/lib/generate-invoice-docx'); await exportInvoiceDocx(invoice); }
-    catch (e: any) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 

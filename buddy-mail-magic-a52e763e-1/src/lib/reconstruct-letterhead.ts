@@ -40,7 +40,7 @@ function mapAlignment(alignment?: string): (typeof AlignmentType)[keyof typeof A
 // ─── Run Builder ────────────────────────────────────────────────────────
 
 function buildTextRun(run: LetterheadRun, defaults: LetterheadStructure): TextRun {
-  const opts: any = {
+  const opts: unknown = {
     text: run.text,
     font: run.font || run.fontCs || defaults.defaultFontCs || defaults.defaultFont,
     size: run.sizeCs || run.size || defaults.defaultSize,
@@ -91,7 +91,7 @@ function buildImageRun(imageData: string, contentType: string, widthEmu?: number
       data: bytes,
       transformation: { width, height },
       type: contentType.includes('png') ? 'png' : 'jpg',
-    } as any);
+    } as unknown);
   } catch (e) {
     console.warn('Failed to build image run:', e);
     return null;

@@ -26,10 +26,10 @@ const categoryFilters = ['الكل', 'ظهائر', 'قوانين', 'مراسيم
 
 const getDocTypeLabel = (docType: string) => docType === 'ruling' ? 'قرار قضائي' : 'نص قانوني';
 
-const docKey = (doc: any) => (doc.source || `${doc.title}|${doc.doc_type}`).trim();
+const docKey = (doc: unknown) => (doc.source || `${doc.title}|${doc.doc_type}`).trim();
 
-const dedupeDocuments = (rows: any[]) => {
-  const map = new Map<string, any>();
+const dedupeDocuments = (rows: unknown[]) => {
+  const map = new Map<string, unknown>();
 
   for (const row of rows) {
     const key = docKey(row);
@@ -61,7 +61,7 @@ const dedupeDocuments = (rows: any[]) => {
   );
 };
 
-const matchesFilter = (doc: any, activeFilter: string) => {
+const matchesFilter = (doc: unknown, activeFilter: string) => {
   if (activeFilter === 'الكل') return true;
 
   if (activeFilter === 'قرارات قضائية' || activeFilter === 'اجتهادات') {
@@ -84,11 +84,11 @@ const matchesFilter = (doc: any, activeFilter: string) => {
 };
 
 const DocumentCenter = () => {
-  const [documents, setDocuments] = useState<any[]>([]);
+  const [documents, setDocuments] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('الكل');
-  const [previewDoc, setPreviewDoc] = useState<any>(null);
+  const [previewDoc, setPreviewDoc] = useState<unknown>(null);
   const [mobileNav, setMobileNav] = useState(false);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ const DocumentCenter = () => {
     return matchSearch && matchFilter;
   });
 
-  const getStatus = (doc: any): DocStatus => {
+  const getStatus = (doc: unknown): DocStatus => {
     if (doc.metadata?.status === 'repealed') return 'repealed';
     if (doc.metadata?.status === 'modified') return 'modified';
     return 'official';
@@ -231,8 +231,8 @@ const DocumentCenter = () => {
                 const sc = statusConfig[status];
                 const StatusIcon = sc.icon;
                 return (
-                  <Link to={`/documents/${doc.id}`} className="block">
-                    <motion.div key={doc.id}
+                  <Link key={doc.id} to={`/documents/${doc.id}`} className="block">
+                    <motion.div
                       initial={{ opacity: 0, y: 15 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: i * 0.03 }}

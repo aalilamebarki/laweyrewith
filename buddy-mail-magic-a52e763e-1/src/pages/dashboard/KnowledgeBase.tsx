@@ -26,7 +26,7 @@ interface LegalDocument {
   court_chamber: string | null;
   decision_date: string | null;
   created_at: string;
-  metadata: any;
+  metadata: unknown;
   pdf_url: string | null;
   local_pdf_path: string | null;
   year_issued: number | null;
@@ -92,7 +92,7 @@ const KnowledgeBase = () => {
   const [scrapeStep, setScrapeStep] = useState<'idle' | 'mapping' | 'scraping' | 'done'>('idle');
   const [discoveredUrls, setDiscoveredUrls] = useState<string[]>([]);
   const [scrapeProgress, setScrapeProgress] = useState(0);
-  const [scrapeResults, setScrapeResults] = useState<any[]>([]);
+  const [scrapeResults, setScrapeResults] = useState<unknown[]>([]);
   const [scrapeUrl, setScrapeUrl] = useState('https://juriscassation.cspj.ma');
 
   // Auto-ingest state
@@ -181,7 +181,7 @@ const KnowledgeBase = () => {
         }
         currentStart = data?.next_start || currentStart + fcBatchSize;
         if (!fcStopRef.current && currentStart <= fcEndPage) await new Promise(r => setTimeout(r, 2000));
-      } catch (e: any) {
+      } catch (e: unknown) {
         addFcLog(`❌ خطأ غير متوقع: ${e.message}`, 'error');
         await new Promise(r => setTimeout(r, 5000));
         currentStart += fcBatchSize;
@@ -208,7 +208,7 @@ const KnowledgeBase = () => {
         addFcLog(`✅ نتيجة: ${data?.count || 0} وثيقة`, 'success');
         if (data?.results) for (const r of data.results) addFcLog(`   ${r.status} - ${r.title}`, r.status.includes('✅') ? 'success' : 'info');
       }
-    } catch (e: any) { addFcLog(`❌ ${e.message}`, 'error'); }
+    } catch (e: unknown) { addFcLog(`❌ ${e.message}`, 'error'); }
   };
 
   const fcProgress = fcCurrentPage > 0 ? ((fcCurrentPage - fcStartPage) / (fcEndPage - fcStartPage + 1)) * 100 : 0;
@@ -227,7 +227,7 @@ const KnowledgeBase = () => {
         totalDownloaded += data.downloaded;
         totalFailed += data.failed;
         setPdfDownloadLog(prev => [...prev, `📥 الدفعة ${round + 1}: تحميل ${data.downloaded}، فشل ${data.failed}`]);
-      } catch (e: any) { setPdfDownloadLog(prev => [...prev, `❌ خطأ: ${e.message}`]); break; }
+      } catch (e: unknown) { setPdfDownloadLog(prev => [...prev, `❌ خطأ: ${e.message}`]); break; }
     }
     setPdfDownloadLog(prev => [...prev, `📊 الإجمالي: ${totalDownloaded} محمّل، ${totalFailed} فشل`]);
     setPdfDownloading(false);
@@ -317,14 +317,14 @@ const KnowledgeBase = () => {
       const urls = (data.links || []).filter((u: string) => u.includes('juriscassation') || u.includes('adala') || u.includes('decision') || u.includes('arret'));
       setDiscoveredUrls(urls); setScrapeStep('idle');
       toast.success(`تم اكتشاف ${urls.length} رابط`);
-    } catch (e: any) { toast.error(e.message); setScrapeStep('idle'); }
+    } catch (e: unknown) { toast.error(e.message); setScrapeStep('idle'); }
     setScraping(false);
   };
 
   const handleScrapeUrls = async () => {
     if (discoveredUrls.length === 0) { toast.error('لا توجد روابط لجلبها'); return; }
     setScraping(true); setScrapeStep('scraping'); setScrapeProgress(0);
-    const allResults: any[] = []; const batchSize = 10; const total = discoveredUrls.length;
+    const allResults: unknown[] = []; const batchSize = 10; const total = discoveredUrls.length;
     for (let i = 0; i < total; i += batchSize) {
       const batch = discoveredUrls.slice(i, i + batchSize);
       try {
@@ -342,7 +342,7 @@ const KnowledgeBase = () => {
   const handleAutoIngest = async () => {
     setAutoIngesting(true); setAutoIngestLog([]); setAutoIngestDocs(0); setAutoIngestProgress(0);
     const sourceNames: Record<string, string> = { sgg: 'الجريدة الرسمية', cassation: 'محكمة النقض' };
-    let { data: statusData } = await supabase.functions.invoke('auto-ingest', { body: { action: 'status' } });
+    const { data: statusData } = await supabase.functions.invoke('auto-ingest', { body: { action: 'status' } });
     const totalSearches = statusData?.sources?.[autoIngestSource]?.total || 20;
     setAutoIngestLog(prev => [...prev, `🔍 بدء الجلب من ${sourceNames[autoIngestSource]}...`]);
     let nextIndex = 0; let remaining = 1; let totalDocsAdded = 0; let completed = 0;
@@ -360,7 +360,7 @@ const KnowledgeBase = () => {
         remaining = data?.remaining ?? 0; nextIndex = data?.nextIndex ?? nextIndex + 2;
         completed += data?.processed || 0; setAutoIngestProgress(Math.round((completed / Math.max(totalSearches, 1)) * 100));
         await new Promise(r => setTimeout(r, 500));
-      } catch (err: any) { setAutoIngestLog(prev => [...prev, `❌ خطأ: ${err.message}`]); break; }
+      } catch (err: unknown) { setAutoIngestLog(prev => [...prev, `❌ خطأ: ${err.message}`]); break; }
     }
     setAutoIngestLog(prev => [...prev, `🎉 تم الانتهاء! أُضيف ${totalDocsAdded} مستند جديد`]);
     setAutoIngesting(false); fetchDocuments(); fetchStats();
@@ -382,7 +382,7 @@ const KnowledgeBase = () => {
       setSggStep('idle');
       if (data.newLinks === 0) toast.info('جميع القوانين المتوفرة تم جلبها مسبقاً');
       else toast.success(`تم اكتشاف ${data.newLinks} قانون جديد`);
-    } catch (e: any) { toast.error(e.message); setSggLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setSggStep('idle'); }
+    } catch (e: unknown) { toast.error(e.message); setSggLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setSggStep('idle'); }
     setSggScraping(false);
   };
 
@@ -405,7 +405,7 @@ const KnowledgeBase = () => {
           totalIngested += data.totalIngested || 0; setSggTotalIngested(totalIngested);
         }
         processedCount += batch.length; setSggProgress(Math.round((processedCount / total) * 100));
-      } catch (err: any) { setSggLog(prev => [...prev, `❌ خطأ: ${err.message}`]); }
+      } catch (err: unknown) { setSggLog(prev => [...prev, `❌ خطأ: ${err.message}`]); }
     }
     setSggStep('done'); setSggScraping(false);
     setSggLog(prev => [...prev, `🎉 انتهى الجلب! تم إضافة ${totalIngested} جزء قانوني جديد`]);
@@ -450,7 +450,7 @@ const KnowledgeBase = () => {
       setAdalaStep('idle');
       if (allNew.length === 0) toast.info('جميع روابط PDF تم جلبها مسبقاً');
       else toast.success(`تم اكتشاف ${allNew.length} رابط PDF جديد`);
-    } catch (e: any) { toast.error(e.message); setAdalaLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setAdalaStep('idle'); }
+    } catch (e: unknown) { toast.error(e.message); setAdalaLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setAdalaStep('idle'); }
     setAdalaScraping(false);
   };
 
@@ -472,7 +472,7 @@ const KnowledgeBase = () => {
           totalIngested += data.totalIngested || 0; setAdalaTotalIngested(totalIngested);
         }
         processedCount += batch.length; setAdalaProgress(Math.round((processedCount / total) * 100));
-      } catch (err: any) { setAdalaLog(prev => [...prev, `❌ خطأ: ${err.message}`]); }
+      } catch (err: unknown) { setAdalaLog(prev => [...prev, `❌ خطأ: ${err.message}`]); }
     }
     setAdalaStep('done'); setAdalaScraping(false);
     setAdalaLog(prev => [...prev, `🎉 انتهى الجلب! تم إضافة ${totalIngested} جزء قانوني جديد`]);

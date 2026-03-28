@@ -49,7 +49,7 @@ const LABEL_MAP: Record<string, keyof ParsedCaseInfo> = {
 };
 
 // Date patterns: dd/mm/yyyy, dd-mm-yyyy, yyyy-mm-dd
-const DATE_REGEX = /(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})|(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/;
+const DATE_REGEX = /(\d{1,2})[/\u002D](\d{1,2})[/\u002D](\d{4})|(\d{4})[/\u002D](\d{1,2})[/\u002D](\d{1,2})/;
 
 function normalizeDate(raw: string): string | null {
   if (!raw) return null;

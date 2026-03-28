@@ -249,7 +249,7 @@ function buildTitle(statementNumber: string): Paragraph[] {
 
 /* ── Client info table ────────────────────────────────────────────── */
 
-function buildClientInfoTable(statement: FeeStatementRecord, firstCase: any): Table {
+function buildClientInfoTable(statement: FeeStatementRecord, firstCase: unknown): Table {
   const rows: { label: string; labelFr: string; value: string }[] = [];
   if (statement.clients?.full_name) rows.push({ label: 'الموكل', labelFr: 'Client', value: statement.clients.full_name });
   if (firstCase?.case_number) rows.push({ label: 'رقم الملف', labelFr: 'N° Dossier', value: firstCase.case_number });

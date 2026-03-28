@@ -26,7 +26,7 @@ interface Letterhead {
   phone: string | null;
   email: string | null;
   template_path: string | null;
-  header_data: any;
+  header_data: unknown;
   created_at: string;
 }
 
@@ -107,7 +107,7 @@ const Letterheads = () => {
   const [pendingTemplatePath, setPendingTemplatePath] = useState<string | null>(null);
   const [pendingTemplateName, setPendingTemplateName] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [parsedStructure, setParsedStructure] = useState<any>(null);
+  const [parsedStructure, setParsedStructure] = useState<unknown>(null);
   const [draftRestored, setDraftRestored] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<DocxPreviewHandle>(null);
@@ -254,7 +254,7 @@ const Letterheads = () => {
       }
 
       if (oldPendingPath && oldPendingPath !== path) cleanupPendingUpload(oldPendingPath);
-    } catch (error: any) {
+    } catch (error: unknown) {
       writeStoredDraft(draftBeforeUpload);
       setTemplateFile(null);
       setPendingTemplatePath(draftBeforeUpload.pendingTemplatePath);
@@ -297,7 +297,7 @@ const Letterheads = () => {
         if (error) throw error;
         toast({ title: 'تم تعديل الترويسة', variant: 'success' });
       } else {
-        const { error } = await supabase.from('letterheads').insert(payload as any);
+        const { error } = await supabase.from('letterheads').insert(payload as unknown);
         if (error) throw error;
         toast({ title: 'تم إضافة الترويسة', variant: 'success' });
       }
@@ -305,7 +305,7 @@ const Letterheads = () => {
       writeStoredDraft(null);
       resetForm(false);
       loadLetterheads();
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);
@@ -385,7 +385,7 @@ const Letterheads = () => {
       } else {
         toast({ title: `لم يتم العثور على بيانات إضافية${structInfo}`, variant: filled === 0 && !structInfo ? 'destructive' : 'default' });
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ في استخراج البيانات', description: e.message, variant: 'destructive' });
     } finally {
       setExtracting(false);
@@ -401,7 +401,7 @@ const Letterheads = () => {
       if (error) throw error;
       setLetterheads((prev) => prev.filter((x) => x.id !== lh.id));
       toast({ title: 'تم حذف الترويسة' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     }
   };
@@ -697,7 +697,7 @@ const Letterheads = () => {
                     </div>
                   </div>
                   <div className="flex gap-1 shrink-0">
-                    {lh.header_data && (lh.header_data as any).version && (
+                    {lh.header_data && (lh.header_data as unknown).version && (
                       <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => showStructure(lh)} title="عرض البنية المستخرجة">
                         <Scan className="h-3.5 w-3.5" />
                       </Button>

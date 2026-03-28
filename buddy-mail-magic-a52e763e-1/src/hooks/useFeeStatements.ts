@@ -59,7 +59,7 @@ export interface FeeStatementRecord {
     city?: string | null;
     phone?: string | null;
     email?: string | null;
-    header_data?: any | null;
+    header_data?: unknown | null;
     template_path?: string | null;
   } | null;
   fee_statement_items?: FeeStatementItemRecord[];

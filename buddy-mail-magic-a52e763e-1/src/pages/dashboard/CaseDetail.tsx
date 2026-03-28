@@ -66,15 +66,15 @@ const CaseDetail = () => {
   const location = useLocation();
   const { user } = useAuth();
 
-  const [caseData, setCaseData] = useState<any>(null);
-  const [documents, setDocuments] = useState<any[]>([]);
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [caseData, setCaseData] = useState<unknown>(null);
+  const [documents, setDocuments] = useState<unknown[]>([]);
+  const [sessions, setSessions] = useState<unknown[]>([]);
   const [opponents, setOpponents] = useState<Party[]>([]);
-  const [procedures, setProcedures] = useState<any[]>([]);
+  const [procedures, setProcedures] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
-  const [editingSession, setEditingSession] = useState<any>(null);
+  const [editingSession, setEditingSession] = useState<unknown>(null);
   const [sessionDate, setSessionDate] = useState<Date | undefined>(undefined);
   const [sessionNotes, setSessionNotes] = useState('');
   const [sessionAction, setSessionAction] = useState('');
@@ -154,7 +154,7 @@ const CaseDetail = () => {
     if (!caseData || !caseData.case_number || syncing) return;
 
     // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو من الحساب التلقائي
-    const savedAppealCourt = (caseData as any).mahakim_appellate_court;
+    const savedAppealCourt = (caseData as unknown).mahakim_appellate_court;
     const computedAppealCourt = resolvePortalCourts(
       caseData.court,
       parseCaseNumber(caseData.case_number).code
@@ -168,7 +168,7 @@ const CaseDetail = () => {
       : Infinity;
 
     // آخر مزامنة لم تُرجع جلسة مقبلة (next_session_date فارغ)
-    const lastSyncHadNoSession = !(caseData as any).last_sync_result?.next_session_date;
+    const lastSyncHadNoSession = !(caseData as unknown).last_sync_result?.next_session_date;
 
     const shouldSync =
       hoursSinceSync >= 24 ||                              // لم يُزامَن منذ 24 ساعة
@@ -184,7 +184,7 @@ const CaseDetail = () => {
   }, [caseData?.id]);
 
   useEffect(() => {
-    if (!loading && caseData && (location.state as any)?.openAddSession) {
+    if (!loading && caseData && (location.state as unknown)?.openAddSession) {
       openAddSession();
       window.history.replaceState({}, '');
     }
@@ -193,7 +193,7 @@ const CaseDetail = () => {
   const upcomingSessions = sessions.filter(s => !isPast(new Date(s.session_date + 'T23:59:59')));
   const nextSession = upcomingSessions[0];
 
-  const openEditSession = (session: any) => {
+  const openEditSession = (session: unknown) => {
     setEditingSession(session);
     setSessionDate(new Date(session.session_date + 'T00:00:00'));
     setSessionNotes(session.notes || '');
@@ -220,7 +220,7 @@ const CaseDetail = () => {
     if (!sessionAction.trim()) { toast.error('يرجى تحديد المطلوب في هذه الجلسة'); return; }
     setSaving(true);
     try {
-      const payload: any = {
+      const payload: unknown = {
         session_date: format(sessionDate, 'yyyy-MM-dd'),
         notes: sessionNotes || null,
         required_action: sessionAction.trim(),
@@ -333,7 +333,7 @@ const CaseDetail = () => {
               <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
                 الجلسة القادمة — {new Date(nextSession.session_date + 'T00:00:00').toLocaleDateString('ar-MA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                 {nextSession.session_time && <span dir="ltr"> — الساعة {nextSession.session_time}</span>}
-                {(nextSession as any).court_room && <span> — القاعة {(nextSession as any).court_room}</span>}
+                {(nextSession as unknown).court_room && <span> — القاعة {(nextSession as unknown).court_room}</span>}
               </p>
               {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5">{nextSession.notes}</p>}
             </div>
@@ -587,9 +587,9 @@ const CaseDetail = () => {
                                   <Clock className="h-3 w-3" /> {s.session_time}
                                 </span>
                               )}
-                              {(s as any).court_room && (
+                              {(s as unknown).court_room && (
                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                  🏛️ القاعة {(s as any).court_room}
+                                  🏛️ القاعة {(s as unknown).court_room}
                                 </span>
                               )}
                             </div>
@@ -639,7 +639,7 @@ const CaseDetail = () => {
                   className="gap-1"
                   disabled={syncing}
                   onClick={() => {
-                    const ac = (caseData as any).mahakim_appellate_court || resolvedCourts?.appealPortalLabel;
+                    const ac = (caseData as unknown).mahakim_appellate_court || resolvedCourts?.appealPortalLabel;
                     startSync(caseData.case_number, ac || undefined, resolvedCourts?.primaryPortalLabel || undefined);
                   }}
                 >

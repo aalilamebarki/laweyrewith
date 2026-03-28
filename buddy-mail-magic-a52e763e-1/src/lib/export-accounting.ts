@@ -37,7 +37,7 @@ export const exportAccountingExcel = (entries: AccountingEntry[], year: number) 
   const totalTTC = entries.reduce((s, e) => s + Number(e.amount_ttc), 0);
 
   rows.push({
-    'الرقم': '' as any,
+    'الرقم': '' as unknown,
     'الرقم التسلسلي': '',
     'النوع': '',
     'الموكل': '',

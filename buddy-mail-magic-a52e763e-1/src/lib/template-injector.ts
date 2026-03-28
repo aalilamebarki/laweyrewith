@@ -138,13 +138,13 @@ export async function injectIntoTemplate(
     const existingIds = new Set<string>();
     let m;
     while ((m = templateRelRegex.exec(templateRels)) !== null) {
-      const idMatch = m[0].match(/Id=\"([^\"]+)\"/);
+      const idMatch = m[0].match(/Id="([^"]+)"/);
       if (idMatch) existingIds.add(idMatch[1]);
     }
 
     const newRels: string[] = [];
     while ((m = genRelRegex.exec(generatedRels)) !== null) {
-      const idMatch = m[0].match(/Id=\"([^\"]+)\"/);
+      const idMatch = m[0].match(/Id="([^"]+)"/);
       if (idMatch && !existingIds.has(idMatch[1])) {
         // Only add media/image relationships, skip header/footer refs
         if (m[0].includes('image') || m[0].includes('media')) {

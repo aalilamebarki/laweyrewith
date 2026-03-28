@@ -104,7 +104,7 @@ export const useMahakimSync = (
         stopPolling();
         setSyncing(false);
         const nextDate = job.next_session_date ? ` — الجلسة المقبلة: ${job.next_session_date}` : '';
-        toast.success(`تم جلب بيانات الملف من بوابة محاكم بنجاح ✅${nextDate}`, { variant: 'success' } as any);
+        toast.success(`تم جلب بيانات الملف من بوابة محاكم بنجاح ✅${nextDate}`, { variant: 'success' } as unknown);
         // تحديث الـ cache
         queryClient.invalidateQueries({ queryKey: ['court_sessions'] });
         queryClient.invalidateQueries({ queryKey: ['case_procedures'] });
@@ -132,7 +132,7 @@ export const useMahakimSync = (
       if (job) {
         setLatestJob(job);
         // إذا كانت المهمة ما زالت قيد التشغيل، نبدأ الاستقصاء
-        if (job.status === 'scraping' || job.status === 'running' as any) {
+        if (job.status === 'scraping' || job.status === 'running' as unknown) {
           setSyncing(true);
           startPolling(job.id);
         }
@@ -205,7 +205,7 @@ export const useMahakimSync = (
         // لا يوجد jobId — نتوقف
         setSyncing(false);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('[useMahakimSync] startSync error:', err);
       setLatestJob(prev => prev ? {
         ...prev,

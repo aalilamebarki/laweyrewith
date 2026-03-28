@@ -74,7 +74,7 @@ export const formatCaseNumber = (caseNumber: string | null | undefined): string 
  */
 export const formatPhoneMA = (phone: string): string => {
   // Strip all non-digit characters except leading +
-  const cleaned = phone.replace(/[\s\-\.\(\)]/g, '');
+  const cleaned = phone.replace(/[\s\-.()]/g, '');
 
   // Already international +212...
   if (/^\+212\d{9}$/.test(cleaned)) return cleaned;

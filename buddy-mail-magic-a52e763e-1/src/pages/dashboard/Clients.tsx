@@ -35,14 +35,14 @@ const emptyForm: ClientForm = { full_name: '', email: '', phone: '', cin: '', ad
 const Clients = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [clients, setClients] = useState<any[]>([]);
+  const [clients, setClients] = useState<unknown[]>([]);
   const [caseCounts, setCaseCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<any>(null);
-  const [deletingClient, setDeletingClient] = useState<any>(null);
+  const [editingClient, setEditingClient] = useState<unknown>(null);
+  const [deletingClient, setDeletingClient] = useState<unknown>(null);
   const [form, setForm] = useState<ClientForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [expandedClient, setExpandedClient] = useState<string | null>(null);
@@ -57,7 +57,7 @@ const Clients = () => {
     ]);
     if (clientsRes.data) {
       // تحديث الموكلين القدامى الذين ليس لهم user_id
-      const orphanIds = clientsRes.data.filter((c: any) => !c.user_id).map((c: any) => c.id);
+      const orphanIds = clientsRes.data.filter((c: unknown) => !c.user_id).map((c: unknown) => c.id);
       if (orphanIds.length > 0) {
         await supabase.from('clients').update({ user_id: user.id }).in('id', orphanIds);
       }
@@ -65,7 +65,7 @@ const Clients = () => {
     }
     if (casesRes.data) {
       const counts: Record<string, number> = {};
-      casesRes.data.forEach((c: any) => {
+      casesRes.data.forEach((c: unknown) => {
         if (c.client_id) counts[c.client_id] = (counts[c.client_id] || 0) + 1;
       });
       setCaseCounts(counts);
@@ -85,7 +85,7 @@ const Clients = () => {
     setDialogOpen(true);
   };
 
-  const openEdit = (c: any) => {
+  const openEdit = (c: unknown) => {
     setEditingClient(c);
     setForm({
       full_name: c.full_name || '',
@@ -98,7 +98,7 @@ const Clients = () => {
     setDialogOpen(true);
   };
 
-  const openDelete = (c: any) => {
+  const openDelete = (c: unknown) => {
     setDeletingClient(c);
     setDeleteDialogOpen(true);
   };
@@ -144,7 +144,7 @@ const Clients = () => {
       }
       setDialogOpen(false);
       fetchClients();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.message || 'حدث خطأ');
     } finally {
       setSaving(false);
@@ -160,7 +160,7 @@ const Clients = () => {
       setDeleteDialogOpen(false);
       setDeletingClient(null);
       fetchClients();
-    } catch (err: any) {
+    } catch (err: unknown) {
       toast.error(err.message || 'حدث خطأ أثناء الحذف');
     }
   };

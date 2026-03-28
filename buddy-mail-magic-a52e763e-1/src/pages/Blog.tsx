@@ -44,7 +44,7 @@ const AnimatedCard = ({ children, index }: { children: React.ReactNode; index: n
 };
 
 const Blog = () => {
-  const [articles, setArticles] = useState<any[]>([]);
+  const [articles, setArticles] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('الكل');

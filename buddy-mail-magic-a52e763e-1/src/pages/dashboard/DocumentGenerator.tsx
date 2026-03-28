@@ -74,7 +74,7 @@ interface Letterhead {
   id: string;
   lawyer_name: string;
   template_path: string | null;
-  header_data: any;
+  header_data: unknown;
 }
 
 interface ReferenceDocument {
@@ -200,8 +200,8 @@ const DocumentGenerator = () => {
           .select('id, doc_type, content, opponent_memo, step_number, status, created_at, thread_id, title, client_name, client_id, opposing_party, court, case_number, case_id')
           .or(`user_id.eq.${user.id},user_id.is.null`)
           .order('created_at', { ascending: true }),
-        supabase.from('letterheads').select('id, lawyer_name, template_path, header_data').or(`user_id.eq.${user.id},user_id.is.null`) as any,
-        supabase.from('reference_documents').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }) as any,
+        supabase.from('letterheads').select('id, lawyer_name, template_path, header_data').or(`user_id.eq.${user.id},user_id.is.null`) as unknown,
+        supabase.from('reference_documents').select('*').or(`user_id.eq.${user.id},user_id.is.null`).order('created_at', { ascending: false }) as unknown,
       ]);
       if (clientsRes.data) setClients(clientsRes.data as ClientInfo[]);
       if (casesRes.data) setCases(casesRes.data as CaseFile[]);
@@ -291,7 +291,7 @@ const DocumentGenerator = () => {
         phone: newClient.phone.trim() || null,
         email: newClient.email.trim() || null,
         user_id: user.id,
-      } as any).select().single();
+      } as unknown).select().single();
       if (error) throw error;
       const created = data as ClientInfo;
       setClients(prev => [...prev, created]);
@@ -301,7 +301,7 @@ const DocumentGenerator = () => {
       setNewClient({ full_name: '', cin: '', address: '', phone: '', email: '' });
       setView('case_select');
       toast({ title: 'تم إنشاء الموكل', variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     }
   };
@@ -323,7 +323,7 @@ const DocumentGenerator = () => {
       setCases(prev => prev.filter(c => c.id !== caseId));
       setAllDocs(prev => prev.filter(d => d.case_id !== caseId));
       toast({ title: 'تم حذف الملف وجميع مستنداته', variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     }
   };
@@ -343,7 +343,7 @@ const DocumentGenerator = () => {
         opposing_party_address: newCase.opposing_party_address.trim() || null,
         description: newCase.description.trim() || null,
         assigned_to: user.id,
-      } as any).select().single();
+      } as unknown).select().single();
       if (error) throw error;
       const created = data as CaseFile;
       setCases(prev => [created, ...prev]);
@@ -354,7 +354,7 @@ const DocumentGenerator = () => {
       setChatMessages([]);
       setView('chat');
       toast({ title: 'تم إنشاء الملف', variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     }
   };
@@ -387,7 +387,7 @@ const DocumentGenerator = () => {
         parent_id: parentId,
         step_number: step,
         metadata: {},
-      } as any).select().single();
+      } as unknown).select().single();
       if (error) throw error;
 
       // Upload files as attachments
@@ -398,7 +398,7 @@ const DocumentGenerator = () => {
           if (!upErr) {
             await supabase.from('document_attachments').insert({
               document_id: data.id, file_name: file.name, file_path: path, file_type: file.type,
-            } as any);
+            } as unknown);
           }
         }
       }
@@ -406,7 +406,7 @@ const DocumentGenerator = () => {
       const newDoc = data as ThreadDoc;
       setAllDocs(prev => [...prev, newDoc]);
       toast({ title: 'تم حفظ مذكرة الخصم بالأرشيف', variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     } finally {
       setIsParsing(false);
@@ -433,12 +433,12 @@ const DocumentGenerator = () => {
           doc_type: docType,
           content: p.text.slice(0, 10000),
           file_name: p.name,
-        } as any).select().single();
+        } as unknown).select().single();
         if (error) throw error;
         if (data) setReferenceDocs(prev => [data as ReferenceDocument, ...prev]);
       }
       toast({ title: `تم رفع ${parsed.length} نموذج مرجعي`, variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     } finally {
       setIsUploadingRef(false);
@@ -446,12 +446,12 @@ const DocumentGenerator = () => {
   };
 
   const deleteReferenceDoc = async (id: string) => {
-    const { error } = await supabase.from('reference_documents').delete().eq('id', id) as any;
+    const { error } = await supabase.from('reference_documents').delete().eq('id', id) as unknown;
     if (!error) setReferenceDocs(prev => prev.filter(d => d.id !== id));
   };
 
   const updateRefDocType = async (id: string, newType: string) => {
-    const { error } = await supabase.from('reference_documents').update({ doc_type: newType }).eq('id', id) as any;
+    const { error } = await supabase.from('reference_documents').update({ doc_type: newType }).eq('id', id) as unknown;
     if (!error) setReferenceDocs(prev => prev.map(d => d.id === id ? { ...d, doc_type: newType } : d));
   };
 
@@ -498,7 +498,7 @@ const DocumentGenerator = () => {
       clientCIN: selectedClient?.cin || '',
       clientPhone: selectedClient?.phone || '',
       opposingParty: selectedCase.opposing_party || '',
-      opposingPartyAddress: (selectedCase as any).opposing_party_address || '',
+      opposingPartyAddress: (selectedCase as unknown).opposing_party_address || '',
       court: chatDocConfig.court || selectedCase.court || '',
       courtLevel: chatDocConfig.court_level || selectedCase.court_level || '',
       caseNumber: chatDocConfig.case_number || selectedCase.case_number || '',
@@ -573,7 +573,7 @@ const DocumentGenerator = () => {
           } catch { /* partial */ }
         }
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
       setChatMessages(prev => prev.filter(m => m.content !== ''));
     } finally {
@@ -605,13 +605,13 @@ const DocumentGenerator = () => {
         parent_id: parentId,
         step_number: step,
         metadata: {},
-      } as any).select().single();
+      } as unknown).select().single();
 
       if (error) throw error;
       const newDoc = data as ThreadDoc;
       setAllDocs(prev => [...prev, newDoc]);
       toast({ title: 'تم حفظ المستند', variant: 'success' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
     }
   };
@@ -659,7 +659,7 @@ const DocumentGenerator = () => {
       }
 
       // Strategy 2: Use stored header_data (reconstructed letterhead) if available
-      const headerData = lh.header_data as any;
+      const headerData = lh.header_data as unknown;
       const hasStoredStructure = headerData && headerData.version &&
         (headerData.headerParagraphs?.length > 0 || headerData.images?.length > 0);
 
@@ -685,7 +685,7 @@ const DocumentGenerator = () => {
         );
 
         const margins = getLhMargins(headerData) || { top: 1134, bottom: 1134, left: 1134, right: 1134 };
-        const sectionProps: any = {
+        const sectionProps: unknown = {
           children: contentParagraphs,
           properties: {
             page: {
@@ -696,7 +696,7 @@ const DocumentGenerator = () => {
           headers: { default: buildLhHeader(headerData) },
         };
 
-        if (headerData.footerParagraphs?.length > 0 || headerData.images?.some((img: any) => img.section === 'footer')) {
+        if (headerData.footerParagraphs?.length > 0 || headerData.images?.some((img: unknown) => img.section === 'footer')) {
           sectionProps.footers = { default: buildLhFooter(headerData) };
         }
 
@@ -708,7 +708,7 @@ const DocumentGenerator = () => {
 
       // No template and no stored structure
       toast({ title: 'لا يوجد ملف قالب أو بنية مخزنة لهذه الترويسة', variant: 'destructive' });
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error('Export error:', e);
       toast({ title: 'خطأ في التصدير', description: e.message, variant: 'destructive' });
     }

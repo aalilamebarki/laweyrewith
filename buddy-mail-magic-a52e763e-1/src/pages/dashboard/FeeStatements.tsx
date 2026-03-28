@@ -53,7 +53,7 @@ const FeeStatements = () => {
       const { generateFeeStatementDocxBlob } = await import('@/lib/export-fee-statement-docx');
       const blob = await generateFeeStatementDocxBlob(s);
       await docxPreviewRef.current?.previewBlob(blob);
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: 'خطأ في المعاينة', description: e.message, variant: 'destructive' });
     } finally { setPreviewing(null); }
   };
@@ -61,14 +61,14 @@ const FeeStatements = () => {
   const downloadPdf = async (s: FeeStatementRecord) => {
     setDownloading(`pdf-${s.id}`);
     try { const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads'); await downloadFeeStatementPdf(s); }
-    catch (e: any) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
   const downloadDocx = async (s: FeeStatementRecord) => {
     setDownloading(`docx-${s.id}`);
     try { const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx'); await exportFeeStatementDocx(s); }
-    catch (e: any) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 

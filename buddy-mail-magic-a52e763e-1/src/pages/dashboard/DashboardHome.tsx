@@ -306,7 +306,7 @@ const DashboardHome = () => {
               </div>
             ) : (
               <div className="space-y-2">
-                {upcomingSessions.map((s: any) => {
+                {upcomingSessions.map((s: unknown) => {
                   const label = getSessionLabel(s.session_date);
                   const day = new Date(s.session_date + 'T00:00:00');
                   return (
@@ -389,7 +389,7 @@ const DashboardHome = () => {
               </div>
             ) : (
               <div className="space-y-1.5">
-                {recentCases.map((c: any) => {
+                {recentCases.map((c: unknown) => {
                   const s = statusMap[c.status] || { label: c.status, cls: 'bg-muted-foreground' };
                   return (
                     <div

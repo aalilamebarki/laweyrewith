@@ -25,7 +25,7 @@ export interface CaseRecord {
   created_at: string;
   updated_at: string;
   last_synced_at: string | null;
-  last_sync_result: Record<string, any> | null;
+  last_sync_result: Record<string, unknown> | null;
   mahakim_status: string | null;
   mahakim_judge: string | null;
   mahakim_department: string | null;

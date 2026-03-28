@@ -37,7 +37,7 @@ const getDocTypeIcon = (docType: string) => {
 
 const DocumentDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const [doc, setDoc] = useState<any>(null);
+  const [doc, setDoc] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
@@ -68,7 +68,7 @@ const DocumentDetail = () => {
     return doc?.source || null;
   };
 
-  const getStatus = (d: any): DocStatus => {
+  const getStatus = (d: unknown): DocStatus => {
     if (d?.metadata?.status === 'repealed') return 'repealed';
     if (d?.metadata?.status === 'modified') return 'modified';
     return 'official';

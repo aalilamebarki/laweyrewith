@@ -172,7 +172,7 @@ const markdownComponents: Components = {
     <ol className="my-2.5 space-y-1.5 mr-0 counter-reset-legal">{children}</ol>
   ),
   li: ({ children, ...props }) => {
-    const ordered = (props as any).ordered;
+    const ordered = (props as unknown).ordered;
     const text = typeof children === 'string' ? children :
       Array.isArray(children) ? children.map(c => typeof c === 'string' ? c : '').join('') : '';
     

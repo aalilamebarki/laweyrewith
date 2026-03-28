@@ -64,14 +64,8 @@ export const useSyncQueue = (): SyncQueueState => {
   const isProcessingRef = useRef(false);
   const mountedRef = useRef(true);
 
-  // إذا كانت المزامنة معطّلة، نرجع الحالة الافتراضية مباشرة
-  if (!SYNC_ENABLED) {
-    return DISABLED_STATE;
-  }
-
-  // جلب الملفات القديمة (لم تتم مزامنتها خلال 24 ساعة)
   const fetchOutdatedCases = useCallback(async (): Promise<string[]> => {
-    if (!user) return [];
+    if (!SYNC_ENABLED || !user) return [];
 
     const staleThreshold = new Date(Date.now() - STALE_HOURS * 60 * 60 * 1000).toISOString();
 
@@ -118,7 +112,6 @@ export const useSyncQueue = (): SyncQueueState => {
     return caseIds.filter(id => !busyCaseIds.has(id) && !cooldownCaseIds.has(id));
   }, [user]);
 
-  // فحص نتائج دفعة بعد المعالجة
   const checkBatchResults = useCallback(async (batchIds: string[]) => {
     if (!mountedRef.current) return;
 
@@ -187,7 +180,6 @@ export const useSyncQueue = (): SyncQueueState => {
     }
   }, []);
 
-  // معالجة دفعة واحدة
   const processBatch = useCallback(async (batchIds: string[]) => {
     if (!user || batchIds.length === 0) return;
 
@@ -195,7 +187,6 @@ export const useSyncQueue = (): SyncQueueState => {
 
     const promises = batchIds.map(async (caseId) => {
       try {
-        // استدعاء Express API مباشرة بدلاً من Supabase Edge Function
         await fetch(`${API_BASE}/sync/${caseId}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -217,7 +208,6 @@ export const useSyncQueue = (): SyncQueueState => {
     }
   }, [user]);
 
-  // تشغيل الطابور
   const processQueue = useCallback(async () => {
     if (isProcessingRef.current || !mountedRef.current) return;
     isProcessingRef.current = true;
@@ -268,11 +258,10 @@ export const useSyncQueue = (): SyncQueueState => {
     }
   }, [fetchOutdatedCases, processBatch, checkBatchResults]);
 
-  // بدء المزامنة عند فتح لوحة التحكم
   useEffect(() => {
     mountedRef.current = true;
 
-    if (!user) return;
+    if (!SYNC_ENABLED || !user) return;
 
     const startTimeout = setTimeout(() => {
       processQueue();
@@ -290,6 +279,10 @@ export const useSyncQueue = (): SyncQueueState => {
       clearInterval(interval);
     };
   }, [user, processQueue]);
+
+  if (!SYNC_ENABLED) {
+    return DISABLED_STATE;
+  }
 
   return state;
 };
