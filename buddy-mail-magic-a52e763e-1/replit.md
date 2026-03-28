@@ -28,7 +28,8 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `POST /api/push/subscribe` — subscribe (auth required)
   - `POST /api/push/unsubscribe` — unsubscribe (auth required)
 - **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min)
-- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`
+- **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`
+- **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`
 
 ### Mahakim Scraper — TypeScript/Node.js (integrated in Express 3001)
 - **Engine**: Playwright + Chromium (NixOS bundled at `/nix/store/*/bin/chromium`)

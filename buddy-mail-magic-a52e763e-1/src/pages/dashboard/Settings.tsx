@@ -13,10 +13,12 @@ import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitB
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
 import SyncStatsSection from '@/components/settings/SyncStatsSection';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 
 const SettingsPage = () => {
   const { role } = useAuth();
   const push = usePushNotifications();
+  const notifPrefs = useNotificationPreferences();
   const [officeName, setOfficeName] = useState('');
   const [officeAddress, setOfficeAddress] = useState('');
   const [officePhone, setOfficePhone] = useState('');
@@ -427,24 +429,48 @@ const SettingsPage = () => {
 
             <Separator />
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               <Label className="text-sm font-semibold">أنواع التنبيهات:</Label>
-              <div className="space-y-2 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  <span>تذكير قبل 24 ساعة من الجلسة</span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">تذكير قبل 24 ساعة من الجلسة</span>
+                  <Switch
+                    checked={notifPrefs.prefs.session_reminder_24h}
+                    onCheckedChange={(v) => notifPrefs.update({ session_reminder_24h: v })}
+                    disabled={notifPrefs.saving}
+                  />
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  <span>تذكير عاجل قبل ساعة من الجلسة</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">تذكير عاجل قبل ساعة من الجلسة</span>
+                  <Switch
+                    checked={notifPrefs.prefs.session_reminder_1h}
+                    onCheckedChange={(v) => notifPrefs.update({ session_reminder_1h: v })}
+                    disabled={notifPrefs.saving}
+                  />
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  <span>تحديثات حالة القضايا من بوابة محاكم</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">تحديثات حالة القضايا من بوابة محاكم</span>
+                  <Switch
+                    checked={notifPrefs.prefs.case_status_updates}
+                    onCheckedChange={(v) => notifPrefs.update({ case_status_updates: v })}
+                    disabled={notifPrefs.saving}
+                  />
                 </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                  <span>إجراءات جديدة وأحكام</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">إجراءات جديدة وأحكام</span>
+                  <Switch
+                    checked={notifPrefs.prefs.new_procedures}
+                    onCheckedChange={(v) => notifPrefs.update({ new_procedures: v })}
+                    disabled={notifPrefs.saving}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">مزامنة تلقائية مع Google Calendar</span>
+                  <Switch
+                    checked={notifPrefs.prefs.gcal_auto_sync}
+                    onCheckedChange={(v) => notifPrefs.update({ gcal_auto_sync: v })}
+                    disabled={notifPrefs.saving}
+                  />
                 </div>
               </div>
             </div>

@@ -2,11 +2,10 @@ import { db } from "../db.js";
 import {
   courtSessions,
   cases,
-  notifications,
   sessionRemindersSent,
 } from "../../shared/schema.js";
 import { eq, and, gte, lte } from "drizzle-orm";
-import { sendPushToUser } from "./pushService.js";
+import { dispatchNotification } from "./notificationDispatcher.js";
 
 const MOROCCO_TZ = "Africa/Casablanca";
 
@@ -98,19 +97,17 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
         if (!sentSet.has(key24h)) {
           const message = `تذكير: لديك جلسة غداً في الملف "${caseLabel}" — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
 
-          await db.insert(notifications).values({
-            user_id: session.user_id,
-            case_id: session.case_id,
-            session_id: session.session_id,
+          await dispatchNotification({
+            userId: session.user_id,
+            caseId: session.case_id,
+            sessionId: session.session_id,
             message,
+            type: "session_reminder_24h",
+            pushTitle: "⚖️ تذكير بجلسة غداً",
+            pushUrl: `/dashboard/cases/${session.case_id}`,
+            pushTag: `session-24h-${session.session_id}`,
+            triggerGcalSync: true,
           });
-
-          await sendPushToUser(session.user_id, {
-            title: "⚖️ تذكير بجلسة غداً",
-            body: message,
-            url: `/dashboard/cases/${session.case_id}`,
-            tag: `session-24h-${session.session_id}`,
-          }).catch((e) => console.warn(`[reminders] push send error for session ${session.session_id}:`, e));
 
           await db.insert(sessionRemindersSent).values({
             session_id: session.session_id,
@@ -132,19 +129,16 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
           if (!sentSet.has(key1h)) {
             const message = `تذكير عاجل: جلستك في الملف "${caseLabel}" بعد أقل من ساعة — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
 
-            await db.insert(notifications).values({
-              user_id: session.user_id,
-              case_id: session.case_id,
-              session_id: session.session_id,
+            await dispatchNotification({
+              userId: session.user_id,
+              caseId: session.case_id,
+              sessionId: session.session_id,
               message,
+              type: "session_reminder_1h",
+              pushTitle: "🔔 جلسة بعد أقل من ساعة!",
+              pushUrl: `/dashboard/cases/${session.case_id}`,
+              pushTag: `session-1h-${session.session_id}`,
             });
-
-            await sendPushToUser(session.user_id, {
-              title: "🔔 جلسة بعد أقل من ساعة!",
-              body: message,
-              url: `/dashboard/cases/${session.case_id}`,
-              tag: `session-1h-${session.session_id}`,
-            }).catch((e) => console.warn(`[reminders] push send error for session ${session.session_id}:`, e));
 
             await db.insert(sessionRemindersSent).values({
               session_id: session.session_id,

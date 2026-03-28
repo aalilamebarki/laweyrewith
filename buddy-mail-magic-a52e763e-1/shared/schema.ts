@@ -399,6 +399,19 @@ export const sessionRemindersSent = pgTable("session_reminders_sent", {
   sent_at: timestamp("sent_at", { withTimezone: true }).defaultNow(),
 });
 
+export const notificationPreferences = pgTable("notification_preferences", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  user_id: uuid("user_id").notNull(),
+  push_enabled: boolean("push_enabled").default(true).notNull(),
+  session_reminder_24h: boolean("session_reminder_24h").default(true).notNull(),
+  session_reminder_1h: boolean("session_reminder_1h").default(true).notNull(),
+  case_status_updates: boolean("case_status_updates").default(true).notNull(),
+  new_procedures: boolean("new_procedures").default(true).notNull(),
+  gcal_auto_sync: boolean("gcal_auto_sync").default(true).notNull(),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
+});
+
 export const siteSettings = pgTable("site_settings", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   office_name: text("office_name"),

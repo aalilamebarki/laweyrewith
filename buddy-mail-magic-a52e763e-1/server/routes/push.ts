@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { db } from "../db.js";
-import { pushSubscriptions } from "../../shared/schema.js";
+import { pushSubscriptions, notificationPreferences } from "../../shared/schema.js";
 import { eq, and } from "drizzle-orm";
 import { getVapidPublicKey } from "../lib/pushService.js";
 
@@ -103,6 +103,96 @@ router.post("/unsubscribe", async (req: Request, res: Response) => {
     res.json({ ok: true });
   } catch (err) {
     console.error("[push] unsubscribe error:", err);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/preferences", async (req: Request, res: Response) => {
+  try {
+    const userId = await resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const rows = await db
+      .select()
+      .from(notificationPreferences)
+      .where(eq(notificationPreferences.user_id, userId))
+      .limit(1);
+
+    if (rows.length > 0) {
+      return res.json(rows[0]);
+    }
+
+    const defaults = {
+      user_id: userId,
+      push_enabled: true,
+      session_reminder_24h: true,
+      session_reminder_1h: true,
+      case_status_updates: true,
+      new_procedures: true,
+      gcal_auto_sync: true,
+    };
+    const [created] = await db.insert(notificationPreferences).values(defaults).returning();
+    res.json(created);
+  } catch (err) {
+    console.error("[push] preferences get error:", err);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/preferences", async (req: Request, res: Response) => {
+  try {
+    const userId = await resolveUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const allowedFields = [
+      "push_enabled",
+      "session_reminder_24h",
+      "session_reminder_1h",
+      "case_status_updates",
+      "new_procedures",
+      "gcal_auto_sync",
+    ] as const;
+
+    const updates: Record<string, boolean | Date> = { updated_at: new Date() };
+    for (const field of allowedFields) {
+      if (typeof req.body[field] === "boolean") {
+        updates[field] = req.body[field];
+      }
+    }
+
+    const existing = await db
+      .select({ id: notificationPreferences.id })
+      .from(notificationPreferences)
+      .where(eq(notificationPreferences.user_id, userId))
+      .limit(1);
+
+    if (existing.length > 0) {
+      const [updated] = await db
+        .update(notificationPreferences)
+        .set(updates)
+        .where(eq(notificationPreferences.user_id, userId))
+        .returning();
+      return res.json(updated);
+    }
+
+    const defaults = {
+      user_id: userId,
+      push_enabled: true,
+      session_reminder_24h: true,
+      session_reminder_1h: true,
+      case_status_updates: true,
+      new_procedures: true,
+      gcal_auto_sync: true,
+      ...updates,
+    };
+    const [created] = await db.insert(notificationPreferences).values(defaults).returning();
+    res.json(created);
+  } catch (err) {
+    console.error("[push] preferences update error:", err);
     res.status(500).json({ error: "Internal error" });
   }
 });

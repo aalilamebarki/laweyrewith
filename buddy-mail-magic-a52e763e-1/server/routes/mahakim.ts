@@ -16,8 +16,7 @@ import {
   getCaseParties,
   getCaseDecisions,
 } from "../lib/mahakim.js";
-import { sendPushToUser } from "../lib/pushService.js";
-import { triggerGcalSyncForUser } from "../lib/gcalAutoSync.js";
+import { dispatchNotification } from "../lib/notificationDispatcher.js";
 
 const router = Router();
 
@@ -864,20 +863,33 @@ async function saveScraperResult(
       }
     }
 
-    // إرسال Push Notification مجمّع
     if (notifMessages.length > 0) {
       const pushBody = notifMessages.join("\n");
-      sendPushToUser(userId, {
-        title: "⚖️ تحديث من بوابة محاكم",
-        body: pushBody.length > 200 ? pushBody.slice(0, 197) + "..." : pushBody,
-        url: `/dashboard/cases/${caseId}`,
-        tag: `sync-${caseId}`,
-      }).catch(() => {});
-    }
-
-    // مزامنة تلقائية مع Google Calendar
-    if (nextSessionDate && sessionId) {
-      triggerGcalSyncForUser(userId).catch(() => {});
+      const truncBody = pushBody.length > 200 ? pushBody.slice(0, 197) + "..." : pushBody;
+      const notifType = notifMessages.some((m: string) => m.includes("إجراء")) ? "new_procedure" as const : "case_status_update" as const;
+      dispatchNotification({
+        userId,
+        caseId,
+        sessionId: sessionId || undefined,
+        message: truncBody,
+        type: notifType,
+        pushTitle: "⚖️ تحديث من بوابة محاكم",
+        pushUrl: `/dashboard/cases/${caseId}`,
+        pushTag: `sync-${caseId}`,
+        triggerGcalSync: !!(nextSessionDate && sessionId),
+      }).catch((e) => console.warn("[mahakim] dispatch error:", e));
+    } else if (nextSessionDate && sessionId) {
+      dispatchNotification({
+        userId,
+        caseId,
+        sessionId,
+        message: `تم تحديث موعد الجلسة القادمة: ${nextSessionDate}`,
+        type: "case_status_update",
+        pushTitle: "📅 موعد جلسة جديد",
+        pushUrl: `/dashboard/cases/${caseId}`,
+        pushTag: `session-${caseId}`,
+        triggerGcalSync: true,
+      }).catch((e) => console.warn("[mahakim] dispatch error:", e));
     }
   }
 
