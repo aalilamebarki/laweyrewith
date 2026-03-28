@@ -79,8 +79,6 @@ build = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && npm run build"]
 [userenv]
 
 [userenv.shared]
-VAPID_PUBLIC_KEY = "BAcPkf-pnkIUfXRKgN1Yjfi6BYIArLFnE84-NjnRfVOGxu94o9UdDk6r0Q10ngEbtF5hrie5JVSmucen0ZcTmfA"
-VAPID_EMAIL = "mailto:admin@mahakimapp.com"
 
 [postMerge]
 path = "scripts/post-merge.sh"
