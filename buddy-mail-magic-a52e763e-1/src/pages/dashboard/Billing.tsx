@@ -17,6 +17,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
+import { supabase } from '@/integrations/supabase/client';
 import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadOption } from '@/hooks/useInvoices';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
@@ -134,6 +135,20 @@ const Billing = () => {
   const dlInvoicePdf = async (inv: InvoiceRecord) => {
     setDownloading(inv.id);
     try {
+      if (inv.pdf_path) {
+        // استخدام الـPDF المحفوظ مسبقاً في Storage
+        const { data, error } = await supabase.storage
+          .from('invoices')
+          .createSignedUrl(inv.pdf_path, 60);
+        if (!error && data?.signedUrl) {
+          const link = document.createElement('a');
+          link.href = data.signedUrl;
+          link.download = `وصل_أداء_${inv.clients?.full_name || ''}_${inv.invoice_number}.pdf`;
+          link.click();
+          return;
+        }
+      }
+      // fallback: توليد PDF عبر LibreOffice
       const { downloadInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
       await downloadInvoicePdf(inv);
     }

@@ -205,40 +205,38 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         payment_method: form.paymentMethod,
       });
 
-      const { generateInvoicePDF } = await import('@/lib/generate-invoice-pdf');
-      const pdfBlob = await generateInvoicePDF({
-        invoiceNumber,
-        signatureUuid: invoice.signature_uuid,
-        clientName: client?.full_name || 'غير محدد',
-        caseName: caseItem?.title,
-        caseNumber: caseItem?.case_number || undefined,
-        caseType: caseItem?.case_type || undefined,
-        amount,
-        description: form.description || undefined,
-        paymentMethod: form.paymentMethod,
-        date: formatDateArabic(now, { year: 'numeric', month: 'long', day: 'numeric' }),
-        lawyerName: letterhead?.lawyer_name || 'مكتب المحاماة',
-        letterhead: letterhead ? {
-          lawyerName: letterhead.lawyer_name,
-          nameFr: letterhead.name_fr,
-          titleAr: letterhead.title_ar,
-          titleFr: letterhead.title_fr,
-          barNameAr: letterhead.bar_name_ar,
-          barNameFr: letterhead.bar_name_fr,
-          address: letterhead.address,
-          city: letterhead.city,
-          phone: letterhead.phone,
-          email: letterhead.email,
-        } : undefined,
-      });
-
-      const pdfPath = `${user.id}/${invoice.id}.pdf`;
-      const { error: uploadError } = await supabase.storage
+      // جلب الوصل كاملاً مع علاقاته لتوليد HTML الجديد
+      const { data: fullInvoice } = await supabase
         .from('invoices')
-        .upload(pdfPath, pdfBlob, { contentType: 'application/pdf' });
-      if (uploadError) throw uploadError;
+        .select('*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)')
+        .eq('id', invoice.id)
+        .single();
 
-      await supabase.from('invoices').update({ pdf_path: pdfPath }).eq('id', invoice.id);
+      if (fullInvoice) {
+        try {
+          const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
+          const html = await generateReceiptHtml(fullInvoice as unknown as import('@/hooks/useInvoices').InvoiceRecord);
+
+          const res = await fetch('/api/html-to-pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ html }),
+          });
+
+          if (res.ok) {
+            const pdfBlob = await res.blob();
+            const pdfPath = `${user.id}/${invoice.id}.pdf`;
+            const { error: uploadError } = await supabase.storage
+              .from('invoices')
+              .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
+            if (!uploadError) {
+              await supabase.from('invoices').update({ pdf_path: pdfPath }).eq('id', invoice.id);
+            }
+          }
+        } catch {
+          // PDF generation failure is non-fatal — invoice is still saved
+        }
+      }
 
       toast({ title: 'تم إنشاء الوصل بنجاح', variant: 'success' });
       setForm({ clientId: '', caseId: '', letterheadId: '', feeStatementId: '', amount: '', description: '', paymentMethod: 'cash' });
