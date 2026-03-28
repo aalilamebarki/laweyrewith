@@ -1,12 +1,33 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 
 const Profile = () => {
   const { user, role } = useAuth();
+  const [fullName, setFullName] = useState(user?.user_metadata?.full_name || '');
+  const [saving, setSaving] = useState(false);
+
+  const handleUpdateProfile = async () => {
+    setSaving(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: { full_name: fullName },
+      });
+      if (error) throw error;
+      toast.success('تم تحديث الملف الشخصي بنجاح');
+    } catch (err: any) {
+      toast.error(err.message || 'فشل في تحديث الملف الشخصي');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -28,9 +49,16 @@ const Profile = () => {
           </div>
           <div className="space-y-2">
             <Label>الاسم الكامل</Label>
-            <Input placeholder="الاسم الكامل" defaultValue={user?.user_metadata?.full_name || ''} />
+            <Input
+              placeholder="الاسم الكامل"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
           </div>
-          <Button>تحديث الملف</Button>
+          <Button onClick={handleUpdateProfile} disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin ml-2" />}
+            تحديث الملف
+          </Button>
         </CardContent>
       </Card>
     </div>
