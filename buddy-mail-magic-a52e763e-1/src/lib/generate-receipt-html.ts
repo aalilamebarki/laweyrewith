@@ -447,29 +447,14 @@ ${invoice.description ? `
   ${esc(legalFr)}
 </div>
 
-<!-- ══════════════ QR (LEFT) + SIGNATURE (RIGHT) ══════════════
-     RTL: first td = RIGHT, second td = LEFT
-═══════════════════════════════════════════════════════════════ -->
+<!-- ══════════════ SIGNATURE (full width) ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
-
-    <!-- SIGNATURE — RIGHT in RTL (first td) -->
-    <td width="55%" style="text-align:center; vertical-align:top; padding-top:4px;">
+    <td style="text-align:center; vertical-align:top; padding:6px 0 2px;">
       <div style="font-size:13px; font-weight:bold; color:${DARK}; margin-bottom:4px;">التوقيع والختم</div>
       <div style="font-size:12px; color:${MUTED}; direction:ltr; margin-bottom:0;">Signature et cachet</div>
-      <!-- Empty space for physical signature & stamp -->
-      <div style="height:70px;"></div>
+      <div style="height:62px;"></div>
     </td>
-
-    <!-- QR — LEFT in RTL (second td) -->
-    <td width="45%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
-      <img src="${qrDataUrl}" width="88" height="88" alt="QR"
-           style="display:block; margin:0 auto; border:1px solid ${BORDER}; padding:3px;"/>
-      <div style="font-size:8px; color:${MUTED}; margin-top:3px; direction:ltr; text-align:center;">
-        Scan pour vérifier l'authenticité
-      </div>
-    </td>
-
   </tr>
 </table>
 
@@ -484,38 +469,86 @@ ${invoice.description ? `
       </div>`
     : ''}
 
-  <!-- ── Security seal row ── -->
-  <div class="seal-box">
+  <!-- ══ UNIFIED SECURITY BAR ══ -->
+  <div style="
+    border:2px solid ${ACCENT};
+    border-radius:8px;
+    overflow:hidden;
+    margin-top:8px;
+    background:${WHITE};
+    box-shadow:0 1px 4px rgba(0,0,0,0.07);
+  ">
 
-    <!-- Seal QR (hash) -->
-    <div style="flex-shrink:0; text-align:center;">
-      <img src="${sealQrUrl}" width="56" height="56" alt="Seal QR"
-           style="display:block; border:1px solid ${BORDER}; padding:2px;"/>
-      <div style="font-size:6.5px; color:${MUTED}; margin-top:2px; direction:ltr;">رمز التوثيق</div>
+    <!-- Top label bar -->
+    <div style="
+      background:${ACCENT};
+      padding:4px 12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      direction:rtl;
+    ">
+      <span style="color:${WHITE}; font-size:8px; font-weight:700; letter-spacing:0.5px;">
+        شريط التحقق الأمني — Bande de sécurité
+      </span>
+      <span style="color:${WHITE}; font-size:7.5px; opacity:0.85; direction:ltr;">
+        ${esc(invoice.invoice_number)}
+      </span>
     </div>
 
-    <!-- Seal info (center) -->
-    <div style="flex:1; text-align:center;">
-      <div style="font-size:8.5px; color:${MUTED}; margin-bottom:3px; font-weight:600; direction:rtl;">
-        ختم التحقق الرقمي &nbsp;·&nbsp; Sceau de vérification
+    <!-- QRs + Seal code row -->
+    <div style="display:flex; align-items:stretch; direction:ltr;">
+
+      <!-- LEFT: Seal QR (hash verification) -->
+      <div style="
+        flex-shrink:0; text-align:center; padding:8px 10px;
+        border-right:1px solid ${BORDER};
+        background:${BG};
+      ">
+        <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR"
+             style="display:block; margin:0 auto;"/>
+        <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">
+          رمز التوثيق
+        </div>
+        <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Code d'authenticité</div>
       </div>
-      <div class="seal-code">${seal}</div>
-      <div style="font-size:7px; color:#b0bcc8; margin-top:3px; direction:ltr;">
-        SHA-256 · ${esc(invoice.invoice_number)} · وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+
+      <!-- CENTER: Seal info -->
+      <div style="flex:1; text-align:center; padding:8px 10px; display:flex; flex-direction:column; justify-content:center; gap:4px;">
+        <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl;">
+          ختم التحقق الرقمي (SHA-256)
+        </div>
+        <div class="seal-code" style="font-size:8.5px;">${seal}</div>
+        <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
+        <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
+          وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+        </div>
       </div>
-    </div>
 
-    <!-- Verify QR (URL) -->
-    <div style="flex-shrink:0; text-align:center;">
-      <img src="${qrDataUrl}" width="56" height="56" alt="Verify QR"
-           style="display:block; border:1px solid ${BORDER}; padding:2px; margin:0 auto;"/>
-      <div style="font-size:6.5px; color:${MUTED}; margin-top:2px; direction:ltr;">رابط التحقق</div>
-    </div>
+      <!-- RIGHT: Verify QR (URL) -->
+      <div style="
+        flex-shrink:0; text-align:center; padding:8px 10px;
+        border-left:1px solid ${BORDER};
+        background:${BG};
+      ">
+        <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR"
+             style="display:block; margin:0 auto;"/>
+        <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">
+          رابط التحقق
+        </div>
+        <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Lien de vérification</div>
+      </div>
 
-  </div>
+    </div><!-- end QR row -->
 
-  <!-- Bottom microtext ribbon -->
-  <div class="microtext-ribbon" style="margin-top:7px; margin-bottom:0;">${micro}</div>
+    <!-- Bottom microtext ribbon -->
+    <div class="microtext-ribbon" style="
+      border-top:1px solid ${BORDER};
+      margin:0; padding:2px 0;
+      background:${BG};
+    ">${micro}</div>
+
+  </div><!-- end security bar -->
 </div>
 
 </div><!-- #receipt -->
