@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { displayCaseNumber } from '@/lib/formatters';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,16 +8,17 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
-  Gavel, RefreshCw, Phone, Building2
+  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,14 +29,6 @@ import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
 import { resolvePortalCourts, parseCaseNumber } from '@/lib/court-mapping';
-
-const SESSION_ACTIONS = [
-  { value: 'attend', label: 'الحضور' },
-  { value: 'prepare_memo', label: 'تحضير مذكرة' },
-  { value: 'prepare_docs', label: 'تحضير وثائق' },
-  { value: 'pay_fees', label: 'أداء الرسوم' },
-  { value: 'other', label: 'أخرى' },
-];
 
 const getSessionStatus = (dateStr: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -84,10 +77,37 @@ const CaseDetail = () => {
   const [editingSession, setEditingSession] = useState<any>(null);
   const [sessionDate, setSessionDate] = useState<Date | undefined>(undefined);
   const [sessionNotes, setSessionNotes] = useState('');
-  const [sessionAction, setSessionAction] = useState('attend');
+  const [sessionAction, setSessionAction] = useState('');
+  const [actionPopoverOpen, setActionPopoverOpen] = useState(false);
+  const [actionSearch, setActionSearch] = useState('');
+  const [actionOptions, setActionOptions] = useState<string[]>([]);
   const [sessionTime, setSessionTime] = useState('');
   const [sessionRoom, setSessionRoom] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const fetchActions = useCallback(async () => {
+    const { data } = await supabase
+      .from('required_actions')
+      .select('label')
+      .order('label');
+    if (data) setActionOptions(data.map(d => d.label));
+  }, []);
+
+  useEffect(() => { fetchActions(); }, [fetchActions]);
+
+  const filteredActions = useMemo(() => {
+    if (!actionSearch) return actionOptions;
+    const normalize = (s: string) =>
+      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
+       .replace(/^ال/g, '').replace(/ ال/g, ' ')
+       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+       .toLowerCase().trim();
+    const words = normalize(actionSearch).split(/\s+/).filter(Boolean);
+    return actionOptions.filter(a => {
+      const norm = normalize(a);
+      return words.every(w => norm.includes(w));
+    });
+  }, [actionOptions, actionSearch]);
 
   const [editingCaseNumber, setEditingCaseNumber] = useState(false);
   const [caseNumberEdit, setCaseNumberEdit] = useState('');
@@ -177,7 +197,8 @@ const CaseDetail = () => {
     setEditingSession(session);
     setSessionDate(new Date(session.session_date + 'T00:00:00'));
     setSessionNotes(session.notes || '');
-    setSessionAction(session.required_action || 'attend');
+    setSessionAction(session.required_action || '');
+    setActionSearch('');
     setSessionTime(session.session_time || '');
     setSessionRoom(session.court_room || '');
     setSessionDialogOpen(true);
@@ -187,7 +208,8 @@ const CaseDetail = () => {
     setEditingSession(null);
     setSessionDate(undefined);
     setSessionNotes('');
-    setSessionAction('attend');
+    setSessionAction('');
+    setActionSearch('');
     setSessionTime('');
     setSessionRoom('');
     setSessionDialogOpen(true);
@@ -195,12 +217,13 @@ const CaseDetail = () => {
 
   const handleSaveSession = async () => {
     if (!sessionDate || !user || !id) { toast.error('يرجى اختيار تاريخ الجلسة'); return; }
+    if (!sessionAction.trim()) { toast.error('يرجى تحديد المطلوب في هذه الجلسة'); return; }
     setSaving(true);
     try {
       const payload: any = {
         session_date: format(sessionDate, 'yyyy-MM-dd'),
         notes: sessionNotes || null,
-        required_action: sessionAction,
+        required_action: sessionAction.trim(),
         session_time: sessionTime || null,
         court_room: sessionRoom || null,
         status: 'scheduled',
@@ -214,7 +237,14 @@ const CaseDetail = () => {
         if (error) throw error;
         toast.success('تمت إضافة الجلسة');
       }
+      // Auto-save custom action if not in options
+      const trimmedAction = sessionAction.trim();
+      if (trimmedAction && !actionOptions.includes(trimmedAction)) {
+        setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, 'ar')));
+        supabase.from('required_actions').insert({ label: trimmedAction, user_id: user.id }).single();
+      }
       setSessionDialogOpen(false);
+      setActionSearch('');
       fetchData();
     } catch { toast.error('خطأ في حفظ الجلسة'); }
     setSaving(false);
@@ -719,12 +749,13 @@ const CaseDetail = () => {
       </Tabs>
 
       {/* ────────── Session Dialog ────────── */}
-      <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) setEditingSession(null); }}>
+      <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) { setEditingSession(null); setActionSearch(''); } }}>
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
             <DialogTitle>{editingSession ? 'تعديل الجلسة' : 'إضافة جلسة جديدة'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Date */}
             <div className="space-y-2">
               <Label>تاريخ الجلسة *</Label>
               <Popover>
@@ -740,6 +771,65 @@ const CaseDetail = () => {
               </Popover>
             </div>
 
+            {/* Required action — combobox */}
+            <div className="space-y-2">
+              <Label>المطلوب في هذه الجلسة *</Label>
+              <Popover open={actionPopoverOpen} onOpenChange={setActionPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
+                    {sessionAction || <span className="text-muted-foreground">اختر المطلوب...</span>}
+                    <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-full p-0 pointer-events-auto" align="start">
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="ابحث أو اكتب مطلوباً جديداً..."
+                      value={actionSearch}
+                      onValueChange={setActionSearch}
+                    />
+                    <CommandList>
+                      {filteredActions.length === 0 && !actionSearch.trim() && (
+                        <CommandEmpty>لا توجد خيارات</CommandEmpty>
+                      )}
+                      {actionSearch.trim() && !actionOptions.includes(actionSearch.trim()) && (
+                        <CommandGroup heading="إضافة جديد">
+                          <CommandItem
+                            value={`__add__${actionSearch.trim()}`}
+                            onSelect={() => {
+                              setSessionAction(actionSearch.trim());
+                              setActionSearch('');
+                              setActionPopoverOpen(false);
+                            }}
+                          >
+                            <Plus className="h-4 w-4 ml-2" />
+                            إضافة: <span className="font-medium mr-1">{actionSearch.trim()}</span>
+                          </CommandItem>
+                        </CommandGroup>
+                      )}
+                      <CommandGroup>
+                        {filteredActions.map(action => (
+                          <CommandItem
+                            key={action}
+                            value={action}
+                            onSelect={() => {
+                              setSessionAction(action);
+                              setActionSearch('');
+                              setActionPopoverOpen(false);
+                            }}
+                          >
+                            <Check className={cn("h-4 w-4 ml-2", sessionAction === action ? "opacity-100" : "opacity-0")} />
+                            {action}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {/* Time & Room */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
                 <Label>ساعة الجلسة</Label>
@@ -762,32 +852,20 @@ const CaseDetail = () => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>الإجراء المطلوب</Label>
-              <Select value={sessionAction} onValueChange={setSessionAction}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SESSION_ACTIONS.map(a => (
-                    <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
+            {/* Notes */}
             <div className="space-y-2">
               <Label>ملاحظات</Label>
-              <Input
+              <Textarea
                 value={sessionNotes}
                 onChange={e => setSessionNotes(e.target.value)}
-                placeholder="مثال: تقديم مذكرة جوابية"
+                placeholder="ملاحظات اختيارية..."
+                rows={3}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleSaveSession} disabled={saving || !sessionDate}>
+            <Button onClick={handleSaveSession} disabled={saving || !sessionDate || !sessionAction.trim()}>
               {saving ? 'جاري الحفظ...' : editingSession ? 'تعديل' : 'إضافة'}
             </Button>
           </DialogFooter>
