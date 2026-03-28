@@ -130,6 +130,18 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 - Process manager for production deployment of both Express and Python scraper
 - Config in `ecosystem.config.js`
 
+### Court Map Page (`/court-map`)
+- **Public interactive page** showing the full Moroccan judicial hierarchy
+- Three view modes: Tree (hierarchical), Cards (grid), and Table
+- Filters: by specialization (civil/commercial/administrative), city, and text search
+- Click appellate court to expand/collapse primary courts with animation
+- Click any court to see detail card with info and Mahakim portal link
+- For logged-in users: badges showing active case count and upcoming sessions per court
+- Stats bar at top showing court counts by type
+- SEO optimized with meta tags and JSON-LD structured data
+- API endpoint: `GET /api/court-stats` returns case/session counts grouped by court name
+- Navigation: linked from Navbar, DashboardSidebar footer, and Blog-style nav
+
 ### Key npm Packages
 - `drizzle-orm` + `drizzle-kit` — ORM and migrations
 - `@supabase/supabase-js` — Supabase client

@@ -9,7 +9,7 @@ import {
   FileText, DollarSign, BarChart3, Settings, User,
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
-  ChevronDown, ChevronUp, MapPin,
+  ChevronDown, ChevronUp, MapPin, Building2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -245,6 +245,22 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
 
       {/* ── Footer ── */}
       <div className="p-2.5 border-t border-border/60 shrink-0 space-y-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Link to="/court-map" onClick={onNavigate} className="block">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2.5 text-muted-foreground hover:text-foreground text-xs h-8 rounded-lg"
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                خريطة المحاكم
+              </Button>
+            </Link>
+          </TooltipTrigger>
+          <TooltipContent side="left">خريطة المحاكم المغربية</TooltipContent>
+        </Tooltip>
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Link to="/" onClick={onNavigate} className="block">

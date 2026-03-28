@@ -1,177 +1,668 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory } from '@/lib/court-mapping';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  Scale, Search, ChevronDown, ChevronUp, Building2, MapPin,
+  ExternalLink, Filter, LayoutGrid, List, TreePine, X, Menu,
+  Landmark, Briefcase, ShieldCheck, Hash, FolderOpen, CalendarDays,
+  BarChart3, ArrowLeft, Gavel,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
 import {
-  Scale, Search, Building2, ChevronDown, ChevronUp,
-  Gavel, CalendarDays, ExternalLink, LayoutGrid, List,
-  Network, MapPin, ArrowLeft, Landmark, Briefcase,
-  ShieldCheck, TreePine, ChevronLeft,
-} from 'lucide-react';
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import Navbar from '@/components/landing/Navbar';
-import Footer from '@/components/landing/Footer';
+import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory } from '@/lib/court-mapping';
+import { supabase } from '@/integrations/supabase/client';
+import ThemeToggle from '@/components/ThemeToggle';
 
 type ViewMode = 'tree' | 'cards' | 'table';
+type CategoryFilter = 'all' | CourtCategory;
 
-const CATEGORY_CONFIG: Record<CourtCategory, { label: string; icon: typeof Scale; color: string; bg: string; border: string; count: number }> = {
+const categoryConfig: Record<CategoryFilter, { label: string; icon: typeof Scale; color: string }> = {
+  all: { label: 'الكل', icon: Building2, color: 'bg-primary/10 text-primary' },
+  civil: { label: 'مدني', icon: Landmark, color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' },
+  commercial: { label: 'تجاري', icon: Briefcase, color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+  administrative: { label: 'إداري', icon: ShieldCheck, color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
+};
+
+const categoryBadgeColor: Record<CourtCategory, string> = {
+  civil: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+  commercial: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+  administrative: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+};
+
+const categoryLabel: Record<CourtCategory, string> = {
+  civil: 'مدني',
+  commercial: 'تجاري',
+  administrative: 'إداري',
+};
+
+const MAHAKIM_PORTAL = 'https://www.mahakim.ma';
+
+function buildMahakimLink(portalLabel: string): string {
+  return `${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(portalLabel)}`;
+}
+
+const jurisdictionInfo: Record<CourtCategory, { jurisdiction: string; codeTypes: { range: string; label: string }[] }> = {
   civil: {
-    label: 'محاكم مدنية وجنائية',
-    icon: Landmark,
-    color: 'text-blue-600 dark:text-blue-400',
-    bg: 'bg-blue-50 dark:bg-blue-950/50',
-    border: 'border-blue-200 dark:border-blue-800',
-    count: COURT_HIERARCHY.filter(c => c.category === 'civil').length,
+    jurisdiction: 'القضايا المدنية والجنائية والأسرية والعقارية والاجتماعية',
+    codeTypes: [
+      { range: '11xx-17xx', label: 'مدني (رئاسة، أكرية، عقار، اجتماعي، أحوال شخصية، قرب)' },
+      { range: '21xx-29xx', label: 'زجري (جنحي، أحداث، تحقيق، سير، مستأنف)' },
+      { range: '31xx-32xx', label: 'شكايات ومحاضر' },
+      { range: '41xx', label: 'تنفيذ زجري' },
+      { range: '61xx-68xx', label: 'تنفيذات وتبليغات مدنية' },
+    ],
   },
   commercial: {
-    label: 'محاكم تجارية',
-    icon: Briefcase,
-    color: 'text-amber-600 dark:text-amber-400',
-    bg: 'bg-amber-50 dark:bg-amber-950/50',
-    border: 'border-amber-200 dark:border-amber-800',
-    count: COURT_HIERARCHY.filter(c => c.category === 'commercial').length,
+    jurisdiction: 'النزاعات التجارية وصعوبات المقاولة والقضايا الاستعجالية التجارية',
+    codeTypes: [
+      { range: '81xx', label: 'مؤسسة الرئيس (استعجالي)' },
+      { range: '82xx', label: 'شعبة الموضوع' },
+      { range: '83xx', label: 'صعوبات المقاولة' },
+      { range: '84xx', label: 'تبليغات تجارية' },
+      { range: '85xx', label: 'تنفيذات تجارية' },
+    ],
   },
   administrative: {
-    label: 'محاكم إدارية',
-    icon: ShieldCheck,
-    color: 'text-emerald-600 dark:text-emerald-400',
-    bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-    border: 'border-emerald-200 dark:border-emerald-800',
-    count: COURT_HIERARCHY.filter(c => c.category === 'administrative').length,
+    jurisdiction: 'الطعون ضد القرارات الإدارية ومنازعات الوظيفة العمومية والضرائب',
+    codeTypes: [
+      { range: '71xx', label: 'محاكم إدارية ابتدائية' },
+      { range: '72xx', label: 'محاكم استئناف إدارية' },
+      { range: '73xx-76xx', label: 'تبليغات وتنفيذات إدارية' },
+    ],
   },
 };
 
-const totalPrimary = COURT_HIERARCHY.reduce((sum, c) => sum + c.primaryCourts.length, 0);
+function extractCity(label: string): string {
+  const match = label.match(/ب(.+)$/);
+  return match ? match[1].trim() : '';
+}
+
+function getGeoDistribution(): { city: string; appellate: number; primary: number }[] {
+  const cityMap: Record<string, { appellate: number; primary: number }> = {};
+  COURT_HIERARCHY.forEach(ac => {
+    const acCity = extractCity(ac.label) || ac.portalLabel;
+    if (!cityMap[acCity]) cityMap[acCity] = { appellate: 0, primary: 0 };
+    cityMap[acCity].appellate += 1;
+    ac.primaryCourts.forEach(pc => {
+      const pcCity = extractCity(pc.label) || pc.portalLabel;
+      if (!cityMap[pcCity]) cityMap[pcCity] = { appellate: 0, primary: 0 };
+      cityMap[pcCity].primary += 1;
+    });
+  });
+  return Object.entries(cityMap)
+    .map(([city, counts]) => ({ city, ...counts }))
+    .sort((a, b) => (b.appellate + b.primary) - (a.appellate + a.primary));
+}
+
+function getAllCities(): string[] {
+  const cities = new Set<string>();
+  COURT_HIERARCHY.forEach(ac => {
+    const city = extractCity(ac.label);
+    if (city) cities.add(city);
+    ac.primaryCourts.forEach(pc => {
+      const c = extractCity(pc.label);
+      if (c) cities.add(c);
+    });
+  });
+  return Array.from(cities).sort();
+}
+
+interface CourtStats {
+  [courtName: string]: { cases: number; sessions: number };
+}
 
 const CourtMap = () => {
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
-  const [search, setSearch] = useState('');
-  const [expandedCourts, setExpandedCourts] = useState<Set<string>>(new Set());
-  const { user } = useAuth();
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [cityFilter, setCityFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedCourts, setExpandedCourts] = useState<Set<number>>(new Set());
+  const [selectedCourt, setSelectedCourt] = useState<{ type: 'appellate' | 'primary'; acIdx: number; pcIdx?: number } | null>(null);
+  const [mobileNav, setMobileNav] = useState(false);
 
-  const { data: courtStats } = useQuery({
-    queryKey: ['court_stats', user?.id],
+  const cities = useMemo(() => getAllCities(), []);
+
+  const { data: session } = useQuery({
+    queryKey: ['auth-session-court-map'],
     queryFn: async () => {
-      const session = await supabase.auth.getSession();
-      const token = session.data.session?.access_token;
-      if (!token) return { stats: [], authenticated: false };
-      const res = await fetch('/api/courts/stats', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return res.json();
+      const { data } = await supabase.auth.getSession();
+      return data.session;
     },
-    enabled: !!user,
     staleTime: 5 * 60 * 1000,
   });
 
-  const statsMap = useMemo(() => {
-    const map: Record<string, { cases: number; sessions: number }> = {};
-    if (courtStats?.stats) {
-      for (const s of courtStats.stats) {
-        map[s.court] = { cases: s.cases, sessions: s.sessions };
-      }
-    }
-    return map;
-  }, [courtStats]);
+  const isLoggedIn = !!session?.user;
+
+  const { data: courtStats } = useQuery<CourtStats>({
+    queryKey: ['court-stats'],
+    queryFn: async () => {
+      const res = await fetch('/api/court-stats', {
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      });
+      if (!res.ok) return {};
+      return res.json();
+    },
+    enabled: isLoggedIn,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const filteredHierarchy = useMemo(() => {
-    if (!search.trim()) return COURT_HIERARCHY;
-    const q = search.trim().toLowerCase();
-    return COURT_HIERARCHY.filter(court =>
-      court.label.toLowerCase().includes(q) ||
-      court.primaryCourts.some(pc => pc.label.toLowerCase().includes(q))
-    );
-  }, [search]);
-
-  const toggleCourt = (label: string) => {
-    setExpandedCourts(prev => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    });
-  };
-
-  const expandAll = (category: CourtCategory) => {
-    const courts = filteredHierarchy.filter(c => c.category === category);
-    setExpandedCourts(prev => {
-      const next = new Set(prev);
-      const allExpanded = courts.every(c => next.has(c.label));
-      if (allExpanded) {
-        courts.forEach(c => next.delete(c.label));
-      } else {
-        courts.forEach(c => next.add(c.label));
+    const q = searchQuery.trim().toLowerCase();
+    return COURT_HIERARCHY.map((ac, idx) => ({ ...ac, _idx: idx })).filter(ac => {
+      if (categoryFilter !== 'all' && ac.category !== categoryFilter) return false;
+      if (cityFilter) {
+        const acCity = extractCity(ac.label);
+        const hasPcInCity = ac.primaryCourts.some(pc => extractCity(pc.label) === cityFilter);
+        if (acCity !== cityFilter && !hasPcInCity) return false;
       }
+      if (q) {
+        const acMatch = ac.label.toLowerCase().includes(q) || ac.portalLabel.toLowerCase().includes(q);
+        const pcMatch = ac.primaryCourts.some(pc => pc.label.toLowerCase().includes(q) || pc.portalLabel.toLowerCase().includes(q));
+        if (!acMatch && !pcMatch) return false;
+      }
+      return true;
+    });
+  }, [categoryFilter, cityFilter, searchQuery]);
+
+  const stats = useMemo(() => {
+    const civil = COURT_HIERARCHY.filter(c => c.category === 'civil').length;
+    const commercial = COURT_HIERARCHY.filter(c => c.category === 'commercial').length;
+    const administrative = COURT_HIERARCHY.filter(c => c.category === 'administrative').length;
+    const totalPrimary = COURT_HIERARCHY.reduce((s, ac) => s + ac.primaryCourts.length, 0);
+    return { civil, commercial, administrative, total: civil + commercial + administrative, totalPrimary };
+  }, []);
+
+  const toggleExpand = useCallback((idx: number) => {
+    setExpandedCourts(prev => {
+      const next = new Set(prev);
+      if (next.has(idx)) next.delete(idx);
+      else next.add(idx);
       return next;
     });
+  }, []);
+
+  const handleSelectCourt = useCallback((type: 'appellate' | 'primary', acIdx: number, pcIdx?: number) => {
+    setSelectedCourt(prev => {
+      if (prev && prev.type === type && prev.acIdx === acIdx && prev.pcIdx === pcIdx) return null;
+      return { type, acIdx, pcIdx };
+    });
+  }, []);
+
+  const getCourtStat = (name: string) => courtStats?.[name] || { cases: 0, sessions: 0 };
+
+  const clearFilters = () => {
+    setCategoryFilter('all');
+    setCityFilter('');
+    setSearchQuery('');
   };
 
-  const getCourtBadge = (courtName: string) => {
-    const stat = statsMap[courtName];
-    if (!stat || (stat.cases === 0 && stat.sessions === 0)) return null;
-    return stat;
+  const hasFilters = categoryFilter !== 'all' || cityFilter || searchQuery;
+
+  const geoDistribution = useMemo(() => getGeoDistribution(), []);
+
+  const selectedCourtData = useMemo(() => {
+    if (!selectedCourt) return null;
+    const ac = COURT_HIERARCHY[selectedCourt.acIdx];
+    if (!ac) return null;
+    const info = jurisdictionInfo[ac.category];
+    if (selectedCourt.type === 'appellate') {
+      return {
+        name: ac.label,
+        city: extractCity(ac.label),
+        category: ac.category,
+        portalLabel: ac.portalLabel,
+        type: 'استئناف' as const,
+        primaryCount: ac.primaryCourts.length,
+        jurisdiction: info.jurisdiction,
+        codeTypes: info.codeTypes,
+        mahakimLink: buildMahakimLink(ac.portalLabel),
+      };
+    }
+    const pc = ac.primaryCourts[selectedCourt.pcIdx!];
+    if (!pc) return null;
+    return {
+      name: pc.label,
+      city: extractCity(pc.label),
+      category: ac.category,
+      portalLabel: pc.portalLabel,
+      type: 'ابتدائية' as const,
+      parentCourt: ac.label,
+      jurisdiction: info.jurisdiction,
+      codeTypes: info.codeTypes,
+      mahakimLink: buildMahakimLink(pc.portalLabel),
+    };
+  }, [selectedCourt]);
+
+  const schemaData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'خريطة المحاكم المغربية - التسلسل الهرمي الكامل',
+    description: 'خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف، والمحاكم الابتدائية مع التسلسل الهرمي والاختصاص.',
+    url: typeof window !== 'undefined' ? `${window.location.origin}/court-map` : '',
+    inLanguage: 'ar',
+    publisher: {
+      '@type': 'Organization',
+      name: 'محاماة ذكية',
+      url: typeof window !== 'undefined' ? window.location.origin : '',
+    },
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: typeof window !== 'undefined' ? window.location.origin : '' },
+        { '@type': 'ListItem', position: 2, name: 'خريطة المحاكم', item: typeof window !== 'undefined' ? `${window.location.origin}/court-map` : '' },
+      ],
+    },
   };
 
-  const renderTreeView = (courts: AppellateCourt[]) => (
-    <div className="space-y-2">
-      {courts.map((court) => {
-        const isExpanded = expandedCourts.has(court.label);
-        const config = CATEGORY_CONFIG[court.category];
-        const badge = getCourtBadge(court.label);
+  return (
+    <>
+      <Helmet>
+        <title>خريطة المحاكم المغربية - التسلسل الهرمي الكامل | محاماة ذكية</title>
+        <meta name="description" content="خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف (22 محكمة)، والمحاكم الابتدائية مع التبعية والاختصاص." />
+        <link rel="canonical" href={typeof window !== 'undefined' ? `${window.location.origin}/court-map` : ''} />
+        <script type="application/ld+json">{JSON.stringify(schemaData)}</script>
+      </Helmet>
 
-        return (
-          <div key={court.label} className="group">
-            <button
-              onClick={() => toggleCourt(court.label)}
-              className={cn(
-                'w-full flex items-center gap-3 p-3 rounded-xl border transition-all duration-200',
-                'hover:shadow-md hover:-translate-y-0.5',
-                isExpanded ? `${config.bg} ${config.border}` : 'bg-card border-border hover:border-border/80',
+      <div className="min-h-screen bg-background" dir="rtl">
+        {/* NAV */}
+        <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
+          <div className="container mx-auto px-4 flex items-center justify-between h-16">
+            <Link to="/" className="flex items-center gap-2.5">
+              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
+                <Scale className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+            </Link>
+            <div className="hidden md:flex items-center gap-1">
+              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
+              <Link to="/court-map" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">خريطة المحاكم</Link>
+              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المستشار الذكي</Link>
+              <ThemeToggle />
+              <div className="w-px h-5 bg-border mx-1" />
+              <Link to="/auth"><Button size="sm" className="rounded-full px-5 text-xs">دخول</Button></Link>
+            </div>
+            <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
+              {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+          {mobileNav && (
+            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
+              className="md:hidden bg-background/95 backdrop-blur-xl border-b border-border p-4 space-y-2">
+              <Link to="/blog" className="block px-4 py-3 rounded-xl text-sm hover:bg-accent" onClick={() => setMobileNav(false)}>المقالات</Link>
+              <Link to="/court-map" className="block px-4 py-3 rounded-xl text-sm text-primary font-medium bg-primary/5" onClick={() => setMobileNav(false)}>خريطة المحاكم</Link>
+              <Link to="/ai-consultation" className="block px-4 py-3 rounded-xl text-sm hover:bg-accent" onClick={() => setMobileNav(false)}>المستشار الذكي</Link>
+              <Link to="/auth" onClick={() => setMobileNav(false)}><Button size="sm" className="w-full mt-2 rounded-full">تسجيل الدخول</Button></Link>
+            </motion.div>
+          )}
+        </nav>
+
+        {/* HERO */}
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.04] via-background to-background" />
+          <div className="absolute top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-primary/[0.03] blur-[100px]" />
+          <div className="container mx-auto px-4 relative z-10 py-12 md:py-16">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
+              className="max-w-3xl mx-auto text-center space-y-5">
+              <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/20 px-4 py-1.5 text-xs rounded-full">
+                <Building2 className="h-3 w-3 ml-1.5" />
+                النظام القضائي المغربي الكامل
+              </Badge>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground leading-[1.15]">
+                خريطة <span className="bg-gradient-to-l from-primary via-legal-gold to-legal-emerald bg-clip-text text-transparent">المحاكم المغربية</span>
+              </h1>
+              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
+                التسلسل الهرمي الكامل: محكمة النقض ← محاكم الاستئناف ← المحاكم الابتدائية مع الاختصاص والتبعية
+              </p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* STATS */}
+        <div className="container mx-auto px-4 -mt-2 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {[
+              { label: 'محكمة النقض', value: 1, icon: Scale, color: 'text-primary' },
+              { label: 'استئناف مدني', value: stats.civil, icon: Landmark, color: 'text-blue-500' },
+              { label: 'استئناف تجاري', value: stats.commercial, icon: Briefcase, color: 'text-amber-500' },
+              { label: 'استئناف إداري', value: stats.administrative, icon: ShieldCheck, color: 'text-emerald-500' },
+              { label: 'محكمة ابتدائية', value: stats.totalPrimary, icon: Building2, color: 'text-violet-500' },
+            ].map((s, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+                className="flex items-center gap-2.5 bg-card border border-border/30 rounded-xl px-3 py-2.5 shadow-sm">
+                <div className={cn('p-1.5 rounded-lg bg-muted/50', s.color)}>
+                  <s.icon className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-foreground leading-none">{s.value}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{s.label}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* FILTERS */}
+        <div className="sticky top-16 z-40 bg-background/80 backdrop-blur-xl border-b border-border/30">
+          <div className="container mx-auto px-4 py-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+                <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
+                  {(Object.keys(categoryConfig) as CategoryFilter[]).map(cat => {
+                    const cfg = categoryConfig[cat];
+                    return (
+                      <button key={cat} onClick={() => setCategoryFilter(cat)}
+                        className={cn(
+                          'shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5',
+                          categoryFilter === cat
+                            ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                            : 'bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground'
+                        )}>
+                        <cfg.icon className="h-3 w-3" />
+                        {cfg.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1 sm:w-48">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="ابحث عن محكمة..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="pr-9 h-9 text-sm rounded-lg"
+                  />
+                  {searchQuery && (
+                    <button onClick={() => setSearchQuery('')}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+                <select
+                  value={cityFilter}
+                  onChange={e => setCityFilter(e.target.value)}
+                  className="h-9 px-3 text-xs bg-card border border-border rounded-lg focus:ring-1 focus:ring-primary text-foreground"
+                >
+                  <option value="">كل المدن</option>
+                  {cities.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <div className="flex border border-border rounded-lg overflow-hidden">
+                  {([
+                    { mode: 'tree' as ViewMode, icon: TreePine, label: 'شجرة' },
+                    { mode: 'cards' as ViewMode, icon: LayoutGrid, label: 'بطاقات' },
+                    { mode: 'table' as ViewMode, icon: List, label: 'جدول' },
+                  ]).map(v => (
+                    <Tooltip key={v.mode}>
+                      <TooltipTrigger asChild>
+                        <button
+                          onClick={() => setViewMode(v.mode)}
+                          className={cn(
+                            'p-2 transition-colors',
+                            viewMode === v.mode ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-accent'
+                          )}>
+                          <v.icon className="h-4 w-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">{v.label}</TooltipContent>
+                    </Tooltip>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {hasFilters && (
+              <div className="mt-2 flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">{filteredHierarchy.length} محكمة استئناف</p>
+                <button onClick={clearFilters} className="text-xs text-primary hover:underline">مسح التصفية</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* CONTENT */}
+        <main className="container mx-auto px-4 py-8">
+          <div className="flex flex-col lg:flex-row gap-6">
+            <div className="flex-1 min-w-0">
+              {/* محكمة النقض */}
+              {(categoryFilter === 'all' || categoryFilter === 'civil') && !searchQuery && !cityFilter && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  className="mb-6">
+                  <div className="bg-gradient-to-l from-legal-navy/5 via-primary/5 to-legal-gold/5 border border-primary/20 rounded-2xl p-5 text-center">
+                    <div className="flex items-center justify-center gap-3 mb-2">
+                      <div className="p-2.5 rounded-xl bg-primary/10">
+                        <Scale className="h-6 w-6 text-primary" />
+                      </div>
+                    </div>
+                    <h2 className="text-lg font-bold text-foreground">محكمة النقض</h2>
+                    <p className="text-xs text-muted-foreground mt-1">أعلى هيئة قضائية في المملكة المغربية — الرباط</p>
+                    <a href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent('Cour de Cassation')}`} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-primary mt-3 hover:underline">
+                      <ExternalLink className="h-3 w-3" /> بوابة محاكم
+                    </a>
+                  </div>
+                </motion.div>
               )}
+
+              {filteredHierarchy.length === 0 ? (
+                <div className="text-center py-16 space-y-4">
+                  <Search className="h-12 w-12 text-muted-foreground/30 mx-auto" />
+                  <p className="text-lg font-semibold">لا توجد نتائج</p>
+                  <p className="text-sm text-muted-foreground">جرّب تغيير معايير البحث</p>
+                  <Button variant="outline" size="sm" className="rounded-full" onClick={clearFilters}>مسح التصفية</Button>
+                </div>
+              ) : viewMode === 'tree' ? (
+                <TreeView
+                  courts={filteredHierarchy}
+                  expandedCourts={expandedCourts}
+                  toggleExpand={toggleExpand}
+                  onSelectCourt={handleSelectCourt}
+                  selectedCourt={selectedCourt}
+                  courtStats={courtStats}
+                  isLoggedIn={isLoggedIn}
+                  searchQuery={searchQuery}
+                  cityFilter={cityFilter}
+                />
+              ) : viewMode === 'cards' ? (
+                <CardsView
+                  courts={filteredHierarchy}
+                  onSelectCourt={handleSelectCourt}
+                  selectedCourt={selectedCourt}
+                  courtStats={courtStats}
+                  isLoggedIn={isLoggedIn}
+                />
+              ) : (
+                <TableView
+                  courts={filteredHierarchy}
+                  courtStats={courtStats}
+                  isLoggedIn={isLoggedIn}
+                />
+              )}
+            </div>
+
+            {/* DETAIL PANEL */}
+            <AnimatePresence mode="wait">
+              {selectedCourtData && (
+                <motion.div
+                  key={`${selectedCourt?.acIdx}-${selectedCourt?.pcIdx}`}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.2 }}
+                  className="lg:w-80 shrink-0"
+                >
+                  <div className="sticky top-36">
+                    <CourtDetailCard
+                      data={selectedCourtData}
+                      stats={isLoggedIn ? getCourtStat(selectedCourtData.name) : undefined}
+                      isLoggedIn={isLoggedIn}
+                      onClose={() => setSelectedCourt(null)}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </main>
+
+        {/* GEOGRAPHIC DISTRIBUTION */}
+        <section className="border-t border-border/15 bg-card/50">
+          <div className="container mx-auto px-4 py-10">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex items-center gap-2 mb-6">
+                <MapPin className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-bold text-foreground">التوزيع الجغرافي للمحاكم</h2>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                {geoDistribution.slice(0, 20).map((g, i) => (
+                  <motion.div key={g.city} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: i * 0.03 }}
+                    className="bg-background border border-border/30 rounded-xl p-3 text-center hover:border-primary/30 transition-colors">
+                    <p className="text-sm font-semibold text-foreground mb-1 truncate">{g.city}</p>
+                    <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+                      {g.appellate > 0 && (
+                        <span className="bg-primary/10 text-primary px-1.5 py-0.5 rounded-full">
+                          {g.appellate} استئناف
+                        </span>
+                      )}
+                      {g.primary > 0 && (
+                        <span className="bg-violet-500/10 text-violet-600 dark:text-violet-400 px-1.5 py-0.5 rounded-full">
+                          {g.primary} ابتدائية
+                        </span>
+                      )}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+              {geoDistribution.length > 20 && (
+                <p className="text-xs text-muted-foreground text-center mt-4">
+                  و {geoDistribution.length - 20} مدينة أخرى
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="border-t border-border/15 bg-muted/20">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-2xl mx-auto text-center space-y-4">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-legal-gold flex items-center justify-center mx-auto shadow-lg shadow-primary/20">
+                <Gavel className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <h2 className="text-xl md:text-2xl font-bold text-foreground">هل لديك ملف في المحكمة؟</h2>
+              <p className="text-muted-foreground text-sm">تتبع ملفاتك القضائية وجلساتك القادمة عبر منصة محاماة ذكية</p>
+              <Link to="/auth">
+                <Button size="lg" className="rounded-full px-8 gap-2 shadow-lg shadow-primary/20 mt-2">
+                  ابدأ الآن مجاناً
+                  <ArrowLeft className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* FOOTER */}
+        <footer className="border-t border-border/20 py-8">
+          <div className="container mx-auto px-4 text-center space-y-3">
+            <div className="flex items-center justify-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
+                <Scale className="h-3.5 w-3.5 text-primary-foreground" />
+              </div>
+              <span className="font-bold text-foreground text-sm">محاماة ذكية</span>
+            </div>
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
+              <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
+              <Link to="/blog" className="hover:text-foreground transition-colors">المقالات</Link>
+              <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
+            </div>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+          </div>
+        </footer>
+      </div>
+    </>
+  );
+};
+
+/* ═══════════════════════════════════════════ */
+/* TREE VIEW                                   */
+/* ═══════════════════════════════════════════ */
+interface TreeViewProps {
+  courts: (AppellateCourt & { _idx: number })[];
+  expandedCourts: Set<number>;
+  toggleExpand: (idx: number) => void;
+  onSelectCourt: (type: 'appellate' | 'primary', acIdx: number, pcIdx?: number) => void;
+  selectedCourt: { type: string; acIdx: number; pcIdx?: number } | null;
+  courtStats?: CourtStats;
+  isLoggedIn: boolean;
+  searchQuery: string;
+  cityFilter: string;
+}
+
+const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selectedCourt, courtStats, isLoggedIn, searchQuery, cityFilter }: TreeViewProps) => (
+  <div className="space-y-2">
+    {courts.map((ac, i) => {
+      const expanded = expandedCourts.has(ac._idx) || !!searchQuery || !!cityFilter;
+      const stat = courtStats?.[ac.label];
+      const isSelected = selectedCourt?.type === 'appellate' && selectedCourt.acIdx === ac._idx;
+
+      return (
+        <motion.div key={ac._idx} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
+          <div
+            className={cn(
+              'border rounded-xl overflow-hidden transition-all',
+              isSelected ? 'border-primary/40 bg-primary/[0.03]' : 'border-border/30 bg-card'
+            )}>
+            <button
+              onClick={() => toggleExpand(ac._idx)}
+              className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors"
             >
-              <div className={cn('h-9 w-9 rounded-lg flex items-center justify-center shrink-0', config.bg)}>
-                <config.icon className={cn('h-4 w-4', config.color)} />
+              <div className={cn('p-1.5 rounded-lg', categoryBadgeColor[ac.category])}>
+                {ac.category === 'civil' ? <Landmark className="h-4 w-4" /> :
+                 ac.category === 'commercial' ? <Briefcase className="h-4 w-4" /> :
+                 <ShieldCheck className="h-4 w-4" />}
               </div>
               <div className="flex-1 text-right min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{court.label}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {court.primaryCourts.length} محكمة ابتدائية
-                </p>
+                <p className="text-sm font-semibold text-foreground truncate">{ac.label}</p>
+                <p className="text-[10px] text-muted-foreground">{ac.primaryCourts.length} محكمة ابتدائية</p>
               </div>
-              {badge && user && (
+              {isLoggedIn && stat && (stat.cases > 0 || stat.sessions > 0) && (
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {badge.cases > 0 && (
-                    <Badge variant="secondary" className="h-5 px-1.5 text-[10px] gap-1">
-                      <Gavel className="h-2.5 w-2.5" />
-                      {badge.cases}
+                  {stat.cases > 0 && (
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 gap-1">
+                      <FolderOpen className="h-2.5 w-2.5" />{stat.cases}
                     </Badge>
                   )}
-                  {badge.sessions > 0 && (
-                    <Badge variant="outline" className="h-5 px-1.5 text-[10px] gap-1 border-blue-300 text-blue-600">
-                      <CalendarDays className="h-2.5 w-2.5" />
-                      {badge.sessions}
+                  {stat.sessions > 0 && (
+                    <Badge className="bg-legal-gold/20 text-legal-gold border-0 text-[10px] px-1.5 py-0 gap-1">
+                      <CalendarDays className="h-2.5 w-2.5" />{stat.sessions}
                     </Badge>
                   )}
                 </div>
               )}
-              {isExpanded ? (
-                <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-              )}
+              <span
+                role="button"
+                onClick={(e) => { e.stopPropagation(); onSelectCourt('appellate', ac._idx); }}
+                className="p-1 rounded hover:bg-primary/10 transition-colors shrink-0 cursor-pointer"
+                title="تفاصيل"
+              >
+                <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+              </span>
+              {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
             </button>
 
             <AnimatePresence>
-              {isExpanded && (
+              {expanded && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
@@ -179,33 +670,39 @@ const CourtMap = () => {
                   transition={{ duration: 0.25 }}
                   className="overflow-hidden"
                 >
-                  <div className="mr-5 mt-1 border-r-2 border-dashed border-border pr-4 space-y-1 py-2">
-                    {court.primaryCourts.map((pc) => {
-                      const pcBadge = getCourtBadge(pc.label);
+                  <div className="border-t border-border/20 px-4 py-2 space-y-0.5">
+                    {ac.primaryCourts.map((pc, pcIdx) => {
+                      const pcStat = courtStats?.[pc.label];
+                      const pcSelected = selectedCourt?.type === 'primary' && selectedCourt.acIdx === ac._idx && selectedCourt.pcIdx === pcIdx;
+                      const matchesCity = !cityFilter || extractCity(pc.label) === cityFilter;
+                      const matchesSearch = !searchQuery || pc.label.toLowerCase().includes(searchQuery.toLowerCase());
+                      if (cityFilter && !matchesCity) return null;
+                      if (searchQuery && !matchesSearch && !ac.label.toLowerCase().includes(searchQuery.toLowerCase())) return null;
+
                       return (
-                        <div
-                          key={pc.label}
-                          className="flex items-center gap-2.5 p-2.5 rounded-lg hover:bg-accent/50 transition-colors group/item"
-                        >
-                          <div className="h-2 w-2 rounded-full bg-border shrink-0" />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-foreground truncate">{pc.label}</p>
-                          </div>
-                          {pcBadge && user && (
+                        <button
+                          key={pcIdx}
+                          onClick={() => onSelectCourt('primary', ac._idx, pcIdx)}
+                          className={cn(
+                            'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-right transition-all text-sm',
+                            pcSelected
+                              ? 'bg-primary/10 text-primary font-medium'
+                              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                          )}>
+                          <span className="w-1 h-1 rounded-full bg-current shrink-0" />
+                          <span className="flex-1 truncate text-right">{pc.label}</span>
+                          {isLoggedIn && pcStat && (pcStat.cases > 0 || pcStat.sessions > 0) && (
                             <div className="flex items-center gap-1 shrink-0">
-                              {pcBadge.cases > 0 && (
-                                <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                  {pcBadge.cases} ملف
-                                </span>
+                              {pcStat.cases > 0 && (
+                                <span className="text-[9px] bg-muted px-1.5 py-0.5 rounded-full">{pcStat.cases}</span>
                               )}
-                              {pcBadge.sessions > 0 && (
-                                <span className="text-[10px] text-blue-600 bg-blue-50 dark:bg-blue-950/40 px-1.5 py-0.5 rounded">
-                                  {pcBadge.sessions} جلسة
-                                </span>
+                              {pcStat.sessions > 0 && (
+                                <span className="text-[9px] bg-legal-gold/20 text-legal-gold px-1.5 py-0.5 rounded-full">{pcStat.sessions}</span>
                               )}
                             </div>
                           )}
-                        </div>
+                          <MapPin className="h-3 w-3 shrink-0 opacity-40" />
+                        </button>
                       );
                     })}
                   </div>
@@ -213,316 +710,236 @@ const CourtMap = () => {
               )}
             </AnimatePresence>
           </div>
-        );
-      })}
-    </div>
-  );
-
-  const renderCardsView = (courts: AppellateCourt[]) => (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {courts.map((court) => {
-        const config = CATEGORY_CONFIG[court.category];
-        const badge = getCourtBadge(court.label);
-        return (
-          <motion.div
-            key={court.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Card className={cn('border transition-all hover:shadow-lg hover:-translate-y-1', config.border)}>
-              <CardContent className="p-4">
-                <div className="flex items-start gap-3 mb-3">
-                  <div className={cn('h-10 w-10 rounded-xl flex items-center justify-center shrink-0', config.bg)}>
-                    <config.icon className={cn('h-5 w-5', config.color)} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-foreground leading-snug">{court.label}</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {court.primaryCourts.length} محكمة ابتدائية
-                    </p>
-                  </div>
-                  {badge && user && badge.cases > 0 && (
-                    <Badge className="shrink-0 text-[10px]">{badge.cases} ملف</Badge>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  {court.primaryCourts.slice(0, 4).map(pc => (
-                    <div key={pc.label} className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{pc.label}</span>
-                    </div>
-                  ))}
-                  {court.primaryCourts.length > 4 && (
-                    <p className="text-[10px] text-muted-foreground/60 pr-5">
-                      + {court.primaryCourts.length - 4} محكمة أخرى
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        );
-      })}
-    </div>
-  );
-
-  const renderTableView = (courts: AppellateCourt[]) => (
-    <div className="rounded-xl border border-border overflow-hidden">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-muted/50 border-b border-border">
-            <th className="text-right p-3 text-xs font-semibold text-muted-foreground">محكمة الاستئناف</th>
-            <th className="text-right p-3 text-xs font-semibold text-muted-foreground">التخصص</th>
-            <th className="text-center p-3 text-xs font-semibold text-muted-foreground">عدد المحاكم الابتدائية</th>
-            {user && (
-              <>
-                <th className="text-center p-3 text-xs font-semibold text-muted-foreground">الملفات</th>
-                <th className="text-center p-3 text-xs font-semibold text-muted-foreground">الجلسات</th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {courts.map((court, i) => {
-            const config = CATEGORY_CONFIG[court.category];
-            const badge = getCourtBadge(court.label);
-            return (
-              <tr
-                key={court.label}
-                className={cn('border-b border-border/50 hover:bg-accent/30 transition-colors cursor-pointer', i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20')}
-                onClick={() => toggleCourt(court.label)}
-              >
-                <td className="p-3">
-                  <div className="flex items-center gap-2">
-                    <config.icon className={cn('h-4 w-4 shrink-0', config.color)} />
-                    <span className="font-medium text-foreground">{court.label}</span>
-                  </div>
-                </td>
-                <td className="p-3">
-                  <Badge variant="outline" className={cn('text-[10px]', config.color, config.border)}>
-                    {config.label.replace('محاكم ', '')}
-                  </Badge>
-                </td>
-                <td className="p-3 text-center font-mono text-foreground">{court.primaryCourts.length}</td>
-                {user && (
-                  <>
-                    <td className="p-3 text-center font-mono">{badge?.cases || 0}</td>
-                    <td className="p-3 text-center font-mono">{badge?.sessions || 0}</td>
-                  </>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-
-  const renderView = (courts: AppellateCourt[]) => {
-    if (courts.length === 0) {
-      return (
-        <div className="text-center py-16">
-          <Search className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">لا توجد نتائج للبحث "{search}"</p>
-        </div>
+        </motion.div>
       );
-    }
-    switch (viewMode) {
-      case 'tree': return renderTreeView(courts);
-      case 'cards': return renderCardsView(courts);
-      case 'table': return renderTableView(courts);
-    }
-  };
+    })}
+  </div>
+);
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: "خريطة المحاكم المغربية",
-    description: "التسلسل الهرمي الكامل للنظام القضائي المغربي: محاكم الاستئناف والمحاكم الابتدائية",
-    url: typeof window !== 'undefined' ? window.location.href : '',
-  };
+/* ═══════════════════════════════════════════ */
+/* CARDS VIEW                                  */
+/* ═══════════════════════════════════════════ */
+interface CardsViewProps {
+  courts: (AppellateCourt & { _idx: number })[];
+  onSelectCourt: (type: 'appellate' | 'primary', acIdx: number, pcIdx?: number) => void;
+  selectedCourt: { type: string; acIdx: number; pcIdx?: number } | null;
+  courtStats?: CourtStats;
+  isLoggedIn: boolean;
+}
 
-  return (
-    <>
-      <Helmet>
-        <title>خريطة المحاكم المغربية — محاماة ذكية</title>
-        <meta name="description" content="خريطة تفاعلية شاملة للنظام القضائي المغربي: 32 محكمة استئناف (مدنية، تجارية، إدارية) وكل المحاكم الابتدائية التابعة لها." />
-        <meta name="keywords" content="محاكم المغرب، محكمة الاستئناف، المحكمة الابتدائية، المحكمة التجارية، المحكمة الإدارية، خريطة المحاكم" />
-        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
-      </Helmet>
+const CardsView = ({ courts, onSelectCourt, selectedCourt, courtStats, isLoggedIn }: CardsViewProps) => (
+  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+    {courts.map((ac, i) => {
+      const stat = courtStats?.[ac.label];
+      const isSelected = selectedCourt?.type === 'appellate' && selectedCourt.acIdx === ac._idx;
 
-      <Navbar />
-
-      <main className="min-h-screen pt-20 pb-16" dir="rtl">
-        <div className="container mx-auto px-4 max-w-6xl">
-
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center mb-10"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-medium mb-4">
-              <Scale className="h-3.5 w-3.5" />
-              النظام القضائي المغربي
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-              خريطة المحاكم
-            </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              التسلسل الهرمي الكامل للمحاكم المغربية: من محكمة النقض إلى محاكم الاستئناف والمحاكم الابتدائية
-            </p>
-          </motion.div>
-
-          {/* Stats Overview */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8"
-          >
-            <div className="p-4 rounded-2xl border border-primary/20 bg-primary/5 text-center">
-              <p className="text-2xl font-black text-primary">1</p>
-              <p className="text-[11px] text-muted-foreground mt-1">محكمة النقض</p>
-            </div>
-            {(Object.entries(CATEGORY_CONFIG) as [CourtCategory, typeof CATEGORY_CONFIG[CourtCategory]][]).map(([key, config]) => (
-              <div key={key} className={cn('p-4 rounded-2xl border text-center', config.border, config.bg)}>
-                <p className={cn('text-2xl font-black', config.color)}>{config.count}</p>
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  {key === 'civil' ? 'استئناف مدني' : key === 'commercial' ? 'استئناف تجاري' : 'استئناف إداري'}
-                </p>
-              </div>
-            ))}
-          </motion.div>
-
-          {/* Cassation Court */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="mb-6"
-          >
-            <div className="p-4 rounded-2xl border-2 border-primary/30 bg-gradient-to-l from-primary/5 to-transparent flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/30">
-                <Scale className="h-6 w-6 text-primary-foreground" />
+      return (
+        <motion.div key={ac._idx} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }}>
+          <Card className={cn(
+            'cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5',
+            isSelected ? 'border-primary/40 shadow-primary/10' : 'border-border/30'
+          )} onClick={() => onSelectCourt('appellate', ac._idx)}>
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-start justify-between">
+                <div className={cn('p-2 rounded-xl', categoryBadgeColor[ac.category])}>
+                  {ac.category === 'civil' ? <Landmark className="h-5 w-5" /> :
+                   ac.category === 'commercial' ? <Briefcase className="h-5 w-5" /> :
+                   <ShieldCheck className="h-5 w-5" />}
+                </div>
+                <Badge variant="outline" className="text-[10px]">{categoryLabel[ac.category]}</Badge>
               </div>
               <div>
-                <p className="text-lg font-bold text-foreground">محكمة النقض</p>
-                <p className="text-xs text-muted-foreground">الرباط — أعلى هيئة قضائية في المملكة المغربية</p>
+                <h3 className="text-sm font-bold text-foreground leading-relaxed">{ac.label}</h3>
+                <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> {extractCity(ac.label) || ac.portalLabel}
+                </p>
               </div>
-              <div className="flex-1" />
-              <a
-                href="https://www.courdecassation.ma"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden md:flex"
-              >
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                  <ExternalLink className="h-3 w-3" />
-                  الموقع الرسمي
-                </Button>
-              </a>
-            </div>
-          </motion.div>
-
-          {/* Search + View Controls */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-6">
-            <div className="relative flex-1 w-full">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="ابحث عن محكمة..."
-                className="pr-9 h-10"
-              />
-            </div>
-            <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-0.5 border border-border">
-              {([
-                { mode: 'tree' as ViewMode, icon: Network, label: 'شجرة' },
-                { mode: 'cards' as ViewMode, icon: LayoutGrid, label: 'بطاقات' },
-                { mode: 'table' as ViewMode, icon: List, label: 'جدول' },
-              ]).map(v => (
-                <Button
-                  key={v.mode}
-                  variant={viewMode === v.mode ? 'secondary' : 'ghost'}
-                  size="sm"
-                  className="gap-1.5 h-8 text-xs px-3"
-                  onClick={() => setViewMode(v.mode)}
-                >
-                  <v.icon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{v.label}</span>
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Tabs */}
-          <Tabs defaultValue="civil" className="space-y-6">
-            <TabsList className="bg-muted/50 border border-border p-1 h-auto flex-wrap">
-              {(Object.entries(CATEGORY_CONFIG) as [CourtCategory, typeof CATEGORY_CONFIG[CourtCategory]][]).map(([key, config]) => (
-                <TabsTrigger
-                  key={key}
-                  value={key}
-                  className="gap-2 data-[state=active]:shadow-sm text-xs sm:text-sm px-3 sm:px-4"
-                >
-                  <config.icon className="h-4 w-4" />
-                  {config.label}
-                  <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
-                    {config.count}
-                  </Badge>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {(Object.keys(CATEGORY_CONFIG) as CourtCategory[]).map(category => {
-              const courts = filteredHierarchy.filter(c => c.category === category);
-              const config = CATEGORY_CONFIG[category];
-              return (
-                <TabsContent key={category} value={category} className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground">
-                      {courts.length} محكمة استئناف · {courts.reduce((s, c) => s + c.primaryCourts.length, 0)} محكمة ابتدائية
-                    </p>
-                    {viewMode === 'tree' && courts.length > 0 && (
-                      <Button variant="ghost" size="sm" className="text-xs h-7 gap-1" onClick={() => expandAll(category)}>
-                        {courts.every(c => expandedCourts.has(c.label)) ? 'طي الكل' : 'توسيع الكل'}
-                      </Button>
+              <div className="flex items-center justify-between pt-1 border-t border-border/20">
+                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <Building2 className="h-3 w-3" /> {ac.primaryCourts.length} محكمة ابتدائية
+                </span>
+                {isLoggedIn && stat && (stat.cases > 0 || stat.sessions > 0) && (
+                  <div className="flex items-center gap-1">
+                    {stat.cases > 0 && (
+                      <Badge variant="secondary" className="text-[9px] px-1 py-0">{stat.cases} ملف</Badge>
+                    )}
+                    {stat.sessions > 0 && (
+                      <Badge className="bg-legal-gold/20 text-legal-gold border-0 text-[9px] px-1 py-0">{stat.sessions} جلسة</Badge>
                     )}
                   </div>
-                  {renderView(courts)}
-                </TabsContent>
-              );
-            })}
-          </Tabs>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      );
+    })}
+  </div>
+);
 
-          {/* Bottom Summary */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="mt-10 p-5 rounded-2xl border border-border bg-muted/20 text-center"
-          >
-            <p className="text-xs text-muted-foreground mb-2">المصدر: مرسوم 2.23.665 — التنظيم القضائي للمملكة المغربية</p>
-            <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
-              <span>إجمالي محاكم الاستئناف: <strong className="text-foreground">{COURT_HIERARCHY.length}</strong></span>
-              <span>إجمالي المحاكم الابتدائية: <strong className="text-foreground">{totalPrimary}</strong></span>
-            </div>
-            <div className="mt-3">
-              <a href="https://www.mahakim.ma" target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" size="sm" className="gap-2 text-xs">
-                  <ExternalLink className="h-3 w-3" />
-                  بوابة محاكم الرسمية
-                </Button>
-              </a>
-            </div>
-          </motion.div>
+/* ═══════════════════════════════════════════ */
+/* TABLE VIEW                                  */
+/* ═══════════════════════════════════════════ */
+interface TableViewProps {
+  courts: (AppellateCourt & { _idx: number })[];
+  courtStats?: CourtStats;
+  isLoggedIn: boolean;
+}
+
+const TableView = ({ courts, courtStats, isLoggedIn }: TableViewProps) => (
+  <div className="border border-border/30 rounded-xl overflow-hidden bg-card">
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/30">
+            <TableHead className="text-right text-xs font-bold">محكمة الاستئناف</TableHead>
+            <TableHead className="text-right text-xs font-bold">التخصص</TableHead>
+            <TableHead className="text-right text-xs font-bold">المدينة</TableHead>
+            <TableHead className="text-center text-xs font-bold">المحاكم الابتدائية</TableHead>
+            {isLoggedIn && <TableHead className="text-center text-xs font-bold">الملفات</TableHead>}
+            {isLoggedIn && <TableHead className="text-center text-xs font-bold">الجلسات</TableHead>}
+            <TableHead className="text-center text-xs font-bold">بوابة محاكم</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {courts.map(ac => {
+            const stat = courtStats?.[ac.label];
+            return (
+              <TableRow key={ac._idx} className="hover:bg-accent/30">
+                <TableCell className="text-sm font-medium">{ac.label}</TableCell>
+                <TableCell>
+                  <Badge className={cn('text-[10px]', categoryBadgeColor[ac.category])}>
+                    {categoryLabel[ac.category]}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">{extractCity(ac.label) || ac.portalLabel}</TableCell>
+                <TableCell className="text-center text-xs">{ac.primaryCourts.length}</TableCell>
+                {isLoggedIn && <TableCell className="text-center text-xs">{stat?.cases || 0}</TableCell>}
+                {isLoggedIn && <TableCell className="text-center text-xs">{stat?.sessions || 0}</TableCell>}
+                <TableCell className="text-center">
+                  <a href={buildMahakimLink(ac.portalLabel)} target="_blank" rel="noopener noreferrer"
+                    className="text-primary hover:text-primary/80 transition-colors">
+                    <ExternalLink className="h-3.5 w-3.5 mx-auto" />
+                  </a>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
+  </div>
+);
+
+/* ═══════════════════════════════════════════ */
+/* COURT DETAIL CARD                           */
+/* ═══════════════════════════════════════════ */
+interface CourtDetailCardProps {
+  data: {
+    name: string;
+    city: string;
+    category: CourtCategory;
+    portalLabel: string;
+    type: 'استئناف' | 'ابتدائية';
+    primaryCount?: number;
+    parentCourt?: string;
+    jurisdiction: string;
+    codeTypes: { range: string; label: string }[];
+    mahakimLink: string;
+  };
+  stats?: { cases: number; sessions: number };
+  isLoggedIn: boolean;
+  onClose: () => void;
+}
+
+const CourtDetailCard = ({ data, stats, isLoggedIn, onClose }: CourtDetailCardProps) => (
+  <Card className="border-primary/20 shadow-lg">
+    <CardContent className="p-5 space-y-4">
+      <div className="flex items-start justify-between">
+        <div className={cn('p-2 rounded-xl', categoryBadgeColor[data.category])}>
+          {data.category === 'civil' ? <Landmark className="h-5 w-5" /> :
+           data.category === 'commercial' ? <Briefcase className="h-5 w-5" /> :
+           <ShieldCheck className="h-5 w-5" />}
         </div>
-      </main>
+        <button onClick={onClose} className="p-1 rounded-lg hover:bg-accent">
+          <X className="h-4 w-4 text-muted-foreground" />
+        </button>
+      </div>
 
-      <Footer />
-    </>
-  );
-};
+      <div>
+        <h3 className="text-sm font-bold text-foreground leading-relaxed">{data.name}</h3>
+        <div className="flex items-center gap-2 mt-2 flex-wrap">
+          <Badge variant="outline" className="text-[10px]">{data.type}</Badge>
+          <Badge className={cn('text-[10px]', categoryBadgeColor[data.category])}>{categoryLabel[data.category]}</Badge>
+        </div>
+      </div>
+
+      <div className="space-y-2 text-xs">
+        {data.city && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span>المدينة: {data.city}، المملكة المغربية</span>
+          </div>
+        )}
+        {data.parentCourt && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Building2 className="h-3.5 w-3.5 shrink-0" />
+            <span>تابعة لـ: {data.parentCourt}</span>
+          </div>
+        )}
+        {data.primaryCount !== undefined && (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Hash className="h-3.5 w-3.5 shrink-0" />
+            <span>{data.primaryCount} محكمة ابتدائية تابعة</span>
+          </div>
+        )}
+      </div>
+
+      <div className="pt-2 border-t border-border/20 space-y-2">
+        <div className="flex items-start gap-2">
+          <Gavel className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+          <div>
+            <p className="text-[11px] font-semibold text-foreground">الاختصاص</p>
+            <p className="text-[10px] text-muted-foreground leading-relaxed">{data.jurisdiction}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-border/20 space-y-2">
+        <div className="flex items-center gap-2">
+          <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+          <p className="text-[11px] font-semibold text-foreground">أنواع الملفات (أرقام الأكواد)</p>
+        </div>
+        <div className="space-y-1">
+          {data.codeTypes.map((ct, i) => (
+            <div key={i} className="flex items-start gap-2 text-[10px]">
+              <Badge variant="outline" className="text-[9px] px-1.5 py-0 shrink-0 font-mono">{ct.range}</Badge>
+              <span className="text-muted-foreground">{ct.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {isLoggedIn && stats && (
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border/20">
+          <div className="bg-muted/30 rounded-lg p-2.5 text-center">
+            <p className="text-lg font-bold text-foreground">{stats.cases}</p>
+            <p className="text-[10px] text-muted-foreground">ملف نشط</p>
+          </div>
+          <div className="bg-legal-gold/5 rounded-lg p-2.5 text-center">
+            <p className="text-lg font-bold text-legal-gold">{stats.sessions}</p>
+            <p className="text-[10px] text-muted-foreground">جلسة قادمة</p>
+          </div>
+        </div>
+      )}
+
+      <a href={data.mahakimLink} target="_blank" rel="noopener noreferrer"
+        className="flex items-center justify-center gap-2 w-full py-2 px-4 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-medium rounded-lg transition-colors">
+        <ExternalLink className="h-3.5 w-3.5" />
+        فتح في بوابة محاكم
+      </a>
+    </CardContent>
+  </Card>
+);
 
 export default CourtMap;

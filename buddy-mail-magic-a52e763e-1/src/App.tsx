@@ -30,6 +30,7 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogArticle = lazy(() => import("./pages/BlogArticle"));
 const LegalFeeCalculator = lazy(() => import("./pages/LegalFeeCalculator"));
 const CaseTracker = lazy(() => import("./pages/CaseTracker"));
+const CourtMap = lazy(() => import("./pages/CourtMap"));
 const AIConsultation = lazy(() => import("./pages/AIConsultation"));
 const About = lazy(() => import("./pages/About"));
 const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
@@ -108,6 +109,7 @@ const App = () => {
                   <Route path="/blog/:slug" element={<BlogArticle />} />
                   <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
                   <Route path="/case-tracker" element={<CaseTracker />} />
+                  <Route path="/court-map" element={<CourtMap />} />
                   <Route path="/ai-consultation" element={<AIConsultation />} />
                   <Route path="/about" element={<About />} />
                   <Route path="/documents" element={<DocumentCenter />} />

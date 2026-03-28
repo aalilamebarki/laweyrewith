@@ -5,6 +5,7 @@ import mahakimRouter from "./routes/mahakim.js";
 import adminRouter from "./routes/admin.js";
 import pushRouter from "./routes/push.js";
 import courtsRouter from "./routes/courts.js";
+import courtStatsRouter from "./routes/courtStats.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 
@@ -65,6 +66,7 @@ app.use("/api/mahakim", mahakimRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
+app.use("/api/court-stats", courtStatsRouter);
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
