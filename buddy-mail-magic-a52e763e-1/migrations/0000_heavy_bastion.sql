@@ -355,6 +355,7 @@ CREATE TABLE "notifications" (
 	"session_id" uuid,
 	"message" text NOT NULL,
 	"is_read" boolean DEFAULT false NOT NULL,
+	"push_status" text DEFAULT 'pending',
 	"push_sent" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now()
 );

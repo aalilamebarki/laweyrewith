@@ -1,5 +1,5 @@
 {
-  "id": "c4b89b2b-97ba-4d3f-a10c-47b1e965d65c",
+  "id": "4cbea17b-989f-4d60-ae01-4613c6d14b7c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -2414,6 +2414,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "push_status": {
+          "name": "push_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'pending'"
         },
         "push_sent": {
           "name": "push_sent",

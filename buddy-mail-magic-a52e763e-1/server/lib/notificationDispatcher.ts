@@ -72,7 +72,7 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
       case_id: caseId,
       session_id: sessionId || null,
       message,
-      push_sent: shouldPush ? new Date() : null,
+      push_status: shouldPush ? "pending" : "skipped",
     }).returning({ id: notifications.id });
 
     if (shouldPush) {
@@ -82,6 +82,11 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
         url: pushUrl || `/dashboard/cases/${caseId}`,
         tag: pushTag || `${type}-${caseId}`,
       }).catch((e) => console.warn(`[dispatch] push error for ${userId.slice(0, 8)}:`, e));
+
+      await db
+        .update(notifications)
+        .set({ push_status: "sent", push_sent: new Date() })
+        .where(eq(notifications.id, inserted.id));
     }
 
     if (triggerGcalSync && prefs.gcal_auto_sync) {

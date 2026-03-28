@@ -107,6 +107,7 @@ export const notifications = pgTable("notifications", {
   session_id: uuid("session_id").references(() => courtSessions.id),
   message: text("message").notNull(),
   is_read: boolean("is_read").default(false).notNull(),
+  push_status: text("push_status").default("pending"),
   push_sent: timestamp("push_sent", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });

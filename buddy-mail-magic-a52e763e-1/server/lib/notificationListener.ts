@@ -1,64 +1,45 @@
 import { db } from "../db.js";
-import { notifications, notificationPreferences } from "../../shared/schema.js";
-import { eq, and, isNull } from "drizzle-orm";
+import { notifications } from "../../shared/schema.js";
+import { eq } from "drizzle-orm";
 import { sendPushToUser } from "./pushService.js";
 
 const POLL_INTERVAL_MS = 15_000;
 
-async function getUserPushEnabled(userId: string): Promise<boolean> {
-  const rows = await db
-    .select({ push_enabled: notificationPreferences.push_enabled })
-    .from(notificationPreferences)
-    .where(eq(notificationPreferences.user_id, userId))
-    .limit(1);
-  if (rows.length === 0) return true;
-  return rows[0].push_enabled;
-}
-
 async function processUnsentNotifications(): Promise<number> {
   try {
-    const unread = await db
+    const pending = await db
       .select({
         id: notifications.id,
         user_id: notifications.user_id,
         message: notifications.message,
         case_id: notifications.case_id,
-        push_sent: notifications.push_sent,
       })
       .from(notifications)
-      .where(
-        and(
-          eq(notifications.is_read, false),
-          isNull(notifications.push_sent)
-        )
-      )
+      .where(eq(notifications.push_status, "pending"))
       .limit(50);
 
-    if (unread.length === 0) return 0;
+    if (pending.length === 0) return 0;
 
     let sent = 0;
-    for (const notif of unread) {
+    for (const notif of pending) {
       try {
-        const pushEnabled = await getUserPushEnabled(notif.user_id);
-        if (pushEnabled) {
-          await sendPushToUser(notif.user_id, {
-            title: "⚖️ إشعار جديد",
-            body: notif.message.length > 200 ? notif.message.slice(0, 197) + "..." : notif.message,
-            url: `/dashboard/cases/${notif.case_id}`,
-            tag: `notif-${notif.id}`,
-          });
-        }
+        await sendPushToUser(notif.user_id, {
+          title: "⚖️ إشعار جديد",
+          body: notif.message.length > 200 ? notif.message.slice(0, 197) + "..." : notif.message,
+          url: `/dashboard/cases/${notif.case_id}`,
+          tag: `notif-${notif.id}`,
+        });
 
         await db
           .update(notifications)
-          .set({ push_sent: new Date() })
+          .set({ push_status: "sent", push_sent: new Date() })
           .where(eq(notifications.id, notif.id));
         sent++;
       } catch (err) {
         console.warn(`[notif-listener] Error processing notification ${notif.id}:`, (err as Error).message);
         await db
           .update(notifications)
-          .set({ push_sent: new Date() })
+          .set({ push_status: "failed" })
           .where(eq(notifications.id, notif.id));
       }
     }
