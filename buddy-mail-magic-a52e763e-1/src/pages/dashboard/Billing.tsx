@@ -141,7 +141,18 @@ const Billing = () => {
     setPreviewing(inv.id);
     try {
       const { previewInvoiceHtml } = await import('@/lib/dynamic-pdf-downloads');
-      await previewInvoiceHtml(inv);
+      // If the invoice has no letterhead linked, inject the first available one
+      const effectiveInv = inv.letterheads
+        ? inv
+        : { ...inv, letterheads: letterheads[0]
+            ? { lawyer_name: letterheads[0].lawyer_name, name_fr: letterheads[0].name_fr,
+                title_ar: letterheads[0].title_ar, title_fr: letterheads[0].title_fr,
+                bar_name_ar: letterheads[0].bar_name_ar, bar_name_fr: letterheads[0].bar_name_fr,
+                address: letterheads[0].address, city: letterheads[0].city,
+                phone: letterheads[0].phone, email: letterheads[0].email,
+                header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
+            : null };
+      await previewInvoiceHtml(effectiveInv);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
