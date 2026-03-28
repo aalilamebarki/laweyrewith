@@ -140,21 +140,76 @@ function chunkText(text: string, maxChunkSize = 1500, overlap = 200): string[] {
 
 const MIN_TEXT_LENGTH = 100;
 
+async function pdfPageToImage(buffer: Buffer): Promise<Buffer | null> {
+  try {
+    const { exec } = await import("child_process");
+    const { promisify } = await import("util");
+    const execAsync = promisify(exec);
+
+    const tmpDir = os.tmpdir();
+    const pdfPath = path.join(tmpDir, `ocr_input_${Date.now()}.pdf`);
+    const pngPath = path.join(tmpDir, `ocr_output_${Date.now()}.png`);
+
+    fs.writeFileSync(pdfPath, buffer);
+
+    try {
+      await execAsync(
+        `convert -density 300 "${pdfPath}[0]" -quality 95 "${pngPath}"`,
+        { timeout: 30000 }
+      );
+      if (fs.existsSync(pngPath)) {
+        return fs.readFileSync(pngPath);
+      }
+    } catch {
+      try {
+        await execAsync(
+          `pdftoppm -png -r 300 -f 1 -l 1 "${pdfPath}" "${pngPath.replace('.png', '')}"`,
+          { timeout: 30000 }
+        );
+        const generatedPng = pngPath.replace('.png', '-1.png');
+        if (fs.existsSync(generatedPng)) {
+          const data = fs.readFileSync(generatedPng);
+          try { fs.unlinkSync(generatedPng); } catch {}
+          return data;
+        }
+      } catch {}
+    } finally {
+      try { fs.unlinkSync(pdfPath); } catch {}
+      try { fs.unlinkSync(pngPath); } catch {}
+    }
+  } catch {}
+  return null;
+}
+
 async function ocrFromPdfBuffer(buffer: Buffer): Promise<string> {
   try {
+    const imageBuffer = await pdfPageToImage(buffer);
+
     const tesseract = await loadTesseract();
     const worker = await tesseract.createWorker("ara");
 
-    const tmpDir = os.tmpdir();
-    const tmpFile = path.join(tmpDir, `ocr_${Date.now()}.pdf`);
-    fs.writeFileSync(tmpFile, buffer);
-
     try {
-      const { data } = await worker.recognize(tmpFile);
+      let input: Buffer | string;
+      if (imageBuffer) {
+        input = imageBuffer;
+      } else {
+        const tmpDir = os.tmpdir();
+        const tmpFile = path.join(tmpDir, `ocr_${Date.now()}.pdf`);
+        fs.writeFileSync(tmpFile, buffer);
+        input = tmpFile;
+      }
+
+      const { data } = await worker.recognize(input);
       await worker.terminate();
+
+      if (typeof input === "string") {
+        try { fs.unlinkSync(input); } catch {}
+      }
+
       return (data?.text || "").trim();
-    } finally {
-      try { fs.unlinkSync(tmpFile); } catch {}
+    } catch (err) {
+      await worker.terminate();
+      throw err;
     }
   } catch (err) {
     console.warn("[pdfExtractor] Tesseract OCR failed:", (err as Error).message);

@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { db } from "../db.js";
-import { cassationRulings, cassationScrapingJobs } from "../../shared/schema.js";
+import { cassationRulings, cassationScrapingJobs, userRoles } from "../../shared/schema.js";
 import { eq, desc, and, count, ilike, or } from "drizzle-orm";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
@@ -86,6 +86,28 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
     next();
   } catch {
     return res.status(401).json({ error: "Unauthorized" });
+  }
+}
+
+const ADMIN_ROLES = ["director", "partner"];
+
+async function requireAdminRole(req: Request, res: Response, next: NextFunction) {
+  const userId = (req as any).userId;
+  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+  try {
+    const roles = await db
+      .select({ role: userRoles.role })
+      .from(userRoles)
+      .where(eq(userRoles.user_id, userId));
+
+    const hasAdmin = roles.some((r) => ADMIN_ROLES.includes(r.role));
+    if (!hasAdmin) {
+      return res.status(403).json({ error: "Insufficient permissions. Director or partner role required." });
+    }
+    next();
+  } catch {
+    return res.status(500).json({ error: "Failed to verify permissions" });
   }
 }
 
@@ -275,7 +297,7 @@ router.get("/rulings/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/test-connection", async (_req: Request, res: Response) => {
+router.post("/test-connection", requireAdminRole, async (_req: Request, res: Response) => {
   try {
     const result = await testConnection();
     res.json(result);
@@ -284,7 +306,7 @@ router.post("/test-connection", async (_req: Request, res: Response) => {
   }
 });
 
-router.post("/start", async (req: Request, res: Response) => {
+router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
   if (activeJob) {
     return res.status(409).json({
       error: "A scraping job is already running",
@@ -374,7 +396,7 @@ router.post("/start", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/stop", async (_req: Request, res: Response) => {
+router.post("/stop", requireAdminRole, async (_req: Request, res: Response) => {
   if (!activeJob) {
     return res.json({ status: "no_active_job" });
   }
@@ -409,7 +431,7 @@ router.get("/jobs", async (_req: Request, res: Response) => {
   }
 });
 
-router.post("/retry/:jobId", async (req: Request, res: Response) => {
+router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Response) => {
   if (activeJob) {
     return res.status(409).json({ error: "A scraping job is already running" });
   }

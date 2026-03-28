@@ -128,29 +128,52 @@ async function discoverPaginatedLinks(page: Page, options: ScrapeOptions): Promi
 
     if (allLinks.length >= (options.batchSize || 50)) break;
 
-    const hasNext = await page.evaluate(() => {
-      const nextSelectors = [
-        'a[rel="next"]',
-        'a:has-text("التالي")',
-        'a:has-text("»")',
-        '.pagination a.next',
-        '.pagination li:last-child a',
-        'a[aria-label="Next"]',
-        'button:has-text("التالي")',
-      ];
-      for (const sel of nextSelectors) {
-        const el = document.querySelector(sel);
-        if (el && !(el as HTMLElement).classList.contains('disabled')) {
-          return sel;
+    const nextLinkHref = await page.evaluate(() => {
+      const nextByRel = document.querySelector('a[rel="next"]') as HTMLAnchorElement;
+      if (nextByRel && !nextByRel.classList.contains('disabled')) return nextByRel.href;
+
+      const nextByAria = document.querySelector('a[aria-label="Next"]') as HTMLAnchorElement;
+      if (nextByAria && !nextByAria.classList.contains('disabled')) return nextByAria.href;
+
+      const paginationNext = document.querySelector('.pagination a.next') as HTMLAnchorElement;
+      if (paginationNext && !paginationNext.classList.contains('disabled')) return paginationNext.href;
+
+      const allAnchors = document.querySelectorAll('a');
+      for (const a of allAnchors) {
+        const text = a.textContent?.trim() || '';
+        if (text === 'التالي' || text === '»' || text === 'Next' || text === '>' || text === '›') {
+          if (!a.classList.contains('disabled') && a.href) return a.href;
         }
       }
+
+      const allButtons = document.querySelectorAll('button');
+      for (const btn of allButtons) {
+        const text = btn.textContent?.trim() || '';
+        if (text === 'التالي' || text === 'Next') {
+          if (!btn.disabled) return '__BUTTON_CLICK__';
+        }
+      }
+
       return null;
     });
+
+    const hasNext = nextLinkHref;
 
     if (!hasNext) break;
 
     try {
-      await page.click(hasNext);
+      if (hasNext === '__BUTTON_CLICK__') {
+        const btns = await page.$$('button');
+        for (const btn of btns) {
+          const text = await btn.textContent();
+          if (text?.trim() === 'التالي' || text?.trim() === 'Next') {
+            await btn.click();
+            break;
+          }
+        }
+      } else {
+        await page.goto(hasNext, { waitUntil: "domcontentloaded", timeout: 15000 });
+      }
       await randomDelay(2000, 4000);
       await page.waitForLoadState("domcontentloaded", { timeout: 10000 });
       currentPage++;
