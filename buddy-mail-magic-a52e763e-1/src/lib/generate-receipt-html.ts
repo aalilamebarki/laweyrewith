@@ -248,8 +248,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 <div style="background:${BG}; border-right:3px solid ${ACCENT};
             padding:7px 11px; font-size:11px; color:${DARK};
             margin-bottom:8px; line-height:1.6; text-align:right;">
-  <span style="font-weight:bold;">المبلغ بالحروف:</span>
-  <span style="color:#3d5166;"> ${esc(tafkeet)} درهم مغربي، لا غير.</span>
+  مبلغ قدره: <span style="font-weight:bold; color:${NAVY};">${esc(tafkeet)}</span> لا غير.
 </div>
 
 <!-- ══════════════ PAYMENT METHOD ══════════════ -->
