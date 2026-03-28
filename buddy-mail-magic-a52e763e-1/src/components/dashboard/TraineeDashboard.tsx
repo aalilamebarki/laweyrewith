@@ -113,7 +113,7 @@ const TraineeDashboard = () => {
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: 'اليوم', cls: 'bg-blue-600 text-white border-transparent' };
+    if (isToday(d))    return { text: 'اليوم', cls: 'bg-orange-600 text-white border-transparent' };
     if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
     if (diff <= 7)     return { text: `${diff}ي`, cls: 'bg-muted text-muted-foreground border-border' };

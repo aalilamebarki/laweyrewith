@@ -27,7 +27,7 @@ function getGreeting(): string {
 
 function getRoleTitle(role: AppRole | null): string {
   if (role === 'director' || role === 'partner') return 'الأستاذ';
-  if (role === 'clerk' || role === 'trainee' || role === 'procedures_clerk' || role === 'accountant') return 'السيد';
+  if (role === 'clerk' || role === 'content_writer' || role === 'trainee' || role === 'procedures_clerk' || role === 'accountant') return 'السيد';
   return '';
 }
 

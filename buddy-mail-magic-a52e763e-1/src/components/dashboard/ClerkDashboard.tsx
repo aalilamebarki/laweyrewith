@@ -161,7 +161,7 @@ const ClerkDashboard = () => {
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: 'اليوم', cls: 'bg-blue-600 text-white border-transparent' };
+    if (isToday(d))    return { text: 'اليوم', cls: 'bg-orange-600 text-white border-transparent' };
     if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
     const diff = differenceInDays(d, new Date());
     if (diff <= 7)     return { text: `${diff}ي`, cls: 'bg-muted text-muted-foreground border-border' };
@@ -224,7 +224,7 @@ const ClerkDashboard = () => {
               'group text-right p-4 rounded-2xl border cursor-pointer transition-all duration-200',
               'hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99]',
               stat.bgCls, stat.borderCls,
-              stat.urgent && 'ring-2 ring-blue-500/30',
+              stat.urgent && 'ring-2 ring-orange-500/30',
               stat.warn && stat.value > 0 && 'ring-2 ring-amber-500/30',
             )}
             onClick={stat.onClick}
@@ -313,13 +313,13 @@ const ClerkDashboard = () => {
                       key={s.id}
                       className={cn(
                         'group flex items-center gap-3 p-3 rounded-xl border border-border/60 hover:border-border hover:bg-accent/40 cursor-pointer transition-all',
-                        urgent && 'border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20',
+                        urgent && 'border-orange-200 dark:border-orange-800 bg-orange-50/50 dark:bg-orange-950/20',
                       )}
                       onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}
                     >
-                      <div className={cn('shrink-0 h-11 w-11 rounded-xl flex flex-col items-center justify-center border', urgent ? 'bg-blue-600 border-blue-600' : 'bg-muted/60 border-border/60')}>
+                      <div className={cn('shrink-0 h-11 w-11 rounded-xl flex flex-col items-center justify-center border', urgent ? 'bg-orange-600 border-orange-600' : 'bg-muted/60 border-border/60')}>
                         <span className={cn('text-[15px] font-black leading-none tabular-nums', urgent ? 'text-white' : 'text-foreground')}>{day.getDate()}</span>
-                        <span className={cn('text-[9px] leading-none mt-0.5', urgent ? 'text-blue-100' : 'text-muted-foreground')}>
+                        <span className={cn('text-[9px] leading-none mt-0.5', urgent ? 'text-orange-100' : 'text-muted-foreground')}>
                           {day.toLocaleDateString('ar-MA', { month: 'short' })}
                         </span>
                       </div>
