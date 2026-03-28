@@ -22,6 +22,7 @@ interface InvoiceData {
   date: string;
   lawyerName: string;
   letterhead?: LetterheadInfo;
+  headerData?: unknown;
 }
 
 const PAYMENT_METHODS: Record<string, string> = {
@@ -47,9 +48,36 @@ export const generateInvoicePDF = async (data: InvoiceData): Promise<Blob> => {
   drawPageFrame(doc);
   let y = FRAME_INNER;
 
-  /* ── 2. Bilingual Header (colored band) ── */
-  y = drawHeader(doc, lawyerName, lh, y);
-  y += 3;
+  /* ── 2. Header — use uploaded letterhead image if available, else navy band ── */
+  type HeaderImg = { section: string; data: string; contentType: string; widthEmu?: number; heightEmu?: number };
+  type HeaderData = { images?: HeaderImg[] };
+  const hd = data.headerData as HeaderData | null | undefined;
+  const headerImg = hd?.images?.find(img => img.section === 'header');
+  if (headerImg) {
+    try {
+      const fmt2 = headerImg.contentType.includes('png') ? 'PNG' : 'JPEG';
+      const emuToMm = (emu: number) => (emu / 914400) * 25.4;
+      const rawW = headerImg.widthEmu ? emuToMm(headerImg.widthEmu) : 170;
+      const rawH = headerImg.heightEmu ? emuToMm(headerImg.heightEmu) : 35;
+      const maxW = PW - FRAME_INNER * 2 - 4;
+      const scale = rawW > maxW ? maxW / rawW : 1;
+      const imgW = rawW * scale;
+      const imgH = rawH * scale;
+      const imgX = CX - imgW / 2;
+      doc.addImage(`data:${headerImg.contentType};base64,${headerImg.data}`, fmt2, imgX, y + 2, imgW, imgH);
+      y += imgH + 6;
+      doc.setDrawColor(...GOLD);
+      doc.setLineWidth(0.5);
+      doc.line(FRAME_INNER, y, PW - FRAME_INNER, y);
+      y += 5;
+    } catch {
+      y = drawHeader(doc, lawyerName, lh, y);
+      y += 3;
+    }
+  } else {
+    y = drawHeader(doc, lawyerName, lh, y);
+    y += 3;
+  }
 
   /* ── 3. Title — وصل أداء / Reçu de paiement ── */
   doc.setFont('Amiri', 'normal');

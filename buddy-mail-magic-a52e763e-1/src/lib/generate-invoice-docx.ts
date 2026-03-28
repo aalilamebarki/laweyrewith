@@ -27,6 +27,8 @@ import {
 import { saveAs } from 'file-saver';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { formatDateArabic, numberToArabicWords } from '@/lib/formatters';
+import { buildHeader, buildFooter, getPageMargins } from './reconstruct-letterhead';
+import type { LetterheadStructure } from './parse-letterhead-structure';
 
 /* ── Design tokens ────────────────────────────────────────────────── */
 const FONT = 'Traditional Arabic';
@@ -563,15 +565,20 @@ export const generateInvoiceDocxBlob = async (invoice: InvoiceRecord): Promise<B
   // 8. Signature
   children.push(...buildSignatureSection(date, city));
 
-  // ── Generate document with proper Word Header/Footer ──
+  // ── Use actual uploaded letterhead design if available ──
+  const headerStructure = lh?.header_data as LetterheadStructure | null | undefined;
+  const docHeader = headerStructure ? buildHeader(headerStructure) : buildWordDocumentHeader(lh);
+  const docFooter = headerStructure ? buildFooter(headerStructure) : buildWordDocumentFooter();
+  const storedMargins = headerStructure ? getPageMargins(headerStructure) : undefined;
+
   const doc = new Document({
     sections: [{
-      headers: { default: buildWordDocumentHeader(lh) },
-      footers: { default: buildWordDocumentFooter() },
+      headers: { default: docHeader },
+      footers: { default: docFooter },
       children,
       properties: {
         page: {
-          margin: { top: 2800, bottom: 1440, left: 1134, right: 1134, header: 500, footer: 500 },
+          margin: storedMargins ?? { top: 2800, bottom: 1440, left: 1134, right: 1134, header: 500, footer: 500 },
           size: { width: 11906, height: 16838, orientation: undefined },
         },
       },

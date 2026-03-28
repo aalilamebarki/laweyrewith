@@ -139,6 +139,26 @@ const Billing = () => {
     finally { setPreviewing(null); }
   };
 
+  const dlInvoiceDocx = async (inv: InvoiceRecord) => {
+    setDownloading(`docx-${inv.id}`);
+    try {
+      const { downloadInvoiceDocx } = await import('@/lib/dynamic-pdf-downloads');
+      await downloadInvoiceDocx(inv);
+    }
+    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setDownloading(null); }
+  };
+
+  const previewInvDocx = async (inv: InvoiceRecord) => {
+    setPreviewing(`docx-${inv.id}`);
+    try {
+      const { previewInvoiceDocx } = await import('@/lib/dynamic-pdf-downloads');
+      await previewInvoiceDocx(inv, (blob) => docxPreviewRef.current?.previewBlob(blob));
+    }
+    catch (e: unknown) { toast({ title: 'خطأ', description: e.message, variant: 'destructive' }); }
+    finally { setPreviewing(null); }
+  };
+
   const dlFsPdf = async (s: FeeStatementRecord) => {
     setDownloading(`pdf-${s.id}`);
     try {
@@ -329,12 +349,16 @@ const Billing = () => {
                           </div>
 
                           <div className="flex items-center gap-1 mr-auto">
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="معاينة" onClick={() => previewInv(inv)} disabled={previewing === inv.id}>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="معاينة PDF" onClick={() => previewInv(inv)} disabled={previewing === inv.id}>
                               {previewing === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                             </Button>
                             <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoicePdf(inv)} disabled={downloading === inv.id} title="تحميل PDF">
                               {downloading === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                               <span className="hidden sm:inline">PDF</span>
+                            </Button>
+                            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoiceDocx(inv)} disabled={downloading === `docx-${inv.id}`} title="تحميل Word">
+                              {downloading === `docx-${inv.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
+                              <span className="hidden sm:inline">Word</span>
                             </Button>
                             <Link to={`/verify/${inv.signature_uuid}`}>
                               <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="التحقق من الوصل">

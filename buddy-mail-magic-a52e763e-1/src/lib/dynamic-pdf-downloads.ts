@@ -59,6 +59,7 @@ const buildInvoiceData = (invoice: InvoiceRecord) => ({
   date: formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' }),
   lawyerName: invoice.letterheads?.lawyer_name || 'مكتب المحاماة',
   letterhead: mapLetterhead(invoice.letterheads),
+  headerData: invoice.letterheads?.header_data ?? null,
 });
 
 export const downloadInvoicePdf = async (invoice: InvoiceRecord) => {
@@ -71,6 +72,22 @@ export const previewInvoicePdf = async (invoice: InvoiceRecord) => {
   const { generateInvoicePDF } = await import('@/lib/generate-invoice-pdf');
   const pdfBlob = await generateInvoicePDF(buildInvoiceData(invoice));
   previewBlob(pdfBlob);
+};
+
+export const downloadInvoiceDocx = async (invoice: InvoiceRecord) => {
+  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
+  const blob = await generateInvoiceDocxBlob(invoice);
+  const clientName = invoice.clients?.full_name || '';
+  downloadBlob(blob, `وصل_أداء_${clientName}_${invoice.invoice_number}.docx`);
+};
+
+export const previewInvoiceDocx = async (
+  invoice: InvoiceRecord,
+  previewFn: (blob: Blob) => void,
+) => {
+  const { generateInvoiceDocxBlob } = await import('@/lib/generate-invoice-docx');
+  const blob = await generateInvoiceDocxBlob(invoice);
+  previewFn(blob);
 };
 
 const getStatementItemsForCase = (
