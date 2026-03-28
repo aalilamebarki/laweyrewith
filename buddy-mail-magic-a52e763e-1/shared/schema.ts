@@ -391,7 +391,9 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   subscription: jsonb("subscription").notNull(),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow(),
-});
+}, (table) => ({
+  userEndpointUnique: sql`UNIQUE(${table.user_id}, ${table.endpoint})`,
+}));
 
 export const sessionRemindersSent = pgTable("session_reminders_sent", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
