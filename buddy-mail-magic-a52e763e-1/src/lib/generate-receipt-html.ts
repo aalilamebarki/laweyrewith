@@ -7,8 +7,7 @@
  */
 
 import type { InvoiceRecord } from '@/hooks/useInvoices';
-import { numberToArabicWords } from '@/lib/arabic-numbers';
-import { formatDateArabic } from '@/lib/formatters';
+import { numberToArabicWords, formatDateArabic } from '@/lib/formatters';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
