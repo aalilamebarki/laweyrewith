@@ -66,11 +66,15 @@ async function fetchRagContext(query: string): Promise<string> {
   }
 }
 
-async function tryRagConsult(query: string, caseContext?: string): Promise<string | null> {
+async function tryRagConsult(query: string, caseContext?: string, messages?: Message[]): Promise<string | null> {
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token;
     if (!token) return null;
+
+    const recentMessages = messages
+      ? messages.slice(-6).map((m) => ({ role: m.role, content: m.content }))
+      : undefined;
 
     const resp = await fetch("/api/rag/consult", {
       method: "POST",
@@ -78,7 +82,7 @@ async function tryRagConsult(query: string, caseContext?: string): Promise<strin
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ query, caseContext }),
+      body: JSON.stringify({ query, caseContext, messages: recentMessages }),
     });
 
     if (!resp.ok) return null;
@@ -96,7 +100,7 @@ async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
   const lastUserMsg = [...messages].reverse().find(m => m.role === "user");
   const ragQuery = lastUserMsg?.content || caseContext || "";
 
-  const ragResult = await tryRagConsult(ragQuery, caseContext);
+  const ragResult = await tryRagConsult(ragQuery, caseContext, messages);
   if (ragResult) {
     onDelta(ragResult);
     onDone();

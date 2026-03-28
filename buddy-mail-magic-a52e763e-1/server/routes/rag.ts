@@ -397,8 +397,15 @@ const CONSULTATION_PROMPT = `أنت مستشار قانوني مغربي أول 
 
 router.post("/consult", requireRagAccess, async (req: Request, res: Response) => {
   try {
-    const { query, caseType, caseContext } = req.body;
+    const { query, caseType, caseContext, messages } = req.body;
     if (!query) return res.status(400).json({ error: "Query required" });
+
+    const conversationHistory = Array.isArray(messages)
+      ? messages
+          .slice(-6)
+          .map((m: { role: string; content: string }) => `[${m.role}]: ${m.content}`)
+          .join("\n")
+      : "";
 
     const searchQuery = [
       query,
@@ -423,9 +430,13 @@ router.post("/consult", requireRagAccess, async (req: Request, res: Response) =>
       console.warn("[rag] Semantic search failed, proceeding without context:", msg);
     }
 
+    const fullUserMessage = conversationHistory
+      ? `سياق المحادثة السابقة:\n${conversationHistory}\n\nالسؤال الحالي:\n${searchQuery}`
+      : searchQuery;
+
     const aiResponse = await generateAIResponse(
       CONSULTATION_PROMPT,
-      searchQuery,
+      fullUserMessage,
       context
     );
 
@@ -521,13 +532,24 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
 
     if (isStreamMode) {
       const lastUserMsg = messages[messages.length - 1]?.content || "";
+      const conversationHistory = messages.length > 1
+        ? messages
+            .slice(-6, -1)
+            .map((m: { role: string; content: string }) => `[${m.role}]: ${m.content}`)
+            .join("\n")
+        : "";
+
+      const fullMessage = conversationHistory
+        ? `سياق المحادثة السابقة:\n${conversationHistory}\n\nالطلب الحالي:\n${lastUserMsg}`
+        : lastUserMsg;
+
       const systemContext = context
         ? `قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${context}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`
         : "";
 
       const aiResponse = await generateAIResponse(
         DOC_GENERATION_PROMPT,
-        lastUserMsg,
+        fullMessage,
         systemContext
       );
 
