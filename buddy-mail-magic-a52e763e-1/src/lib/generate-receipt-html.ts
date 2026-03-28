@@ -81,10 +81,16 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const phone    = lh?.phone        || '';
   const email    = lh?.email        || '';
 
-  const barLineAr = barAr ? `${titleAr} بهيئة المحامين بـ${barAr}` : titleAr;
+  // Avoid duplication: if barAr already contains "هيئة"/"محامين", don't prepend them again
+  const barLineAr = barAr
+    ? (/هيئة|محامين/.test(barAr) ? `المحامي بـ${barAr}` : `المحامي بهيئة المحامين بـ${barAr}`)
+    : (titleAr || 'المحامي');
+  // Avoid duplication: if titleFr already contains "Barreau", just use titleFr; else build it
   const barLineFr = barFr
-    ? `${titleFr} au ${(/^barreau/i.test(barFr.trim()) ? barFr : `Barreau de ${barFr}`)}`
-    : titleFr;
+    ? (/barreau/i.test(titleFr)
+        ? titleFr
+        : `Avocat au ${/^barreau/i.test(barFr.trim()) ? barFr : `Barreau de ${barFr}`}`)
+    : (titleFr || 'Avocat');
 
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const clientCin  = invoice.clients?.cin        || '';
@@ -159,10 +165,14 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <!-- RIGHT: Arabic info -->
     <td width="38%" style="text-align:right; vertical-align:top; padding-bottom:10px;">
       ${lawyerAr
-        ? `<div style="font-size:15px; font-weight:bold; color:${DARK};">الأستاذ ${esc(lawyerAr)}</div>
-           <div style="font-size:11px; color:${ACCENT}; margin-top:3px; text-align:right;">${esc(barLineAr)}</div>
-           ${phone ? `<div style="font-size:10.5px; color:${MUTED}; margin-top:4px; text-align:right;">رقم الهاتف: ${esc(phone)}</div>` : ''}`
-        : `<div style="font-size:12px; color:${MUTED}; font-style:italic;">— يرجى ربط الترويسة —</div>`}
+        ? `<div style="font-size:15px; font-weight:700; color:${DARK};">الأستاذ ${esc(lawyerAr)}</div>
+           <div style="font-size:12px; color:${ACCENT}; margin-top:4px;">${esc(barLineAr)}</div>
+           ${phone
+             ? `<div style="font-size:12px; color:${MUTED}; margin-top:3px; text-align:right;">
+                رقم الهاتف:&nbsp;<span style="direction:ltr; unicode-bidi:embed; display:inline-block;">${esc(phone)}</span>
+               </div>`
+             : ''}`
+        : `<div style="font-size:12px; color:${MUTED};">— يرجى ربط الترويسة —</div>`}
     </td>
 
     <!-- CENTER: Scales of justice icon -->
@@ -173,9 +183,9 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     <!-- LEFT: French info (LTR) -->
     <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;">
       ${lawyerFr
-        ? `<div style="font-size:15px; font-weight:bold; color:${DARK};">Maître ${esc(lawyerFr)}</div>
-           <div style="font-size:11px; color:${ACCENT}; margin-top:3px;">${esc(barLineFr)}</div>
-           ${phone ? `<div style="font-size:10.5px; color:${MUTED}; margin-top:4px;">Tél : ${esc(phone)}</div>` : ''}`
+        ? `<div style="font-size:15px; font-weight:700; color:${DARK};">Maître ${esc(lawyerFr)}</div>
+           <div style="font-size:12px; color:${ACCENT}; margin-top:4px;">${esc(barLineFr)}</div>
+           ${phone ? `<div style="font-size:12px; color:${MUTED}; margin-top:3px; direction:ltr;">Tél : ${esc(phone)}</div>` : ''}`
         : `<div style="font-size:12px; color:${MUTED};">— En-tête non lié —</div>`}
     </td>
 
@@ -274,17 +284,20 @@ ${invoice.description ? `
 <!-- ══════════════ SEPARATOR ══════════════ -->
 <div style="border-top:1px solid ${BORDER}; margin:10px 0;"></div>
 
-<!-- ══════════════ LEGAL STATEMENT ══════════════ -->
-<div style="margin-bottom:14px;">
+<!-- ══════════════ LEGAL STATEMENT — single border box ══════════════ -->
+<div style="border:1px solid ${BORDER}; margin-bottom:14px; overflow:hidden;">
   <!-- Arabic -->
-  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl;
-              padding:8px 12px 6px 12px; background:${BG}; border-right:3px solid ${ACCENT};">
+  <div style="font-size:13px; color:${DARK}; text-align:right; line-height:1.8; direction:rtl;
+              padding:9px 14px 7px 14px; background:${BG};
+              border-right:4px solid ${ACCENT};">
     ${esc(legalAr)}
   </div>
+  <!-- divider -->
+  <div style="border-top:1px solid ${BORDER};"></div>
   <!-- French -->
-  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.9; direction:ltr;
-              padding:6px 12px 8px 12px; background:${BG}; border-left:3px solid ${ACCENT};
-              border-top:1px solid ${BORDER};">
+  <div style="font-size:13px; color:${DARK}; text-align:left; line-height:1.8; direction:ltr;
+              padding:7px 14px 9px 14px; background:${WHITE};
+              border-left:4px solid ${ACCENT};">
     ${esc(legalFr)}
   </div>
 </div>
@@ -297,9 +310,11 @@ ${invoice.description ? `
 
     <!-- SIGNATURE — RIGHT in RTL (first td) -->
     <td width="55%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
-      <div style="font-size:11px; color:${MUTED}; margin-bottom:26px; text-align:center;">
+      <div style="font-size:11px; color:${MUTED}; margin-bottom:8px; text-align:center;">
         ${esc(city)}، ${esc(arDate)}
       </div>
+      <!-- Empty space for physical signature & stamp -->
+      <div style="height:55px;"></div>
       <div style="border-top:1px solid ${BORDER}; width:70%; margin:0 auto; padding-top:5px;">
         <div style="font-size:13px; font-weight:bold; color:${DARK};">التوقيع والختم</div>
         <div style="font-size:13px; color:${MUTED}; direction:ltr; margin-top:2px;">Signature et cachet</div>
