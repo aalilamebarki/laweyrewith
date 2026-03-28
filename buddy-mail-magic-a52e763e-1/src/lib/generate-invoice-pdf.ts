@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import type jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import {
   type LetterheadInfo,
@@ -32,6 +32,7 @@ const PAYMENT_METHODS: Record<string, string> = {
 };
 
 export const generateInvoicePDF = async (data: InvoiceData): Promise<Blob> => {
+  const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   await registerFonts(doc);
 

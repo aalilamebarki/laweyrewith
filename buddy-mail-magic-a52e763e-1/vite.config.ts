@@ -38,4 +38,46 @@ export default defineConfig({
       "@shared": path.resolve(__dirname, "./shared"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/react-router')
+          ) {
+            return 'vendor';
+          }
+          if (
+            id.includes('node_modules/@radix-ui/') ||
+            id.includes('node_modules/lucide-react/') ||
+            id.includes('node_modules/framer-motion/') ||
+            id.includes('node_modules/class-variance-authority/') ||
+            id.includes('node_modules/clsx/') ||
+            id.includes('node_modules/tailwind-merge/')
+          ) {
+            return 'ui';
+          }
+          if (
+            id.includes('node_modules/recharts/') ||
+            id.includes('node_modules/leaflet/') ||
+            id.includes('node_modules/d3-')
+          ) {
+            return 'charts';
+          }
+          if (
+            id.includes('node_modules/jspdf/') ||
+            id.includes('node_modules/jspdf-autotable/') ||
+            id.includes('node_modules/xlsx/') ||
+            id.includes('node_modules/docx/') ||
+            id.includes('node_modules/pdfjs-dist/') ||
+            id.includes('node_modules/qrcode/')
+          ) {
+            return 'documents';
+          }
+        },
+      },
+    },
+  },
 });

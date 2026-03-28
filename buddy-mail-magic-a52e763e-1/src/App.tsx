@@ -16,13 +16,15 @@ import PageTransition from "@/components/PageTransition";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 
-// Dashboard core pages (eager — prevent ChunkLoadError on tab resume)
+// Dashboard shell (eager — tiny, needed on first auth redirect)
 import Dashboard from "./pages/Dashboard";
-import DashboardHome from "./pages/dashboard/DashboardHome";
-import Cases from "./pages/dashboard/Cases";
-import CaseDetail from "./pages/dashboard/CaseDetail";
-import CourtSessions from "./pages/dashboard/CourtSessions";
-import Clients from "./pages/dashboard/Clients";
+
+// Dashboard core pages (lazy — loaded on demand, ErrorBoundary handles ChunkLoadError)
+const DashboardHome = lazy(() => import("./pages/dashboard/DashboardHome"));
+const Cases = lazy(() => import("./pages/dashboard/Cases"));
+const CaseDetail = lazy(() => import("./pages/dashboard/CaseDetail"));
+const CourtSessions = lazy(() => import("./pages/dashboard/CourtSessions"));
+const Clients = lazy(() => import("./pages/dashboard/Clients"));
 
 // Public pages (lazy — rarely accessed)
 const NotFound = lazy(() => import("./pages/NotFound"));

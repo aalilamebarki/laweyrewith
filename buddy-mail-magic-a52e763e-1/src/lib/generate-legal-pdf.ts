@@ -1,4 +1,4 @@
-import jsPDF from 'jspdf';
+import type jsPDF from 'jspdf';
 import {
   type LetterheadInfo,
   NAVY, TEXT, TEXT2, BORDER, BG,
@@ -16,6 +16,7 @@ export interface LegalDocPdfData {
 }
 
 export const generateLegalDocPDF = async (data: LegalDocPdfData): Promise<Blob> => {
+  const { default: jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   await registerFonts(doc);
 

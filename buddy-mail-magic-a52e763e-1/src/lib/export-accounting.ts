@@ -1,6 +1,3 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import type { AccountingEntry } from '@/hooks/useAccounting';
 
 const ENTRY_TYPE_LABELS: Record<string, string> = {
@@ -17,7 +14,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 const fmtNum = (n: number) => Number(n).toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const exportAccountingExcel = (entries: AccountingEntry[], year: number) => {
+export const exportAccountingExcel = async (entries: AccountingEntry[], year: number) => {
+  const XLSX = await import('xlsx');
   const rows = entries.map((e, i) => ({
     'الرقم': i + 1,
     'الرقم التسلسلي': e.entry_number,
@@ -71,6 +69,10 @@ const loadAmiriFont = async (): Promise<string> => {
 };
 
 export const exportAccountingPDF = async (entries: AccountingEntry[], year: number) => {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const fontBase64 = await loadAmiriFont();
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
