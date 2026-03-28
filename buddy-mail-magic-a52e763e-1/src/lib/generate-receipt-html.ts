@@ -30,6 +30,22 @@ const PAY: Record<string, { ar: string; fr: string }> = {
   card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
 };
 
+// ─── Moroccan city name: Latin → Arabic ──────────────────────────────────────
+const CITY_AR: Record<string, string> = {
+  'rabat':'الرباط','sale':'سلا','salé':'سلا','casablanca':'الدار البيضاء',
+  'dar el beida':'الدار البيضاء','fes':'فاس','fez':'فاس','fès':'فاس',
+  'marrakech':'مراكش','marrakesh':'مراكش','tanger':'طنجة','tangier':'طنجة',
+  'agadir':'أكادير','meknes':'مكناس','meknès':'مكناس','oujda':'وجدة',
+  'kenitra':'القنيطرة','kénitra':'القنيطرة','tetouan':'تطوان','tétouan':'تطوان',
+  'nador':'الناظور','khouribga':'خريبكة','beni mellal':'بني ملال',
+  'settat':'سطات','safi':'آسفي','el jadida':'الجديدة','essaouira':'الصويرة',
+  'errachidia':'الراشيدية','ouarzazate':'ورزازات','laayoune':'العيون',
+  'dakhla':'الداخلة','guelmim':'كلميم','tiznit':'تيزنيت','taroudant':'تارودانت',
+};
+function cityAr(c: string): string {
+  return CITY_AR[c.toLowerCase().trim()] || c;
+}
+
 // ─── Legal scales-of-justice SVG icon ────────────────────────────────────────
 function legalIconSvg(color: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110"
@@ -81,9 +97,10 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const phone    = lh?.phone        || '';
   const email    = lh?.email        || '';
 
-  // Build bar line from city — avoids any duplication from bar_name_ar/fr fields
-  const barLineAr = city ? `المحامي بهيئة المحامين بـ${city}` : (titleAr || 'المحامي');
-  const barLineFr = city ? `Avocat au Barreau de ${city}`      : (titleFr || 'Avocat');
+  // Build bar line from city (Arabic translated, French as-is)
+  const cityInAr  = cityAr(city);
+  const barLineAr = city ? `المحامي بهيئة المحامين بـ${cityInAr}` : (titleAr || 'المحامي');
+  const barLineFr = city ? `Avocat au Barreau de ${city}`          : (titleFr || 'Avocat');
 
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const clientCin  = invoice.clients?.cin        || '';
@@ -99,7 +116,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${city ? ` بهيئة المحامين بـ${city}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
   const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} dirhams marocains. Le présent reçu vaut quittance définitive dudit montant.`
@@ -211,10 +228,10 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
   <tr>
     <td style="text-align:right; font-size:11px; color:${MUTED};">
-      ${esc(city)}، ${esc(arDate)}
+      ${esc(cityInAr)}، ${esc(arDate)}
     </td>
     <td style="text-align:left; direction:ltr; font-size:11px; color:${MUTED};">
-      ${esc(frDate)}
+      ${esc(city)}, ${esc(frDate)}
     </td>
   </tr>
 </table>
@@ -304,7 +321,7 @@ ${invoice.description ? `
     <!-- SIGNATURE — RIGHT in RTL (first td) -->
     <td width="55%" style="text-align:center; vertical-align:bottom; padding-bottom:4px;">
       <div style="font-size:11px; color:${MUTED}; margin-bottom:8px; text-align:center;">
-        ${esc(city)}، ${esc(arDate)}
+        ${esc(cityInAr)}، ${esc(arDate)}
       </div>
       <!-- Empty space for physical signature & stamp -->
       <div style="height:55px;"></div>
