@@ -146,6 +146,21 @@ function arRun(text: string, o: { bold?: boolean; size?: number; color?: string 
   });
 }
 
+/* Arabic run for tab-stop letterhead lines — NO rightToLeft flag.
+   Without <w:rtl/>, Word Mobile does NOT infer RTL paragraph direction,
+   so the paragraph stays LTR and tab stops work correctly (French left, Arabic right).
+   Arabic Unicode characters render correctly in RTL by the Unicode bidi algorithm. */
+function arRunLH(text: string, o: { bold?: boolean; size?: number; color?: string } = {}): TextRun {
+  return new TextRun({
+    text,
+    font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT },
+    size: (o.size || 12) * 2,
+    bold: o.bold,
+    boldComplexScript: o.bold,
+    color: o.color || DARK,
+  });
+}
+
 function frRun(text: string, o: { bold?: boolean; size?: number; color?: string; font?: string } = {}): TextRun {
   return new TextRun({ text, font: o.font || FONT, size: (o.size || 12) * 2, bold: o.bold, color: o.color || DARK, rightToLeft: false });
 }
@@ -285,7 +300,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         ? [new ImageRun({ data: iconImgBuf, transformation: { width: 55, height: 60 }, type: 'png' })]
         : [frRun('⚖', { size: 20, color: ACCENT })]),
       new TextRun({ text: '\t' }),
-      arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK }),
+      arRunLH(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK }),
     ],
   }));
 
@@ -298,7 +313,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     children: [
       frRun(barLineFr, { size: 12, color: ACCENT }),
       new TextRun({ text: '\t' }),
-      arRun(barLineAr, { size: 12, color: ACCENT }),
+      arRunLH(barLineAr, { size: 12, color: ACCENT }),
     ],
   }));
 
@@ -312,7 +327,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       children: [
         frRun(`Tél : ${phone}`, { size: 12, color: MUTED }),
         new TextRun({ text: '\t' }),
-        arRun(`:رقم الهاتف ${phone}`, { size: 12, color: MUTED }),
+        arRunLH(`:رقم الهاتف ${phone}`, { size: 12, color: MUTED }),
       ],
     }));
   }
