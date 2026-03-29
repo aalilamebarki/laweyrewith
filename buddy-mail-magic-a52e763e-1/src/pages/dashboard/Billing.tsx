@@ -12,7 +12,7 @@ import {
   Receipt, FileText, Plus, Download, Loader2, QrCode, Search, Pencil,
   BookOpen, TrendingUp, Eye, Scale, Banknote, Building2,
   CreditCard, Calculator, PiggyBank, ChevronDown, CalendarDays,
-  User, Briefcase, ChevronLeft, ShieldCheck, LayoutTemplate, Check, X, Printer,
+  User, Briefcase, ShieldCheck, LayoutTemplate, Check, X, Printer,
 } from 'lucide-react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -23,7 +23,6 @@ import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStateme
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateShort } from '@/lib/formatters';
-import DocxPreview, { type DocxPreviewHandle } from '@/components/DocxPreview';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 
@@ -101,16 +100,14 @@ const Billing = () => {
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
-  const [previewHtml, setPreviewHtml]         = useState<string | null>(null);
-  const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
-  const [previewFsHtml, setPreviewFsHtml]     = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml]     = useState<string | null>(null);
+  const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
   const [selectedLhId, setSelectedLhId]   = useState<string | null>(null);
-  const docxPreviewRef                    = useRef<DocxPreviewHandle>(null);
-  const previewIframeRef                  = useRef<HTMLIFrameElement>(null);
-  const previewFsIframeRef               = useRef<HTMLIFrameElement>(null);
+  const previewIframeRef   = useRef<HTMLIFrameElement>(null);
+  const previewFsIframeRef = useRef<HTMLIFrameElement>(null);
 
   const [accYear, setAccYear] = useState(currentYear);
   const { entries, loading: accLoading, stats } = useAccountingEntries(accYear);
@@ -196,7 +193,6 @@ const Billing = () => {
       })();
       </script></head>`);
       setPreviewHtml(html);
-      setPreviewInvRecord(effectiveInv as InvoiceRecord);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -233,36 +229,6 @@ const Billing = () => {
     setLhPickerOpen(false);
     triggerDocxDownload(pendingDocxInv, lh);
     setPendingDocxInv(null);
-  };
-
-  const previewInvDocx = async (inv: InvoiceRecord) => {
-    setPreviewing(`docx-${inv.id}`);
-    try {
-      const { previewInvoiceDocx } = await import('@/lib/dynamic-pdf-downloads');
-      await previewInvoiceDocx(inv, (blob) => docxPreviewRef.current?.previewBlob(blob));
-    }
-    catch (e: unknown) { toast({ title: 'خطأ', description: String(e), variant: 'destructive' }); }
-    finally { setPreviewing(null); }
-  };
-
-  const dlFsPdf = async (s: FeeStatementRecord) => {
-    setDownloading(`pdf-${s.id}`);
-    try {
-      const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
-      await downloadFeeStatementPdf(s);
-    }
-    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
-    finally { setDownloading(null); }
-  };
-
-  const dlFsDocx = async (s: FeeStatementRecord) => {
-    setDownloading(`docx-${s.id}`);
-    try {
-      const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx');
-      await exportFeeStatementDocx(s);
-    }
-    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
-    finally { setDownloading(null); }
   };
 
   const previewFs = async (s: FeeStatementRecord) => {
@@ -872,7 +838,6 @@ const Billing = () => {
 
       <CreateInvoiceDialog open={invDialogOpen} onOpenChange={setInvDialogOpen} onCreated={refetchInv} />
       <CreateFeeStatementDialog open={fsDialogOpen} onOpenChange={closeFsDialog} onCreated={refetchFs} editData={editStatement} />
-      <DocxPreview ref={docxPreviewRef} title="معاينة بيان الأتعاب" />
 
       {/* Letterhead Picker Dialog */}
       <Dialog open={lhPickerOpen} onOpenChange={setLhPickerOpen}>
@@ -945,7 +910,7 @@ const Billing = () => {
               طباعة / حفظ PDF
             </Button>
             <button
-              onClick={() => { setPreviewHtml(null); setPreviewInvRecord(null); }}
+              onClick={() => setPreviewHtml(null)}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
               aria-label="إغلاق"
             >
