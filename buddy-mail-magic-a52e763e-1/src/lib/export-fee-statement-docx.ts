@@ -257,11 +257,11 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   /* ═══ BUILD LETTERHEAD (placed in document body — first page only, no Word header) ═══ */
 
-  /* A4 content width: 11906 - 800 (L) - 800 (R) = 10306 twips
-     3 columns: FR=4100 | Icon=2100 | AR=4100 = 10300 twips */
-  const HDR_FR = 4100;
-  const HDR_IC = 2100;
-  const HDR_AR = 4100;
+  /* A4 content width: 11906 - 1134 (L) - 1134 (R) = 9638 twips  (2 cm margins)
+     3 columns: FR=3820 | Icon=2000 | AR=3820 = 9640 twips */
+  const HDR_FR = 3820;
+  const HDR_IC = 2000;
+  const HDR_AR = 3820;
 
   const iconPara = iconImgBuf
     ? new Paragraph({
@@ -742,7 +742,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       properties: {
         page: {
           size: { width: 11906, height: 16838 },
-          margin: { top: 720, right: 800, bottom: 720, left: 800 },
+          margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 },
         },
       },
       children,
