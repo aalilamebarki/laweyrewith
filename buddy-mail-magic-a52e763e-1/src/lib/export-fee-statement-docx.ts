@@ -23,6 +23,7 @@ import {
   TableCell,
   TableLayoutType,
   TableRow,
+  TabStopType,
   TextRun,
   VerticalAlign,
   WidthType,
@@ -255,51 +256,66 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   /* ═══ BUILD LETTERHEAD (placed in document body — first page only, no Word header) ═══ */
 
   /* A4 content width: 11906 - 800 (L) - 800 (R) = 10306 twips
-     3 columns: FR=4100 | Icon=2100 | AR=4100 = 10300 twips */
+     Tab stop layout: FR content (left) → CENTER icon → RIGHT Arabic text
+     Center tab at 5150 (= 4100 + 1050) | Right tab at 10300 */
   const HDR_FR = 4100;
   const HDR_IC = 2100;
   const HDR_AR = 4100;
-
-  const iconPara = iconImgBuf
-    ? new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new ImageRun({
-          data: iconImgBuf,
-          transformation: { width: 68, height: 75 },
-          type: 'png',
-        })],
-      })
-    : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
+  const HDR_CONTENT  = HDR_FR + HDR_IC + HDR_AR; // 10300 twips
+  const HDR_CENTER   = HDR_FR + Math.round(HDR_IC / 2); // 5150 twips
 
   const children: (Paragraph | Table)[] = [];
 
-  /* Letterhead table — LTR cell order: French(left) | Icon(center) | Arabic(right) */
-  children.push(new Table({
-    width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
-    columnWidths: [HDR_FR, HDR_IC, HDR_AR],
-    layout: TableLayoutType.FIXED,
-    rows: [new TableRow({
-      children: [
-        cell([
-          frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
-          frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ], { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
+  /* ── Letterhead: 3 lines using tab stops (most reliable in all Word versions) ──
+     French text starts at left margin.
+     A single \t jumps to CENTER tab (icon column midpoint) on line 1 only.
+     Final \t jumps to RIGHT tab — Arabic text is RIGHT-anchored there.      */
 
-        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
-
-        cell([
-          arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
-          arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [arPara([
-            frRun(phone, { size: 12, color: MUTED }),
-            arRun(' :رقم الهاتف', { size: 12, color: MUTED }),
-          ], { spacing: { before: 30 } })] : []),
-        ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
-      ],
-    })],
+  // Line 1: lawyer name + centered icon + Arabic name
+  children.push(new Paragraph({
+    tabStops: [
+      { type: TabStopType.CENTER, position: HDR_CENTER },
+      { type: TabStopType.RIGHT,  position: HDR_CONTENT },
+    ],
+    spacing: { before: 0, after: 30 },
+    children: [
+      frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK }),
+      new TextRun({ text: '\t' }),
+      ...(iconImgBuf
+        ? [new ImageRun({ data: iconImgBuf, transformation: { width: 55, height: 60 }, type: 'png' })]
+        : [frRun('⚖', { size: 20, color: ACCENT })]),
+      new TextRun({ text: '\t' }),
+      arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK }),
+    ],
   }));
+
+  // Line 2: bar association title
+  children.push(new Paragraph({
+    tabStops: [
+      { type: TabStopType.RIGHT, position: HDR_CONTENT },
+    ],
+    spacing: { before: 0, after: phone ? 10 : 0 },
+    children: [
+      frRun(barLineFr, { size: 12, color: ACCENT }),
+      new TextRun({ text: '\t' }),
+      arRun(barLineAr, { size: 12, color: ACCENT }),
+    ],
+  }));
+
+  // Line 3: phone (optional)
+  if (phone) {
+    children.push(new Paragraph({
+      tabStops: [
+        { type: TabStopType.RIGHT, position: HDR_CONTENT },
+      ],
+      spacing: { before: 0, after: 0 },
+      children: [
+        frRun(`Tél : ${phone}`, { size: 12, color: MUTED }),
+        new TextRun({ text: '\t' }),
+        arRun(`:رقم الهاتف ${phone}`, { size: 12, color: MUTED }),
+      ],
+    }));
+  }
 
   /* Accent separator line under letterhead */
   children.push(new Paragraph({
