@@ -7,7 +7,7 @@
  *   French/left content FIRST → Arabic/right content LAST
  *
  * Text alignment (uses OOXML strict "start"/"end" for Word Mobile compat):
- *   Arabic paragraphs → AlignmentType.RIGHT only (no <w:bidi/> — Word Mobile treats bidi+right as physical left)
+ *   Arabic paragraphs → bidirectional:true + AlignmentType.START  (START in RTL paragraph = physical right)
  *   French paragraphs → AlignmentType.START (= physical left in LTR context)
  *   Amount cells      → AlignmentType.START (LTR numbers)
  */
@@ -111,7 +111,8 @@ const CELL_PAD_SM = { top: 20, bottom: 20, left: 80, right: 80 };
 
 function arPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number }; indent?: { right?: number } }): Paragraph {
   return new Paragraph({
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.START,
+    bidirectional: true,
     spacing: opts?.spacing || { before: 0, after: 0 },
     indent: opts?.indent,
     children: runs,
@@ -607,7 +608,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   /* ═══ AMOUNT IN WORDS ═══ */
   children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.START,
+    bidirectional: true,
     spacing: { after: 20 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -633,7 +635,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   /* ═══ NOTES ═══ */
   if (statement.notes) {
     children.push(new Paragraph({
-      alignment: AlignmentType.RIGHT,
+      alignment: AlignmentType.START,
+      bidirectional: true,
       spacing: { after: 40 },
       shading: { type: ShadingType.CLEAR, fill: BG },
       border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -653,7 +656,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   /* ═══ LEGAL STATEMENT ═══ */
   children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.START,
+    bidirectional: true,
     spacing: { after: 30, line: 340 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { right: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
