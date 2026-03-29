@@ -621,6 +621,41 @@ export async function generateReceiptFromTemplate(
 
   zip.file('word/document.xml', docXml);
 
+  // 10. Append page-number paragraph to whichever footer file is referenced
+  const PAGE_NUM_PARA = `<w:p>
+    <w:pPr><w:jc w:val="center"/></w:pPr>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:instrText> PAGE </w:instrText></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:fldChar w:fldCharType="end"/></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:t xml:space="preserve"> / </w:t></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:instrText> NUMPAGES </w:instrText></w:r>
+    <w:r><w:rPr><w:sz w:val="16"/><w:szCs w:val="16"/><w:color w:val="999999"/></w:rPr>
+      <w:fldChar w:fldCharType="end"/></w:r>
+  </w:p>`;
+
+  const footerFiles = Object.keys(zip.files).filter(f => /^word\/footer\d*\.xml$/i.test(f));
+  if (footerFiles.length > 0) {
+    for (const fPath of footerFiles) {
+      let fXml = await zip.file(fPath)?.async('string') ?? '';
+      if (fXml) {
+        fXml = fXml.replace('</w:ftr>', `${PAGE_NUM_PARA}\n</w:ftr>`);
+        zip.file(fPath, fXml);
+      }
+    }
+  } else {
+    zip.file('word/footer1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+${PAGE_NUM_PARA}
+</w:ftr>`);
+  }
+
   return zip.generateAsync({
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

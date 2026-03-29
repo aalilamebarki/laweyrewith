@@ -12,7 +12,11 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
+  Header,
+  HeaderFooterReferenceType,
   Packer,
+  PageNumber,
   Paragraph,
   ShadingType,
   Table,
@@ -485,10 +489,23 @@ export const generateInvoiceDocxBlob = async (
   /* ── 9. SIGNATURE ──────────────────────────────────────────────── */
   children.push(...buildSignatureSection(date, city, fonts));
 
-  /* ── Build document (NO header/footer sections) ───────────────── */
+  /* ── Build document with page-number footer ──────────────────── */
   const storedMargins = headerStructure
-    ? undefined  /* let the letterhead determine margins via its own layout */
+    ? undefined
     : undefined;
+
+  const pageNumberFooter = new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [
+          new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '999999', font: 'Arial' }),
+          new TextRun({ text: ' / ', size: 16, color: '999999', font: 'Arial' }),
+          new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '999999', font: 'Arial' }),
+        ],
+      }),
+    ],
+  });
 
   const doc = new Document({
     sections: [{
@@ -498,6 +515,9 @@ export const generateInvoiceDocxBlob = async (
           margin: storedMargins ?? { top: 720, bottom: 1134, left: 1134, right: 1134 },
           size: { width: 11906, height: 16838, orientation: undefined },
         },
+      },
+      footers: {
+        default: pageNumberFooter,
       },
     }],
   });

@@ -120,8 +120,13 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     const pdfBuffer = await page.pdf({
       format: 'A4',
       printBackground: true,
-      preferCSSPageSize: true,
-      margin: { top: '0', right: '0', bottom: '0', left: '0' },
+      preferCSSPageSize: false,
+      margin: { top: '0', right: '0', bottom: '12mm', left: '0' },
+      displayHeaderFooter: true,
+      headerTemplate: '<span></span>',
+      footerTemplate: `<div style="width:100%; text-align:center; font-size:9px; color:#999; font-family:Arial,sans-serif; padding:0 20mm;">
+        <span class="pageNumber"></span> / <span class="totalPages"></span>
+      </div>`,
     });
 
     res.set({

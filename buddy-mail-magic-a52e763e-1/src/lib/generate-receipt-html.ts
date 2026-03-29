@@ -273,7 +273,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
            color:${DARK}; direction:rtl; background:${WHITE};
            -webkit-font-smoothing:antialiased; }
     #receipt {
-      width:210mm; min-height:297mm; padding:13mm 14mm;
+      width:210mm; min-height:285mm; padding:13mm 14mm;
       background-image: url("${guilloche}");
       background-size: cover;
       background-repeat: no-repeat;
