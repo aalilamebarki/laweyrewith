@@ -74,7 +74,7 @@ async function securitySeal(invoice: InvoiceRecord): Promise<string> {
 }
 
 // ─── Guilloche SVG security background ───────────────────────────────────────
-function guillochePattern(color: string): string {
+export function guillochePattern(color: string): string {
   const waves = Array.from({ length: 18 }, (_, i) => {
     const y = 8 + i * 16;
     const amp = 4 + (i % 3) * 2;

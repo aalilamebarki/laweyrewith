@@ -41,6 +41,7 @@ const About = lazy(() => import("./pages/About"));
 const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
 const DocumentDetail = lazy(() => import("./pages/DocumentDetail"));
 const VerifyInvoice = lazy(() => import("./pages/VerifyInvoice"));
+const VerifyFeeStatement = lazy(() => import("./pages/VerifyFeeStatement"));
 const FeeStatementPreview = lazy(() => import("./pages/FeeStatementPreview"));
 const InvoicePreview = lazy(() => import("./pages/InvoicePreview"));
 
@@ -115,6 +116,7 @@ const AnimatedRoutes = () => {
           <Route path="/documents" element={<DocumentCenter />} />
           <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/verify/:uuid" element={<VerifyInvoice />} />
+          <Route path="/verify-fee/:uuid" element={<VerifyFeeStatement />} />
           <Route path="/fee-statement-preview/:id" element={<FeeStatementPreview />} />
           <Route path="/invoice-preview/:id" element={<InvoicePreview />} />
 

@@ -361,58 +361,85 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         });
       }
 
-      // Generate PDF
-      const perCasePdfData = caseBlocks.map(block => {
-        const calc = caseCalcs.find(c => c.caseId === block.caseId)!;
-        const caseInfo = cases.find(c => c.id === block.caseId);
-        return {
-          caseTitle: caseInfo?.title || '',
-          caseNumber: caseInfo?.case_number || '',
-          court: caseInfo?.court || undefined,
-          caseType: caseInfo?.case_type || undefined,
-          items: block.items
+      // Generate secure HTML-based PDF
+      const recordForHtml = {
+        id: stmtId,
+        user_id: user.id,
+        client_id: form.clientId || null,
+        case_id: caseBlocks[0]?.caseId || null,
+        letterhead_id: form.letterheadId || null,
+        statement_number: statementNumber,
+        power_of_attorney_date: form.powerOfAttorneyDate || null,
+        lawyer_fees: grandTotal.lawyerFees,
+        tax_rate: caseCalcs[0]?.taxRate || 10,
+        tax_amount: grandTotal.taxAmount,
+        subtotal: grandTotal.subtotal,
+        total_amount: grandTotal.totalAmount,
+        notes: form.notes || null,
+        status: 'issued',
+        signature_uuid: signatureUuid,
+        pdf_path: null,
+        created_at: now.toISOString(),
+        clients: client ? { full_name: client.full_name, cin: client.cin ?? null, phone: client.phone ?? null } : null,
+        cases: caseBlocks.length === 1 ? (() => {
+          const c = cases.find(ca => ca.id === caseBlocks[0].caseId);
+          return c ? { title: c.title, case_number: c.case_number ?? null, court: c.court ?? null, case_type: c.case_type ?? null } : null;
+        })() : null,
+        letterheads: letterhead ? {
+          lawyer_name: letterhead.lawyer_name,
+          name_fr: letterhead.name_fr ?? null,
+          title_ar: letterhead.title_ar ?? null,
+          title_fr: letterhead.title_fr ?? null,
+          bar_name_ar: letterhead.bar_name_ar ?? null,
+          bar_name_fr: letterhead.bar_name_fr ?? null,
+          address: letterhead.address ?? null,
+          city: letterhead.city ?? null,
+          phone: letterhead.phone ?? null,
+          email: letterhead.email ?? null,
+        } : null,
+        fee_statement_items: caseBlocks.flatMap((block, bi) =>
+          block.items
             .filter(i => i.description && parseFloat(i.amount) > 0)
-            .map(i => ({ description: i.description, amount: parseFloat(i.amount) })),
-          lawyerFees: calc.lawyerFees,
-          expensesTotal: calc.expensesTotal,
-          subtotal: calc.subtotal,
-          taxRate: calc.taxRate,
-          taxAmount: calc.taxAmount,
-          totalAmount: calc.totalAmount,
-        };
-      });
+            .map((item, idx) => ({
+              id: `tmp-${bi}-${idx}`,
+              fee_statement_id: stmtId,
+              case_id: block.caseId,
+              description: item.description,
+              amount: parseFloat(item.amount),
+              sort_order: idx,
+            }))
+        ),
+        fee_statement_cases: caseBlocks.map(block => {
+          const calc = caseCalcs.find(c => c.caseId === block.caseId)!;
+          const caseData = cases.find(c => c.id === block.caseId);
+          return {
+            id: `tmp-${block.caseId}`,
+            fee_statement_id: stmtId,
+            case_id: block.caseId,
+            lawyer_fees: calc.lawyerFees,
+            tax_rate: calc.taxRate,
+            tax_amount: calc.taxAmount,
+            subtotal: calc.subtotal,
+            total_amount: calc.totalAmount,
+            cases: caseData ? {
+              title: caseData.title,
+              case_number: caseData.case_number ?? null,
+              court: caseData.court ?? null,
+              case_type: caseData.case_type ?? null,
+            } : null,
+          };
+        }),
+      };
 
-      const { generateFeeStatementPDF } = await import('@/lib/generate-fee-statement-pdf');
-      const pdfBlob = await generateFeeStatementPDF({
-        statementNumber,
-        signatureUuid,
-        clientName: client?.full_name || '—',
-        clientCin: client?.cin || undefined,
-        clientPhone: client?.phone || undefined,
-        powerOfAttorneyDate: form.powerOfAttorneyDate
-          ? formatDateArabic(form.powerOfAttorneyDate, { year: 'numeric', month: 'long', day: 'numeric' })
-          : undefined,
-        taxRate: caseCalcs[0]?.taxRate || 10,
-        grandSubtotal: grandTotal.subtotal,
-        grandTaxAmount: grandTotal.taxAmount,
-        grandTotal: grandTotal.totalAmount,
-        caseDetails: perCasePdfData,
-        notes: form.notes || undefined,
-        date: formatDateArabic(now, { year: 'numeric', month: 'long', day: 'numeric' }),
-        lawyerName: letterhead?.lawyer_name || 'مكتب المحاماة',
-        letterhead: letterhead ? {
-          lawyerName: letterhead.lawyer_name,
-          nameFr: letterhead.name_fr || undefined,
-          titleAr: letterhead.title_ar || undefined,
-          titleFr: letterhead.title_fr || undefined,
-          barNameAr: letterhead.bar_name_ar || undefined,
-          barNameFr: letterhead.bar_name_fr || undefined,
-          address: letterhead.address || undefined,
-          city: letterhead.city || undefined,
-          phone: letterhead.phone || undefined,
-          email: letterhead.email || undefined,
-        } : undefined,
+      const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+      const html = await generateFeeStatementHtml(recordForHtml as never);
+      const htmlRes = await fetch('/api/html-to-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html }),
       });
+      if (!htmlRes.ok) throw new Error('فشل تحويل HTML إلى PDF');
+      const pdfBlob = await htmlRes.blob();
 
       // Upload PDF
       const pdfPath = `${user.id}/fee-statements/${stmtId}.pdf`;

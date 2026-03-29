@@ -16,6 +16,7 @@ import docxToPdfRouter from "./routes/docxToPdf.js";
 import htmlToPdfRouter from "./routes/htmlToPdf.js";
 import translateNameRouter from "./routes/translateName.js";
 import invoicePdfRouter from "./routes/invoicePdf.js";
+import feeStatementPdfRouter from "./routes/feeStatementPdf.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -88,6 +89,7 @@ app.use("/api/docx-to-pdf", docxToPdfRouter);
 app.use("/api/html-to-pdf", htmlToPdfRouter);
 app.use("/api/translate-name", translateNameRouter);
 app.use("/api/invoice-pdf", invoicePdfRouter);
+app.use("/api/fee-statement-pdf", feeStatementPdfRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");

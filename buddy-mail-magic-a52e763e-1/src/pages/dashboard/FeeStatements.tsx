@@ -11,6 +11,7 @@ import {
 import {
   FileText, Plus, Download, Loader2, Search, Pencil, Eye,
   MoreVertical, Scale, CalendarDays, User, Briefcase, ChevronLeft,
+  ShieldCheck, Printer, X,
 } from 'lucide-react';
 import DocxPreview, { type DocxPreviewHandle } from '@/components/DocxPreview';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
@@ -34,6 +35,8 @@ const FeeStatements = () => {
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [securePreviewing, setSecurePreviewing] = useState<string | null>(null);
   const docxPreviewRef = useRef<DocxPreviewHandle>(null);
 
   const filtered = statements.filter(s =>
@@ -47,6 +50,17 @@ const FeeStatements = () => {
   const totalTax     = filtered.reduce((sum, s) => sum + Number(s.tax_amount), 0);
   const totalAmount  = filtered.reduce((sum, s) => sum + Number(s.total_amount), 0);
 
+  const previewSecure = async (s: FeeStatementRecord) => {
+    setSecurePreviewing(s.id);
+    try {
+      const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+      const html = await generateFeeStatementHtml(s);
+      setPreviewHtml(html);
+    } catch (e: unknown) {
+      toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
+    } finally { setSecurePreviewing(null); }
+  };
+
   const previewDocx = async (s: FeeStatementRecord) => {
     setPreviewing(s.id);
     try {
@@ -54,7 +68,7 @@ const FeeStatements = () => {
       const blob = await generateFeeStatementDocxBlob(s);
       await docxPreviewRef.current?.previewBlob(blob);
     } catch (e: unknown) {
-      toast({ title: 'خطأ في المعاينة', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
     } finally { setPreviewing(null); }
   };
 
@@ -275,6 +289,22 @@ const FeeStatements = () => {
 
                       <Separator orientation="vertical" className="h-4" />
 
+                      {/* معاينة آمنة */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                        onClick={() => previewSecure(s)}
+                        disabled={securePreviewing === s.id}
+                      >
+                        {securePreviewing === s.id
+                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          : <ShieldCheck className="h-3.5 w-3.5" />}
+                        <span className="hidden sm:inline">معاينة آمنة</span>
+                      </Button>
+
+                      <Separator orientation="vertical" className="h-4" />
+
                       {/* معاينة Word */}
                       <Button
                         variant="ghost"
@@ -286,7 +316,7 @@ const FeeStatements = () => {
                         {isPreviewing
                           ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           : <Eye className="h-3.5 w-3.5" />}
-                        <span className="hidden sm:inline">معاينة</span>
+                        <span className="hidden sm:inline">Word</span>
                       </Button>
 
                       <Separator orientation="vertical" className="h-4" />
@@ -348,6 +378,57 @@ const FeeStatements = () => {
         editData={editStatement}
       />
       <DocxPreview ref={docxPreviewRef} title="معاينة بيان الأتعاب" />
+
+      {/* ── Secure Preview Modal ── */}
+      {previewHtml && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex flex-col"
+          onClick={() => setPreviewHtml(null)}
+        >
+          {/* Toolbar */}
+          <div
+            className="flex-shrink-0 flex items-center justify-between bg-gray-900 px-4 py-2 gap-3"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-emerald-400" />
+              <span className="text-white font-semibold text-sm">معاينة بيان الأتعاب الآمن</span>
+              <span className="text-gray-400 text-xs">Note d'honoraires sécurisée</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1.5 text-xs border-gray-600 text-gray-200 hover:bg-gray-700"
+                onClick={() => {
+                  const w = window.open('', '_blank');
+                  if (w) { w.document.write(previewHtml); w.document.close(); w.print(); }
+                }}
+              >
+                <Printer className="h-3.5 w-3.5" /> طباعة
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-gray-700"
+                onClick={() => setPreviewHtml(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          {/* iframe */}
+          <div className="flex-1 bg-gray-100 flex items-start justify-center p-4 overflow-auto" onClick={e => e.stopPropagation()}>
+            <iframe
+              srcDoc={previewHtml}
+              className="w-[210mm] min-h-[297mm] shadow-2xl border-0 bg-white"
+              title="معاينة بيان الأتعاب"
+              sandbox="allow-same-origin allow-popups"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
