@@ -102,6 +102,20 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 - **DB Tables**: `cassation_rulings` (rulings), `cassation_scraping_jobs` (job tracking)
 - **Dependencies**: `pip install requests beautifulsoup4 lxml` (already installed)
 
+### Document Generation (PDF & DOCX)
+
+- **PDF**: Generated via Playwright (headless Chromium) from HTML templates in `server/routes/htmlToPdf.ts`
+- **DOCX**: Generated via `html-to-docx` library in `server/routes/htmlToDocx.ts`
+  - **Important**: The `html-to-docx` library crashes on HTML comments inside `<tr>` elements and on inline SVG. The `normaliseTables()` function strips these before conversion:
+    1. Removes all SVG elements (replaced with empty `<span>`)
+    2. Removes all HTML comment nodes via TreeWalker
+    3. Expands `colspan` into extra cells, strips `rowspan`, equalizes row column counts
+    4. Regex safety net strips remaining `colspan`/`rowspan`/`width`/`cellspacing`/`cellpadding` attributes
+  - RTL patching: `patchDocx()` post-processes the DOCX ZIP to inject `w:bidi` for Arabic RTL support
+- **Fee statement HTML**: `src/lib/generate-fee-statement-html.ts` — bilingual AR/FR layout with QR codes
+- **Receipt DOCX**: Uses `docx` library directly (template approach) in `src/lib/generate-receipt-docx.ts`
+- **Download triggers**: `src/lib/dynamic-pdf-downloads.ts` — client-side functions that POST to `/api/html-to-pdf` or `/api/html-to-docx`
+
 ### Legal Knowledge Base
 
 - PDFs scraped from `adala.justice.gov.ma` (Moroccan Ministry of Justice portal)

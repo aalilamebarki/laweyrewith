@@ -63,6 +63,17 @@ function normaliseTables(html: string): string {
   const dom = new JSDOM(html);
   const document = dom.window.document;
 
+  document.querySelectorAll('svg').forEach(svg => {
+    const alt = document.createElement('span');
+    alt.textContent = '';
+    svg.parentNode?.replaceChild(alt, svg);
+  });
+
+  const walker = document.createTreeWalker(document.body || document.documentElement, 128);
+  const comments: Node[] = [];
+  while (walker.nextNode()) comments.push(walker.currentNode);
+  comments.forEach(c => c.parentNode?.removeChild(c));
+
   document.querySelectorAll('table').forEach(table => {
     (table as HTMLElement).removeAttribute('cellspacing');
     (table as HTMLElement).removeAttribute('cellpadding');
