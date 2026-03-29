@@ -279,37 +279,35 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      <w:bidi/> inside page headers). Physical RIGHT alignment + RTL runs only. */
   const hdrArPara = (runs: TextRun[], sp?: { before?: number; after?: number }) =>
     new Paragraph({
-      alignment: AlignmentType.END,
+      alignment: AlignmentType.RIGHT,
       spacing: sp || { before: 0, after: 0 },
-      indent: { left: 0, right: 0 },
       children: runs,
     });
 
-  /* bidiVisual = table renders cells RIGHT→LEFT (RTL table).
-     cell[0] = rightmost (Arabic) → cell[1] = center (icon) → cell[2] = leftmost (French) */
+  /* LTR cell order: French (left) → Icon (center) → Arabic (right)
+     No visuallyRightToLeft — that flag rotates Arabic text in Word Mobile. */
   headerChildren.push(new Table({
-    width: { size: HDR_AR + HDR_IC + HDR_FR, type: WidthType.DXA },
+    width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
     columnWidths: [HDR_FR, HDR_IC, HDR_AR],
     layout: TableLayoutType.FIXED,
-    visuallyRightToLeft: true,
     rows: [new TableRow({
       children: [
-        cell([
-          hdrArPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
-          hdrArPara([arRun(barLineAr, { size: 12, color: ACCENT })], { before: 40 }),
-          ...(phone ? [hdrArPara([
-            arRun('رقم الهاتف: ', { size: 12, color: MUTED }),
-            frRun(phone, { size: 12, color: MUTED }),
-          ], { before: 30 })] : []),
-        ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
-
-        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
-
         cell([
           frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
           frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
           ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
         ], { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
+
+        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
+
+        cell([
+          hdrArPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
+          hdrArPara([arRun(barLineAr, { size: 12, color: ACCENT })], { before: 40 }),
+          ...(phone ? [hdrArPara([
+            frRun(phone, { size: 12, color: MUTED }),
+            arRun(' :رقم الهاتف', { size: 12, color: MUTED }),
+          ], { before: 30 })] : []),
+        ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
     })],
   }));
