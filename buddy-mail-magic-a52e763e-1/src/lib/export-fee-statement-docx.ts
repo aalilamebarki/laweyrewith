@@ -1,24 +1,18 @@
 /**
  * Fee Statement Word (.docx) Export — بيان الأتعاب
  *
- * Architecture rules:
- *   1. Letterhead → headers.first (Header), security bar → footers.first (Footer),
- *      section.properties.titlePage = true  → first page only.
- *   2. Title row: hidden table 33/34/33% — FR left | N° center | AR right.
- *   3. Visible tables: visuallyRightToLeft = true,
- *      cells ordered in code RTL (rightmost cell first in array).
- *   4. Text inside table cells: AlignmentType.CENTER,
- *      Arabic: bidirectional:true + rightToLeft:true on runs.
- *   5. Page: A4 (11906×16838 twips), margins 1134 twips (2 cm).
- *   6. Language isolation: AR & FR never in the same Paragraph.
+ * Layout rules (hardcoded, never broken):
+ *   - All bilingual rows use hidden Table (NONE borders, "auto" color).
+ *   - Arabic: alignment RIGHT + bidirectional:true + rightToLeft:true on TextRun.
+ *   - French: alignment LEFT, no bidirectional, no rightToLeft.
+ *   - Visible tables: visuallyRightToLeft:true, FIXED layout, PERCENTAGE widths.
+ *   - Everything in body children[] — no Word Header/Footer objects.
  */
 
 import {
   AlignmentType,
   BorderStyle,
   Document,
-  Footer,
-  Header,
   ImageRun,
   Packer,
   Paragraph,
@@ -100,23 +94,18 @@ const CITY_AR: Record<string, string> = {
 };
 function cityAr(c: string): string { return CITY_AR[c.toLowerCase().trim()] || c; }
 
-const NONE_B = () => {
-  const n = { style: BorderStyle.NONE, size: 0, color: WHITE };
-  return { top: n, bottom: n, left: n, right: n };
+const noBorders = {
+  top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  insideHorizontal: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  insideVertical: { style: BorderStyle.NONE, size: 0, color: 'auto' },
 };
 
 const THIN_B = (color = BORDER) => {
   const b = { style: BorderStyle.SINGLE, size: 1, color };
   return { top: b, bottom: b, left: b, right: b };
-};
-
-const HIDDEN_TBL_BORDERS = {
-  top: { style: BorderStyle.NONE, size: 0, color: WHITE },
-  bottom: { style: BorderStyle.NONE, size: 0, color: WHITE },
-  left: { style: BorderStyle.NONE, size: 0, color: WHITE },
-  right: { style: BorderStyle.NONE, size: 0, color: WHITE },
-  insideH: { style: BorderStyle.NONE, size: 0, color: WHITE },
-  insideV: { style: BorderStyle.NONE, size: 0, color: WHITE },
 };
 
 const PAD   = { top: 40, bottom: 40, left: 100, right: 100 };
@@ -126,32 +115,6 @@ function arCenterPara(runs: TextRun[], opts?: { spacing?: { before?: number; aft
   return new Paragraph({
     alignment: AlignmentType.CENTER,
     bidirectional: true,
-    spacing: opts?.spacing || { before: 0, after: 0 },
-    children: runs,
-  });
-}
-
-function arRightPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
-  return new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
-    spacing: opts?.spacing || { before: 0, after: 0 },
-    children: runs,
-  });
-}
-
-function frLeftPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
-  return new Paragraph({
-    alignment: AlignmentType.LEFT,
-    bidirectional: false,
-    spacing: opts?.spacing || { before: 0, after: 0 },
-    children: runs,
-  });
-}
-
-function centerPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
-  return new Paragraph({
-    alignment: AlignmentType.CENTER,
     spacing: opts?.spacing || { before: 0, after: 0 },
     children: runs,
   });
@@ -170,12 +133,12 @@ function arRun(text: string, o: { bold?: boolean; size?: number; color?: string 
 }
 
 function frRun(text: string, o: { bold?: boolean; size?: number; color?: string; font?: string } = {}): TextRun {
-  return new TextRun({ text, font: o.font || FONT, size: (o.size || 12) * 2, bold: o.bold, color: o.color || DARK, rightToLeft: false });
+  return new TextRun({ text, font: o.font || FONT, size: (o.size || 12) * 2, bold: o.bold, color: o.color || DARK });
 }
 
 function mkCell(paras: Paragraph[], o: {
   w?: number; wType?: (typeof WidthType)[keyof typeof WidthType];
-  bg?: string; borders?: ReturnType<typeof THIN_B>;
+  bg?: string; borders?: any;
   colspan?: number; vAlign?: (typeof VerticalAlign)[keyof typeof VerticalAlign];
   pad?: typeof PAD;
 } = {}): TableCell {
@@ -212,24 +175,11 @@ async function svgToPngBuffer(svgStr: string, w: number, h: number): Promise<Uin
   return dataUrlToBuffer(canvas.toDataURL('image/png'));
 }
 
-function hiddenTable(rows: TableRow[]): Table {
-  return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    layout: TableLayoutType.FIXED,
-    borders: HIDDEN_TBL_BORDERS,
-    rows,
-  });
-}
-
-function spacer(twips = 60): Paragraph {
-  return new Paragraph({ spacing: { before: twips }, children: [] });
-}
-
-function separator(color = ACCENT, sz = 3): Paragraph {
+function centerPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
   return new Paragraph({
-    spacing: { before: 40, after: 40 },
-    border: { bottom: { style: BorderStyle.SINGLE, size: sz, color } },
-    children: [],
+    alignment: AlignmentType.CENTER,
+    spacing: opts?.spacing || { before: 0, after: 0 },
+    children: runs,
   });
 }
 
@@ -297,185 +247,126 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   } catch { /* icon optional */ }
 
   /* ════════════════════════════════════════════════════════════════════
-     §1  HEADER (first page only) — hidden table: FR 40% | ICON 20% | AR 40%
+     §1  HEADER & TITLE — all in body children[], no Word Header object
      ════════════════════════════════════════════════════════════════════ */
+
   const iconPara = iconImgBuf
     ? new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
         children: [new ImageRun({ data: iconImgBuf, transformation: { width: 68, height: 75 }, type: 'png' })],
       })
-    : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
+    : new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '⚖', size: 48 })] });
 
-  const headerTable = hiddenTable([new TableRow({
-    children: [
-      mkCell([
-        frLeftPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 14, color: DARK })]),
-        frLeftPara([frRun(barLineFr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
-        ...(phone ? [frLeftPara([frRun(`Tél : ${phone}`, { size: 10, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ...(email ? [frLeftPara([frRun(email, { size: 9, color: MUTED })], { spacing: { before: 20 } })] : []),
-      ], { w: 40, borders: NONE_B() }),
-
-      mkCell([iconPara], { w: 20, borders: NONE_B(), vAlign: VerticalAlign.CENTER }),
-
-      mkCell([
-        new Paragraph({
-          alignment: AlignmentType.RIGHT,
-          bidirectional: true,
-          spacing: { before: 0, after: 0 },
-          children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 14 * 2, bold: true, boldComplexScript: true, color: DARK, rightToLeft: true })],
+  const headerAndTitle: (Paragraph | Table)[] = [
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: noBorders,
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 40, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true })] }),
+                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: barLineFr })] }),
+                ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Tél : ${phone}` })] })] : []),
+                ...(email ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: email })] })] : []),
+              ],
+            }),
+            new TableCell({
+              width: { size: 20, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
+              children: [iconPara],
+            }),
+            new TableCell({
+              width: { size: 40, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true })] }),
+                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: barLineAr, rightToLeft: true })] }),
+                ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: true })] })] : []),
+              ],
+            }),
+          ],
         }),
-        new Paragraph({
-          alignment: AlignmentType.RIGHT,
-          bidirectional: true,
-          spacing: { before: 40, after: 0 },
-          children: [new TextRun({ text: barLineAr, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 11 * 2, color: ACCENT, rightToLeft: true })],
+      ],
+    }),
+
+    new Paragraph({ text: '', spacing: { after: 400 } }),
+
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: noBorders,
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 33, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: "Note d'honoraires", bold: true, size: 28 })] }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 34, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: statement.statement_number, color: '555555' })] }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 33, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.RIGHT,
+                  bidirectional: true,
+                  children: [new TextRun({ text: 'بيان الأتعاب', rightToLeft: true, bold: true, size: 28 })],
+                }),
+              ],
+            }),
+          ],
         }),
-        ...(phone ? [
-          new Paragraph({
-            alignment: AlignmentType.RIGHT,
-            bidirectional: true,
-            spacing: { before: 30, after: 0 },
-            children: [new TextRun({ text: `رقم الهاتف : ${phone}`, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 10 * 2, color: MUTED, rightToLeft: true })],
-          }),
-        ] : []),
-      ], { w: 40, borders: NONE_B() }),
-    ],
-  })]);
+      ],
+    }),
 
-  const firstPageHeader = new Header({
-    children: [
-      headerTable,
-      separator(),
-    ],
-  });
+    new Paragraph({ text: '', spacing: { after: 200 } }),
 
-  /* ════════════════════════════════════════════════════════════════════
-     §2  FOOTER (first page only) — address + security bar
-     ════════════════════════════════════════════════════════════════════ */
-  const footerChildren: (Paragraph | Table)[] = [];
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      layout: TableLayoutType.FIXED,
+      borders: noBorders,
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `${city ? `${city}, ` : ''}${frDate}`, color: MUTED })] }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              children: [
+                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, rightToLeft: true, color: MUTED })] }),
+              ],
+            }),
+          ],
+        }),
+      ],
+    }),
 
-  if (address || email) {
-    footerChildren.push(centerPara(
-      [frRun(`${address}${address && email ? '  ·  ' : ''}${email}`, { size: 9, color: MUTED })],
-      { spacing: { before: 20 } },
-    ));
-  }
-
-  footerChildren.push(separator());
-
-  const hasVerifyQr = !!(qrVerifyBuf && qrVerifyBuf.length > 100);
-  const hasSealQr   = !!(qrSealBuf && qrSealBuf.length > 100);
-  const qrCount     = (hasVerifyQr ? 1 : 0) + (hasSealQr ? 1 : 0);
-  const secCenterW  = qrCount === 2 ? 64 : qrCount === 1 ? 82 : 100;
-
-  const secCells: TableCell[] = [];
-
-  if (hasVerifyQr) {
-    secCells.push(mkCell([
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrVerifyBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
-      ] }),
-      arCenterPara([arRun('رابط التحقق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-      centerPara([frRun('Lien de vérification', { size: 5, color: MUTED })]),
-    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: NONE_B() }));
-  }
-
-  secCells.push(mkCell([
-    arCenterPara([arRun('ختم التحقق الرقمي', { bold: true, size: 7, color: MUTED })], { spacing: { before: 10 } }),
-    centerPara([frRun(sealCode, { size: 8, color: ACCENT, font: 'Courier New' })], { spacing: { before: 10 } }),
-    arCenterPara([arRun('وثيقة صادرة إلكترونياً', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-    centerPara([frRun('Document authentifié électroniquement', { size: 6, color: MUTED })]),
-  ], {
-    w: secCenterW,
-    vAlign: VerticalAlign.CENTER,
-    pad: PAD_S,
-    borders: NONE_B(),
-  }));
-
-  if (hasSealQr) {
-    secCells.push(mkCell([
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrSealBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
-      ] }),
-      arCenterPara([arRun('رمز التوثيق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-      centerPara([frRun("Code d'authenticité", { size: 5, color: MUTED })]),
-    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: NONE_B() }));
-  }
-
-  footerChildren.push(new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    layout: TableLayoutType.FIXED,
-    borders: {
-      top: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      left: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      right: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      insideH: { style: BorderStyle.NONE, size: 0, color: WHITE },
-      insideV: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
-    },
-    rows: [
-      new TableRow({
-        children: [
-          mkCell([
-            arCenterPara([arRun('شريط التحقق الأمني', { bold: true, size: 8, color: WHITE })]),
-            centerPara([frRun('Bande de sécurité — ' + statement.statement_number, { size: 7, color: WHITE })]),
-          ], {
-            colspan: secCells.length,
-            bg: ACCENT,
-            borders: NONE_B(),
-            pad: { top: 15, bottom: 15, left: 80, right: 80 },
-          }),
-        ],
-      }),
-      new TableRow({ children: secCells }),
-    ],
-  }));
-
-  const firstPageFooter = new Footer({ children: footerChildren });
+    new Paragraph({ text: '', spacing: { after: 400 } }),
+  ];
 
   /* ════════════════════════════════════════════════════════════════════
-     §3  BODY — document children (between header and footer)
-     ════════════════════════════════════════════════════════════════════ */
-  const children: (Paragraph | Table)[] = [];
-
-  /* ── §3.1  TITLE — hidden table 33/34/33%: FR | N° | AR ── */
-  children.push(hiddenTable([new TableRow({
-    children: [
-      mkCell([new Paragraph({
-        alignment: AlignmentType.LEFT,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: "Note d'honoraires", font: FONT, size: 14 * 2, bold: true, color: DARK })],
-      })], { w: 33, borders: NONE_B() }),
-      mkCell([new Paragraph({
-        alignment: AlignmentType.CENTER,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: statement.statement_number, font: FONT, size: 10 * 2, color: ACCENT })],
-      })], { w: 34, borders: NONE_B() }),
-      mkCell([new Paragraph({
-        alignment: AlignmentType.RIGHT,
-        bidirectional: true,
-        spacing: { before: 0, after: 0 },
-        children: [new TextRun({ text: 'بيان الأتعاب', font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 14 * 2, bold: true, boldComplexScript: true, color: DARK, rightToLeft: true })],
-      })], { w: 33, borders: NONE_B() }),
-    ],
-  })]));
-
-  /* ── §3.2  DATE — hidden table 50/50%: FR | AR ── */
-  children.push(hiddenTable([new TableRow({
-    children: [
-      mkCell([frLeftPara([frRun(`${city ? `${city}, ` : ''}${frDate}`, { size: 10, color: MUTED })])],
-        { w: 50, borders: NONE_B() }),
-      mkCell([arRightPara([arRun(`${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, { size: 10, color: MUTED })])],
-        { w: 50, borders: NONE_B() }),
-    ],
-  })]));
-
-  children.push(spacer(80));
-
-  /* ════════════════════════════════════════════════════════════════════
-     §3.3  CLIENT INFO TABLE — visible, RTL, 3 cols (in code RTL order):
-           البيان 30% | Libellé 30% | القيمة 40%
+     §2  CLIENT INFO TABLE — visible, RTL, 3 cols
      ════════════════════════════════════════════════════════════════════ */
   const infoData: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
   if (clientName) infoData.push({ ar: 'الموكِّل', fr: 'Client', val: clientName, bold: true });
@@ -491,8 +382,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     infoData.push({ ar: 'عدد الملفات', fr: 'Nombre de dossiers', val: String(statementCases.length) });
   }
 
+  const clientTableRows: TableRow[] = [];
   if (infoData.length > 0) {
-    const infoHeader = new TableRow({
+    clientTableRows.push(new TableRow({
       children: [
         mkCell([arCenterPara([arRun('البيان', { bold: true, size: 10, color: DARK })])],
           { w: 30, bg: HDR_BG }),
@@ -503,33 +395,32 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
           arCenterPara([arRun('القيمة', { bold: true, size: 10, color: DARK })]),
         ], { w: 40, bg: HDR_BG }),
       ],
-    });
-
-    const infoRows = infoData.map((r, i) => new TableRow({
-      children: [
-        mkCell([arCenterPara([arRun(r.ar, { bold: true, size: 10, color: DARK })])],
-          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
-        mkCell([centerPara([frRun(r.fr, { size: 10, color: MUTED })])],
-          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
-        mkCell([centerPara([frRun(r.val, { bold: r.bold, size: 11, color: DARK })])],
-          { w: 40, bg: i % 2 === 0 ? WHITE : BG }),
-      ],
     }));
 
-    children.push(new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      layout: TableLayoutType.FIXED,
-      visuallyRightToLeft: true,
-      rows: [infoHeader, ...infoRows],
-    }));
+    for (let i = 0; i < infoData.length; i++) {
+      const r = infoData[i];
+      clientTableRows.push(new TableRow({
+        children: [
+          mkCell([arCenterPara([arRun(r.ar, { bold: true, size: 10, color: DARK })])],
+            { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
+          mkCell([centerPara([frRun(r.fr, { size: 10, color: MUTED })])],
+            { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
+          mkCell([centerPara([frRun(r.val, { bold: r.bold, size: 11, color: DARK })])],
+            { w: 40, bg: i % 2 === 0 ? WHITE : BG }),
+        ],
+      }));
+    }
   }
 
-  children.push(spacer(80));
+  const clientTable = clientTableRows.length > 0 ? new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    visuallyRightToLeft: true,
+    rows: clientTableRows,
+  }) : new Paragraph({ text: '' });
 
   /* ════════════════════════════════════════════════════════════════════
-     §3.4  FEES & EXPENSES TABLE — visible, RTL, 3 cols (code order = RTL):
-           [البيان 60%] then [الأتعاب HT 20%] then [المصاريف 20%]
-     With visuallyRightToLeft, first cell in code → rightmost on page.
+     §3  FEES & EXPENSES TABLE — visible, RTL, 3 cols
      ════════════════════════════════════════════════════════════════════ */
   const COL_DESC = 60;
   const COL_FEES = 20;
@@ -699,87 +590,166 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ],
   }));
 
-  children.push(new Table({
+  const feesTable = new Table({
     rows: fRows,
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     visuallyRightToLeft: true,
-  }));
-
-  children.push(spacer(60));
+  });
 
   /* ════════════════════════════════════════════════════════════════════
-     §3.5  AMOUNT IN WORDS (Tafkeet) — separate paragraphs per language
+     §4  FOOTER PARAGRAPHS — tafkeet, legal, signature (your exact code)
      ════════════════════════════════════════════════════════════════════ */
-  children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
-    spacing: { after: 20 },
-    shading: { type: ShadingType.CLEAR, fill: BG },
-    border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
-    children: [
-      arRun('  مبلغ قدره: ', { size: 11, color: DARK }),
-      arRun(tafkeet, { bold: true, size: 11, color: NAVY }),
-      arRun(' لا غير.  ', { size: 11, color: DARK }),
-    ],
-  }));
+  const footerParagraphs: (Paragraph | Table)[] = [
+    new Paragraph({ text: '', spacing: { before: 400 } }),
 
-  children.push(new Paragraph({
-    alignment: AlignmentType.LEFT,
-    spacing: { after: 60 },
-    shading: { type: ShadingType.CLEAR, fill: BG },
-    border: { left: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
-    children: [
-      new TextRun({ text: '  Montant en lettres : ', font: FONT, size: 11 * 2, color: DARK }),
-      new TextRun({ text: tafkeetFr, font: FONT, size: 11 * 2, bold: true, color: NAVY }),
-      new TextRun({ text: '.  ', font: FONT, size: 11 * 2, color: DARK }),
-    ],
-  }));
-
-  if (statement.notes) {
-    children.push(new Paragraph({
+    new Paragraph({
       alignment: AlignmentType.RIGHT,
       bidirectional: true,
-      spacing: { after: 40 },
-      shading: { type: ShadingType.CLEAR, fill: BG },
-      border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
       children: [
-        arRun('  ملاحظات: ', { bold: true, size: 11, color: DARK }),
-        arRun(statement.notes + '  ', { size: 11, color: DARK }),
+        new TextRun({ text: 'مبلغ قدره: ', rightToLeft: true, bold: true }),
+        new TextRun({ text: tafkeet, rightToLeft: true }),
+        new TextRun({ text: ' لا غير.', rightToLeft: true }),
+      ],
+    }),
+
+    new Paragraph({
+      alignment: AlignmentType.LEFT,
+      spacing: { after: 400 },
+      children: [
+        new TextRun({ text: 'Montant en lettres : ', bold: true }),
+        new TextRun({ text: tafkeetFr }),
+        new TextRun({ text: '.' }),
+      ],
+    }),
+  ];
+
+  if (statement.notes) {
+    footerParagraphs.push(new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      bidirectional: true,
+      spacing: { after: 200 },
+      children: [
+        new TextRun({ text: 'ملاحظات: ', rightToLeft: true, bold: true }),
+        new TextRun({ text: statement.notes, rightToLeft: true }),
       ],
     }));
   }
 
-  children.push(separator(BORDER, 1));
+  footerParagraphs.push(
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      bidirectional: true,
+      children: [
+        new TextRun({ text: legalAr, rightToLeft: true }),
+      ],
+    }),
+
+    new Paragraph({
+      alignment: AlignmentType.LEFT,
+      spacing: { after: 600 },
+      children: [
+        new TextRun({ text: legalFr }),
+      ],
+    }),
+
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      bidirectional: true,
+      children: [
+        new TextRun({ text: 'وقّعه الأستاذ', rightToLeft: true }),
+      ],
+    }),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      bidirectional: true,
+      children: [
+        new TextRun({ text: lawyerAr || lawyerFr || '', rightToLeft: true, bold: true }),
+      ],
+    }),
+    new Paragraph({ text: '', spacing: { after: 600 } }),
+  );
+
+  if (address || email) {
+    footerParagraphs.push(centerPara(
+      [frRun(`${address}${address && email ? '  ·  ' : ''}${email}`, { size: 9, color: MUTED })],
+      { spacing: { before: 20 } },
+    ));
+  }
 
   /* ════════════════════════════════════════════════════════════════════
-     §3.6  LEGAL STATEMENT — separate paragraphs per language
+     §5  SECURITY BAR — QR codes + seal
      ════════════════════════════════════════════════════════════════════ */
-  children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
-    spacing: { after: 30, line: 340 },
-    shading: { type: ShadingType.CLEAR, fill: BG },
-    border: { right: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
-    children: [arRun('  ' + legalAr + '  ', { size: 10, color: DARK })],
+  const hasVerifyQr = !!(qrVerifyBuf && qrVerifyBuf.length > 100);
+  const hasSealQr   = !!(qrSealBuf && qrSealBuf.length > 100);
+  const qrCount     = (hasVerifyQr ? 1 : 0) + (hasSealQr ? 1 : 0);
+  const secCenterW  = qrCount === 2 ? 64 : qrCount === 1 ? 82 : 100;
+
+  const secCells: TableCell[] = [];
+
+  if (hasVerifyQr) {
+    secCells.push(mkCell([
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        new ImageRun({ data: qrVerifyBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
+      ] }),
+      arCenterPara([arRun('رابط التحقق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+      centerPara([frRun('Lien de vérification', { size: 5, color: MUTED })]),
+    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: noBorders }));
+  }
+
+  secCells.push(mkCell([
+    arCenterPara([arRun('ختم التحقق الرقمي', { bold: true, size: 7, color: MUTED })], { spacing: { before: 10 } }),
+    centerPara([frRun(sealCode, { size: 8, color: ACCENT, font: 'Courier New' })], { spacing: { before: 10 } }),
+    arCenterPara([arRun('وثيقة صادرة إلكترونياً', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+    centerPara([frRun('Document authentifié électroniquement', { size: 6, color: MUTED })]),
+  ], {
+    w: secCenterW,
+    vAlign: VerticalAlign.CENTER,
+    pad: PAD_S,
+    borders: noBorders,
   }));
 
-  children.push(new Paragraph({
-    alignment: AlignmentType.LEFT,
-    spacing: { after: 80, line: 340 },
-    border: { left: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
-    children: [new TextRun({ text: '  ' + legalFr + '  ', font: FONT, size: 10 * 2, color: DARK })],
-  }));
+  if (hasSealQr) {
+    secCells.push(mkCell([
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        new ImageRun({ data: qrSealBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
+      ] }),
+      arCenterPara([arRun('رمز التوثيق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+      centerPara([frRun("Code d'authenticité", { size: 5, color: MUTED })]),
+    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: noBorders }));
+  }
+
+  const securityBar = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      left: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      right: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      insideHorizontal: { style: BorderStyle.NONE, size: 0, color: WHITE },
+      insideVertical: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
+    },
+    rows: [
+      new TableRow({
+        children: [
+          mkCell([
+            arCenterPara([arRun('شريط التحقق الأمني', { bold: true, size: 8, color: WHITE })]),
+            centerPara([frRun('Bande de sécurité — ' + statement.statement_number, { size: 7, color: WHITE })]),
+          ], {
+            colspan: secCells.length,
+            bg: ACCENT,
+            borders: noBorders,
+            pad: { top: 15, bottom: 15, left: 80, right: 80 },
+          }),
+        ],
+      }),
+      new TableRow({ children: secCells }),
+    ],
+  });
 
   /* ════════════════════════════════════════════════════════════════════
-     §3.7  SIGNATURE — centered in body
-     ════════════════════════════════════════════════════════════════════ */
-  children.push(arCenterPara([arRun('وقّعه الأستاذ', { size: 10, color: MUTED })], { spacing: { before: 40 } }));
-  children.push(arCenterPara([arRun(lawyerAr || lawyerFr || '', { bold: true, size: 11, color: DARK })], { spacing: { before: 10 } }));
-  children.push(spacer(200));
-
-  /* ════════════════════════════════════════════════════════════════════
-     §4  DOCUMENT ASSEMBLY — A4 + titlePage + Print Layout injection
+     §6  DOCUMENT ASSEMBLY — everything in children[], no Header/Footer
      ════════════════════════════════════════════════════════════════════ */
   const doc = new Document({
     styles: {
@@ -791,19 +761,19 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     },
     sections: [{
       properties: {
-        titlePage: true,
         page: {
           size: { width: 11906, height: 16838 },
           margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 },
         },
       },
-      headers: {
-        first: firstPageHeader,
-      },
-      footers: {
-        first: firstPageFooter,
-      },
-      children,
+      children: [
+        ...headerAndTitle,
+        clientTable,
+        new Paragraph({ text: '', spacing: { after: 300 } }),
+        feesTable,
+        ...footerParagraphs,
+        securityBar,
+      ],
     }],
   });
 
