@@ -276,21 +276,32 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       })
     : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
 
+  /* Header-specific Arabic paragraph — NO bidirectional (Word Mobile ignores
+     <w:bidi/> inside page headers). Physical RIGHT alignment + RTL runs only. */
+  const hdrArPara = (runs: TextRun[], sp?: { before?: number; after?: number }) =>
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      spacing: sp || { before: 0, after: 0 },
+      indent: { left: 0, right: 0 },
+      children: runs,
+    });
+
   /* bidiVisual = table renders cells RIGHT→LEFT (RTL table).
      cell[0] = rightmost (Arabic) → cell[1] = center (icon) → cell[2] = leftmost (French) */
   headerChildren.push(new Table({
     width: { size: HDR_AR + HDR_IC + HDR_FR, type: WidthType.DXA },
+    columnWidths: [HDR_FR, HDR_IC, HDR_AR],
     layout: TableLayoutType.FIXED,
     visuallyRightToLeft: true,
     rows: [new TableRow({
       children: [
         cell([
-          arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
-          arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [arPara([
+          hdrArPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
+          hdrArPara([arRun(barLineAr, { size: 12, color: ACCENT })], { before: 40 }),
+          ...(phone ? [hdrArPara([
             arRun('رقم الهاتف: ', { size: 12, color: MUTED }),
             frRun(phone, { size: 12, color: MUTED }),
-          ], { spacing: { before: 30 } })] : []),
+          ], { before: 30 })] : []),
         ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
 
         cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
