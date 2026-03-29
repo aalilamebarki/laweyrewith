@@ -2,6 +2,10 @@
  * Fee Statement Word (.docx) Export
  * Matches PDF design exactly: same palette, layout, 3-column fees table,
  * bilingual header, security bar with QR codes.
+ *
+ * IMPORTANT: Word renders table cells LEFT→RIGHT regardless of RTL settings.
+ * So to match the PDF's RTL layout (Arabic=RIGHT, French=LEFT), we put
+ * French/left content FIRST in each row, Arabic/right content LAST.
  */
 
 import {
@@ -206,11 +210,27 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   const children: (Paragraph | Table)[] = [];
 
+  /* ══════════════ HEADER — 3 columns ══════════════
+     PDF: RIGHT=Arabic | CENTER=⚖ | LEFT=French
+     Word LTR table: cell[0]=left, cell[2]=right
+     So: French(left) | ⚖(center) | Arabic(right) */
   children.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     rows: [new TableRow({
       children: [
+        mkCell([
+          ltrPara([ltrRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
+          ltrPara([ltrRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
+          ...(phone ? [ltrPara([ltrRun(`Tél : ${phone}`, { size: 11, color: MUTED })], { spacing: { before: 30 } })] : []),
+        ], { width: 38, borders: noBorder() }),
+
+        mkCell([
+          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 20, after: 20 }, children: [
+            ltrRun('Scales of Justice', { size: 9, color: ACCENT, bold: true }),
+          ] }),
+        ], { width: 24, borders: noBorder(), verticalAlign: VerticalAlign.CENTER }),
+
         mkCell([
           rtlPara([rtlRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
           rtlPara([rtlRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
@@ -219,52 +239,47 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
             ltrRun(phone, { size: 11, color: MUTED }),
           ], { spacing: { before: 30 } })] : []),
         ], { width: 38, borders: noBorder() }),
-
-        mkCell([
-          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 60 }, children: [
-            rtlRun('⚖', { size: 32, color: ACCENT }),
-          ] }),
-        ], { width: 24, borders: noBorder(), verticalAlign: VerticalAlign.CENTER }),
-
-        mkCell([
-          ltrPara([ltrRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
-          ltrPara([ltrRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [ltrPara([ltrRun(`Tél : ${phone}`, { size: 11, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ], { width: 38, borders: noBorder() }),
       ],
     })],
   }));
 
+  /* ══════════════ ACCENT SEPARATOR ══════════════ */
   children.push(new Paragraph({
     spacing: { before: 60, after: 80 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT } },
     children: [],
   }));
 
+  /* ══════════════ TITLE ROW ══════════════
+     PDF: RIGHT="بيان الأتعاب" | CENTER=number | LEFT="Note d'honoraires"
+     Word: Note(left) | number(center) | بيان(right) */
   children.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     rows: [new TableRow({
       children: [
-        mkCell([rtlPara([rtlRun('بيان الأتعاب', { bold: true, size: 20, color: DARK })])],
+        mkCell([ltrPara([ltrRun("Note d'honoraires", { bold: true, size: 20, color: DARK })])],
           { width: 36, borders: noBorder() }),
         mkCell([new Paragraph({ alignment: AlignmentType.CENTER, children: [
           ltrRun(statement.statement_number, { bold: true, size: 12, color: ACCENT }),
         ] })], { width: 28, borders: noBorder(), shading: BG }),
-        mkCell([ltrPara([ltrRun("Note d'honoraires", { bold: true, size: 20, color: DARK })])],
+        mkCell([rtlPara([rtlRun('بيان الأتعاب', { bold: true, size: 20, color: DARK })])],
           { width: 36, borders: noBorder() }),
       ],
     })],
   }));
 
+  /* ══════════════ DATE ══════════════
+     PDF: RIGHT=Arabic date | LEFT=French date
+     Word: French(left) | Arabic(right) */
   children.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     rows: [new TableRow({
       children: [
-        mkCell([rtlPara([rtlRun(`${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, { size: 11, color: MUTED })])],
-          { width: 50, borders: noBorder() }),
         mkCell([ltrPara([ltrRun(`${city ? `${city}, ` : ''}${frDate}`, { size: 11, color: MUTED })])],
+          { width: 50, borders: noBorder() }),
+        mkCell([rtlPara([rtlRun(`${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, { size: 11, color: MUTED })])],
           { width: 50, borders: noBorder() }),
       ],
     })],
@@ -272,6 +287,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({ spacing: { before: 80 }, children: [] }));
 
+  /* ══════════════ INFO TABLE ══════════════
+     PDF: RIGHT=Label(with accent left border) | LEFT=Value
+     Word: Value(left) | Label(right, with accent LEFT border = left side of right cell) */
   const infoData: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
   if (clientName) infoData.push({ ar: 'الموكِّل', fr: 'Client', val: clientName, bold: true });
   if (clientCin)  infoData.push({ ar: 'بطاقة التعريف', fr: 'CIN', val: clientCin });
@@ -293,20 +311,20 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       rows: infoData.map((r, i) => new TableRow({
         children: [
           mkCell([
-            rtlPara([rtlRun(r.ar, { bold: true, size: 12, color: DARK })]),
-            ltrPara([ltrRun(r.fr, { size: 10, color: MUTED })]),
-          ], {
-            width: 30,
-            shading: i % 2 === 0 ? WHITE : BG,
-            borders: { ...thinBorder(), right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
-          }),
-          mkCell([
             new Paragraph({
               alignment: r.bold ? AlignmentType.CENTER : AlignmentType.RIGHT,
               bidirectional: true,
               children: [rtlRun(r.val, { bold: r.bold, size: r.bold ? 13 : 12, color: DARK })],
             }),
           ], { width: 70, shading: i % 2 === 0 ? WHITE : BG }),
+          mkCell([
+            rtlPara([rtlRun(r.ar, { bold: true, size: 12, color: DARK })]),
+            ltrPara([ltrRun(r.fr, { size: 10, color: MUTED })]),
+          ], {
+            width: 30,
+            shading: i % 2 === 0 ? WHITE : BG,
+            borders: { ...thinBorder(), left: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
+          }),
         ],
       })),
     }));
@@ -314,16 +332,19 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({ spacing: { before: 100 }, children: [] }));
 
+  /* ══════════════ FEES & EXPENSES TABLE ══════════════
+     PDF (RTL): البيان(right,52%) | الأتعاب HT(24%) | المصاريف(left,24%)
+     Word (LTR): المصاريف(left) | الأتعاب HT(center) | البيان(right) */
   const feesRows: TableRow[] = [];
 
   feesRows.push(new TableRow({
     children: [
-      mkCell([rtlPara([rtlRun('البيان / Désignation', { bold: true, size: 11, color: WHITE })])],
-        { width: 52, shading: NAVY }),
-      mkCell([ltrPara([ltrRun('الأتعاب HT', { bold: true, size: 11, color: WHITE })])],
-        { width: 24, shading: NAVY }),
       mkCell([ltrPara([ltrRun('المصاريف', { bold: true, size: 11, color: WHITE })])],
         { width: 24, shading: NAVY }),
+      mkCell([ltrPara([ltrRun('الأتعاب HT', { bold: true, size: 11, color: WHITE })])],
+        { width: 24, shading: NAVY }),
+      mkCell([rtlPara([rtlRun('البيان / Désignation', { bold: true, size: 11, color: WHITE })])],
+        { width: 52, shading: NAVY }),
     ],
   }));
 
@@ -352,43 +373,43 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
       feesRows.push(new TableRow({
         children: [
+          mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])],
+            { width: 24, shading: idx % 2 === 0 ? WHITE : BG }),
+          mkCell([ltrPara([ltrRun(fcFees > 0 ? fmtAmt(fcFees) : '—', { size: 12, color: fcFees > 0 ? DARK : MUTED })])],
+            { width: 24, shading: idx % 2 === 0 ? WHITE : BG }),
           mkCell([
             rtlPara([rtlRun('أتعاب المحاماة', { size: 12, color: DARK })]),
             ltrPara([ltrRun("Honoraires d'avocat HT", { size: 10, color: MUTED })]),
           ], { width: 52, shading: idx % 2 === 0 ? WHITE : BG }),
-          mkCell([ltrPara([ltrRun(fcFees > 0 ? fmtAmt(fcFees) : '—', { size: 12, color: fcFees > 0 ? DARK : MUTED })])],
-            { width: 24, shading: idx % 2 === 0 ? WHITE : BG }),
-          mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])],
-            { width: 24, shading: idx % 2 === 0 ? WHITE : BG }),
         ],
       }));
 
       for (const item of fcItems) {
         feesRows.push(new TableRow({
           children: [
+            mkCell([ltrPara([ltrRun(fmtAmt(Number(item.amount)), { size: 11, color: DARK })])], { width: 24, shading: BG }),
+            mkCell([ltrPara([ltrRun('—', { size: 11, color: MUTED })])], { width: 24, shading: BG }),
             mkCell([rtlPara([
               ltrRun('· ', { size: 11, color: ACCENT }),
               rtlRun(item.description, { size: 11, color: DARK }),
               ltrRun('  Débours', { size: 10, color: MUTED }),
             ], { indent: { right: 200 } })], { width: 52, shading: BG }),
-            mkCell([ltrPara([ltrRun('—', { size: 11, color: MUTED })])], { width: 24, shading: BG }),
-            mkCell([ltrPara([ltrRun(fmtAmt(Number(item.amount)), { size: 11, color: DARK })])], { width: 24, shading: BG }),
           ],
         }));
       }
 
       feesRows.push(new TableRow({
         children: [
+          mkCell([ltrPara([ltrRun(fmtAmt(fcExpenses), { bold: true, size: 11, color: DARK })])],
+            { width: 24, shading: BG }),
+          mkCell([ltrPara([ltrRun(fmtAmt(fcFees), { bold: true, size: 11, color: DARK })])],
+            { width: 24, shading: BG }),
           mkCell([
             rtlPara([
               rtlRun('إجمالي الملف', { bold: true, size: 11, color: DARK }),
               ltrRun('  Sous-total dossier', { size: 9, color: MUTED }),
             ]),
           ], { width: 52, shading: BG }),
-          mkCell([ltrPara([ltrRun(fmtAmt(fcFees), { bold: true, size: 11, color: DARK })])],
-            { width: 24, shading: BG }),
-          mkCell([ltrPara([ltrRun(fmtAmt(fcExpenses), { bold: true, size: 11, color: DARK })])],
-            { width: 24, shading: BG }),
         ],
       }));
     }
@@ -396,12 +417,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     if (lawyerFeesHT > 0) {
       feesRows.push(new TableRow({
         children: [
+          mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
+          mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { size: 12, color: DARK })])], { width: 24 }),
           mkCell([
             rtlPara([rtlRun('أتعاب المحاماة', { size: 12, color: DARK })]),
             ltrPara([ltrRun("Honoraires d'avocat HT", { size: 10, color: MUTED })]),
           ], { width: 52 }),
-          mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { size: 12, color: DARK })])], { width: 24 }),
-          mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
         ],
       }));
     }
@@ -409,24 +430,24 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       const item = allItems[idx];
       feesRows.push(new TableRow({
         children: [
+          mkCell([ltrPara([ltrRun(fmtAmt(Number(item.amount)), { size: 12, color: DARK })])],
+            { width: 24, shading: idx % 2 === 0 ? BG : WHITE }),
           mkCell([rtlPara([
             ltrRun('· ', { size: 11, color: ACCENT }),
             rtlRun(item.description, { size: 12, color: DARK }),
           ])], { columnSpan: 2, shading: idx % 2 === 0 ? BG : WHITE }),
-          mkCell([ltrPara([ltrRun(fmtAmt(Number(item.amount)), { size: 12, color: DARK })])],
-            { width: 24, shading: idx % 2 === 0 ? BG : WHITE }),
         ],
       }));
     }
   } else if (lawyerFeesHT > 0) {
     feesRows.push(new TableRow({
       children: [
+        mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
+        mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { size: 12, color: DARK })])], { width: 24 }),
         mkCell([
           rtlPara([rtlRun('أتعاب المحاماة', { size: 12, color: DARK })]),
           ltrPara([ltrRun("Honoraires d'avocat HT", { size: 10, color: MUTED })]),
         ], { width: 52 }),
-        mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { size: 12, color: DARK })])], { width: 24 }),
-        mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
       ],
     }));
   }
@@ -440,46 +461,46 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   feesRows.push(new TableRow({
     children: [
+      mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24, shading: BG }),
+      mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { bold: true, size: 12, color: lawyerFeesHT > 0 ? DARK : MUTED })])],
+        { width: 24, shading: BG }),
       mkCell([
         rtlPara([rtlRun('مجموع الأتعاب HT', { bold: true, size: 11, color: DARK })]),
         ltrPara([ltrRun('Total honoraires HT', { size: 9, color: MUTED })]),
       ], { width: 52, shading: BG }),
-      mkCell([ltrPara([ltrRun(fmtAmt(lawyerFeesHT), { bold: true, size: 12, color: lawyerFeesHT > 0 ? DARK : MUTED })])],
-        { width: 24, shading: BG }),
-      mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24, shading: BG }),
     ],
   }));
 
   feesRows.push(new TableRow({
     children: [
+      mkCell([ltrPara([ltrRun(fmtAmt(totalExpenses), { bold: true, size: 12, color: totalExpenses > 0 ? DARK : MUTED })])],
+        { width: 24 }),
+      mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
       mkCell([
         rtlPara([rtlRun('مجموع المصاريف القضائية', { bold: true, size: 11, color: DARK })]),
         ltrPara([ltrRun('Total débours', { size: 9, color: MUTED })]),
       ], { width: 52 }),
-      mkCell([ltrPara([ltrRun('—', { size: 12, color: MUTED })])], { width: 24 }),
-      mkCell([ltrPara([ltrRun(fmtAmt(totalExpenses), { bold: true, size: 12, color: totalExpenses > 0 ? DARK : MUTED })])],
-        { width: 24 }),
     ],
   }));
 
   feesRows.push(new TableRow({
     children: [
+      mkCell([ltrPara([ltrRun(fmtAmt(taxAmount), { size: 11, color: MUTED })])], { width: 24, shading: BG }),
       mkCell([rtlPara([
         rtlRun(`الضريبة على القيمة المضافة ${taxRate > 0 ? taxRate : 0}%`, { size: 11, color: MUTED }),
         ltrRun(`  TVA ${taxRate > 0 ? taxRate : 0}%`, { size: 10, color: MUTED }),
       ])], { columnSpan: 2, shading: BG }),
-      mkCell([ltrPara([ltrRun(fmtAmt(taxAmount), { size: 11, color: MUTED })])], { width: 24, shading: BG }),
     ],
   }));
 
   feesRows.push(new TableRow({
     children: [
+      mkCell([ltrPara([ltrRun(`${fmtAmt(totalAmount)} MAD`, { bold: true, size: 14, color: WHITE })])],
+        { width: 24, shading: NAVY }),
       mkCell([rtlPara([
         rtlRun('المجموع الإجمالي شاملاً الضريبة', { bold: true, size: 13, color: WHITE }),
         ltrRun('  Total TTC', { size: 11, color: WHITE }),
       ])], { columnSpan: 2, shading: NAVY }),
-      mkCell([ltrPara([ltrRun(`${fmtAmt(totalAmount)} MAD`, { bold: true, size: 14, color: WHITE })])],
-        { width: 24, shading: NAVY }),
     ],
   }));
 
@@ -491,6 +512,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({ spacing: { before: 80 }, children: [] }));
 
+  /* ══════════════ AMOUNT IN WORDS ══════════════ */
   children.push(new Paragraph({
     alignment: AlignmentType.RIGHT,
     bidirectional: true,
@@ -516,6 +538,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ],
   }));
 
+  /* ══════════════ NOTES ══════════════ */
   if (statement.notes) {
     children.push(new Paragraph({
       alignment: AlignmentType.RIGHT,
@@ -530,12 +553,14 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     }));
   }
 
+  /* ══════════════ SEPARATOR ══════════════ */
   children.push(new Paragraph({
     spacing: { before: 60, after: 60 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 1, color: BORDER } },
     children: [],
   }));
 
+  /* ══════════════ LEGAL STATEMENT ══════════════ */
   children.push(new Paragraph({
     alignment: AlignmentType.RIGHT,
     bidirectional: true,
@@ -552,6 +577,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     children: [ltrRun('  ' + legalFr + '  ', { size: 12, color: DARK })],
   }));
 
+  /* ══════════════ SIGNATURE ══════════════ */
   children.push(new Paragraph({
     alignment: AlignmentType.CENTER,
     spacing: { before: 60 },
@@ -564,6 +590,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   }));
   children.push(new Paragraph({ spacing: { before: 300 }, children: [] }));
 
+  /* ══════════════ FOOTER ══════════════ */
   if (address || email) {
     children.push(new Paragraph({
       alignment: AlignmentType.CENTER,
@@ -578,32 +605,33 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     children: [],
   }));
 
-  const secBarParas: Paragraph[] = [];
-
-  secBarParas.push(new Paragraph({
+  /* ══════════════ SECURITY BAR ══════════════
+     PDF (RTL): Seal QR(right) | Seal code(center) | Verify QR(left)
+     Word (LTR): Verify QR(left) | Seal code(center) | Seal QR(right) */
+  const secBarLabel = new Paragraph({
     alignment: AlignmentType.CENTER,
     shading: { type: ShadingType.CLEAR, fill: ACCENT },
     children: [
       rtlRun('شريط التحقق الأمني — Bande de sécurité', { bold: true, size: 8, color: WHITE }),
       ltrRun('    ' + statement.statement_number, { size: 7, color: WHITE }),
     ],
-  }));
+  });
 
   const secRowCells: TableCell[] = [];
 
-  if (qrSealBuf && qrSealBuf.length > 100) {
+  if (qrVerifyBuf && qrVerifyBuf.length > 100) {
     secRowCells.push(mkCell([
       new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrSealBuf, transformation: { width: 56, height: 56 }, type: 'png' }),
+        new ImageRun({ data: qrVerifyBuf, transformation: { width: 56, height: 56 }, type: 'png' }),
       ] }),
       new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 20 }, children: [
-        rtlRun('رمز التوثيق', { size: 6, color: MUTED }),
+        rtlRun('رابط التحقق', { size: 6, color: MUTED }),
       ] }),
       new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        ltrRun("Code d'authenticité", { size: 5, color: MUTED }),
+        ltrRun('Lien de vérification', { size: 5, color: MUTED }),
       ] }),
     ], { width: 18, shading: BG, verticalAlign: VerticalAlign.CENTER,
-      borders: { ...thinBorder(BORDER), left: { style: BorderStyle.SINGLE, size: 1, color: BORDER } } }));
+      borders: { ...thinBorder(BORDER), right: { style: BorderStyle.SINGLE, size: 1, color: BORDER } } }));
   }
 
   secRowCells.push(mkCell([
@@ -622,19 +650,19 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     borders: thinBorder(BORDER),
   }));
 
-  if (qrVerifyBuf && qrVerifyBuf.length > 100) {
+  if (qrSealBuf && qrSealBuf.length > 100) {
     secRowCells.push(mkCell([
       new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrVerifyBuf, transformation: { width: 56, height: 56 }, type: 'png' }),
+        new ImageRun({ data: qrSealBuf, transformation: { width: 56, height: 56 }, type: 'png' }),
       ] }),
       new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 20 }, children: [
-        rtlRun('رابط التحقق', { size: 6, color: MUTED }),
+        rtlRun('رمز التوثيق', { size: 6, color: MUTED }),
       ] }),
       new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        ltrRun('Lien de vérification', { size: 5, color: MUTED }),
+        ltrRun("Code d'authenticité", { size: 5, color: MUTED }),
       ] }),
     ], { width: 18, shading: BG, verticalAlign: VerticalAlign.CENTER,
-      borders: { ...thinBorder(BORDER), right: { style: BorderStyle.SINGLE, size: 1, color: BORDER } } }));
+      borders: { ...thinBorder(BORDER), left: { style: BorderStyle.SINGLE, size: 1, color: BORDER } } }));
   }
 
   const secBarTable = new Table({
@@ -651,7 +679,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     rows: [
       new TableRow({
         children: [
-          mkCell([secBarParas[0]], {
+          mkCell([secBarLabel], {
             columnSpan: secRowCells.length,
             shading: ACCENT,
             borders: noBorder(),
