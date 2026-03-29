@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useRef } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,9 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
   FileText, Plus, Loader2, Search, Pencil,
-  Scale, CalendarDays, User, Briefcase, ChevronLeft, Download,
+  Scale, CalendarDays, User, Briefcase, Eye, Printer, X,
 } from 'lucide-react';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
+import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateShort } from '@/lib/formatters';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
@@ -24,11 +24,14 @@ const getCaseNumbers = (s: FeeStatementRecord) => {
 
 const FeeStatements = () => {
   const { statements, loading, refetch } = useFeeStatements();
+  const { letterheads } = useLetterheadOptions();
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
   const [search, setSearch] = useState('');
-  const [downloading, setDownloading] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState<string | null>(null);
+  const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
+  const previewFsIframeRef = useRef<HTMLIFrameElement>(null);
 
   const filtered = statements.filter(s =>
     !search ||
@@ -41,14 +44,48 @@ const FeeStatements = () => {
   const totalTax     = filtered.reduce((sum, s) => sum + Number(s.tax_amount), 0);
   const totalAmount  = filtered.reduce((sum, s) => sum + Number(s.total_amount), 0);
 
-  const downloadPdf = async (s: FeeStatementRecord) => {
-    setDownloading(`pdf-${s.id}`);
+  const previewFs = async (s: FeeStatementRecord) => {
+    setPreviewing(s.id);
     try {
-      const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
-      await downloadFeeStatementPdf(s);
+      const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+      const effectiveS = s.letterheads
+        ? s
+        : { ...s, letterheads: letterheads[0]
+            ? { lawyer_name: letterheads[0].lawyer_name, name_fr: letterheads[0].name_fr,
+                title_ar: letterheads[0].title_ar, title_fr: letterheads[0].title_fr,
+                bar_name_ar: letterheads[0].bar_name_ar, bar_name_fr: letterheads[0].bar_name_fr,
+                address: letterheads[0].address, city: letterheads[0].city,
+                phone: letterheads[0].phone, email: letterheads[0].email,
+                header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
+            : null };
+      const rawHtml = await generateFeeStatementHtml(effectiveS as FeeStatementRecord);
+      const html = rawHtml.replace('</head>', `<style>
+        @media screen{
+          html,body{margin:0;padding:0;background:#525659;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+          #doc{background:#fff;margin:24px auto;box-shadow:0 4px 24px rgba(0,0,0,.5);transform-origin:top center;}
+        }
+        @media print{
+          html,body{background:#fff!important;margin:0!important;padding:0!important;display:block!important;}
+          #doc{margin:0!important;box-shadow:none!important;transform:none!important;}
+        }
+      </style>
+      <script>
+      (function(){
+        function fit(){
+          var el=document.getElementById('doc');if(!el)return;
+          var vw=window.innerWidth,rw=el.scrollWidth;
+          if(vw>=rw+16){el.style.transform='';el.style.marginBottom='';return;}
+          var s=(vw-8)/rw;
+          el.style.transform='scale('+s+')';
+          el.style.marginBottom=(el.offsetHeight*(s-1))+'px';
+        }
+        window.addEventListener('load',fit);window.addEventListener('resize',fit);
+      })();
+      </script></head>`);
+      setPreviewFsHtml(html);
     } catch (e: unknown) {
-      toast({ title: 'خطأ في التحميل', description: (e as Error).message, variant: 'destructive' });
-    } finally { setDownloading(null); }
+      toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
+    } finally { setPreviewing(null); }
   };
 
   const openEdit = (s: FeeStatementRecord) => { setEditStatement(s); setDialogOpen(true); };
@@ -64,6 +101,7 @@ const FeeStatements = () => {
   }
 
   return (
+    <>
     <div className="space-y-5" dir="rtl">
 
       {/* ── Header ── */}
@@ -145,7 +183,6 @@ const FeeStatements = () => {
           {filtered.map(s => {
             const caseNums  = getCaseNumbers(s);
             const expTotal  = (s.fee_statement_items || []).reduce((sum, i) => sum + Number(i.amount), 0);
-            const isPdfLoading = downloading === `pdf-${s.id}`;
             const caseCount = s.fee_statement_cases?.length || (s.case_id ? 1 : 0);
 
             return (
@@ -232,47 +269,33 @@ const FeeStatements = () => {
                   </div>
 
                   {/* ── Footer: الإجراءات ── */}
-                  <div className="flex items-center justify-between px-4 py-2 border-t border-border/60 bg-muted/10">
-                    <div className="flex items-center gap-1.5">
-                      {/* تعديل */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                        onClick={() => openEdit(s)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">تعديل</span>
-                      </Button>
+                  <div className="flex items-center px-4 py-2 border-t border-border/60 bg-muted/10 gap-1.5">
+                    {/* تعديل */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => openEdit(s)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">تعديل</span>
+                    </Button>
 
-                      <Separator orientation="vertical" className="h-4" />
+                    <Separator orientation="vertical" className="h-4" />
 
-                      {/* تحميل PDF */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-                        onClick={() => downloadPdf(s)}
-                        disabled={isPdfLoading}
-                      >
-                        {isPdfLoading
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <Download className="h-3.5 w-3.5" />}
-                        PDF
-                      </Button>
-                    </div>
-
-                    {/* معاينة كاملة */}
-                    <Link to={`/fee-statement-preview/${s.id}`}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950"
-                      >
-                        <span className="hidden sm:inline">معاينة</span>
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                      </Button>
-                    </Link>
+                    {/* معاينة HTML داخلية */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
+                      onClick={() => previewFs(s)}
+                      disabled={previewing === s.id}
+                    >
+                      {previewing === s.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <Eye className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">معاينة</span>
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -288,6 +311,46 @@ const FeeStatements = () => {
         editData={editStatement}
       />
     </div>
+
+    {/* ── Fee Statement Preview Overlay ── */}
+    {previewFsHtml && (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="معاينة بيان الأتعاب"
+      >
+        <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
+          <span className="font-semibold text-sm text-gray-700 truncate">معاينة بيان الأتعاب</span>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="default"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
+            >
+              <Printer className="h-3 w-3" />
+              طباعة / حفظ PDF
+            </Button>
+            <button
+              onClick={() => setPreviewFsHtml(null)}
+              className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
+              aria-label="إغلاق"
+            >
+              <X className="h-5 w-5 text-gray-600" />
+            </button>
+          </div>
+        </div>
+        <iframe
+          ref={previewFsIframeRef}
+          srcDoc={previewFsHtml}
+          className="flex-1 w-full border-0"
+          title="معاينة بيان الأتعاب"
+          sandbox="allow-same-origin allow-scripts allow-modals"
+        />
+      </div>
+    )}
+    </>
   );
 };
 

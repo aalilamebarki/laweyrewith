@@ -103,13 +103,14 @@ const Billing = () => {
   const [previewing, setPreviewing]       = useState<string | null>(null);
   const [previewHtml, setPreviewHtml]         = useState<string | null>(null);
   const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
-  const [previewPdfUrl, setPreviewPdfUrl]     = useState<string | null>(null);
+  const [previewFsHtml, setPreviewFsHtml]     = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
   const [selectedLhId, setSelectedLhId]   = useState<string | null>(null);
   const docxPreviewRef                    = useRef<DocxPreviewHandle>(null);
   const previewIframeRef                  = useRef<HTMLIFrameElement>(null);
+  const previewFsIframeRef               = useRef<HTMLIFrameElement>(null);
 
   const [accYear, setAccYear] = useState(currentYear);
   const { entries, loading: accLoading, stats } = useAccountingEntries(accYear);
@@ -267,9 +268,42 @@ const Billing = () => {
   const previewFs = async (s: FeeStatementRecord) => {
     setPreviewing(s.id);
     try {
-      const { generateFeeStatementDocxBlob } = await import('@/lib/export-fee-statement-docx');
-      const blob = await generateFeeStatementDocxBlob(s);
-      await docxPreviewRef.current?.previewBlob(blob);
+      const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+      const effectiveS = s.letterheads
+        ? s
+        : { ...s, letterheads: letterheads[0]
+            ? { lawyer_name: letterheads[0].lawyer_name, name_fr: letterheads[0].name_fr,
+                title_ar: letterheads[0].title_ar, title_fr: letterheads[0].title_fr,
+                bar_name_ar: letterheads[0].bar_name_ar, bar_name_fr: letterheads[0].bar_name_fr,
+                address: letterheads[0].address, city: letterheads[0].city,
+                phone: letterheads[0].phone, email: letterheads[0].email,
+                header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
+            : null };
+      const rawHtml = await generateFeeStatementHtml(effectiveS as FeeStatementRecord);
+      const html = rawHtml.replace('</head>', `<style>
+        @media screen{
+          html,body{margin:0;padding:0;background:#525659;display:flex;flex-direction:column;align-items:center;min-height:100vh;}
+          #doc{background:#fff;margin:24px auto;box-shadow:0 4px 24px rgba(0,0,0,.5);transform-origin:top center;}
+        }
+        @media print{
+          html,body{background:#fff!important;margin:0!important;padding:0!important;display:block!important;}
+          #doc{margin:0!important;box-shadow:none!important;transform:none!important;}
+        }
+      </style>
+      <script>
+      (function(){
+        function fit(){
+          var el=document.getElementById('doc');if(!el)return;
+          var vw=window.innerWidth,rw=el.scrollWidth;
+          if(vw>=rw+16){el.style.transform='';el.style.marginBottom='';return;}
+          var s=(vw-8)/rw;
+          el.style.transform='scale('+s+')';
+          el.style.marginBottom=(el.offsetHeight*(s-1))+'px';
+        }
+        window.addEventListener('load',fit);window.addEventListener('resize',fit);
+      })();
+      </script></head>`);
+      setPreviewFsHtml(html);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -621,19 +655,7 @@ const Billing = () => {
                             {previewing === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                             <span className="hidden sm:inline">معاينة</span>
                           </Button>
-                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => dlFsPdf(s)} disabled={downloading === `pdf-${s.id}`}>
-                            {downloading === `pdf-${s.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}PDF
-                          </Button>
-                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => dlFsDocx(s)} disabled={downloading === `docx-${s.id}`}>
-                            {downloading === `docx-${s.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}Word
-                          </Button>
                         </div>
-                        <Link to={`/fee-statement-preview/${s.id}`}>
-                          <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400">
-                            <span className="hidden sm:inline">معاينة كاملة</span>
-                            <ChevronLeft className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
                       </div>
                     </CardContent>
                   </Card>
@@ -937,6 +959,47 @@ const Billing = () => {
           srcDoc={previewHtml}
           className="flex-1 w-full border-0"
           title="معاينة الوصل"
+          sandbox="allow-same-origin allow-scripts allow-modals"
+        />
+      </div>
+    )}
+
+    {/* ── Fee Statement Preview ─────────────────────── */}
+    {previewFsHtml && (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="معاينة بيان الأتعاب"
+      >
+        {/* Toolbar */}
+        <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
+          <span className="font-semibold text-sm text-gray-700 truncate">معاينة بيان الأتعاب</span>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="default"
+              className="h-8 text-xs gap-1.5"
+              onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
+            >
+              <Printer className="h-3 w-3" />
+              طباعة / حفظ PDF
+            </Button>
+            <button
+              onClick={() => setPreviewFsHtml(null)}
+              className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
+              aria-label="إغلاق"
+            >
+              <X className="h-5 w-5 text-gray-600" />
+            </button>
+          </div>
+        </div>
+        {/* A4 preview in iframe */}
+        <iframe
+          ref={previewFsIframeRef}
+          srcDoc={previewFsHtml}
+          className="flex-1 w-full border-0"
+          title="معاينة بيان الأتعاب"
           sandbox="allow-same-origin allow-scripts allow-modals"
         />
       </div>
