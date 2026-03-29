@@ -224,7 +224,6 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       const fcItems  = allItems.filter(i => i.case_id === fc.case_id);
       const fcExpenses = fcItems.reduce((s, i) => s + Number(i.amount), 0);
       const fcFees     = Number(fc.lawyer_fees);
-      const fcSubtotal = fcFees + fcExpenses;
 
       // Case section header (NAVY background)
       const caseLabel = [
@@ -238,7 +237,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       <tr>
         <td colspan="3" style="
           padding:7px 12px;
-          background:${NAVY};
+          background:#2a4a6e;
           color:${WHITE};
           font-weight:700;
           font-size:11.5px;
@@ -313,13 +312,32 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
 
   } else if (allItems.length > 0) {
     // ── Single case, items only (no fee_statement_cases) ─────────────────────
+    // Show lawyer fees row if present, then itemised expenses
+    if (lawyerFeesHT > 0) {
+      feesBodyRows += `
+      <tr style="background:${WHITE};">
+        <td style="padding:7px 12px; border-bottom:1px solid ${BORDER};
+                   text-align:right; font-size:12px; color:${DARK}; direction:rtl;">
+          أتعاب المحاماة
+          <span style="color:${MUTED}; font-size:10.5px; margin-right:6px; direction:ltr; display:inline-block;">
+            Honoraires d'avocat HT
+          </span>
+        </td>
+        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
+          ${fmtAmt(lawyerFeesHT)}
+        </td>
+        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:12px; color:${MUTED};">—</td>
+      </tr>`;
+    }
     for (let idx = 0; idx < allItems.length; idx++) {
       const item = allItems[idx];
       feesBodyRows += `
-      <tr style="background:${idx % 2 === 0 ? WHITE : BG};">
+      <tr style="background:${idx % 2 === 0 ? BG : WHITE};">
         <td colspan="2" style="padding:7px 12px; border-bottom:1px solid ${BORDER};
                                text-align:right; font-size:12px; color:${DARK}; direction:rtl;">
-          ${esc(item.description)}
+          <span style="color:${ACCENT}; margin-left:4px;">·</span> ${esc(item.description)}
         </td>
         <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
                    text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
