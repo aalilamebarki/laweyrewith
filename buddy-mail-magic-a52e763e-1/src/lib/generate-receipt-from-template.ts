@@ -491,7 +491,7 @@ export async function generateReceiptFromTemplate(
         <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
         <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
         <w:color w:val="${LGRAY}"/>
-      </w:rPr><w:t xml:space="preserve">Fait à ${escapeXml(city)} le ${escapeXml(date)}</w:t></w:r>
+      </w:rPr><w:t xml:space="preserve">Fait à ${escapeXml(city)} le ${escapeXml(frDate || date)}</w:t></w:r>
     </w:p>
     <w:p>
       <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/>

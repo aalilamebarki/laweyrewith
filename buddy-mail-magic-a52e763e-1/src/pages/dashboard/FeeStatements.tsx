@@ -315,8 +315,8 @@ const FeeStatements = () => {
                             ? s
                             : { ...s, letterheads: letterheads[0] || null };
                           await downloadFeeStatementPdf(effectiveS);
-                        } catch (err: any) {
-                          toast({ title: 'خطأ', description: err?.message || 'فشل التحميل', variant: 'destructive' });
+                        } catch (err: unknown) {
+                          toast({ title: 'خطأ', description: err instanceof Error ? err.message : 'فشل التحميل', variant: 'destructive' });
                         } finally {
                           setDownloadingPdf(null);
                         }
