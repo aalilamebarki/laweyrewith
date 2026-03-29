@@ -266,14 +266,14 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   <title>وصل أداء — ${esc(invoice.invoice_number)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"/>
   <style>
-    @page { size:A4 portrait; margin:0; }
+    @page { size:A4 portrait; }
     * { box-sizing:border-box; margin:0; padding:0;
         letter-spacing:0 !important; word-spacing:0 !important; }
     body { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; font-size:12px;
            color:${DARK}; direction:rtl; background:${WHITE};
            -webkit-font-smoothing:antialiased; }
     #receipt {
-      width:210mm; min-height:275mm; padding:13mm 14mm;
+      width:210mm; min-height:271mm; padding:13mm 14mm 18mm 14mm;
       background-image: url("${guilloche}");
       background-size: cover;
       background-repeat: no-repeat;

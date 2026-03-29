@@ -121,7 +121,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       format: 'A4',
       printBackground: true,
       preferCSSPageSize: false,
-      margin: { top: '8mm', right: '0', bottom: '14mm', left: '0' },
+      margin: { top: '8mm', right: '0', bottom: '18mm', left: '0' },
       displayHeaderFooter: true,
       headerTemplate: '<span></span>',
       footerTemplate: `<div style="width:100%; text-align:center; font-family:Arial,sans-serif; direction:rtl; padding-bottom:1mm;">
