@@ -11,6 +11,11 @@
  */
 import express from 'express';
 import { chromium, type Browser } from 'playwright';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const router = express.Router();
 
@@ -18,6 +23,51 @@ const CHROMIUM_PATH = process.env.CHROMIUM_PATH
   || '/nix/store/qa9cnw4v5xkxyip6mb9kxqfq1z4x2dx1-chromium-138.0.7204.100/bin/chromium';
 
 let browserInstance: Browser | null = null;
+
+// ── Pre-load local fonts as base64 so Playwright never needs Google Fonts ───
+let fontsStyleBlock = '';
+try {
+  const fontsDir = path.resolve(__dirname, '../../public/fonts');
+  const fontFiles: { file: string; family: string; weight: string; style: string }[] = [
+    { file: 'IBMPlexSansArabic-Regular.ttf', family: 'Cairo', weight: '400', style: 'normal' },
+    { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo', weight: '700', style: 'normal' },
+    { file: 'IBMPlexSansArabic-Regular.ttf', family: 'IBMPlex', weight: '400', style: 'normal' },
+    { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'IBMPlex', weight: '700', style: 'normal' },
+    { file: 'Amiri-Regular.ttf',             family: 'Amiri',   weight: '400', style: 'normal' },
+  ];
+
+  const faces = fontFiles
+    .map(({ file, family, weight, style }) => {
+      const filePath = path.join(fontsDir, file);
+      if (!fs.existsSync(filePath)) return '';
+      const b64 = fs.readFileSync(filePath).toString('base64');
+      return `@font-face {
+  font-family: '${family}';
+  font-weight: ${weight};
+  font-style: ${style};
+  src: url('data:font/truetype;base64,${b64}') format('truetype');
+  font-display: block;
+}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+
+  fontsStyleBlock = `<style>\n${faces}\n</style>`;
+  console.log('[htmlToPdf] Local fonts embedded successfully.');
+} catch (e) {
+  console.warn('[htmlToPdf] Could not embed local fonts:', e);
+}
+
+// ── Inject local fonts and strip Google Fonts links from HTML ───────────────
+function injectLocalFonts(html: string): string {
+  // Remove Google Fonts link tags
+  let result = html.replace(/<link[^>]+fonts\.googleapis\.com[^>]*>/gi, '');
+  // Inject local font block just before </head>
+  if (fontsStyleBlock) {
+    result = result.replace('</head>', `${fontsStyleBlock}\n</head>`);
+  }
+  return result;
+}
 
 async function getBrowser(): Promise<Browser> {
   if (browserInstance && browserInstance.isConnected()) return browserInstance;
@@ -48,11 +98,22 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     const browser = await getBrowser();
     page = await browser.newPage();
 
-    await page.setContent(html, { waitUntil: 'networkidle' });
+    // Set viewport to A4 width in pixels (794px ≈ 210mm at 96dpi)
+    await page.setViewportSize({ width: 794, height: 1123 });
+
+    // Inject local fonts to avoid Google Fonts network dependency
+    const injectedHtml = injectLocalFonts(html);
+
+    await page.setContent(injectedHtml, { waitUntil: 'domcontentloaded' });
+
+    // Wait for all fonts to be fully loaded and rendered
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(800);
 
     const pdfBuffer = await page.pdf({
       format: 'A4',
       printBackground: true,
+      preferCSSPageSize: true,
       margin: { top: '0', right: '0', bottom: '0', left: '0' },
     });
 
