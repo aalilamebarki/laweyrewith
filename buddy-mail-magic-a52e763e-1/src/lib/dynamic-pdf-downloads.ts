@@ -251,12 +251,8 @@ const htmlToDocxBlob = async (html: string, filename?: string): Promise<Blob> =>
 };
 
 export const downloadFeeStatementDocx = async (statement: FeeStatementRecord) => {
-  const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
-  const html       = await generateFeeStatementHtml(statement);
-  const clientName = statement.clients?.full_name || '';
-  const filename   = `بيان_أتعاب_${clientName}_${statement.statement_number}.docx`;
-  const blob       = await htmlToDocxBlob(html, filename);
-  downloadBlob(blob, filename);
+  const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx');
+  await exportFeeStatementDocx(statement);
 };
 
 export const downloadFeeStatementPdf = async (statement: FeeStatementRecord) => {
