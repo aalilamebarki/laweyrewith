@@ -5,14 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
-  FileText, Plus, Loader2, Search, Pencil, Download,
+  FileText, Plus, Loader2, Search, Pencil, Download, FileDown,
   Scale, CalendarDays, User, Briefcase, Eye, Printer, X,
 } from 'lucide-react';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
-import { downloadFeeStatementPdf } from '@/lib/dynamic-pdf-downloads';
+import { downloadFeeStatementPdf, downloadFeeStatementDocx } from '@/lib/dynamic-pdf-downloads';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 
 
@@ -32,6 +32,7 @@ const FeeStatements = () => {
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
+  const [downloadingDocx, setDownloadingDocx] = useState<string | null>(null);
   const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
   const [previewFsRecord, setPreviewFsRecord] = useState<FeeStatementRecord | null>(null);
   const previewFsIframeRef = useRef<HTMLIFrameElement>(null);
@@ -327,6 +328,32 @@ const FeeStatements = () => {
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         : <Download className="h-3.5 w-3.5" />}
                       <span className="hidden sm:inline">PDF</span>
+                    </Button>
+
+                    {/* تحميل Word */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 text-xs text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950"
+                      onClick={async () => {
+                        setDownloadingDocx(s.id);
+                        try {
+                          const effectiveS = s.letterheads
+                            ? s
+                            : { ...s, letterheads: letterheads[0] || null };
+                          await downloadFeeStatementDocx(effectiveS);
+                        } catch (err: unknown) {
+                          toast({ title: 'خطأ', description: err instanceof Error ? err.message : 'فشل التحميل', variant: 'destructive' });
+                        } finally {
+                          setDownloadingDocx(null);
+                        }
+                      }}
+                      disabled={downloadingDocx === s.id}
+                    >
+                      {downloadingDocx === s.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <FileDown className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">Word</span>
                     </Button>
                   </div>
                 </CardContent>
