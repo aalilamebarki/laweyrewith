@@ -457,10 +457,16 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       color:${ACCENT}; word-break:break-all; flex:1; text-align:center; direction:ltr;
     }
     .security-footer {
-      page-break-before: avoid;
-      break-before: avoid;
-      page-break-inside: avoid;
-      break-inside: avoid;
+      page-break-before: avoid !important;
+      break-before: avoid !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      -webkit-column-break-inside: avoid;
+    }
+    .sec-bar {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      -webkit-column-break-inside: avoid;
     }
   </style>
 </head>
@@ -616,55 +622,63 @@ ${stmt.notes ? `
     : ''}
 
   <!-- ══ UNIFIED SECURITY BAR ══ -->
-  <div style="border:2px solid ${ACCENT}; border-radius:8px; overflow:hidden;
+  <div class="sec-bar" style="border:2px solid ${ACCENT}; border-radius:8px;
        margin-top:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
 
     <!-- Top label bar -->
-    <div style="background:${ACCENT}; padding:4px 12px; display:flex;
-         align-items:center; justify-content:space-between; direction:rtl;">
-      <span style="color:${WHITE}; font-size:8px; font-weight:700; letter-spacing:0.5px;">
-        شريط التحقق الأمني — Bande de sécurité
-      </span>
-      <span style="color:${WHITE}; font-size:7.5px; opacity:0.85; direction:ltr;">
-        ${esc(stmt.statement_number)}
-      </span>
-    </div>
+    <table width="100%" cellspacing="0" cellpadding="0"
+           style="background:${ACCENT}; border-radius:6px 6px 0 0;">
+      <tr>
+        <td style="padding:4px 12px; text-align:right; direction:rtl;">
+          <span style="color:${WHITE}; font-size:8px; font-weight:700; letter-spacing:0.5px;">
+            شريط التحقق الأمني — Bande de sécurité
+          </span>
+        </td>
+        <td style="padding:4px 12px; text-align:left; direction:ltr;">
+          <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">
+            ${esc(stmt.statement_number)}
+          </span>
+        </td>
+      </tr>
+    </table>
 
-    <!-- QRs + Seal code row -->
-    <div style="display:flex; align-items:stretch; direction:ltr;">
+    <!-- QRs + Seal code row — TABLE layout for reliable print page-break -->
+    <table width="100%" cellspacing="0" cellpadding="0"
+           style="border-collapse:collapse; page-break-inside:avoid; break-inside:avoid;">
+      <tr>
 
-      <!-- LEFT: Seal QR (hash verification) -->
-      <div style="flex-shrink:0; text-align:center; padding:8px 10px;
-                  border-right:1px solid ${BORDER}; background:${BG};">
-        <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR"
-             style="display:block; margin:0 auto;"/>
-        <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
-        <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Code d'authenticité</div>
-      </div>
+        <!-- LEFT: Seal QR -->
+        <td width="80" style="text-align:center; padding:8px 10px;
+            border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR"
+               style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
+          <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Code d'authenticité</div>
+        </td>
 
-      <!-- CENTER: Seal info -->
-      <div style="flex:1; text-align:center; padding:8px 10px; display:flex;
-                  flex-direction:column; justify-content:center; gap:4px;">
-        <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl;">
-          ختم التحقق الرقمي
-        </div>
-        <div class="seal-code" style="font-size:8.5px;">${seal}</div>
-        <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
-        <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
-          وثيقة صادرة إلكترونياً — Document authentifié électroniquement
-        </div>
-      </div>
+        <!-- CENTER: Seal info -->
+        <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
+          <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">
+            ختم التحقق الرقمي
+          </div>
+          <div class="seal-code" style="font-size:8.5px;">${seal}</div>
+          <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
+          <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
+            وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+          </div>
+        </td>
 
-      <!-- RIGHT: Verify QR (URL) -->
-      <div style="flex-shrink:0; text-align:center; padding:8px 10px;
-                  border-left:1px solid ${BORDER}; background:${BG};">
-        <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR"
-             style="display:block; margin:0 auto;"/>
-        <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
-        <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Lien de vérification</div>
-      </div>
+        <!-- RIGHT: Verify QR -->
+        <td width="80" style="text-align:center; padding:8px 10px;
+            border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR"
+               style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
+          <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Lien de vérification</div>
+        </td>
 
-    </div><!-- end QR row -->
+      </tr>
+    </table><!-- end QR row -->
 
   </div><!-- end security bar -->
 
