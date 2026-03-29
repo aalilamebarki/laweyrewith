@@ -250,9 +250,8 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
         </td>
       </tr>`;
 
-      // Lawyer fees row (only if fees > 0)
-      if (fcFees > 0) {
-        feesBodyRows += `
+      // Lawyer fees row — always rendered (shows 0.00 when fees = 0)
+      feesBodyRows += `
       <tr style="background:${idx % 2 === 0 ? WHITE : BG};">
         <td style="padding:7px 12px 7px 18px; border-bottom:1px solid ${BORDER};
                    text-align:right; font-size:12px; color:${DARK}; direction:rtl;">
@@ -262,15 +261,14 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
           </span>
         </td>
         <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
-                   text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
-          ${fmtAmt(fcFees)}
+                   text-align:left; direction:ltr; font-size:12px; color:${fcFees > 0 ? DARK : MUTED}; white-space:nowrap;">
+          ${fcFees > 0 ? fmtAmt(fcFees) : '—'}
         </td>
         <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
                    text-align:left; direction:ltr; font-size:12px; color:${MUTED};">
           —
         </td>
       </tr>`;
-      }
 
       // Expense item rows (indented)
       for (const item of fcItems) {
@@ -292,9 +290,8 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       </tr>`;
       }
 
-      // Per-case subtotal row (only if case has both fees and expenses)
-      if (fcFees > 0 && fcExpenses > 0) {
-        feesBodyRows += `
+      // Per-case subtotal row — always rendered for every case
+      feesBodyRows += `
       <tr style="background:${BG}; border-top:1px solid ${BORDER};">
         <td style="padding:6px 12px; border-bottom:1.5px solid ${BORDER};
                    text-align:right; font-size:11px; font-weight:700; color:${DARK}; direction:rtl;">
@@ -312,7 +309,6 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
           ${fmtAmt(fcExpenses)}
         </td>
       </tr>`;
-      }
     }
 
   } else if (allItems.length > 0) {
@@ -354,13 +350,12 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     </tr>`;
   }
 
-  // ── Financial summary rows ─────────────────────────────────────────────────
+  // ── Financial summary rows — all four rows always rendered ────────────────
   const summaryRows = `
     <!-- Separator before summary -->
     <tr><td colspan="3" style="height:4px; background:${BG};"></td></tr>
 
-    <!-- Total lawyer fees HT -->
-    ${lawyerFeesHT > 0 ? `
+    <!-- Total lawyer fees HT — always shown -->
     <tr style="background:${BG};">
       <td style="padding:7px 12px; border-bottom:1px solid ${BORDER};
                  text-align:right; font-size:11.5px; font-weight:700; color:${DARK}; direction:rtl;">
@@ -370,15 +365,15 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
         </span>
       </td>
       <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
-                 text-align:left; direction:ltr; font-size:12px; font-weight:700; color:${DARK}; white-space:nowrap;">
+                 text-align:left; direction:ltr; font-size:12px; font-weight:700;
+                 color:${lawyerFeesHT > 0 ? DARK : MUTED}; white-space:nowrap;">
         ${fmtAmt(lawyerFeesHT)}
       </td>
       <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
                  text-align:left; direction:ltr; font-size:12px; color:${MUTED};">—</td>
-    </tr>` : ''}
+    </tr>
 
-    <!-- Total expenses / débours -->
-    ${totalExpenses > 0 ? `
+    <!-- Total expenses / débours — always shown -->
     <tr style="background:${WHITE};">
       <td style="padding:7px 12px; border-bottom:1px solid ${BORDER};
                  text-align:right; font-size:11.5px; font-weight:700; color:${DARK}; direction:rtl;">
@@ -390,26 +385,26 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
                  text-align:left; direction:ltr; font-size:12px; color:${MUTED};">—</td>
       <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
-                 text-align:left; direction:ltr; font-size:12px; font-weight:700; color:${DARK}; white-space:nowrap;">
+                 text-align:left; direction:ltr; font-size:12px; font-weight:700;
+                 color:${totalExpenses > 0 ? DARK : MUTED}; white-space:nowrap;">
         ${fmtAmt(totalExpenses)}
       </td>
-    </tr>` : ''}
+    </tr>
 
-    <!-- TVA -->
-    ${taxAmount > 0 ? `
+    <!-- TVA — always shown (even if 0%) -->
     <tr style="background:${BG};">
       <td colspan="2" style="padding:6px 12px; border-bottom:1px solid ${BORDER};
                  text-align:right; font-size:11px; color:${MUTED}; direction:rtl;">
-        الضريبة على القيمة المضافة ${taxRate}%
-        <span style="direction:ltr; display:inline-block; margin-right:6px;">TVA ${taxRate}%</span>
+        الضريبة على القيمة المضافة ${taxRate > 0 ? taxRate : 0}%
+        <span style="direction:ltr; display:inline-block; margin-right:6px;">TVA ${taxRate > 0 ? taxRate : 0}%</span>
       </td>
       <td style="padding:6px 10px; border-bottom:1px solid ${BORDER};
                  text-align:left; direction:ltr; font-size:11px; color:${MUTED}; white-space:nowrap;">
         ${fmtAmt(taxAmount)}
       </td>
-    </tr>` : ''}
+    </tr>
 
-    <!-- Total TTC — highlighted NAVY row -->
+    <!-- Total TTC — highlighted NAVY row — always shown -->
     <tr style="background:${NAVY};">
       <td colspan="2" style="padding:10px 12px; color:${WHITE}; font-weight:700; font-size:13px;
                              text-align:right; direction:rtl;">
