@@ -105,12 +105,6 @@ function legalIconSvg(name: string): string {
   </svg>`;
 }
 
-// ─── Microtext ribbon ─────────────────────────────────────────────────────────
-function microtextLine(num: string): string {
-  const unit = ` · ${num} · وثيقة قانونية أصلية · Document Légal Authentique`;
-  return unit.repeat(12);
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promise<string> {
   const lh = stmt.letterheads;
@@ -147,7 +141,6 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   const tafkeetFr = numberToFrenchWords(Math.round(totalAmount));
   const arDate    = formatDateArabic(stmt.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
   const frDate    = dateFr(stmt.created_at);
-  const micro     = microtextLine(stmt.statement_number);
 
   // ── Legal text ────────────────────────────────────────────────────────────
   const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدّم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهماً مغربياً (${tafkeet})، ويُعتبر هذا البيان سنداً نهائياً بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
@@ -463,19 +456,16 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       font-family: monospace; font-size:9.5px; letter-spacing:1.5px !important;
       color:${ACCENT}; word-break:break-all; flex:1; text-align:center; direction:ltr;
     }
-    .microtext-ribbon {
-      overflow:hidden; white-space:nowrap;
-      font-size:5.5px; color:${ACCENT}; opacity:0.55; line-height:1;
-      letter-spacing:0.2px !important;
-      padding:3px 0; margin-bottom:8px;
+    .security-footer {
+      page-break-before: avoid;
+      break-before: avoid;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
   </style>
 </head>
 <body>
 <div id="doc">
-
-<!-- ══════════════ MICROTEXT RIBBON ══════════════ -->
-<div class="microtext-ribbon">${micro}</div>
 
 <!-- ══════════════ HEADER — 3 columns ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
@@ -617,7 +607,7 @@ ${stmt.notes ? `
 </table>
 
 <!-- ══════════════ FOOTER ══════════════ -->
-<div style="border-top:2px solid ${ACCENT}; margin-top:12px; padding-top:7px;">
+<div class="security-footer" style="border-top:2px solid ${ACCENT}; margin-top:12px; padding-top:7px;">
 
   ${address || email
     ? `<div style="font-size:10px; color:${MUTED}; text-align:center; margin-bottom:4px; direction:ltr;">
