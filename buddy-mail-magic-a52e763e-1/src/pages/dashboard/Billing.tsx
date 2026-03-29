@@ -103,6 +103,7 @@ const Billing = () => {
   const [previewing, setPreviewing]       = useState<string | null>(null);
   const [previewHtml, setPreviewHtml]         = useState<string | null>(null);
   const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
+  const [previewPdfUrl, setPreviewPdfUrl]     = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
@@ -261,6 +262,17 @@ const Billing = () => {
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setDownloading(null); }
+  };
+
+  const previewFs = async (s: FeeStatementRecord) => {
+    setPreviewing(s.id);
+    try {
+      const { generateFeeStatementDocxBlob } = await import('@/lib/export-fee-statement-docx');
+      const blob = await generateFeeStatementDocxBlob(s);
+      await docxPreviewRef.current?.previewBlob(blob);
+    }
+    catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
+    finally { setPreviewing(null); }
   };
 
   const openEditFs    = (s: FeeStatementRecord) => { setEditStatement(s); setFsDialogOpen(true); };
@@ -605,6 +617,10 @@ const Billing = () => {
                           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => openEditFs(s)}>
                             <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">تعديل</span>
                           </Button>
+                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950" onClick={() => previewFs(s)} disabled={previewing === s.id}>
+                            {previewing === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            <span className="hidden sm:inline">معاينة</span>
+                          </Button>
                           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => dlFsPdf(s)} disabled={downloading === `pdf-${s.id}`}>
                             {downloading === `pdf-${s.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}PDF
                           </Button>
@@ -613,9 +629,9 @@ const Billing = () => {
                           </Button>
                         </div>
                         <Link to={`/fee-statement-preview/${s.id}`}>
-                          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950">
-                            <Eye className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">معاينة</span>
+                          <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400">
+                            <span className="hidden sm:inline">معاينة كاملة</span>
+                            <ChevronLeft className="h-3.5 w-3.5" />
                           </Button>
                         </Link>
                       </div>
