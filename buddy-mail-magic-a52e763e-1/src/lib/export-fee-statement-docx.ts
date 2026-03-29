@@ -167,6 +167,39 @@ async function dataUrlToBuffer(dataUrl: string): Promise<Uint8Array> {
   return bytes;
 }
 
+function legalIconSvg(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
+  const hue  = 190 + (h % 50);
+  const main = `hsl(${hue},55%,42%)`;
+  const pan  = `hsl(${hue},40%,92%)`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110" width="100" height="110">
+    <rect x="47.5" y="22" width="5" height="62" rx="2" fill="${main}"/>
+    <rect x="26" y="81" width="48" height="6" rx="3" fill="${main}"/>
+    <rect x="10" y="20" width="80" height="4" rx="2" fill="${main}"/>
+    <circle cx="50" cy="22" r="6" fill="${main}"/>
+    <line x1="19" y1="24" x2="19" y2="46" stroke="${main}" stroke-width="2"/>
+    <line x1="81" y1="24" x2="81" y2="46" stroke="${main}" stroke-width="2"/>
+    <line x1="6"  y1="46" x2="32" y2="46" stroke="${main}" stroke-width="2"/>
+    <line x1="68" y1="46" x2="94" y2="46" stroke="${main}" stroke-width="2"/>
+    <path d="M6 46 Q19 64 32 46" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
+    <path d="M68 46 Q81 64 94 46" fill="${pan}" stroke="${main}" stroke-width="1.8"/>
+  </svg>`;
+}
+
+async function svgToPngBuffer(svgStr: string, w: number, h: number): Promise<Uint8Array> {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = rej; img.src = url; });
+  ctx.drawImage(img, 0, 0, w, h);
+  URL.revokeObjectURL(url);
+  return dataUrlToBuffer(canvas.toDataURL('image/png'));
+}
+
 export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord): Promise<Blob> => {
   const lh = statement.letterheads;
   const lawyerAr = lh?.lawyer_name  || '';
@@ -225,8 +258,26 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     qrVerifyBuf = await dataUrlToBuffer(verifyQrUrl);
   } catch { /* QR optional */ }
 
+  /* ═══ BUILD SCALES ICON PNG (SVG → Canvas → PNG buffer) ═══ */
+  let iconImgBuf: Uint8Array | null = null;
+  try {
+    iconImgBuf = await svgToPngBuffer(legalIconSvg(lawyerAr || lawyerFr), 100, 110);
+  } catch { /* icon optional */ }
+
   /* ═══ BUILD WORD HEADER (lawyer info + icon + accent separator) ═══ */
   const headerChildren: (Paragraph | Table)[] = [];
+
+  const iconPara = iconImgBuf
+    ? new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new ImageRun({
+          data: iconImgBuf,
+          transformation: { width: 55, height: 60 },
+          type: 'png',
+        })],
+      })
+    : centerPara([frRun('⚖', { size: 22, color: ACCENT })]);
 
   headerChildren.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
@@ -234,21 +285,19 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     rows: [new TableRow({
       children: [
         cell([
-          frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 14, color: DARK })]),
-          frPara([frRun(barLineFr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 10, color: MUTED })], { spacing: { before: 30 } })] : []),
+          frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
+          frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
+          ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
         ], { w: 40, borders: NO_BORDER() }),
 
-        cell([
-          centerPara([arRun('⚖️', { size: 22, color: ACCENT })], { spacing: { before: 40 } }),
-        ], { w: 20, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
+        cell([iconPara], { w: 20, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
 
         cell([
-          arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 14, color: DARK })]),
-          arPara([arRun(barLineAr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
+          arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
+          arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
           ...(phone ? [arPara([
-            arRun('رقم الهاتف: ', { size: 10, color: MUTED }),
-            frRun(phone, { size: 10, color: MUTED }),
+            arRun('رقم الهاتف: ', { size: 12, color: MUTED }),
+            frRun(phone, { size: 12, color: MUTED }),
           ], { spacing: { before: 30 } })] : []),
         ], { w: 40, borders: NO_BORDER() }),
       ],
