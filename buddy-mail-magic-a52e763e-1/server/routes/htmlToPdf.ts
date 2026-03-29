@@ -28,14 +28,16 @@ let browserInstance: Browser | null = null;
 let fontsStyleBlock = '';
 try {
   const fontsDir = path.resolve(__dirname, '../../public/fonts');
-  // Cairo is used by fee statement HTML. IBM Plex Arabic is fallback if Cairo files missing.
+  // Font priority: Cairo (primary) → IBM Plex Arabic (fallback) → Noto Kufi Arabic (third fallback) → Amiri
   const fontFiles: { file: string; fallback?: string; family: string; weight: string; style: string }[] = [
-    { file: 'Cairo-Regular.ttf',             fallback: 'IBMPlexSansArabic-Regular.ttf', family: 'Cairo',   weight: '400', style: 'normal' },
-    { file: 'Cairo-SemiBold.ttf',            fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',   weight: '600', style: 'normal' },
-    { file: 'Cairo-Bold.ttf',                fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',   weight: '700', style: 'normal' },
-    { file: 'IBMPlexSansArabic-Regular.ttf', family: 'IBMPlex', weight: '400', style: 'normal' },
-    { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'IBMPlex', weight: '700', style: 'normal' },
-    { file: 'Amiri-Regular.ttf',             family: 'Amiri',   weight: '400', style: 'normal' },
+    { file: 'Cairo-Regular.ttf',             fallback: 'IBMPlexSansArabic-Regular.ttf', family: 'Cairo',          weight: '400', style: 'normal' },
+    { file: 'Cairo-SemiBold.ttf',            fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',          weight: '600', style: 'normal' },
+    { file: 'Cairo-Bold.ttf',                fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',          weight: '700', style: 'normal' },
+    { file: 'IBMPlexSansArabic-Regular.ttf', family: 'IBMPlex',        weight: '400', style: 'normal' },
+    { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'IBMPlex',        weight: '700', style: 'normal' },
+    { file: 'NotoKufiArabic-Regular.ttf',    family: 'Noto Kufi Arabic', weight: '400', style: 'normal' },
+    { file: 'NotoKufiArabic-Bold.ttf',       family: 'Noto Kufi Arabic', weight: '700', style: 'normal' },
+    { file: 'Amiri-Regular.ttf',             family: 'Amiri',          weight: '400', style: 'normal' },
   ];
 
   const faces = fontFiles

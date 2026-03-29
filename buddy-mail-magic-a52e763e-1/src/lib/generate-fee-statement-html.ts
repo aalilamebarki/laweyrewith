@@ -441,7 +441,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     * { box-sizing:border-box; margin:0; padding:0;
         letter-spacing:0 !important; word-spacing:0 !important; }
     body {
-      font-family:'Cairo',Arial,sans-serif; font-size:12px;
+      font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; font-size:12px;
       color:${DARK}; direction:rtl; background:${WHITE};
       -webkit-font-smoothing:antialiased;
     }
@@ -451,7 +451,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       background-size: cover; background-repeat: no-repeat;
       position: relative;
     }
-    div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
+    div, td, span, p { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; }
     .seal-code {
       font-family: monospace; font-size:9.5px; letter-spacing:1.5px !important;
       color:${ACCENT}; word-break:break-all; flex:1; text-align:center; direction:ltr;

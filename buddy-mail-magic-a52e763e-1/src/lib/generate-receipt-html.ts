@@ -269,7 +269,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
     @page { size:A4 portrait; margin:0; }
     * { box-sizing:border-box; margin:0; padding:0;
         letter-spacing:0 !important; word-spacing:0 !important; }
-    body { font-family:'Cairo',Arial,sans-serif; font-size:12px;
+    body { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; font-size:12px;
            color:${DARK}; direction:rtl; background:${WHITE};
            -webkit-font-smoothing:antialiased; }
     #receipt {
@@ -279,7 +279,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
       background-repeat: no-repeat;
       position: relative;
     }
-    div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
+    div, td, span, p { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; }
     .microtext-ribbon {
       overflow:hidden; white-space:nowrap;
       font-size:5.5px; color:${ACCENT}; opacity:0.55; line-height:1;
