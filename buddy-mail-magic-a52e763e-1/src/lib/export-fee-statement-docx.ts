@@ -295,8 +295,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
           arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
           arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
           ...(phone ? [arPara([
+            arRun('رقم الهاتف : ', { size: 12, color: MUTED }),
             frRun(phone, { size: 12, color: MUTED }),
-            arRun(' :رقم الهاتف', { size: 12, color: MUTED }),
           ], { spacing: { before: 30 } })] : []),
         ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
