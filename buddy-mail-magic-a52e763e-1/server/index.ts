@@ -117,6 +117,10 @@ app.use("/api/fee-statement-pdf",  publicPdfLimiter, feeStatementPdfRouter);
 app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);
 app.use("/", sitemapRouter);
 
+app.all("/api/{*path}", (_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
 app.get("/{*path}", (_req, res) => {
