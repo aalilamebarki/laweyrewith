@@ -1,7 +1,7 @@
 /**
  * POST /api/html-to-docx
  *
- * Accepts a raw HTML string, converts it to DOCX via LibreOffice,
+ * Accepts a raw HTML string, converts it to DOCX via html-to-docx (pure Node.js),
  * and streams the DOCX back to the client.
  *
  * Request body (JSON):
@@ -10,17 +10,16 @@
  * Response: application/vnd.openxmlformats-officedocument.wordprocessingml.document
  */
 import express from 'express';
-import { execFile } from 'child_process';
-import { promisify } from 'util';
-import { randomBytes } from 'crypto';
-import fs from 'fs/promises';
-import path from 'path';
-import os from 'os';
+import { createRequire } from 'module';
 
-const execFileAsync = promisify(execFile);
+const require = createRequire(import.meta.url);
+const HTMLtoDOCX = require('html-to-docx') as (
+  html: string,
+  header: null,
+  options: Record<string, unknown>
+) => Promise<Buffer>;
+
 const router = express.Router();
-
-const LIBREOFFICE = process.env.LIBREOFFICE_BIN || 'libreoffice';
 
 router.post('/', async (req: express.Request, res: express.Response) => {
   const { html, filename } = req.body as { html?: string; filename?: string };
@@ -30,22 +29,20 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     return;
   }
 
-  const tmpDir   = await fs.mkdtemp(path.join(os.tmpdir(), 'html-docx-'));
-  const htmlPath = path.join(tmpDir, `doc_${randomBytes(6).toString('hex')}.html`);
-  const docxPath = htmlPath.replace(/\.html$/, '.docx');
-
   try {
-    await fs.writeFile(htmlPath, html, 'utf8');
+    const docxBuffer = await HTMLtoDOCX(html, null, {
+      orientation:         'portrait',
+      margins: { top: 720, right: 720, bottom: 720, left: 720 },
+      font:                'Arial',
+      fontSize:            24,
+      complexScriptsFont:  'Arial',
+      table:               { row: { cantSplit: true } },
+      footer:              false,
+      pageNumber:          false,
+      decodeUnicode:       true,
+    });
 
-    await execFileAsync(LIBREOFFICE, [
-      '--headless',
-      '--convert-to', 'docx',
-      '--outdir', tmpDir,
-      htmlPath,
-    ], { timeout: 30_000 });
-
-    const docxBuffer = await fs.readFile(docxPath);
-    const outName    = filename || 'document.docx';
+    const outName = filename || 'document.docx';
 
     res.set({
       'Content-Type':        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -58,8 +55,6 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('[htmlToDocx] Conversion error:', msg);
     res.status(500).json({ error: 'DOCX conversion failed.', detail: msg });
-  } finally {
-    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => { /* ignore */ });
   }
 });
 
