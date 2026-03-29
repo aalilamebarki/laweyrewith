@@ -7,6 +7,8 @@
  * Features:
  *  - A4 page with proper margins (25mm top/bottom, 32mm left/right)
  *  - Footer with page numbering in X/Y format (e.g. 1/1, 1/2)
+ *  - Table normalisation: colspan/rowspan expanded into real cells so
+ *    html-to-docx does not crash on complex tables.
  *
  * Request body (JSON):
  *   { "html": "<full html string>", "filename"?: "output.docx" }
@@ -15,6 +17,7 @@
  */
 import express from 'express';
 import { createRequire } from 'module';
+import { JSDOM } from 'jsdom';
 
 const require = createRequire(import.meta.url);
 const HTMLtoDOCX = require('html-to-docx') as (
@@ -29,90 +32,79 @@ const router = express.Router();
 
 // ── Footer XML: centred "PAGE / NUMPAGES" using OOXML field codes ────────────
 const FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas"
-       xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
-       xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-       xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p>
     <w:pPr>
       <w:jc w:val="center"/>
-      <w:rPr>
-        <w:sz w:val="18"/>
-        <w:szCs w:val="18"/>
-      </w:rPr>
-    </w:pPr>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:fldChar w:fldCharType="begin"/>
-    </w:r>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:instrText xml:space="preserve"> PAGE </w:instrText>
-    </w:r>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:fldChar w:fldCharType="end"/>
-    </w:r>
-    <w:r>
       <w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:t xml:space="preserve">/</w:t>
-    </w:r>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:fldChar w:fldCharType="begin"/>
-    </w:r>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:instrText xml:space="preserve"> NUMPAGES </w:instrText>
-    </w:r>
-    <w:r>
-      <w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
-      <w:fldChar w:fldCharType="end"/>
-    </w:r>
+    </w:pPr>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
+    <w:r><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>/</w:t></w:r>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
+    <w:r><w:rPr><w:noProof/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
   </w:p>
 </w:ftr>`;
 
+// ── Table normaliser: expand colspan/rowspan into real cells ─────────────────
 /**
- * Post-processes the DOCX buffer:
- *  1. Replaces the auto-generated footer with our custom PAGE/NUMPAGES footer.
- *  2. Injects proper A4 page margins into document.xml if missing.
+ * html-to-docx crashes when a table row has cells with colspan/rowspan,
+ * because internally it tries to index non-existent sibling cells.
+ *
+ * Fix: replace every cell that has colspan=N with N individual cells
+ * (first keeps the content, extras are empty). rowspan is stripped.
  */
+function normaliseTables(html: string): string {
+  const dom = new JSDOM(html);
+  const document = dom.window.document;
+
+  document.querySelectorAll('table').forEach(table => {
+    table.querySelectorAll('tr').forEach(tr => {
+      const cells = Array.from(tr.querySelectorAll('td, th'));
+      cells.forEach(cell => {
+        const span = parseInt((cell as HTMLElement).getAttribute('colspan') || '1', 10);
+        (cell as HTMLElement).removeAttribute('colspan');
+        (cell as HTMLElement).removeAttribute('rowspan');
+        // Insert (span - 1) empty siblings right after this cell
+        for (let i = 1; i < span; i++) {
+          const clone = document.createElement(cell.tagName.toLowerCase());
+          clone.innerHTML = '&nbsp;';
+          cell.parentNode?.insertBefore(clone, cell.nextSibling);
+        }
+      });
+    });
+  });
+
+  return dom.serialize();
+}
+
+// ── Post-process DOCX: patch footer + page margins ───────────────────────────
 async function patchDocx(buffer: Buffer): Promise<Buffer> {
   const zip = await JSZip.loadAsync(buffer);
 
-  // ── Replace footer XML ───────────────────────────────────────────────────
-  // html-to-docx names it footer1.xml
+  // Replace auto-generated footer with custom PAGE/NUMPAGES footer
   if (zip.file('word/footer1.xml')) {
     zip.file('word/footer1.xml', FOOTER_XML);
   }
 
-  // ── Inject page margins into sectPr of document.xml ─────────────────────
-  // 1 inch = 1440 twips | 25mm ≈ 1418 | 32mm ≈ 1814
+  // Inject correct A4 page margins (25mm top/bottom, 32mm left/right)
   const docFile = zip.file('word/document.xml');
   if (docFile) {
     let docXml = await docFile.async('text');
-    // If there's already a pgMar, update it; otherwise inject before </sectPr>
     const pgMarAttr =
       'w:top="1418" w:right="1814" w:bottom="1418" w:left="1814" w:header="709" w:footer="709" w:gutter="0"';
     if (/<w:pgMar\b/.test(docXml)) {
-      docXml = docXml.replace(/<w:pgMar\b[^/]*\/>/,
-        `<w:pgMar ${pgMarAttr}/>`);
+      docXml = docXml.replace(/<w:pgMar\b[^/]*\/>/g, `<w:pgMar ${pgMarAttr}/>`);
     } else {
-      docXml = docXml.replace(/<\/w:sectPr>/,
-        `<w:pgMar ${pgMarAttr}/></w:sectPr>`);
+      docXml = docXml.replace(/<\/w:sectPr>/, `<w:pgMar ${pgMarAttr}/></w:sectPr>`);
     }
     zip.file('word/document.xml', docXml);
   }
 
   const out = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
   return Buffer.from(out);
-}
-
-/** Strip colspan / rowspan to work around a html-to-docx parser bug. */
-function stripTableSpans(html: string): string {
-  return html
-    .replace(/\s+colspan=["']?\d+["']?/gi, '')
-    .replace(/\s+rowspan=["']?\d+["']?/gi, '');
 }
 
 const DOCX_OPTIONS = {
@@ -136,20 +128,10 @@ router.post('/', async (req: express.Request, res: express.Response) => {
   }
 
   try {
-    let rawBuffer: Buffer;
-    try {
-      rawBuffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, '<p></p>');
-    } catch (firstErr) {
-      const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
-      if (msg.includes('colSpan') || msg.includes('rowSpan') || msg.includes('Cannot read')) {
-        // Fallback: strip colspan/rowspan and retry
-        console.warn('[htmlToDocx] Retrying without colspan/rowspan after error:', msg);
-        rawBuffer = await HTMLtoDOCX(stripTableSpans(html), null, DOCX_OPTIONS, '<p></p>');
-      } else {
-        throw firstErr;
-      }
-    }
+    // Normalise tables BEFORE passing to html-to-docx to prevent colSpan crash
+    const normalisedHtml = normaliseTables(html);
 
+    const rawBuffer = await HTMLtoDOCX(normalisedHtml, null, DOCX_OPTIONS, '<p></p>');
     const docxBuffer = await patchDocx(rawBuffer);
     const outName    = filename || 'document.docx';
 
