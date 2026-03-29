@@ -93,8 +93,14 @@ const Billing = () => {
   const { toast } = useToast();
 
   const [searchParams, setSearchParams]   = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'invoices';
-  const setActiveTab = (tab: string) => setSearchParams({ tab }, { replace: true });
+  const VALID_TABS = ['invoices', 'fee-statements', 'accounting'] as const;
+  const rawTab = searchParams.get('tab');
+  const activeTab = rawTab && (VALID_TABS as readonly string[]).includes(rawTab) ? rawTab : 'invoices';
+  const setActiveTab = (tab: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
   const [invDialogOpen, setInvDialogOpen] = useState(false);
   const [fsDialogOpen, setFsDialogOpen]   = useState(false);
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
