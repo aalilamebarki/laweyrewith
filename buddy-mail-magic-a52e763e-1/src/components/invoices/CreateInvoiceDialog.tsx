@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+
+import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -54,6 +56,20 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
     description: '',
     paymentMethod: 'cash',
   });
+
+  // ── مسودة تلقائية — حفظ الوصل واستئنافه عند إعادة الفتح ──
+  const draft = useFormPersist<typeof form>('draft-create-invoice');
+
+  useEffect(() => {
+    if (!open) return;
+    const saved = draft.get();
+    if (saved) setForm(saved);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    draft.save(form);
+  }, [form, open]);
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -278,6 +294,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
       }
 
       toast({ title: 'تم إنشاء الوصل بنجاح', variant: 'success' });
+      draft.clear();
       setForm({ clientId: '', caseId: '', letterheadId: '', feeStatementId: '', amount: '', description: '', paymentMethod: 'cash' });
       setStep('form');
       onOpenChange(false);

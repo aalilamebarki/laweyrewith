@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,6 +68,23 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
   const [showNewCase, setShowNewCase] = useState(false);
 
   const isEdit = !!editData;
+
+  // ── مسودة تلقائية — حفظ بيان الأتعاب واستئنافه عند إعادة الفتح ──
+  const draft = useFormPersist<{ form: typeof form; caseBlocks: CaseBlock[] }>('draft-create-fee-statement');
+
+  useEffect(() => {
+    if (!open || isEdit) return;
+    const saved = draft.get();
+    if (saved) {
+      setForm(saved.form);
+      setCaseBlocks(saved.caseBlocks);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || isEdit) return;
+    draft.save({ form, caseBlocks });
+  }, [form, caseBlocks, open]);
 
   // Auto-select first letterhead if none selected and letterheads are available
   useEffect(() => {
@@ -454,6 +472,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       await supabase.from('fee_statements').update({ pdf_path: pdfPath }).eq('id', stmtId);
 
       toast({ title: isEdit ? 'تم تحديث البيان بنجاح' : 'تم إنشاء بيان الأتعاب بنجاح', variant: 'success' });
+      if (!isEdit) draft.clear();
       onOpenChange(false);
       onCreated();
     } catch (e: unknown) {

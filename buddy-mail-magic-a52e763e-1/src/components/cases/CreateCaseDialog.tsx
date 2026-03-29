@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -63,9 +64,14 @@ interface Props {
   editingCase?: unknown;
 }
 
+type CaseDraft = { form: CaseForm; opponents: Opponent[]; presenceParties: PresenceParty[]; againstAllInterested: boolean };
+
 const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, editingCase }: Props) => {
   const { clients, setClients } = useClients();
   const { user } = useAuth();
+
+  // ── مسودة تلقائية — حفظ النموذج واستئنافه عند إعادة الفتح ──
+  const draft = useFormPersist<CaseDraft>('draft-create-case');
 
   const [form, setForm] = useState<CaseForm>(emptyForm);
   const [opponents, setOpponents] = useState<Opponent[]>([{ ...emptyOpponent }]);
@@ -129,16 +135,31 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         }
       }
     } else {
-      setForm({ ...emptyForm, client_id: preselectedClientId || '' });
-      setOpponents([{ ...emptyOpponent }]);
-      setPresenceParties([]);
-      setAgainstAllInterested(false);
-      setCourtLevel('');
-      setSelectedAppellateIdx(-1);
-      setSelectedCourtEntry(null);
+      // استئناف المسودة المحفوظة إن وُجدت، وإلا نموذج فارغ
+      const saved = draft.get();
+      if (saved) {
+        setForm(saved.form);
+        setOpponents(saved.opponents.length ? saved.opponents : [{ ...emptyOpponent }]);
+        setPresenceParties(saved.presenceParties);
+        setAgainstAllInterested(saved.againstAllInterested);
+      } else {
+        setForm({ ...emptyForm, client_id: preselectedClientId || '' });
+        setOpponents([{ ...emptyOpponent }]);
+        setPresenceParties([]);
+        setAgainstAllInterested(false);
+        setCourtLevel('');
+        setSelectedAppellateIdx(-1);
+        setSelectedCourtEntry(null);
+      }
     }
     setCourtSearchTerm('');
   }, [open, editingCase, preselectedClientId]);
+
+  // ── حفظ المسودة كلما تغيّرت الحقول (لملفات جديدة فقط) ──
+  useEffect(() => {
+    if (!open || editingCase) return;
+    draft.save({ form, opponents, presenceParties, againstAllInterested });
+  }, [form, opponents, presenceParties, againstAllInterested, open]);
 
   const updateField = (field: keyof CaseForm, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
@@ -288,6 +309,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       if (oppError) throw oppError;
 
       toast.success(editingCase ? 'تم تحديث الملف' : 'تم إنشاء الملف بنجاح');
+      if (!editingCase) draft.clear();
       onOpenChange(false);
       onCreated(caseId);
 

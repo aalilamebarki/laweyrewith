@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSyncQueue } from '@/hooks/useSyncQueue';
 import SetupWizard, { isWizardDone } from '@/components/SetupWizard';
 import { SetupWizardProvider, useSetupWizard } from '@/context/SetupWizardContext';
+import { useLastRoute } from '@/hooks/useLastRoute';
 
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[50vh]">
@@ -24,6 +25,9 @@ const DashboardInner = () => {
   const { role, user, loading } = useAuth();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
+
+  // ── استئناف آخر صفحة — يُعاد التوجيه تلقائياً عند الفتح أو التحديث ──
+  useLastRoute();
 
   useEffect(() => {
     if (loading || role !== 'director' || !user?.id) return;
