@@ -423,7 +423,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(fsPdfToken ? { 'Authorization': `Bearer ${fsPdfToken}` } : {}),
+          ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
         },
         body: JSON.stringify({ html }),
       });

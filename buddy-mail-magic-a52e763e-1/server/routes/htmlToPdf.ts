@@ -132,10 +132,9 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     res.send(pdfBuffer);
 
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error('[htmlToPdf] Playwright conversion error:', msg);
+    console.error('[htmlToPdf] Playwright conversion error:', err instanceof Error ? err.message : String(err));
     browserInstance = null;
-    res.status(500).json({ error: 'PDF conversion failed.', detail: msg });
+    res.status(500).json({ error: 'PDF conversion failed.' });
   } finally {
     if (page) await page.close().catch(() => {});
   }

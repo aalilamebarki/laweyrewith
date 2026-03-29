@@ -3,10 +3,10 @@ import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { formatDateArabic } from '@/lib/formatters';
 import { supabase } from '@/integrations/supabase/client';
 
-/** Returns the current user's JWT access token, or null if not authenticated. */
-async function getAuthToken(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+async function getAuthHeader(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 const downloadBlob = (blob: Blob, filename: string) => {
@@ -71,16 +71,13 @@ const buildInvoiceData = (invoice: InvoiceRecord) => ({
 
 /**
  * Convert a raw HTML string → PDF via backend Playwright conversion.
- * Sends the current user's JWT so the protected route accepts the request.
+ * Attaches the current user's JWT so the route auth middleware accepts the request.
  */
 const htmlToPdfBlob = async (html: string): Promise<Blob> => {
-  const token = await getAuthToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-
+  const authHeader = await getAuthHeader();
   const res = await fetch('/api/html-to-pdf', {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json', ...authHeader },
     body: JSON.stringify({ html }),
   });
 
@@ -235,16 +232,13 @@ const buildStatementData = (statement: FeeStatementRecord) => {
 
 /**
  * Convert a raw HTML string → DOCX via backend LibreOffice conversion.
- * Sends the current user's JWT so the protected route accepts the request.
+ * Attaches the current user's JWT so the route auth middleware accepts the request.
  */
 const htmlToDocxBlob = async (html: string, filename?: string): Promise<Blob> => {
-  const token = await getAuthToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-
+  const authHeader = await getAuthHeader();
   const res = await fetch('/api/html-to-docx', {
     method: 'POST',
-    headers,
+    headers: { 'Content-Type': 'application/json', ...authHeader },
     body: JSON.stringify({ html, filename }),
   });
 

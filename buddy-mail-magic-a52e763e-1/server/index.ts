@@ -24,10 +24,10 @@ import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
 import { requireAuth } from "./middleware/auth.js";
 import {
-  documentRateLimit,
-  publicPdfRateLimit,
-  saveFeeStatementRateLimit,
-} from "./middleware/rateLimits.js";
+  documentConversionLimiter,
+  feeStatementSaveLimiter,
+  publicPdfLimiter,
+} from "./middleware/rateLimiter.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -104,18 +104,17 @@ app.use("/api/global-search", searchRouter);
 app.use("/api/docx-to-pdf", docxToPdfRouter);
 
 // ── Document generation routes — require auth + rate limit ────────────────
-app.use("/api/html-to-pdf",  documentRateLimit, requireAuth, htmlToPdfRouter);
-app.use("/api/html-to-docx", documentRateLimit, requireAuth, htmlToDocxRouter);
+app.use("/api/html-to-pdf",  documentConversionLimiter, requireAuth, htmlToPdfRouter);
+app.use("/api/html-to-docx", documentConversionLimiter, requireAuth, htmlToDocxRouter);
 
 app.use("/api/translate-name", translateNameRouter);
 
 // ── Public PDF viewer routes (UUID-based) — rate limited only ─────────────
-app.use("/api/invoice-pdf",        publicPdfRateLimit, invoicePdfRouter);
-app.use("/api/fee-statement-pdf",  publicPdfRateLimit, feeStatementPdfRouter);
+app.use("/api/invoice-pdf",        publicPdfLimiter, invoicePdfRouter);
+app.use("/api/fee-statement-pdf",  publicPdfLimiter, feeStatementPdfRouter);
 
 // ── Fee statement save — require auth + stricter rate limit ───────────────
-app.use("/api/fee-statement-save", saveFeeStatementRateLimit, feeStatementSaveRouter);
-
+app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");

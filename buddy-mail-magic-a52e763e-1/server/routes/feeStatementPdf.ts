@@ -15,7 +15,7 @@ const router = express.Router();
 const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
-function adminClient() {
+function storageAdminClient() {
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false },
   });
@@ -30,7 +30,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
   }
 
   try {
-    const admin = adminClient();
+    const admin = storageAdminClient();
 
     // 1. Fetch the fee statement row (read-only metadata lookup)
     const { data: row, error: dbErr } = await admin
@@ -80,11 +80,12 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
       'Content-Length':         pdfBuffer.length.toString(),
       'Cache-Control':          'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options':        'SAMEORIGIN',
     });
     res.send(pdfBuffer);
 
   } catch (err) {
-    console.error('[feeStatementPdf]', err instanceof Error ? err.message : err);
+    console.error('[feeStatementPdf]', err instanceof Error ? err.message : String(err));
     res.status(500).send('خطأ في الخادم');
   }
 });

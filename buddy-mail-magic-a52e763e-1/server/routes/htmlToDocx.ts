@@ -143,9 +143,8 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     res.send(docxBuffer);
 
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.error('[htmlToDocx] Conversion error:', msg);
-    res.status(500).json({ error: 'DOCX conversion failed.', detail: msg });
+    console.error('[htmlToDocx] Conversion error:', err instanceof Error ? err.message : String(err));
+    res.status(500).json({ error: 'DOCX conversion failed.' });
   }
 });
 

@@ -17,8 +17,8 @@ import { z } from 'zod';
 
 const router = express.Router();
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
 function adminClient() {
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
@@ -26,105 +26,106 @@ function adminClient() {
   });
 }
 
-// ── Zod schemas ──────────────────────────────────────────────────────────────
+const nullableUuid = z.string().uuid().nullable().optional();
+const nullableStr  = z.string().max(1000).nullable().optional();
+const positiveNum  = z.number().finite().min(0).max(1_000_000_000);
+const taxRate      = z.number().finite().min(0).max(100);
 
-const FeeStatementSchema = z.object({
-  client_id:             z.string().uuid().optional(),
-  case_id:               z.string().uuid().nullish(),
-  power_of_attorney_date: z.string().nullish(),
-  lawyer_fees:           z.number().min(0).max(100_000_000),
-  total_amount:          z.number().min(0).max(100_000_000),
-  tax_amount:            z.number().min(0).max(100_000_000),
-  tax_rate:              z.number().min(0).max(100),
-  notes:                 z.string().max(2000).nullish(),
-  letterhead_id:         z.string().uuid().nullish(),
+const feeStatementSchema = z.object({
+  client_id:              nullableUuid,
+  case_id:                nullableUuid,
+  letterhead_id:          nullableUuid,
+  power_of_attorney_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  lawyer_fees:            positiveNum,
+  tax_rate:               taxRate,
+  tax_amount:             positiveNum,
+  subtotal:               positiveNum,
+  total_amount:           positiveNum,
+  notes:                  nullableStr,
   // Deny any attempt to override sensitive server-set fields
-  user_id:               z.never({ message: 'user_id must not be sent in body' }).optional(),
-  statement_number:      z.never({ message: 'statement_number is set by the server' }).optional(),
-  signature_uuid:        z.never({ message: 'signature_uuid is set by the server' }).optional(),
-}).passthrough();
-
-const CaseSchema = z.object({
-  case_id:     z.string().uuid(),
-  lawyer_fees: z.number().min(0).max(100_000_000),
-}).passthrough();
-
-const ItemSchema = z.object({
-  description: z.string().max(500),
-  amount:      z.number().min(0).max(100_000_000),
-  case_id:     z.string().uuid().nullish(),
-}).passthrough();
-
-const AccountingEntrySchema = z.object({
-  amount:           z.number().min(0).max(100_000_000),
-  description:      z.string().max(500).optional(),
-  debit_account:    z.string().max(50).optional(),
-  credit_account:   z.string().max(50).optional(),
-  // Deny server-set fields
   user_id:          z.never({ message: 'user_id must not be sent in body' }).optional(),
-  entry_number:     z.never({ message: 'entry_number is set by the server' }).optional(),
-  entry_type:       z.never({ message: 'entry_type is set by the server' }).optional(),
-  reference_id:     z.never({ message: 'reference_id is set by the server' }).optional(),
-}).passthrough();
+  statement_number: z.never({ message: 'statement_number is set by the server' }).optional(),
+  signature_uuid:   z.never({ message: 'signature_uuid is set by the server' }).optional(),
+}).strict();
 
-const RequestBodySchema = z.object({
-  isEdit:          z.boolean(),
-  stmtId:          z.string().uuid().optional(),
-  signatureUuid:   z.string().uuid().optional(),
-  statementNumber: z.string().max(50).optional(),
-  feeStatement:    FeeStatementSchema,
-  cases:           z.array(CaseSchema).max(100),
-  items:           z.array(ItemSchema).max(500),
-  accountingEntry: AccountingEntrySchema,
-});
+const caseItemSchema = z.object({
+  case_id:      z.string().uuid(),
+  lawyer_fees:  positiveNum,
+  tax_rate:     taxRate,
+  tax_amount:   positiveNum,
+  subtotal:     positiveNum,
+  total_amount: positiveNum,
+}).strict();
 
-// ── Route handler ────────────────────────────────────────────────────────────
+const lineItemSchema = z.object({
+  case_id:     z.string().uuid(),
+  description: z.string().min(1).max(500),
+  amount:      positiveNum,
+  sort_order:  z.number().int().min(0).max(9999),
+}).strict();
+
+const accountingEntrySchema = z.object({
+  client_id:   nullableUuid,
+  description: z.string().min(1).max(1000),
+  amount_ht:   positiveNum,
+  tax_amount:  positiveNum,
+  amount_ttc:  positiveNum,
+  // Deny server-set fields
+  user_id:      z.never({ message: 'user_id must not be sent in body' }).optional(),
+  entry_number: z.never({ message: 'entry_number is set by the server' }).optional(),
+  entry_type:   z.never({ message: 'entry_type is set by the server' }).optional(),
+  reference_id: z.never({ message: 'reference_id is set by the server' }).optional(),
+}).strict();
+
+const feeStatementBodySchema = z.discriminatedUnion('isEdit', [
+  z.object({
+    isEdit:          z.literal(false),
+    feeStatement:    feeStatementSchema,
+    cases:           z.array(caseItemSchema).max(500),
+    items:           z.array(lineItemSchema).max(1000),
+    accountingEntry: accountingEntrySchema,
+  }).strict(),
+  z.object({
+    isEdit:          z.literal(true),
+    stmtId:          z.string().uuid(),
+    signatureUuid:   z.string().uuid(),
+    statementNumber: z.string().min(1).max(100),
+    feeStatement:    feeStatementSchema,
+    cases:           z.array(caseItemSchema).max(500),
+    items:           z.array(lineItemSchema).max(1000),
+    accountingEntry: accountingEntrySchema,
+  }).strict(),
+]);
 
 router.post('/', async (req: express.Request, res: express.Response) => {
+  const userId = req.user?.userId;
+  if (!userId) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  const parseResult = feeStatementBodySchema.safeParse(req.body);
+  if (!parseResult.success) {
+    const issues = parseResult.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
+    res.status(400).json({ error: 'بيانات غير صالحة', details: issues });
+    return;
+  }
+
+  const body = parseResult.data;
+  const admin = adminClient();
+  let stmtId: string;
+  let signatureUuid: string;
+  let statementNumber: string;
+
   try {
-    // req.user is set by requireAuth middleware in server/index.ts
-    const userId = req.user?.userId;
-    if (!userId) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
-
-    // Validate and parse request body
-    const parseResult = RequestBodySchema.safeParse(req.body);
-    if (!parseResult.success) {
-      const issues = parseResult.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
-      res.status(400).json({ error: 'بيانات غير صالحة', details: issues });
-      return;
-    }
-
-    const {
-      isEdit,
-      stmtId: editStmtId,
-      signatureUuid: editSignatureUuid,
-      statementNumber: editStatementNumber,
-      feeStatement,
-      cases,
-      items,
-      accountingEntry,
-    } = parseResult.data;
-
-    const admin = adminClient();
-    let stmtId: string;
-    let signatureUuid: string;
-    let statementNumber: string;
-
-    if (isEdit) {
-      if (!editStmtId) {
-        res.status(400).json({ error: 'stmtId required for edit' });
-        return;
-      }
-      stmtId = editStmtId;
-      signatureUuid = editSignatureUuid!;
-      statementNumber = editStatementNumber!;
+    if (body.isEdit) {
+      stmtId          = body.stmtId;
+      signatureUuid   = body.signatureUuid;
+      statementNumber = body.statementNumber;
 
       const { error: updErr } = await admin
         .from('fee_statements')
-        .update(feeStatement)
+        .update(body.feeStatement)
         .eq('id', stmtId)
         .eq('user_id', userId);
       if (updErr) throw updErr;
@@ -132,6 +133,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       await admin.from('fee_statement_cases').delete().eq('fee_statement_id', stmtId);
       await admin.from('fee_statement_items').delete().eq('fee_statement_id', stmtId);
     } else {
+      const { feeStatement } = body;
       const { data: seqNumber, error: seqError } = await admin
         .rpc('next_accounting_number', { _user_id: userId, _type: 'fee_statement' });
       if (seqError) throw seqError;
@@ -139,13 +141,15 @@ router.post('/', async (req: express.Request, res: express.Response) => {
 
       const { data: stmt, error: insErr } = await admin
         .from('fee_statements')
-        .insert({ ...feeStatement, user_id: userId, statement_number: statementNumber })
+        .insert({ ...body.feeStatement, user_id: userId, statement_number: statementNumber })
         .select('id, signature_uuid')
         .single();
       if (insErr) throw insErr;
-      stmtId = (stmt as { id: string; signature_uuid: string }).id;
+      stmtId        = (stmt as { id: string; signature_uuid: string }).id;
       signatureUuid = (stmt as { id: string; signature_uuid: string }).signature_uuid;
     }
+
+    const { cases, items, accountingEntry } = body;
 
     if (cases.length > 0) {
       const { error: caseErr } = await admin
@@ -161,7 +165,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       if (itemErr) throw itemErr;
     }
 
-    if (isEdit) {
+    if (body.isEdit) {
       await admin
         .from('accounting_entries')
         .update(accountingEntry)
@@ -170,9 +174,9 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     } else {
       await admin.from('accounting_entries').insert({
         ...accountingEntry,
-        user_id: userId,
+        user_id:      userId,
         entry_number: statementNumber,
-        entry_type: 'fee_statement',
+        entry_type:   'fee_statement',
         reference_id: stmtId,
       });
     }
@@ -180,7 +184,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     res.json({ stmtId, signatureUuid, statementNumber });
   } catch (err: unknown) {
     console.error('[fee-statement-save]', err);
-    res.status(500).json({ error: 'حدث خطأ في الخادم — يرجى المحاولة لاحقاً' });
+    res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
 

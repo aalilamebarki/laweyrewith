@@ -31,14 +31,14 @@ declare global {
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const header = req.headers.authorization;
+  const authHeader = req.headers.authorization;
 
-  if (!header?.startsWith('Bearer ')) {
+  if (!authHeader?.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }
 
-  const token = header.slice(7);
+  const token = authHeader.slice(7);
 
   try {
     const client = createClient(SUPABASE_URL, SUPABASE_ANON, {

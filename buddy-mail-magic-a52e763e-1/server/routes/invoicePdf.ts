@@ -7,6 +7,14 @@
  *
  * Uses a short-lived signed URL from Supabase Storage instead of
  * the service-role key to fetch the file, reducing privilege exposure.
+ * Storage access uses Supabase signed URLs (60-second TTL) rather than
+ * forwarding the service-role key in Storage requests. The service-role
+ * client is scoped to DB lookup + URL signing only, and never sent to
+ * the client or used in outbound Storage fetch headers.
+ *
+ * Response:
+ *  - 200  application/pdf  (inline — shown in browser)
+ *  - 404  if uuid not found or no pdf stored yet
  */
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
@@ -16,7 +24,7 @@ const router = express.Router();
 const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
-function adminClient() {
+function storageAdminClient() {
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false },
   });
@@ -31,7 +39,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
   }
 
   try {
-    const admin = adminClient();
+    const admin = storageAdminClient();
 
     // 1. Fetch the invoice row (read-only metadata lookup)
     const { data: row, error: dbErr } = await admin
@@ -81,11 +89,12 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
       'Content-Length':         pdfBuffer.length.toString(),
       'Cache-Control':          'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options':        'SAMEORIGIN',
     });
     res.send(pdfBuffer);
 
   } catch (err) {
-    console.error('[invoicePdf]', err instanceof Error ? err.message : err);
+    console.error('[invoicePdf]', err instanceof Error ? err.message : String(err));
     res.status(500).send('خطأ في الخادم');
   }
 });

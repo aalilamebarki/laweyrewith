@@ -235,13 +235,12 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
           const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
           const html = await generateReceiptHtml(fullInvoice as unknown as import('@/hooks/useInvoices').InvoiceRecord);
 
-          const { data: sessionData } = await supabase.auth.getSession();
-          const pdfToken = sessionData.session?.access_token;
+          const { data: { session } } = await supabase.auth.getSession();
           const res = await fetch('/api/html-to-pdf', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(pdfToken ? { 'Authorization': `Bearer ${pdfToken}` } : {}),
+              ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
             },
             body: JSON.stringify({ html }),
           });
