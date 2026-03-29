@@ -53,31 +53,62 @@ const FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
  * html-to-docx crashes when a table row has cells with colspan/rowspan,
  * because internally it tries to index non-existent sibling cells.
  *
- * Fix: replace every cell that has colspan=N with N individual cells
- * (first keeps the content, extras are empty). rowspan is stripped.
+ * Three-phase fix:
+ *  1. JSDOM pass — expand colspan=N into N real cells, strip rowspan
+ *  2. Equalise — pad each table so every row has the same column count
+ *  3. Regex safety net — strip any remaining colspan/rowspan attributes
+ *     from the serialised HTML string (catches edge cases JSDOM may miss)
  */
 function normaliseTables(html: string): string {
   const dom = new JSDOM(html);
   const document = dom.window.document;
 
   document.querySelectorAll('table').forEach(table => {
+    // Phase 1: expand colspan, strip rowspan
     table.querySelectorAll('tr').forEach(tr => {
-      const cells = Array.from(tr.querySelectorAll('td, th'));
+      const cells = Array.from(tr.querySelectorAll(':scope > td, :scope > th'));
       cells.forEach(cell => {
         const span = parseInt((cell as HTMLElement).getAttribute('colspan') || '1', 10);
         (cell as HTMLElement).removeAttribute('colspan');
         (cell as HTMLElement).removeAttribute('rowspan');
-        // Insert (span - 1) empty siblings right after this cell
         for (let i = 1; i < span; i++) {
-          const clone = document.createElement(cell.tagName.toLowerCase());
-          clone.innerHTML = '&nbsp;';
-          cell.parentNode?.insertBefore(clone, cell.nextSibling);
+          const empty = document.createElement(cell.tagName.toLowerCase());
+          empty.innerHTML = '&nbsp;';
+          cell.parentNode?.insertBefore(empty, cell.nextSibling);
         }
       });
     });
+
+    // Phase 2: equalise column count across direct rows only (skip nested tables)
+    const directRows: Element[] = [];
+    const bodies = table.querySelectorAll(':scope > thead, :scope > tbody, :scope > tfoot');
+    if (bodies.length) {
+      bodies.forEach(section => {
+        section.querySelectorAll(':scope > tr').forEach(tr => directRows.push(tr));
+      });
+    }
+    table.querySelectorAll(':scope > tr').forEach(tr => directRows.push(tr));
+
+    const maxCols = directRows.reduce((max, tr) => {
+      const count = tr.querySelectorAll(':scope > td, :scope > th').length;
+      return Math.max(max, count);
+    }, 0);
+    directRows.forEach(tr => {
+      const count = tr.querySelectorAll(':scope > td, :scope > th').length;
+      for (let i = count; i < maxCols; i++) {
+        const pad = document.createElement('td');
+        pad.innerHTML = '&nbsp;';
+        tr.appendChild(pad);
+      }
+    });
   });
 
-  return dom.serialize();
+  // Phase 3: regex safety net — strip any surviving colspan/rowspan attributes
+  let result = dom.serialize();
+  result = result.replace(/\s+(colspan|rowspan)\s*=\s*"[^"]*"/gi, '');
+  result = result.replace(/\s+(colspan|rowspan)\s*=\s*'[^']*'/gi, '');
+  result = result.replace(/\s+(colspan|rowspan)\s*=\s*\d+/gi, '');
+  return result;
 }
 
 // ── Post-process DOCX: patch footer + page margins ───────────────────────────
@@ -143,8 +174,10 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     res.send(docxBuffer);
 
   } catch (err) {
-    console.error('[htmlToDocx] Conversion error:', err instanceof Error ? err.message : String(err));
-    res.status(500).json({ error: 'DOCX conversion failed.' });
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('[htmlToDocx] Conversion error:', detail);
+    if (err instanceof Error && err.stack) console.error(err.stack);
+    res.status(500).json({ error: 'DOCX conversion failed.', detail });
   }
 });
 
