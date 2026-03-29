@@ -14,9 +14,51 @@
 
 import type JSZipType from 'jszip';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
-import { numberToArabicWords, formatDateArabic, fmtMoney } from './formatters';
+import { numberToArabicWords, formatDateArabic, fmtMoney, formatDateFr } from './formatters';
 import { escapeXml } from './docx-template-engine';
 import { supabase } from '@/integrations/supabase/client';
+
+const CITY_AR: Record<string, string> = {
+  'rabat':'الرباط','sale':'سلا','salé':'سلا','casablanca':'الدار البيضاء',
+  'dar el beida':'الدار البيضاء','fes':'فاس','fez':'فاس','fès':'فاس',
+  'marrakech':'مراكش','marrakesh':'مراكش','tanger':'طنجة','tangier':'طنجة',
+  'agadir':'أكادير','meknes':'مكناس','meknès':'مكناس','oujda':'وجدة',
+  'kenitra':'القنيطرة','kénitra':'القنيطرة','tetouan':'تطوان','tétouan':'تطوان',
+  'nador':'الناظور','khouribga':'خريبكة','beni mellal':'بني ملال',
+  'settat':'سطات','safi':'آسفي','el jadida':'الجديدة','essaouira':'الصويرة',
+  'errachidia':'الراشيدية','ouarzazate':'ورزازات','laayoune':'العيون',
+  'dakhla':'الداخلة','guelmim':'كلميم','tiznit':'تيزنيت','taroudant':'تارودانت',
+};
+function cityAr(c: string): string { return CITY_AR[c.toLowerCase().trim()] || c; }
+
+function numberToFrenchWords(n: number): string {
+  const u = ['','un','deux','trois','quatre','cinq','six','sept','huit','neuf',
+             'dix','onze','douze','treize','quatorze','quinze','seize',
+             'dix-sept','dix-huit','dix-neuf'];
+  if (n === 0) return 'zéro dirham';
+  function b100(x: number): string {
+    if (x < 20) return u[x];
+    const d = Math.floor(x / 10), r = x % 10;
+    if (d === 7) return 'soixante-' + u[10 + r];
+    if (d === 8) return r === 0 ? 'quatre-vingts' : 'quatre-vingt-' + u[r];
+    if (d === 9) return 'quatre-vingt-' + u[10 + r];
+    const t = ['','','vingt','trente','quarante','cinquante','soixante'][d];
+    return t + (r === 0 ? '' : (r === 1 && d < 8 ? '-et-un' : '-' + u[r]));
+  }
+  function b1000(x: number): string {
+    const h = Math.floor(x / 100), r = x % 100;
+    let s = '';
+    if (h === 1) s = 'cent'; else if (h > 1) s = u[h] + ' cent' + (r === 0 ? 's' : '');
+    return (s + (r > 0 ? (s ? ' ' : '') + b100(r) : '')).trim();
+  }
+  const M = Math.floor(n / 1_000_000), K = Math.floor((n % 1_000_000) / 1000), R = n % 1000;
+  let out = '';
+  if (M) out += (M === 1 ? 'un million' : b1000(M) + ' millions') + ' ';
+  if (K) out += (K === 1 ? 'mille'      : b1000(K) + ' mille')    + ' ';
+  if (R) out += b1000(R);
+  const w = out.trim();
+  return n <= 1 ? w + ' dirham' : w + ' dirhams';
+}
 
 // ─── Constants ────────────────────────────────────────────────────────────
 const NAVY   = '1B3A5C';
@@ -374,12 +416,17 @@ export async function generateReceiptFromTemplate(
   // 5. Build data
   const lawyerName   = lh.lawyer_name || 'المحامي';
   const barAr        = lh.bar_name_ar || '';
+  const lawyerFr     = lh.name_fr || lawyerName;
   const clientName = invoice.clients?.full_name || 'غير محدد';
+  const clientNameFr = invoice.clients?.full_name_fr || clientName;
   const city       = lh.city || 'الرباط';
+  const cityInAr   = cityAr(city);
   const amount     = Number(invoice.amount);
   const amtFmt     = fmtMoney(amount);
   const tafkeet    = numberToArabicWords(amount);
+  const tafkeetFr  = numberToFrenchWords(amount);
   const date       = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
+  const frDate     = formatDateFr(invoice.created_at);
   const uuid       = invoice.signature_uuid;
   const origin     = typeof window !== 'undefined' ? window.location.origin : 'https://app.local';
   const verifyUrl  = `${origin}/verify/${uuid}`;
@@ -413,9 +460,9 @@ export async function generateReceiptFromTemplate(
   };
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  // Legal statement (Arabic only — official Moroccan legal language)
   const barAr2  = barAr ? `بهيئة المحامين ب${barAr}` : '';
-  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g,' ').trim();
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`.replace(/\s+/g,' ').trim();
+  const legalFr = `Maître ${lawyerFr || lawyerName}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientNameFr} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`.replace(/\s+/g,' ').trim();
 
   const szLg = String(parseInt(f.sz) + 12);
   const szSm = String(Math.max(18, parseInt(f.sz) - 4));
@@ -526,6 +573,47 @@ export async function generateReceiptFromTemplate(
       </w:rPr><w:t xml:space="preserve">  ${escapeXml(invoice.invoice_number)}  </w:t></w:r>
     </w:p>`,
 
+    // ── Date row (Arabic right / French left) ──
+    `<w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="${TBL_W}" w:type="dxa"/>
+        ${noBdrTbl()}
+        <w:tblLayout w:type="fixed"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="${Math.round(TBL_W * 0.5)}"/>
+        <w:gridCol w:w="${Math.round(TBL_W * 0.5)}"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${Math.round(TBL_W * 0.5)}" w:type="dxa"/>
+            ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+          </w:tcPr>
+          <w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+            <w:r><w:rPr>
+              <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
+              <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+              <w:color w:val="${LGRAY}"/><w:rtl/>
+            </w:rPr><w:t xml:space="preserve">${escapeXml(cityInAr)}، ${escapeXml(date)}</w:t></w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="${Math.round(TBL_W * 0.5)}" w:type="dxa"/>
+            ${noBdrTbl().replace(/<w:tblBorders>/,'<w:tcBorders>').replace(/<\/w:tblBorders>/,'</w:tcBorders>')}
+          </w:tcPr>
+          <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+            <w:r><w:rPr>
+              <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+              <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
+              <w:color w:val="${LGRAY}"/>
+            </w:rPr><w:t xml:space="preserve">${escapeXml(city)}, ${escapeXml(frDate || '')}</w:t></w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>`,
+
     emptyP('40'),
 
     // ── Info table ──
@@ -570,16 +658,17 @@ export async function generateReceiptFromTemplate(
       </w:pPr>
     </w:p>`,
 
-    // ── Legal statement (Arabic only — official Moroccan language) ──
+    // ── Legal statement (Arabic) ──
     `<w:p>
       <w:pPr>
         <w:bidi/>
         <w:jc w:val="right"/>
-        <w:spacing w:before="0" w:after="20"/>
+        <w:spacing w:before="0" w:after="60"/>
         <w:pBdr>
           <w:right w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/>
         </w:pBdr>
         <w:ind w:right="120" w:left="120"/>
+        <w:shd w:val="clear" w:color="auto" w:fill="${BG_ODD}"/>
       </w:pPr>
       <w:r>
         <w:rPr>
@@ -589,6 +678,26 @@ export async function generateReceiptFromTemplate(
           <w:rtl/>
         </w:rPr>
         <w:t xml:space="preserve">${escapeXml(legalAr)}</w:t>
+      </w:r>
+    </w:p>`,
+
+    // ── Legal statement (French) ──
+    `<w:p>
+      <w:pPr>
+        <w:jc w:val="left"/>
+        <w:spacing w:before="0" w:after="20"/>
+        <w:pBdr>
+          <w:left w:val="single" w:sz="12" w:space="4" w:color="${GOLD}"/>
+        </w:pBdr>
+        <w:ind w:right="120" w:left="120"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.fr}"/>
+          <w:sz w:val="${szXs}"/><w:szCs w:val="${szXs}"/>
+          <w:color w:val="${DARK}"/>
+        </w:rPr>
+        <w:t xml:space="preserve">${escapeXml(legalFr)}</w:t>
       </w:r>
     </w:p>`,
 

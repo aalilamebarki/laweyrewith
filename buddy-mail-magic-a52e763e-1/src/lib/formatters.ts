@@ -53,6 +53,12 @@ export const formatDateShort = (date: string | Date): string => {
   return formatDateArabic(date, { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
+export const formatDateFr = (d: string | null | undefined): string => {
+  if (!d) return '';
+  try { return new Date(d).toLocaleDateString('fr-MA', { year: 'numeric', month: 'long', day: 'numeric' }); }
+  catch { return d; }
+};
+
 /** Get session status badge info */
 export const getSessionStatus = (sessionDate: string): { label: string; type: 'today' | 'upcoming' | 'past' } => {
   const today = new Date().toISOString().split('T')[0];

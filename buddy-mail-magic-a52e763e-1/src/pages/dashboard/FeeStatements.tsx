@@ -12,6 +12,7 @@ import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStateme
 import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
+import { downloadFeeStatementPdf } from '@/lib/dynamic-pdf-downloads';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 
 
@@ -30,6 +31,7 @@ const FeeStatements = () => {
   const [search, setSearch] = useState('');
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState<string | null>(null);
   const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
   const [previewFsRecord, setPreviewFsRecord] = useState<FeeStatementRecord | null>(null);
   const previewFsIframeRef = useRef<HTMLIFrameElement>(null);
@@ -297,6 +299,34 @@ const FeeStatements = () => {
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         : <Eye className="h-3.5 w-3.5" />}
                       <span className="hidden sm:inline">معاينة</span>
+                    </Button>
+
+                    <Separator orientation="vertical" className="h-4" />
+
+                    {/* تحميل PDF */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 text-xs text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                      onClick={async () => {
+                        setDownloadingPdf(s.id);
+                        try {
+                          const effectiveS = s.letterheads
+                            ? s
+                            : { ...s, letterheads: letterheads[0] || null };
+                          await downloadFeeStatementPdf(effectiveS);
+                        } catch (err: any) {
+                          toast({ title: 'خطأ', description: err?.message || 'فشل التحميل', variant: 'destructive' });
+                        } finally {
+                          setDownloadingPdf(null);
+                        }
+                      }}
+                      disabled={downloadingPdf === s.id}
+                    >
+                      {downloadingPdf === s.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <Download className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">PDF</span>
                     </Button>
                   </div>
                 </CardContent>
