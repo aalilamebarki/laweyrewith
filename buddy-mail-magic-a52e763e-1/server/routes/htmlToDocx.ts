@@ -64,13 +64,21 @@ function normaliseTables(html: string): string {
   const document = dom.window.document;
 
   document.querySelectorAll('table').forEach(table => {
-    // Phase 1: expand colspan, strip rowspan
+    (table as HTMLElement).removeAttribute('cellspacing');
+    (table as HTMLElement).removeAttribute('cellpadding');
+    (table as HTMLElement).removeAttribute('width');
+
+    // Phase 1: expand colspan, strip rowspan, clean cell attributes
     table.querySelectorAll('tr').forEach(tr => {
       const cells = Array.from(tr.querySelectorAll(':scope > td, :scope > th'));
       cells.forEach(cell => {
-        const span = parseInt((cell as HTMLElement).getAttribute('colspan') || '1', 10);
-        (cell as HTMLElement).removeAttribute('colspan');
-        (cell as HTMLElement).removeAttribute('rowspan');
+        const el = cell as HTMLElement;
+        const span = parseInt(el.getAttribute('colspan') || '1', 10);
+        el.removeAttribute('colspan');
+        el.removeAttribute('rowspan');
+        el.removeAttribute('width');
+        const style = el.getAttribute('style') || '';
+        el.setAttribute('style', style.replace(/width\s*:\s*[^;]+;?/gi, ''));
         for (let i = 1; i < span; i++) {
           const empty = document.createElement(cell.tagName.toLowerCase());
           empty.innerHTML = '&nbsp;';
@@ -103,11 +111,14 @@ function normaliseTables(html: string): string {
     });
   });
 
-  // Phase 3: regex safety net — strip any surviving colspan/rowspan attributes
+  // Phase 3: regex safety net — strip any surviving colspan/rowspan/width attributes
   let result = dom.serialize();
   result = result.replace(/\s+(colspan|rowspan)\s*=\s*"[^"]*"/gi, '');
   result = result.replace(/\s+(colspan|rowspan)\s*=\s*'[^']*'/gi, '');
   result = result.replace(/\s+(colspan|rowspan)\s*=\s*\d+/gi, '');
+  result = result.replace(/(<t[dhrable][^>]*?)\s+width\s*=\s*"[^"]*"/gi, '$1');
+  result = result.replace(/(<table[^>]*?)\s+cellspacing\s*=\s*"[^"]*"/gi, '$1');
+  result = result.replace(/(<table[^>]*?)\s+cellpadding\s*=\s*"[^"]*"/gi, '$1');
   return result;
 }
 
