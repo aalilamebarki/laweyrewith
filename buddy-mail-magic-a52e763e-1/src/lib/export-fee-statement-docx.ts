@@ -2,18 +2,23 @@
  * Fee Statement Word (.docx) Export — بيان الأتعاب
  *
  * Architecture rules:
- *   1. Language isolation: AR & FR never in the same Paragraph.
- *      Side-by-side bilingual rows → hidden Table (NONE borders).
- *   2. Fixed tables: layout FIXED, WidthType.PERCENTAGE summing to 100%.
- *   3. Arabic: Paragraph { bidirectional:true, alignment:RIGHT }, Run { rightToLeft:true }
- *      French/Numbers: Paragraph { alignment:LEFT }, Run { rightToLeft:false }
- *   4. Page: A4 (11906×16838 twips), margins 1134 twips (2 cm).
+ *   1. Letterhead → headers.first (Header), security bar → footers.first (Footer),
+ *      section.properties.titlePage = true  → first page only.
+ *   2. Title row: hidden table 33/34/33% — FR left | N° center | AR right.
+ *   3. Visible tables: visuallyRightToLeft = true,
+ *      cells ordered in code RTL (rightmost cell first in array).
+ *   4. Text inside table cells: AlignmentType.CENTER,
+ *      Arabic: bidirectional:true + rightToLeft:true on runs.
+ *   5. Page: A4 (11906×16838 twips), margins 1134 twips (2 cm).
+ *   6. Language isolation: AR & FR never in the same Paragraph.
  */
 
 import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
+  Header,
   ImageRun,
   Packer,
   Paragraph,
@@ -105,7 +110,7 @@ const THIN_B = (color = BORDER) => {
   return { top: b, bottom: b, left: b, right: b };
 };
 
-const HIDDEN_TBL = {
+const HIDDEN_TBL_BORDERS = {
   top: { style: BorderStyle.NONE, size: 0, color: WHITE },
   bottom: { style: BorderStyle.NONE, size: 0, color: WHITE },
   left: { style: BorderStyle.NONE, size: 0, color: WHITE },
@@ -117,17 +122,25 @@ const HIDDEN_TBL = {
 const PAD   = { top: 40, bottom: 40, left: 100, right: 100 };
 const PAD_S = { top: 20, bottom: 20, left: 80, right: 80 };
 
-function arPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number }; indent?: { right?: number } }): Paragraph {
+function arCenterPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
   return new Paragraph({
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.CENTER,
     bidirectional: true,
     spacing: opts?.spacing || { before: 0, after: 0 },
-    indent: opts?.indent,
     children: runs,
   });
 }
 
-function frPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
+function arRightPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.RIGHT,
+    bidirectional: true,
+    spacing: opts?.spacing || { before: 0, after: 0 },
+    children: runs,
+  });
+}
+
+function frLeftPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.LEFT,
     bidirectional: false,
@@ -203,7 +216,7 @@ function hiddenTable(rows: TableRow[]): Table {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
-    borders: HIDDEN_TBL,
+    borders: HIDDEN_TBL_BORDERS,
     rows,
   });
 }
@@ -283,10 +296,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     iconImgBuf = await svgToPngBuffer(legalIconSvg(lawyerAr || lawyerFr), 100, 110);
   } catch { /* icon optional */ }
 
-  const children: (Paragraph | Table)[] = [];
-
   /* ════════════════════════════════════════════════════════════════════
-     §1  LETTERHEAD — hidden table 3 cols: FR 40% | ICON 20% | AR 40%
+     §1  HEADER (first page only) — hidden table: FR 40% | ICON 20% | AR 40%
      ════════════════════════════════════════════════════════════════════ */
   const iconPara = iconImgBuf
     ? new Paragraph({
@@ -296,52 +307,142 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       })
     : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
 
-  children.push(hiddenTable([new TableRow({
+  const headerTable = hiddenTable([new TableRow({
     children: [
       mkCell([
-        frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 14, color: DARK })]),
-        frPara([frRun(barLineFr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
-        ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 10, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ...(email ? [frPara([frRun(email, { size: 9, color: MUTED })], { spacing: { before: 20 } })] : []),
+        frLeftPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 14, color: DARK })]),
+        frLeftPara([frRun(barLineFr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
+        ...(phone ? [frLeftPara([frRun(`Tél : ${phone}`, { size: 10, color: MUTED })], { spacing: { before: 30 } })] : []),
+        ...(email ? [frLeftPara([frRun(email, { size: 9, color: MUTED })], { spacing: { before: 20 } })] : []),
       ], { w: 40, borders: NONE_B() }),
 
       mkCell([iconPara], { w: 20, borders: NONE_B(), vAlign: VerticalAlign.CENTER }),
 
       mkCell([
-        arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 14, color: DARK })]),
-        arPara([arRun(barLineAr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
+        arRightPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 14, color: DARK })]),
+        arRightPara([arRun(barLineAr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
         ...(phone ? [
-          arPara([arRun('رقم الهاتف :', { size: 10, color: MUTED })], { spacing: { before: 30 } }),
-          frPara([frRun(phone, { size: 10, color: MUTED })]),
+          arRightPara([arRun('رقم الهاتف :', { size: 10, color: MUTED })], { spacing: { before: 30 } }),
+          frLeftPara([frRun(phone, { size: 10, color: MUTED })]),
         ] : []),
       ], { w: 40, borders: NONE_B() }),
     ],
-  })]));
+  })]);
 
-  children.push(separator());
+  const firstPageHeader = new Header({
+    children: [
+      headerTable,
+      separator(),
+    ],
+  });
 
   /* ════════════════════════════════════════════════════════════════════
-     §2  TITLE — hidden table 3 cols: FR 40% | N° 20% | AR 40%
+     §2  FOOTER (first page only) — address + security bar
      ════════════════════════════════════════════════════════════════════ */
+  const footerChildren: (Paragraph | Table)[] = [];
+
+  if (address || email) {
+    footerChildren.push(centerPara(
+      [frRun(`${address}${address && email ? '  ·  ' : ''}${email}`, { size: 9, color: MUTED })],
+      { spacing: { before: 20 } },
+    ));
+  }
+
+  footerChildren.push(separator());
+
+  const hasVerifyQr = !!(qrVerifyBuf && qrVerifyBuf.length > 100);
+  const hasSealQr   = !!(qrSealBuf && qrSealBuf.length > 100);
+  const qrCount     = (hasVerifyQr ? 1 : 0) + (hasSealQr ? 1 : 0);
+  const secCenterW  = qrCount === 2 ? 64 : qrCount === 1 ? 82 : 100;
+
+  const secCells: TableCell[] = [];
+
+  if (hasVerifyQr) {
+    secCells.push(mkCell([
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        new ImageRun({ data: qrVerifyBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
+      ] }),
+      arCenterPara([arRun('رابط التحقق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+      centerPara([frRun('Lien de vérification', { size: 5, color: MUTED })]),
+    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: NONE_B() }));
+  }
+
+  secCells.push(mkCell([
+    arCenterPara([arRun('ختم التحقق الرقمي', { bold: true, size: 7, color: MUTED })], { spacing: { before: 10 } }),
+    centerPara([frRun(sealCode, { size: 8, color: ACCENT, font: 'Courier New' })], { spacing: { before: 10 } }),
+    arCenterPara([arRun('وثيقة صادرة إلكترونياً', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+    centerPara([frRun('Document authentifié électroniquement', { size: 6, color: MUTED })]),
+  ], {
+    w: secCenterW,
+    vAlign: VerticalAlign.CENTER,
+    pad: PAD_S,
+    borders: NONE_B(),
+  }));
+
+  if (hasSealQr) {
+    secCells.push(mkCell([
+      new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        new ImageRun({ data: qrSealBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
+      ] }),
+      arCenterPara([arRun('رمز التوثيق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+      centerPara([frRun("Code d'authenticité", { size: 5, color: MUTED })]),
+    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: NONE_B() }));
+  }
+
+  footerChildren.push(new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    borders: {
+      top: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      left: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      right: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
+      insideH: { style: BorderStyle.NONE, size: 0, color: WHITE },
+      insideV: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
+    },
+    rows: [
+      new TableRow({
+        children: [
+          mkCell([
+            arCenterPara([arRun('شريط التحقق الأمني', { bold: true, size: 8, color: WHITE })]),
+            centerPara([frRun('Bande de sécurité — ' + statement.statement_number, { size: 7, color: WHITE })]),
+          ], {
+            colspan: secCells.length,
+            bg: ACCENT,
+            borders: NONE_B(),
+            pad: { top: 15, bottom: 15, left: 80, right: 80 },
+          }),
+        ],
+      }),
+      new TableRow({ children: secCells }),
+    ],
+  }));
+
+  const firstPageFooter = new Footer({ children: footerChildren });
+
+  /* ════════════════════════════════════════════════════════════════════
+     §3  BODY — document children (between header and footer)
+     ════════════════════════════════════════════════════════════════════ */
+  const children: (Paragraph | Table)[] = [];
+
+  /* ── §3.1  TITLE — hidden table 33/34/33%: FR | N° | AR ── */
   children.push(hiddenTable([new TableRow({
     children: [
-      mkCell([frPara([frRun("Note d'honoraires", { bold: true, size: 14, color: DARK })])],
-        { w: 40, borders: NONE_B() }),
+      mkCell([frLeftPara([frRun("Note d'honoraires", { bold: true, size: 14, color: DARK })])],
+        { w: 33, borders: NONE_B() }),
       mkCell([centerPara([frRun(statement.statement_number, { size: 10, color: ACCENT })])],
-        { w: 20, borders: NONE_B() }),
-      mkCell([arPara([arRun('بيان الأتعاب', { bold: true, size: 14, color: DARK })])],
-        { w: 40, borders: NONE_B() }),
+        { w: 34, borders: NONE_B() }),
+      mkCell([arRightPara([arRun('بيان الأتعاب', { bold: true, size: 14, color: DARK })])],
+        { w: 33, borders: NONE_B() }),
     ],
   })]));
 
-  /* ════════════════════════════════════════════════════════════════════
-     §3  DATE ROW — hidden table 2 cols: FR 50% | AR 50%
-     ════════════════════════════════════════════════════════════════════ */
+  /* ── §3.2  DATE — hidden table 50/50%: FR | AR ── */
   children.push(hiddenTable([new TableRow({
     children: [
-      mkCell([frPara([frRun(`${city ? `${city}, ` : ''}${frDate}`, { size: 10, color: MUTED })])],
+      mkCell([frLeftPara([frRun(`${city ? `${city}, ` : ''}${frDate}`, { size: 10, color: MUTED })])],
         { w: 50, borders: NONE_B() }),
-      mkCell([arPara([arRun(`${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, { size: 10, color: MUTED })])],
+      mkCell([arRightPara([arRun(`${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, { size: 10, color: MUTED })])],
         { w: 50, borders: NONE_B() }),
     ],
   })]));
@@ -349,7 +450,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   children.push(spacer(80));
 
   /* ════════════════════════════════════════════════════════════════════
-     §4  CLIENT INFO TABLE — visible, 3 cols: Value 40% | Label FR 30% | Label AR 30%
+     §3.3  CLIENT INFO TABLE — visible, RTL, 3 cols (in code RTL order):
+           البيان 30% | Libellé 30% | القيمة 40%
      ════════════════════════════════════════════════════════════════════ */
   const infoData: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
   if (clientName) infoData.push({ ar: 'الموكِّل', fr: 'Client', val: clientName, bold: true });
@@ -368,31 +470,32 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   if (infoData.length > 0) {
     const infoHeader = new TableRow({
       children: [
+        mkCell([arCenterPara([arRun('البيان', { bold: true, size: 10, color: DARK })])],
+          { w: 30, bg: HDR_BG }),
+        mkCell([centerPara([frRun('Libellé', { bold: true, size: 10, color: DARK })])],
+          { w: 30, bg: HDR_BG }),
         mkCell([
-          frPara([frRun('Valeur', { bold: true, size: 10, color: DARK })]),
-          arPara([arRun('القيمة', { bold: true, size: 10, color: DARK })]),
+          centerPara([frRun('Valeur', { bold: true, size: 10, color: DARK })]),
+          arCenterPara([arRun('القيمة', { bold: true, size: 10, color: DARK })]),
         ], { w: 40, bg: HDR_BG }),
-        mkCell([frPara([frRun('Libellé', { bold: true, size: 10, color: DARK })])],
-          { w: 30, bg: HDR_BG }),
-        mkCell([arPara([arRun('البيان', { bold: true, size: 10, color: DARK })])],
-          { w: 30, bg: HDR_BG }),
       ],
     });
 
     const infoRows = infoData.map((r, i) => new TableRow({
       children: [
+        mkCell([arCenterPara([arRun(r.ar, { bold: true, size: 10, color: DARK })])],
+          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
+        mkCell([centerPara([frRun(r.fr, { size: 10, color: MUTED })])],
+          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
         mkCell([centerPara([frRun(r.val, { bold: r.bold, size: 11, color: DARK })])],
           { w: 40, bg: i % 2 === 0 ? WHITE : BG }),
-        mkCell([frPara([frRun(r.fr, { size: 10, color: MUTED })])],
-          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
-        mkCell([arPara([arRun(r.ar, { bold: true, size: 10, color: DARK })])],
-          { w: 30, bg: i % 2 === 0 ? WHITE : BG }),
       ],
     }));
 
     children.push(new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       layout: TableLayoutType.FIXED,
+      visuallyRightToLeft: true,
       rows: [infoHeader, ...infoRows],
     }));
   }
@@ -400,8 +503,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   children.push(spacer(80));
 
   /* ════════════════════════════════════════════════════════════════════
-     §5  FEES & EXPENSES TABLE — visible, 3 cols:
-         Désignation 60% | Honoraires HT 20% | Débours 20%
+     §3.4  FEES & EXPENSES TABLE — visible, RTL, 3 cols (code order = RTL):
+           [البيان 60%] then [الأتعاب HT 20%] then [المصاريف 20%]
+     With visuallyRightToLeft, first cell in code → rightmost on page.
      ════════════════════════════════════════════════════════════════════ */
   const COL_DESC = 60;
   const COL_FEES = 20;
@@ -411,16 +515,16 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arPara([arRun('البيان', { bold: true, size: 10, color: WHITE })]),
-        frPara([frRun('Désignation', { bold: true, size: 9, color: WHITE })]),
+        arCenterPara([arRun('البيان', { bold: true, size: 10, color: WHITE })]),
+        centerPara([frRun('Désignation', { bold: true, size: 9, color: WHITE })]),
       ], { w: COL_DESC, bg: NAVY }),
       mkCell([
-        arPara([arRun('الأتعاب HT', { bold: true, size: 10, color: WHITE })]),
-        frPara([frRun('Honoraires HT', { size: 8, color: WHITE })]),
+        arCenterPara([arRun('الأتعاب HT', { bold: true, size: 10, color: WHITE })]),
+        centerPara([frRun('Honoraires HT', { size: 8, color: WHITE })]),
       ], { w: COL_FEES, bg: NAVY }),
       mkCell([
-        arPara([arRun('المصاريف', { bold: true, size: 10, color: WHITE })]),
-        frPara([frRun('Débours', { size: 8, color: WHITE })]),
+        arCenterPara([arRun('المصاريف', { bold: true, size: 10, color: WHITE })]),
+        centerPara([frRun('Débours', { size: 8, color: WHITE })]),
       ], { w: COL_EXP, bg: NAVY }),
     ],
   }));
@@ -442,7 +546,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
       fRows.push(new TableRow({
         children: [
-          mkCell([arPara([arRun(caseLabel || `الملف ${idx + 1}`, { bold: true, size: 10, color: WHITE })])],
+          mkCell([arCenterPara([arRun(caseLabel || `الملف ${idx + 1}`, { bold: true, size: 10, color: WHITE })])],
             { colspan: 3, bg: CASE_BG }),
         ],
       }));
@@ -450,12 +554,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       fRows.push(new TableRow({
         children: [
           mkCell([
-            arPara([arRun('أتعاب المحاماة', { size: 10, color: DARK })]),
-            frPara([frRun("Honoraires d'avocat HT", { size: 8, color: MUTED })]),
+            arCenterPara([arRun('أتعاب المحاماة', { size: 10, color: DARK })]),
+            centerPara([frRun("Honoraires d'avocat HT", { size: 8, color: MUTED })]),
           ], { w: COL_DESC, bg: WHITE }),
-          mkCell([frPara([frRun(fcFees > 0 ? fmtAmt(fcFees) : '—', { size: 10, color: fcFees > 0 ? DARK : MUTED })])],
+          mkCell([centerPara([frRun(fcFees > 0 ? fmtAmt(fcFees) : '—', { size: 10, color: fcFees > 0 ? DARK : MUTED })])],
             { w: COL_FEES, bg: WHITE }),
-          mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+          mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
             { w: COL_EXP, bg: WHITE }),
         ],
       }));
@@ -463,11 +567,11 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       for (const item of fcItems) {
         fRows.push(new TableRow({
           children: [
-            mkCell([arPara([arRun(`· ${item.description}`, { size: 10, color: DARK })])],
+            mkCell([arCenterPara([arRun(`· ${item.description}`, { size: 10, color: DARK })])],
               { w: COL_DESC, bg: BG }),
-            mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+            mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
               { w: COL_FEES, bg: BG }),
-            mkCell([frPara([frRun(fmtAmt(Number(item.amount)), { size: 10, color: DARK })])],
+            mkCell([centerPara([frRun(fmtAmt(Number(item.amount)), { size: 10, color: DARK })])],
               { w: COL_EXP, bg: BG }),
           ],
         }));
@@ -476,12 +580,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       fRows.push(new TableRow({
         children: [
           mkCell([
-            arPara([arRun('إجمالي الملف', { bold: true, size: 10, color: DARK })]),
-            frPara([frRun('Sous-total dossier', { size: 8, color: MUTED })]),
+            arCenterPara([arRun('إجمالي الملف', { bold: true, size: 10, color: DARK })]),
+            centerPara([frRun('Sous-total dossier', { size: 8, color: MUTED })]),
           ], { w: COL_DESC, bg: HDR_BG }),
-          mkCell([frPara([frRun(fmtAmt(fcFees), { bold: true, size: 10, color: DARK })])],
+          mkCell([centerPara([frRun(fmtAmt(fcFees), { bold: true, size: 10, color: DARK })])],
             { w: COL_FEES, bg: HDR_BG }),
-          mkCell([frPara([frRun(fmtAmt(fcExpenses), { bold: true, size: 10, color: DARK })])],
+          mkCell([centerPara([frRun(fmtAmt(fcExpenses), { bold: true, size: 10, color: DARK })])],
             { w: COL_EXP, bg: HDR_BG }),
         ],
       }));
@@ -491,12 +595,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       fRows.push(new TableRow({
         children: [
           mkCell([
-            arPara([arRun('أتعاب المحاماة', { size: 10, color: DARK })]),
-            frPara([frRun("Honoraires d'avocat HT", { size: 8, color: MUTED })]),
+            arCenterPara([arRun('أتعاب المحاماة', { size: 10, color: DARK })]),
+            centerPara([frRun("Honoraires d'avocat HT", { size: 8, color: MUTED })]),
           ], { w: COL_DESC }),
-          mkCell([frPara([frRun(fmtAmt(lawyerFeesHT), { size: 10, color: DARK })])],
+          mkCell([centerPara([frRun(fmtAmt(lawyerFeesHT), { size: 10, color: DARK })])],
             { w: COL_FEES }),
-          mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+          mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
             { w: COL_EXP }),
         ],
       }));
@@ -505,11 +609,11 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       const item = allItems[idx];
       fRows.push(new TableRow({
         children: [
-          mkCell([arPara([arRun(`· ${item.description}`, { size: 10, color: DARK })])],
+          mkCell([arCenterPara([arRun(`· ${item.description}`, { size: 10, color: DARK })])],
             { w: COL_DESC, bg: idx % 2 === 0 ? BG : WHITE }),
-          mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+          mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
             { w: COL_FEES, bg: idx % 2 === 0 ? BG : WHITE }),
-          mkCell([frPara([frRun(fmtAmt(Number(item.amount)), { size: 10, color: DARK })])],
+          mkCell([centerPara([frRun(fmtAmt(Number(item.amount)), { size: 10, color: DARK })])],
             { w: COL_EXP, bg: idx % 2 === 0 ? BG : WHITE }),
         ],
       }));
@@ -526,12 +630,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arPara([arRun('مجموع الأتعاب HT', { bold: true, size: 10, color: DARK })]),
-        frPara([frRun('Total honoraires HT', { size: 8, color: MUTED })]),
+        arCenterPara([arRun('مجموع الأتعاب HT', { bold: true, size: 10, color: DARK })]),
+        centerPara([frRun('Total honoraires HT', { size: 8, color: MUTED })]),
       ], { w: COL_DESC, bg: BG }),
-      mkCell([frPara([frRun(fmtAmt(lawyerFeesHT), { bold: true, size: 10, color: DARK })])],
+      mkCell([centerPara([frRun(fmtAmt(lawyerFeesHT), { bold: true, size: 10, color: DARK })])],
         { w: COL_FEES, bg: BG }),
-      mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+      mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
         { w: COL_EXP, bg: BG }),
     ],
   }));
@@ -539,12 +643,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arPara([arRun('مجموع المصاريف القضائية', { bold: true, size: 10, color: DARK })]),
-        frPara([frRun('Total débours', { size: 8, color: MUTED })]),
+        arCenterPara([arRun('مجموع المصاريف القضائية', { bold: true, size: 10, color: DARK })]),
+        centerPara([frRun('Total débours', { size: 8, color: MUTED })]),
       ], { w: COL_DESC }),
-      mkCell([frPara([frRun('—', { size: 10, color: MUTED })])],
+      mkCell([centerPara([frRun('—', { size: 10, color: MUTED })])],
         { w: COL_FEES }),
-      mkCell([frPara([frRun(fmtAmt(totalExpenses), { bold: true, size: 10, color: DARK })])],
+      mkCell([centerPara([frRun(fmtAmt(totalExpenses), { bold: true, size: 10, color: DARK })])],
         { w: COL_EXP }),
     ],
   }));
@@ -552,10 +656,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arPara([arRun(`الضريبة على القيمة المضافة ${taxRate}%`, { size: 9, color: MUTED })]),
-        frPara([frRun(`TVA ${taxRate}%`, { size: 8, color: MUTED })]),
+        arCenterPara([arRun(`الضريبة على القيمة المضافة ${taxRate}%`, { size: 9, color: MUTED })]),
+        centerPara([frRun(`TVA ${taxRate}%`, { size: 8, color: MUTED })]),
       ], { w: COL_DESC, bg: BG }),
-      mkCell([frPara([frRun(fmtAmt(taxAmount), { size: 9, color: MUTED })])],
+      mkCell([centerPara([frRun(fmtAmt(taxAmount), { size: 9, color: MUTED })])],
         { colspan: 2, bg: BG }),
     ],
   }));
@@ -563,10 +667,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arPara([arRun('المجموع الإجمالي شاملاً الضريبة', { bold: true, size: 11, color: WHITE })]),
-        frPara([frRun('Total TTC', { bold: true, size: 9, color: WHITE })]),
+        arCenterPara([arRun('المجموع الإجمالي شاملاً الضريبة', { bold: true, size: 11, color: WHITE })]),
+        centerPara([frRun('Total TTC', { bold: true, size: 9, color: WHITE })]),
       ], { w: COL_DESC, bg: NAVY }),
-      mkCell([frPara([frRun(`${fmtAmt(totalAmount)} MAD`, { bold: true, size: 12, color: WHITE })])],
+      mkCell([centerPara([frRun(`${fmtAmt(totalAmount)} MAD`, { bold: true, size: 12, color: WHITE })])],
         { colspan: 2, bg: NAVY }),
     ],
   }));
@@ -575,12 +679,13 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     rows: fRows,
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
+    visuallyRightToLeft: true,
   }));
 
   children.push(spacer(60));
 
   /* ════════════════════════════════════════════════════════════════════
-     §6  AMOUNT IN WORDS (Tafkeet) — separate paragraphs per language
+     §3.5  AMOUNT IN WORDS (Tafkeet) — separate paragraphs per language
      ════════════════════════════════════════════════════════════════════ */
   children.push(new Paragraph({
     alignment: AlignmentType.RIGHT,
@@ -608,7 +713,6 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ],
   }));
 
-  /* ═══ NOTES ═══ */
   if (statement.notes) {
     children.push(new Paragraph({
       alignment: AlignmentType.RIGHT,
@@ -626,7 +730,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   children.push(separator(BORDER, 1));
 
   /* ════════════════════════════════════════════════════════════════════
-     §7  LEGAL STATEMENT — separate paragraphs per language
+     §3.6  LEGAL STATEMENT — separate paragraphs per language
      ════════════════════════════════════════════════════════════════════ */
   children.push(new Paragraph({
     alignment: AlignmentType.RIGHT,
@@ -646,103 +750,14 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   }));
 
   /* ════════════════════════════════════════════════════════════════════
-     §8  SIGNATURE & FOOTER — hidden table 3 cols: FR 40% | sig 20% | AR 40%
+     §3.7  SIGNATURE — centered in body
      ════════════════════════════════════════════════════════════════════ */
-  children.push(hiddenTable([new TableRow({
-    children: [
-      mkCell([frPara([frRun(' ', { size: 8 })])], { w: 40, borders: NONE_B() }),
-      mkCell([
-        centerPara([arRun('وقّعه الأستاذ', { size: 10, color: MUTED })], { spacing: { before: 20 } }),
-        centerPara([arRun(lawyerAr || lawyerFr || '', { bold: true, size: 11, color: DARK })], { spacing: { before: 10 } }),
-        spacer(120),
-      ], { w: 20, borders: NONE_B() }),
-      mkCell([frPara([frRun(' ', { size: 8 })])], { w: 40, borders: NONE_B() }),
-    ],
-  })]));
-
-  if (address || email) {
-    children.push(centerPara(
-      [frRun(`${address}${address && email ? '  ·  ' : ''}${email}`, { size: 9, color: MUTED })],
-      { spacing: { before: 20 } },
-    ));
-  }
-
-  children.push(separator());
+  children.push(arCenterPara([arRun('وقّعه الأستاذ', { size: 10, color: MUTED })], { spacing: { before: 40 } }));
+  children.push(arCenterPara([arRun(lawyerAr || lawyerFr || '', { bold: true, size: 11, color: DARK })], { spacing: { before: 10 } }));
+  children.push(spacer(200));
 
   /* ════════════════════════════════════════════════════════════════════
-     §9  SECURITY BAR — QR codes + verification seal
-     ════════════════════════════════════════════════════════════════════ */
-  const secLabelParas = [
-    centerPara([arRun('شريط التحقق الأمني', { bold: true, size: 8, color: WHITE })]),
-    centerPara([frRun('Bande de sécurité — ' + statement.statement_number, { size: 7, color: WHITE })]),
-  ];
-
-  const secCells: TableCell[] = [];
-
-  const hasVerifyQr = !!(qrVerifyBuf && qrVerifyBuf.length > 100);
-  const hasSealQr   = !!(qrSealBuf && qrSealBuf.length > 100);
-  const qrCount     = (hasVerifyQr ? 1 : 0) + (hasSealQr ? 1 : 0);
-  const centerW     = qrCount === 2 ? 64 : qrCount === 1 ? 82 : 100;
-
-  if (hasVerifyQr) {
-    secCells.push(mkCell([
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrVerifyBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
-      ] }),
-      centerPara([arRun('رابط التحقق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-      centerPara([frRun('Lien de vérification', { size: 5, color: MUTED })]),
-    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S }));
-  }
-
-  secCells.push(mkCell([
-    centerPara([arRun('ختم التحقق الرقمي', { bold: true, size: 7, color: MUTED })], { spacing: { before: 10 } }),
-    centerPara([frRun(sealCode, { size: 8, color: ACCENT, font: 'Courier New' })], { spacing: { before: 10 } }),
-    centerPara([arRun('وثيقة صادرة إلكترونياً', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-    centerPara([frRun('Document authentifié électroniquement', { size: 6, color: MUTED })]),
-  ], {
-    w: centerW,
-    vAlign: VerticalAlign.CENTER,
-    pad: PAD_S,
-  }));
-
-  if (hasSealQr) {
-    secCells.push(mkCell([
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [
-        new ImageRun({ data: qrSealBuf!, transformation: { width: 52, height: 52 }, type: 'png' }),
-      ] }),
-      centerPara([arRun('رمز التوثيق', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
-      centerPara([frRun("Code d'authenticité", { size: 5, color: MUTED })]),
-    ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S }));
-  }
-
-  children.push(new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    layout: TableLayoutType.FIXED,
-    borders: {
-      top: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      left: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      right: { style: BorderStyle.SINGLE, size: 3, color: ACCENT },
-      insideH: { style: BorderStyle.NONE, size: 0, color: WHITE },
-      insideV: { style: BorderStyle.SINGLE, size: 1, color: BORDER },
-    },
-    rows: [
-      new TableRow({
-        children: [
-          mkCell(secLabelParas, {
-            colspan: secCells.length,
-            bg: ACCENT,
-            borders: NONE_B(),
-            pad: { top: 15, bottom: 15, left: 80, right: 80 },
-          }),
-        ],
-      }),
-      new TableRow({ children: secCells }),
-    ],
-  }));
-
-  /* ════════════════════════════════════════════════════════════════════
-     §10  DOCUMENT ASSEMBLY — A4 + Print Layout injection
+     §4  DOCUMENT ASSEMBLY — A4 + titlePage + Print Layout injection
      ════════════════════════════════════════════════════════════════════ */
   const doc = new Document({
     styles: {
@@ -754,10 +769,17 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     },
     sections: [{
       properties: {
+        titlePage: true,
         page: {
           size: { width: 11906, height: 16838 },
           margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 },
         },
+      },
+      headers: {
+        first: firstPageHeader,
+      },
+      footers: {
+        first: firstPageFooter,
       },
       children,
     }],
