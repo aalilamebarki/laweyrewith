@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-  Receipt, FileText, Plus, Download, Loader2, QrCode, Search, Pencil,
+  Receipt, FileText, Plus, Download, FileDown, Loader2, QrCode, Search, Pencil,
   BookOpen, TrendingUp, Eye, Scale, Banknote, Building2,
   CreditCard, Calculator, PiggyBank, ChevronDown, CalendarDays,
   User, Briefcase, ShieldCheck, LayoutTemplate, Check, X, Printer,
@@ -106,6 +106,8 @@ const Billing = () => {
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
+  const [downloadingFsPdf, setDownloadingFsPdf] = useState<string | null>(null);
+  const [downloadingFsDocx, setDownloadingFsDocx] = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
   const [previewHtml, setPreviewHtml]     = useState<string | null>(null);
   const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
@@ -631,6 +633,52 @@ const Billing = () => {
                           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950" onClick={() => previewFs(s)} disabled={previewing === s.id}>
                             {previewing === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                             <span className="hidden sm:inline">معاينة</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1.5 text-xs text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                            onClick={async () => {
+                              setDownloadingFsPdf(s.id);
+                              try {
+                                const effectiveS = s.letterheads ? s : { ...s, letterheads: letterheads[0] || null };
+                                const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
+                                await downloadFeeStatementPdf(effectiveS);
+                              } catch (err: unknown) {
+                                toast({ title: 'خطأ', description: err instanceof Error ? err.message : 'فشل التحميل', variant: 'destructive' });
+                              } finally {
+                                setDownloadingFsPdf(null);
+                              }
+                            }}
+                            disabled={downloadingFsPdf === s.id}
+                          >
+                            {downloadingFsPdf === s.id
+                              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              : <Download className="h-3.5 w-3.5" />}
+                            <span className="hidden sm:inline">PDF</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 gap-1.5 text-xs text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950"
+                            onClick={async () => {
+                              setDownloadingFsDocx(s.id);
+                              try {
+                                const effectiveS = s.letterheads ? s : { ...s, letterheads: letterheads[0] || null };
+                                const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
+                                await downloadFeeStatementDocx(effectiveS);
+                              } catch (err: unknown) {
+                                toast({ title: 'خطأ', description: err instanceof Error ? err.message : 'فشل التحميل', variant: 'destructive' });
+                              } finally {
+                                setDownloadingFsDocx(null);
+                              }
+                            }}
+                            disabled={downloadingFsDocx === s.id}
+                          >
+                            {downloadingFsDocx === s.id
+                              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              : <FileDown className="h-3.5 w-3.5" />}
+                            <span className="hidden sm:inline">Word</span>
                           </Button>
                         </div>
                       </div>
