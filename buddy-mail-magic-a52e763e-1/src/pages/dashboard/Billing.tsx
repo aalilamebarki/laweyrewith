@@ -101,6 +101,7 @@ const Billing = () => {
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [previewing, setPreviewing]       = useState<string | null>(null);
   const [previewHtml, setPreviewHtml]     = useState<string | null>(null);
+  const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
   const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
@@ -193,6 +194,7 @@ const Billing = () => {
       })();
       </script></head>`);
       setPreviewHtml(html);
+      setPreviewInvRecord(effectiveInv as InvoiceRecord);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -900,6 +902,37 @@ const Billing = () => {
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
           <span className="font-semibold text-sm text-gray-700 truncate">معاينة الوصل</span>
           <div className="flex items-center gap-2">
+            {/* PDF download */}
+            {previewInvRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === previewInvRecord.id}
+                onClick={() => previewInvRecord && dlInvoicePdf(previewInvRecord)}
+              >
+                {downloading === previewInvRecord.id
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <Download className="h-3 w-3" />}
+                PDF
+              </Button>
+            )}
+            {/* Word download */}
+            {previewInvRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === `docx-${previewInvRecord.id}`}
+                onClick={() => previewInvRecord && triggerDocxDownload(previewInvRecord)}
+              >
+                {downloading === `docx-${previewInvRecord.id}`
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <FileText className="h-3 w-3" />}
+                Word
+              </Button>
+            )}
+            {/* Print */}
             <Button
               size="sm"
               variant="default"
@@ -907,10 +940,10 @@ const Billing = () => {
               onClick={() => previewIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              طباعة / حفظ PDF
+              طباعة
             </Button>
             <button
-              onClick={() => setPreviewHtml(null)}
+              onClick={() => { setPreviewHtml(null); setPreviewInvRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
               aria-label="إغلاق"
             >
