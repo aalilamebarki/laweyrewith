@@ -16,6 +16,8 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer as DocxFooter,
+  Header as DocxHeader,
   ImageRun,
   Packer,
   Paragraph,
@@ -223,11 +225,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     qrVerifyBuf = await dataUrlToBuffer(verifyQrUrl);
   } catch { /* QR optional */ }
 
-  const children: (Paragraph | Table)[] = [];
+  /* ═══ BUILD WORD HEADER (lawyer info + icon + accent separator) ═══ */
+  const headerChildren: (Paragraph | Table)[] = [];
 
-  /* ═══ HEADER — PDF: Arabic(right) | ⚖(center) | French(left)
-     Word LTR: French(left=cell0) | ⚖(center=cell1) | Arabic(right=cell2) ═══ */
-  children.push(new Table({
+  headerChildren.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     rows: [new TableRow({
@@ -254,12 +255,15 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     })],
   }));
 
-  /* ═══ ACCENT SEPARATOR ═══ */
-  children.push(new Paragraph({
-    spacing: { before: 40, after: 60 },
+  headerChildren.push(new Paragraph({
+    spacing: { before: 40, after: 0 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT } },
     children: [],
   }));
+
+  const wordHeader = new DocxHeader({ children: headerChildren });
+
+  const children: (Paragraph | Table)[] = [];
 
   /* ═══ TITLE ROW — PDF: بيان الأتعاب(right) | number(center) | Note(left)
      Word: Note(left=cell0) | number(center=cell1) | بيان(right=cell2) ═══ */
@@ -687,10 +691,11 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       },
     },
     sections: [{
+      headers: { default: wordHeader },
       properties: {
         page: {
           size: { width: 11906, height: 16838 },
-          margin: { top: 720, right: 800, bottom: 720, left: 800 },
+          margin: { top: 1800, right: 800, bottom: 720, left: 800, header: 400, footer: 300 },
         },
       },
       children,
