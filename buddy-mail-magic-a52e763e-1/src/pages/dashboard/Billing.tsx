@@ -1,5 +1,5 @@
 import { useState, useRef, Component, type ReactNode, type ErrorInfo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -92,7 +92,9 @@ const Billing = () => {
   const letterheads = useLetterheadOptions();
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab]         = useState('invoices');
+  const [searchParams, setSearchParams]   = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'invoices';
+  const setActiveTab = (tab: string) => setSearchParams({ tab }, { replace: true });
   const [invDialogOpen, setInvDialogOpen] = useState(false);
   const [fsDialogOpen, setFsDialogOpen]   = useState(false);
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
