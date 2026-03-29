@@ -319,11 +319,25 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       mkCell([iconPara], { w: 20, borders: NONE_B(), vAlign: VerticalAlign.CENTER }),
 
       mkCell([
-        arRightPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 14, color: DARK })]),
-        arRightPara([arRun(barLineAr, { size: 11, color: ACCENT })], { spacing: { before: 40 } }),
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          bidirectional: true,
+          spacing: { before: 0, after: 0 },
+          children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 14 * 2, bold: true, boldComplexScript: true, color: DARK, rightToLeft: true })],
+        }),
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          bidirectional: true,
+          spacing: { before: 40, after: 0 },
+          children: [new TextRun({ text: barLineAr, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 11 * 2, color: ACCENT, rightToLeft: true })],
+        }),
         ...(phone ? [
-          arRightPara([arRun('رقم الهاتف :', { size: 10, color: MUTED })], { spacing: { before: 30 } }),
-          frLeftPara([frRun(phone, { size: 10, color: MUTED })]),
+          new Paragraph({
+            alignment: AlignmentType.RIGHT,
+            bidirectional: true,
+            spacing: { before: 30, after: 0 },
+            children: [new TextRun({ text: `رقم الهاتف : ${phone}`, font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 10 * 2, color: MUTED, rightToLeft: true })],
+          }),
         ] : []),
       ], { w: 40, borders: NONE_B() }),
     ],
@@ -428,12 +442,22 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   /* ── §3.1  TITLE — hidden table 33/34/33%: FR | N° | AR ── */
   children.push(hiddenTable([new TableRow({
     children: [
-      mkCell([frLeftPara([frRun("Note d'honoraires", { bold: true, size: 14, color: DARK })])],
-        { w: 33, borders: NONE_B() }),
-      mkCell([centerPara([frRun(statement.statement_number, { size: 10, color: ACCENT })])],
-        { w: 34, borders: NONE_B() }),
-      mkCell([arRightPara([arRun('بيان الأتعاب', { bold: true, size: 14, color: DARK })])],
-        { w: 33, borders: NONE_B() }),
+      mkCell([new Paragraph({
+        alignment: AlignmentType.LEFT,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: "Note d'honoraires", font: FONT, size: 14 * 2, bold: true, color: DARK })],
+      })], { w: 33, borders: NONE_B() }),
+      mkCell([new Paragraph({
+        alignment: AlignmentType.CENTER,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: statement.statement_number, font: FONT, size: 10 * 2, color: ACCENT })],
+      })], { w: 34, borders: NONE_B() }),
+      mkCell([new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        bidirectional: true,
+        spacing: { before: 0, after: 0 },
+        children: [new TextRun({ text: 'بيان الأتعاب', font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT }, size: 14 * 2, bold: true, boldComplexScript: true, color: DARK, rightToLeft: true })],
+      })], { w: 33, borders: NONE_B() }),
     ],
   })]));
 
@@ -702,14 +726,13 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({
     alignment: AlignmentType.LEFT,
-    bidirectional: false,
     spacing: { after: 60 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { left: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
     children: [
-      frRun('  Montant en lettres : ', { size: 11, color: DARK }),
-      frRun(tafkeetFr, { bold: true, size: 11, color: NAVY }),
-      frRun('.  ', { size: 11, color: DARK }),
+      new TextRun({ text: '  Montant en lettres : ', font: FONT, size: 11 * 2, color: DARK }),
+      new TextRun({ text: tafkeetFr, font: FONT, size: 11 * 2, bold: true, color: NAVY }),
+      new TextRun({ text: '.  ', font: FONT, size: 11 * 2, color: DARK }),
     ],
   }));
 
@@ -743,10 +766,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({
     alignment: AlignmentType.LEFT,
-    bidirectional: false,
     spacing: { after: 80, line: 340 },
     border: { left: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
-    children: [frRun('  ' + legalFr + '  ', { size: 10, color: DARK })],
+    children: [new TextRun({ text: '  ' + legalFr + '  ', font: FONT, size: 10 * 2, color: DARK })],
   }));
 
   /* ════════════════════════════════════════════════════════════════════
