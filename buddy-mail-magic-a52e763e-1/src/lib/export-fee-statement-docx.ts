@@ -276,19 +276,14 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       })
     : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
 
+  /* bidiVisual = table renders cells RIGHT→LEFT (RTL table).
+     cell[0] = rightmost (Arabic) → cell[1] = center (icon) → cell[2] = leftmost (French) */
   headerChildren.push(new Table({
-    width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
+    width: { size: HDR_AR + HDR_IC + HDR_FR, type: WidthType.DXA },
     layout: TableLayoutType.FIXED,
+    visuallyRightToLeft: true,
     rows: [new TableRow({
       children: [
-        cell([
-          frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
-          frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
-          ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ], { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
-
-        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
-
         cell([
           arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
           arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
@@ -297,6 +292,14 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
             frRun(phone, { size: 12, color: MUTED }),
           ], { spacing: { before: 30 } })] : []),
         ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
+
+        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
+
+        cell([
+          frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
+          frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
+          ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
+        ], { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
     })],
   }));
