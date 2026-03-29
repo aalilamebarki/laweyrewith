@@ -6,10 +6,10 @@
  * Word renders table cells LEFT→RIGHT. To match PDF RTL layout:
  *   French/left content FIRST → Arabic/right content LAST
  *
- * Text alignment:
- *   Arabic paragraphs → AlignmentType.RIGHT + bidirectional:true
- *   French paragraphs → AlignmentType.LEFT
- *   Amount cells      → AlignmentType.LEFT (LTR numbers)
+ * Text alignment (uses OOXML strict "start"/"end" for Word Mobile compat):
+ *   Arabic paragraphs → AlignmentType.END  (= physical right in LTR context)
+ *   French paragraphs → AlignmentType.START (= physical left in LTR context)
+ *   Amount cells      → AlignmentType.START (LTR numbers)
  */
 
 import {
@@ -112,8 +112,7 @@ const CELL_PAD_SM = { top: 20, bottom: 20, left: 80, right: 80 };
 
 function arPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number }; indent?: { right?: number } }): Paragraph {
   return new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
+    alignment: AlignmentType.END,
     spacing: opts?.spacing || { before: 0, after: 0 },
     indent: opts?.indent,
     children: runs,
@@ -122,7 +121,7 @@ function arPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: n
 
 function frPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
   return new Paragraph({
-    alignment: AlignmentType.LEFT,
+    alignment: AlignmentType.START,
     spacing: opts?.spacing || { before: 0, after: 0 },
     children: runs,
   });
@@ -280,7 +279,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      <w:bidi/> inside page headers). Physical RIGHT alignment + RTL runs only. */
   const hdrArPara = (runs: TextRun[], sp?: { before?: number; after?: number }) =>
     new Paragraph({
-      alignment: AlignmentType.RIGHT,
+      alignment: AlignmentType.END,
       spacing: sp || { before: 0, after: 0 },
       indent: { left: 0, right: 0 },
       children: runs,
@@ -414,9 +413,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   fRows.push(new TableRow({
     children: [
-      cell([frPara([frRun('المصاريف', { bold: true, size: 11, color: WHITE })])],
+      cell([arPara([arRun('المصاريف', { bold: true, size: 11, color: WHITE })])],
         { w: 24, bg: NAVY }),
-      cell([frPara([frRun('الأتعاب HT', { bold: true, size: 11, color: WHITE })])],
+      cell([arPara([arRun('الأتعاب HT', { bold: true, size: 11, color: WHITE })])],
         { w: 24, bg: NAVY }),
       cell([arPara([arRun('البيان / Désignation', { bold: true, size: 11, color: WHITE })])],
         { w: 52, bg: NAVY }),
@@ -593,8 +592,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   /* ═══ AMOUNT IN WORDS ═══ */
   children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
+    alignment: AlignmentType.END,
     spacing: { after: 20 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -606,7 +604,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   }));
 
   children.push(new Paragraph({
-    alignment: AlignmentType.LEFT,
+    alignment: AlignmentType.START,
     spacing: { after: 60 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { left: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -620,8 +618,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   /* ═══ NOTES ═══ */
   if (statement.notes) {
     children.push(new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      bidirectional: true,
+      alignment: AlignmentType.END,
       spacing: { after: 40 },
       shading: { type: ShadingType.CLEAR, fill: BG },
       border: { right: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -641,8 +638,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   /* ═══ LEGAL STATEMENT ═══ */
   children.push(new Paragraph({
-    alignment: AlignmentType.RIGHT,
-    bidirectional: true,
+    alignment: AlignmentType.END,
     spacing: { after: 30, line: 340 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { right: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
@@ -650,7 +646,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   }));
 
   children.push(new Paragraph({
-    alignment: AlignmentType.LEFT,
+    alignment: AlignmentType.START,
     spacing: { after: 80, line: 340 },
     border: { left: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
     children: [frRun('  ' + legalFr + '  ', { size: 11, color: DARK })],
