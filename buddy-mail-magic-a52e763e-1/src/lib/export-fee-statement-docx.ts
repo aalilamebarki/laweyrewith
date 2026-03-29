@@ -29,6 +29,7 @@ import {
   ShadingType,
 } from 'docx';
 import { saveAs } from 'file-saver';
+import JSZip from 'jszip';
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { formatDateArabic, numberToArabicWords, fmtMoney } from '@/lib/formatters';
 import { legalIconSvg } from '@/lib/legal-icon-svg';
@@ -748,7 +749,23 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     }],
   });
 
-  return Packer.toBlob(doc);
+  const rawBlob = await Packer.toBlob(doc);
+  const arrayBuffer = await rawBlob.arrayBuffer();
+  const zip = await JSZip.loadAsync(arrayBuffer);
+
+  const settingsFile = zip.file('word/settings.xml');
+  if (settingsFile) {
+    const settingsXml = await settingsFile.async('text');
+    const updated = settingsXml.includes('<w:view ')
+      ? settingsXml
+      : settingsXml.replace('</w:settings>', '<w:view w:val="print"/></w:settings>');
+    zip.file('word/settings.xml', updated);
+  }
+
+  const finalBuffer = await zip.generateAsync({ type: 'arraybuffer' });
+  return new Blob([finalBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
 };
 
 export const exportFeeStatementDocx = async (statement: FeeStatementRecord) => {
