@@ -311,24 +311,18 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     children: [],
   }));
 
-  /* ═══ TITLE ROW — wider title cells, narrow center for statement number ═══ */
-  /* Total width = HDR_FR+HDR_IC+HDR_AR = 9640. Split: 41% | 18% | 41% */
-  const TTL_FR = 3960;
-  const TTL_IC = 1720;
-  const TTL_AR = 3960;
-  const NO_TBL_BORDER = { top: { style: BorderStyle.NONE, size: 0, color: WHITE }, bottom: { style: BorderStyle.NONE, size: 0, color: WHITE }, left: { style: BorderStyle.NONE, size: 0, color: WHITE }, right: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideH: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideV: { style: BorderStyle.NONE, size: 0, color: WHITE } };
+  /* ═══ TITLE ROW — 2 cols (50/50 %) like the date row which renders correctly in Word Mobile RTL ═══ */
   children.push(new Table({
-    width: { size: TTL_FR + TTL_IC + TTL_AR, type: WidthType.DXA },
+    width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
-    borders: NO_TBL_BORDER,
     rows: [new TableRow({
       children: [
-        cell([frPara([frRun("Note d'honoraires", { bold: true, size: 15, color: DARK })])],
-          { w: TTL_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
-        cell([centerPara([frRun(statement.statement_number, { bold: true, size: 10, color: ACCENT })])],
-          { w: TTL_IC, wType: WidthType.DXA, borders: NO_BORDER() }),
-        cell([arPara([arRun('بيان الأتعاب', { bold: true, size: 15, color: DARK })])],
-          { w: TTL_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
+        cell([
+          frPara([frRun("Note d'honoraires", { bold: true, size: 14, color: DARK })]),
+          frPara([frRun(statement.statement_number, { bold: false, size: 10, color: ACCENT })], { spacing: { before: 30 } }),
+        ], { w: 50, borders: NO_BORDER() }),
+        cell([arPara([arRun('بيان الأتعاب', { bold: true, size: 14, color: DARK })])],
+          { w: 50, borders: NO_BORDER() }),
       ],
     })],
   }));
