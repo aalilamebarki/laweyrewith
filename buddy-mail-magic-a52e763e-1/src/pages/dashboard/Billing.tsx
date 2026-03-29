@@ -103,6 +103,7 @@ const Billing = () => {
   const [previewHtml, setPreviewHtml]     = useState<string | null>(null);
   const [previewInvRecord, setPreviewInvRecord] = useState<InvoiceRecord | null>(null);
   const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
+  const [previewFsRecord, setPreviewFsRecord] = useState<FeeStatementRecord | null>(null);
 
   const [lhPickerOpen, setLhPickerOpen]   = useState(false);
   const [pendingDocxInv, setPendingDocxInv] = useState<InvoiceRecord | null>(null);
@@ -272,6 +273,7 @@ const Billing = () => {
       })();
       </script></head>`);
       setPreviewFsHtml(html);
+      setPreviewFsRecord(effectiveS as FeeStatementRecord);
     }
     catch (e: unknown) { toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
@@ -974,6 +976,55 @@ const Billing = () => {
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
           <span className="font-semibold text-sm text-gray-700 truncate">معاينة بيان الأتعاب</span>
           <div className="flex items-center gap-2">
+            {/* PDF download */}
+            {previewFsRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === `fs-pdf-${previewFsRecord.id}`}
+                onClick={async () => {
+                  if (!previewFsRecord) return;
+                  setDownloading(`fs-pdf-${previewFsRecord.id}`);
+                  try {
+                    const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
+                    await downloadFeeStatementPdf(previewFsRecord);
+                  } catch (e: unknown) {
+                    toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                  } finally { setDownloading(null); }
+                }}
+              >
+                {downloading === `fs-pdf-${previewFsRecord.id}`
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <Download className="h-3 w-3" />}
+                PDF
+              </Button>
+            )}
+            {/* Word download */}
+            {previewFsRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === `fs-docx-${previewFsRecord.id}`}
+                onClick={async () => {
+                  if (!previewFsRecord) return;
+                  setDownloading(`fs-docx-${previewFsRecord.id}`);
+                  try {
+                    const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
+                    await downloadFeeStatementDocx(previewFsRecord);
+                  } catch (e: unknown) {
+                    toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                  } finally { setDownloading(null); }
+                }}
+              >
+                {downloading === `fs-docx-${previewFsRecord.id}`
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <FileText className="h-3 w-3" />}
+                Word
+              </Button>
+            )}
+            {/* Print */}
             <Button
               size="sm"
               variant="default"
@@ -981,10 +1032,10 @@ const Billing = () => {
               onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              طباعة / حفظ PDF
+              طباعة
             </Button>
             <button
-              onClick={() => setPreviewFsHtml(null)}
+              onClick={() => { setPreviewFsHtml(null); setPreviewFsRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
               aria-label="إغلاق"
             >

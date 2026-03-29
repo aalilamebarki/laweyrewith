@@ -221,6 +221,33 @@ const buildStatementData = (statement: FeeStatementRecord) => {
   };
 };
 
+/**
+ * Convert a raw HTML string → DOCX via backend LibreOffice conversion.
+ */
+const htmlToDocxBlob = async (html: string, filename?: string): Promise<Blob> => {
+  const res = await fetch('/api/html-to-docx', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ html, filename }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => 'Unknown error');
+    throw new Error(`HTML→DOCX conversion failed: ${errText}`);
+  }
+
+  return res.blob();
+};
+
+export const downloadFeeStatementDocx = async (statement: FeeStatementRecord) => {
+  const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+  const html       = await generateFeeStatementHtml(statement);
+  const clientName = statement.clients?.full_name || '';
+  const filename   = `بيان_أتعاب_${clientName}_${statement.statement_number}.docx`;
+  const blob       = await htmlToDocxBlob(html, filename);
+  downloadBlob(blob, filename);
+};
+
 export const downloadFeeStatementPdf = async (statement: FeeStatementRecord) => {
   const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
   const html    = await generateFeeStatementHtml(statement);

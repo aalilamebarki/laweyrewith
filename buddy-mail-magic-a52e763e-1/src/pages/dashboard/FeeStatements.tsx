@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
-  FileText, Plus, Loader2, Search, Pencil,
+  FileText, Plus, Loader2, Search, Pencil, Download,
   Scale, CalendarDays, User, Briefcase, Eye, Printer, X,
 } from 'lucide-react';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
@@ -30,7 +30,9 @@ const FeeStatements = () => {
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
   const [search, setSearch] = useState('');
   const [previewing, setPreviewing] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const [previewFsHtml, setPreviewFsHtml] = useState<string | null>(null);
+  const [previewFsRecord, setPreviewFsRecord] = useState<FeeStatementRecord | null>(null);
   const previewFsIframeRef = useRef<HTMLIFrameElement>(null);
 
   const filtered = statements.filter(s =>
@@ -83,6 +85,7 @@ const FeeStatements = () => {
       })();
       </script></head>`);
       setPreviewFsHtml(html);
+      setPreviewFsRecord(effectiveS as FeeStatementRecord);
     } catch (e: unknown) {
       toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
     } finally { setPreviewing(null); }
@@ -323,6 +326,55 @@ const FeeStatements = () => {
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
           <span className="font-semibold text-sm text-gray-700 truncate">معاينة بيان الأتعاب</span>
           <div className="flex items-center gap-2">
+            {/* PDF download */}
+            {previewFsRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === `fs-pdf-${previewFsRecord.id}`}
+                onClick={async () => {
+                  if (!previewFsRecord) return;
+                  setDownloading(`fs-pdf-${previewFsRecord.id}`);
+                  try {
+                    const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
+                    await downloadFeeStatementPdf(previewFsRecord);
+                  } catch (e: unknown) {
+                    toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                  } finally { setDownloading(null); }
+                }}
+              >
+                {downloading === `fs-pdf-${previewFsRecord.id}`
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <Download className="h-3 w-3" />}
+                PDF
+              </Button>
+            )}
+            {/* Word download */}
+            {previewFsRecord && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1.5"
+                disabled={downloading === `fs-docx-${previewFsRecord.id}`}
+                onClick={async () => {
+                  if (!previewFsRecord) return;
+                  setDownloading(`fs-docx-${previewFsRecord.id}`);
+                  try {
+                    const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
+                    await downloadFeeStatementDocx(previewFsRecord);
+                  } catch (e: unknown) {
+                    toast({ title: 'خطأ', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                  } finally { setDownloading(null); }
+                }}
+              >
+                {downloading === `fs-docx-${previewFsRecord.id}`
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <FileText className="h-3 w-3" />}
+                Word
+              </Button>
+            )}
+            {/* Print */}
             <Button
               size="sm"
               variant="default"
@@ -330,10 +382,10 @@ const FeeStatements = () => {
               onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              طباعة / حفظ PDF
+              طباعة
             </Button>
             <button
-              onClick={() => setPreviewFsHtml(null)}
+              onClick={() => { setPreviewFsHtml(null); setPreviewFsRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
               aria-label="إغلاق"
             >
