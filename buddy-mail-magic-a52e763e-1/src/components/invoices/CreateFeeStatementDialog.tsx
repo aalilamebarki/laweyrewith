@@ -264,120 +264,86 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       const client = clients.find(c => c.id === form.clientId);
       const letterhead = letterheads.find(l => l.id === form.letterheadId);
 
-      let stmtId: string;
-      let signatureUuid: string;
-      let statementNumber: string;
+      // Get JWT for server-side save (bypasses RLS for users without an office)
+      const { data: { session } } = await supabase.auth.getSession();
+      const jwt = session?.access_token || '';
 
-      if (isEdit) {
-        stmtId = editData.id;
-        signatureUuid = editData.signature_uuid;
-        statementNumber = editData.statement_number;
+      // Build payload for server-side save
+      const feesOnlyTax = caseCalcs.reduce((s, c) => s + (c.lawyerFees * c.taxRate / 100), 0);
+      const feesOnlyTTC = grandTotal.lawyerFees + feesOnlyTax;
 
-        await supabase
-          .from('fee_statements')
-          .update({
-            client_id: form.clientId || null,
-            case_id: caseBlocks[0]?.caseId || null,
-            letterhead_id: form.letterheadId || null,
-            power_of_attorney_date: form.powerOfAttorneyDate || null,
-            lawyer_fees: grandTotal.lawyerFees,
-            tax_rate: caseCalcs[0]?.taxRate || 10,
-            tax_amount: grandTotal.taxAmount,
-            subtotal: grandTotal.subtotal,
-            total_amount: grandTotal.totalAmount,
-            notes: form.notes || null,
-          })
-          .eq('id', stmtId);
+      const feeStatementPayload = {
+        client_id: form.clientId || null,
+        case_id: caseBlocks[0]?.caseId || null,
+        letterhead_id: form.letterheadId || null,
+        power_of_attorney_date: form.powerOfAttorneyDate || null,
+        lawyer_fees: grandTotal.lawyerFees,
+        tax_rate: caseCalcs[0]?.taxRate || 10,
+        tax_amount: grandTotal.taxAmount,
+        subtotal: grandTotal.subtotal,
+        total_amount: grandTotal.totalAmount,
+        notes: form.notes || null,
+      };
 
-        // Clear old junction + items
-        await supabase.from('fee_statement_cases').delete().eq('fee_statement_id', stmtId);
-        await supabase.from('fee_statement_items').delete().eq('fee_statement_id', stmtId);
-      } else {
-        const { data: seqNumber, error: seqError } = await supabase
-          .rpc('next_accounting_number', { _user_id: user.id, _type: 'fee_statement' });
-        if (seqError) throw seqError;
-        statementNumber = seqNumber as string;
-
-        const { data: stmt, error } = await supabase
-          .from('fee_statements')
-          .insert({
-            user_id: user.id,
-            client_id: form.clientId || null,
-            case_id: caseBlocks[0]?.caseId || null,
-            letterhead_id: form.letterheadId || null,
-            statement_number: statementNumber,
-            power_of_attorney_date: form.powerOfAttorneyDate || null,
-            lawyer_fees: grandTotal.lawyerFees,
-            tax_rate: caseCalcs[0]?.taxRate || 10,
-            tax_amount: grandTotal.taxAmount,
-            subtotal: grandTotal.subtotal,
-            total_amount: grandTotal.totalAmount,
-            notes: form.notes || null,
-          })
-          .select('id, signature_uuid')
-          .single();
-        if (error) throw error;
-        stmtId = stmt.id;
-        signatureUuid = stmt.signature_uuid;
-      }
-
-      // Insert per-case junction rows with financials
-      for (const block of caseBlocks) {
+      const casesPayload = caseBlocks.map(block => {
         const calc = caseCalcs.find(c => c.caseId === block.caseId)!;
-        await supabase.from('fee_statement_cases').insert({
-          fee_statement_id: stmtId,
+        return {
           case_id: block.caseId,
           lawyer_fees: calc.lawyerFees,
           tax_rate: calc.taxRate,
           tax_amount: calc.taxAmount,
           subtotal: calc.subtotal,
           total_amount: calc.totalAmount,
-        });
+        };
+      });
 
-        // Insert items for this case
-        const validItems = block.items.filter(i => i.description && parseFloat(i.amount) > 0);
-        if (validItems.length > 0) {
-          await supabase.from('fee_statement_items').insert(
-            validItems.map((item, idx) => ({
-              fee_statement_id: stmtId,
-              case_id: block.caseId,
-              description: item.description,
-              amount: parseFloat(item.amount),
-              sort_order: idx,
-            }))
-          );
-        }
+      const itemsPayload = caseBlocks.flatMap(block =>
+        block.items
+          .filter(i => i.description && parseFloat(i.amount) > 0)
+          .map((item, idx) => ({
+            case_id: block.caseId,
+            description: item.description,
+            amount: parseFloat(item.amount),
+            sort_order: idx,
+          }))
+      );
+
+      const accountingEntryPayload = {
+        client_id: form.clientId || null,
+        description: `بيان الأتعاب والمصاريف — ${client?.full_name || ''} — ${selectedCasesData.map(c => c.case_number).join(', ')}`,
+        amount_ht: grandTotal.lawyerFees,
+        tax_amount: feesOnlyTax,
+        amount_ttc: feesOnlyTTC,
+      };
+
+      const saveRes = await fetch('/api/fee-statement-save', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${jwt}`,
+        },
+        body: JSON.stringify({
+          isEdit,
+          stmtId: isEdit ? editData.id : undefined,
+          signatureUuid: isEdit ? editData.signature_uuid : undefined,
+          statementNumber: isEdit ? editData.statement_number : undefined,
+          feeStatement: feeStatementPayload,
+          cases: casesPayload,
+          items: itemsPayload,
+          accountingEntry: accountingEntryPayload,
+        }),
+      });
+
+      if (!saveRes.ok) {
+        const err = await saveRes.json().catch(() => ({ error: 'خطأ في الخادم' }));
+        throw new Error(err.error || 'فشل حفظ البيان');
       }
 
-      // Accounting entry — only lawyer fees count as revenue (expenses are pass-through)
-      const feesOnlyTax = caseCalcs.reduce((s, c) => s + (c.lawyerFees * c.taxRate / 100), 0);
-      const feesOnlyTTC = grandTotal.lawyerFees + feesOnlyTax;
-
-      if (isEdit) {
-        await supabase
-          .from('accounting_entries')
-          .update({
-            client_id: form.clientId || null,
-            description: `بيان الأتعاب والمصاريف — ${client?.full_name || ''} — ${selectedCasesData.map(c => c.case_number).join(', ')}`,
-            amount_ht: grandTotal.lawyerFees,
-            tax_amount: feesOnlyTax,
-            amount_ttc: feesOnlyTTC,
-          })
-          .eq('reference_id', stmtId)
-          .eq('entry_type', 'fee_statement');
-      } else {
-        await supabase.from('accounting_entries').insert({
-          user_id: user.id,
-          entry_number: statementNumber,
-          entry_type: 'fee_statement',
-          reference_id: stmtId,
-          client_id: form.clientId || null,
-          description: `بيان الأتعاب والمصاريف — ${client?.full_name || ''} — ${selectedCasesData.map(c => c.case_number).join(', ')}`,
-          amount_ht: grandTotal.lawyerFees,
-          tax_amount: feesOnlyTax,
-          amount_ttc: feesOnlyTTC,
-        });
-      }
+      const { stmtId, signatureUuid, statementNumber } = await saveRes.json() as {
+        stmtId: string;
+        signatureUuid: string;
+        statementNumber: string;
+      };
 
       // Generate secure HTML-based PDF
       const recordForHtml = {
