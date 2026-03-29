@@ -28,19 +28,24 @@ let browserInstance: Browser | null = null;
 let fontsStyleBlock = '';
 try {
   const fontsDir = path.resolve(__dirname, '../../public/fonts');
-  const fontFiles: { file: string; family: string; weight: string; style: string }[] = [
-    { file: 'IBMPlexSansArabic-Regular.ttf', family: 'Cairo', weight: '400', style: 'normal' },
-    { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo', weight: '700', style: 'normal' },
+  // Cairo is used by fee statement HTML. IBM Plex Arabic is fallback if Cairo files missing.
+  const fontFiles: { file: string; fallback?: string; family: string; weight: string; style: string }[] = [
+    { file: 'Cairo-Regular.ttf',             fallback: 'IBMPlexSansArabic-Regular.ttf', family: 'Cairo',   weight: '400', style: 'normal' },
+    { file: 'Cairo-SemiBold.ttf',            fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',   weight: '600', style: 'normal' },
+    { file: 'Cairo-Bold.ttf',                fallback: 'IBMPlexSansArabic-Bold.ttf',    family: 'Cairo',   weight: '700', style: 'normal' },
     { file: 'IBMPlexSansArabic-Regular.ttf', family: 'IBMPlex', weight: '400', style: 'normal' },
     { file: 'IBMPlexSansArabic-Bold.ttf',    family: 'IBMPlex', weight: '700', style: 'normal' },
     { file: 'Amiri-Regular.ttf',             family: 'Amiri',   weight: '400', style: 'normal' },
   ];
 
   const faces = fontFiles
-    .map(({ file, family, weight, style }) => {
+    .map(({ file, fallback, family, weight, style }) => {
       const filePath = path.join(fontsDir, file);
-      if (!fs.existsSync(filePath)) return '';
-      const b64 = fs.readFileSync(filePath).toString('base64');
+      const resolvedPath = fs.existsSync(filePath)
+        ? filePath
+        : fallback ? path.join(fontsDir, fallback) : null;
+      if (!resolvedPath || !fs.existsSync(resolvedPath)) return '';
+      const b64 = fs.readFileSync(resolvedPath).toString('base64');
       return `@font-face {
   font-family: '${family}';
   font-weight: ${weight};

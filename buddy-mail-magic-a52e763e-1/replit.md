@@ -235,6 +235,16 @@ warp-cli connect
 # Then set USE_PROXY=true in environment variables
 ```
 
+## Security Architecture
+- **Auth middleware**: `server/middleware/auth.ts` — `requireAuth` verifies Supabase JWT and attaches `req.user` (userId, officeId, role) to all protected routes
+- **Protected routes**: `/api/html-to-pdf`, `/api/html-to-docx`, `/api/fee-statement-save` — all require valid JWT in `Authorization: Bearer <token>` header
+- **Public PDF routes**: `/api/invoice-pdf/:uuid`, `/api/fee-statement-pdf/:uuid` — intentionally auth-free (UUID-based security) but rate-limited
+- **Rate limiting**: `server/middleware/rateLimits.ts` — global (100 req/15min), PDF generation (10 req/min), save operations (30 req/min)
+- **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` on all responses
+- **Zod validation**: `feeStatementSave.ts` validates all inputs; `user_id`/`statement_number` injection blocked (only `req.user` used server-side)
+- **Frontend token injection**: `dynamic-pdf-downloads.ts`, `CreateInvoiceDialog.tsx`, `CreateFeeStatementDialog.tsx` all call `supabase.auth.getSession()` and attach `Authorization` header before calling protected API routes
+- **Signed URLs**: Public PDF generation routes use Supabase signed URLs instead of service-role key for storage access
+
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)
 - `lovable-tagger` removed; `@vitejs/plugin-react` only

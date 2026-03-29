@@ -22,6 +22,12 @@ import feeStatementSaveRouter from "./routes/feeStatementSave.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
+import { requireAuth } from "./middleware/auth.js";
+import {
+  documentRateLimit,
+  publicPdfRateLimit,
+  saveFeeStatementRateLimit,
+} from "./middleware/rateLimits.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -77,6 +83,14 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+// ── Global security headers ───────────────────────────────────────────────
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 app.use("/api/mahakim", mahakimRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/push", pushRouter);
@@ -88,12 +102,20 @@ app.use("/api/users", usersRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/global-search", searchRouter);
 app.use("/api/docx-to-pdf", docxToPdfRouter);
-app.use("/api/html-to-pdf", htmlToPdfRouter);
-app.use("/api/html-to-docx", htmlToDocxRouter);
+
+// ── Document generation routes — require auth + rate limit ────────────────
+app.use("/api/html-to-pdf",  documentRateLimit, requireAuth, htmlToPdfRouter);
+app.use("/api/html-to-docx", documentRateLimit, requireAuth, htmlToDocxRouter);
+
 app.use("/api/translate-name", translateNameRouter);
-app.use("/api/invoice-pdf", invoicePdfRouter);
-app.use("/api/fee-statement-pdf", feeStatementPdfRouter);
-app.use("/api/fee-statement-save", feeStatementSaveRouter);
+
+// ── Public PDF viewer routes (UUID-based) — rate limited only ─────────────
+app.use("/api/invoice-pdf",        publicPdfRateLimit, invoicePdfRouter);
+app.use("/api/fee-statement-pdf",  publicPdfRateLimit, feeStatementPdfRouter);
+
+// ── Fee statement save — require auth + stricter rate limit ───────────────
+app.use("/api/fee-statement-save", saveFeeStatementRateLimit, feeStatementSaveRouter);
+
 app.use("/", sitemapRouter);
 
 const distPath = path.resolve(__dirname, "../dist");

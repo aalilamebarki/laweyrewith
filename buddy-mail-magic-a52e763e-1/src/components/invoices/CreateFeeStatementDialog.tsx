@@ -417,9 +417,14 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
       const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
       const html = await generateFeeStatementHtml(recordForHtml as never);
+      const { data: fsPdfSession } = await supabase.auth.getSession();
+      const fsPdfToken = fsPdfSession.session?.access_token;
       const htmlRes = await fetch('/api/html-to-pdf', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(fsPdfToken ? { 'Authorization': `Bearer ${fsPdfToken}` } : {}),
+        },
         body: JSON.stringify({ html }),
       });
       if (!htmlRes.ok) throw new Error('فشل تحويل HTML إلى PDF');
