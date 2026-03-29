@@ -121,6 +121,7 @@ function arPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: n
 function frPara(runs: TextRun[], opts?: { spacing?: { before?: number; after?: number } }): Paragraph {
   return new Paragraph({
     alignment: AlignmentType.LEFT,
+    bidirectional: false,
     spacing: opts?.spacing || { before: 0, after: 0 },
     children: runs,
   });
@@ -591,6 +592,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({
     alignment: AlignmentType.LEFT,
+    bidirectional: false,
     spacing: { after: 60 },
     shading: { type: ShadingType.CLEAR, fill: BG },
     border: { left: { style: BorderStyle.SINGLE, size: 4, color: ACCENT } },
@@ -635,6 +637,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
 
   children.push(new Paragraph({
     alignment: AlignmentType.LEFT,
+    bidirectional: false,
     spacing: { after: 80, line: 340 },
     border: { left: { style: BorderStyle.SINGLE, size: 5, color: ACCENT } },
     children: [frRun('  ' + legalFr + '  ', { size: 11, color: DARK })],
