@@ -443,7 +443,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       -webkit-font-smoothing:antialiased;
     }
     #doc {
-      width:210mm; min-height:284mm; padding:13mm 14mm;
+      width:210mm; min-height:275mm; padding:13mm 14mm;
       background-image: url("${guilloche}");
       background-size: cover; background-repeat: no-repeat;
       position: relative;
