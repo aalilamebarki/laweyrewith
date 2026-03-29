@@ -274,7 +274,7 @@ const FeeStatements = () => {
                   </div>
 
                   {/* ── Footer: الإجراءات ── */}
-                  <div className="flex items-center px-4 py-2 border-t border-border/60 bg-muted/10 gap-1.5">
+                  <div className="flex flex-wrap items-center px-4 py-2 border-t border-border/60 bg-muted/10 gap-1.5">
                     {/* تعديل */}
                     <Button
                       variant="ghost"
@@ -286,7 +286,7 @@ const FeeStatements = () => {
                       <span className="hidden sm:inline">تعديل</span>
                     </Button>
 
-                    <Separator orientation="vertical" className="h-4" />
+                    <Separator orientation="vertical" className="hidden sm:block h-4" />
 
                     {/* معاينة HTML داخلية */}
                     <Button
@@ -302,7 +302,7 @@ const FeeStatements = () => {
                       <span className="hidden sm:inline">معاينة</span>
                     </Button>
 
-                    <Separator orientation="vertical" className="h-4" />
+                    <Separator orientation="vertical" className="hidden sm:block h-4" />
 
                     {/* تحميل PDF */}
                     <Button
