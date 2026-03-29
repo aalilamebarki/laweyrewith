@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
   FileText, Plus, Loader2, Search, Pencil,
-  Scale, CalendarDays, User, Briefcase, ChevronLeft, Download,
+  Scale, CalendarDays, User, Briefcase, Eye, Download,
 } from 'lucide-react';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useToast } from '@/hooks/use-toast';
@@ -262,15 +262,15 @@ const FeeStatements = () => {
                       </Button>
                     </div>
 
-                    {/* معاينة كاملة */}
+                    {/* معاينة — ينتقل لصفحة المعاينة الكاملة */}
                     <Link to={`/fee-statement-preview/${s.id}`}>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950"
+                        className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
                       >
+                        <Eye className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">معاينة</span>
-                        <ChevronLeft className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
                   </div>
