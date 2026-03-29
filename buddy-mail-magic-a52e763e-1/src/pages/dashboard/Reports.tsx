@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Loader2, FileBarChart, Download, TrendingUp, Receipt, DollarSign, Calendar } from 'lucide-react';
 import { useAccountingEntries } from '@/hooks/useAccounting';
+import { formatAmountDecimal } from '@/lib/formatters';
 
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
@@ -49,8 +50,7 @@ interface MonthData {
   totalTTC: number;
 }
 
-const fmtNum = (n: number) =>
-  n.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNum = (n: number) => formatAmountDecimal(n);
 
 const Reports = () => {
   const [year, setYear] = useState(currentYear);

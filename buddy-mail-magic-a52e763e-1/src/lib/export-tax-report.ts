@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { formatAmountDecimal } from '@/lib/formatters';
 
 const QUARTER_LABELS: Record<number, string> = {
   1: 'الفصل الأول (يناير – مارس)',
@@ -14,8 +15,7 @@ const MONTH_NAMES: Record<number, string> = {
   9: 'شتنبر', 10: 'أكتوبر', 11: 'نونبر', 12: 'دجنبر',
 };
 
-const fmt = (n: number) =>
-  n.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (n: number) => formatAmountDecimal(n);
 
 interface MonthData {
   month: number;

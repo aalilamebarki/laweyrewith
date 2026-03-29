@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useClients } from '@/hooks/useClients';
 import { useCases } from '@/hooks/useCases';
 import { useLetterheadOptions } from '@/hooks/useInvoices';
-import { formatDateArabic, displayCaseNumber } from '@/lib/formatters';
+import { formatDateArabic, displayCaseNumber, formatAmount, formatAmountDecimal } from '@/lib/formatters';
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
 
 interface Props {
@@ -530,12 +530,12 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                         {validItems.map((item, idx) => (
                           <div key={idx} className="flex justify-between text-xs">
                             <span>{item.description}</span>
-                            <span className="font-medium">{parseFloat(item.amount).toLocaleString('ar-u-nu-latn')} د</span>
+                            <span className="font-medium">{formatAmount(parseFloat(item.amount))} د</span>
                           </div>
                         ))}
                         <div className="flex justify-between text-xs border-t border-dashed pt-1">
                           <span className="text-muted-foreground">مجموع المصاريف</span>
-                          <span className="font-bold">{calc.expensesTotal.toLocaleString('ar-u-nu-latn')} د</span>
+                          <span className="font-bold">{formatAmount(calc.expensesTotal)} د</span>
                         </div>
                       </div>
                     )}
@@ -544,7 +544,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                     {calc.lawyerFees > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">أتعاب المحامي</span>
-                        <span className="font-bold">{calc.lawyerFees.toLocaleString('ar-u-nu-latn')} د</span>
+                        <span className="font-bold">{formatAmount(calc.lawyerFees)} د</span>
                       </div>
                     )}
 
@@ -552,15 +552,15 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">المجموع قبل الضريبة (HT)</span>
-                      <span className="font-semibold">{calc.subtotal.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                      <span className="font-semibold">{formatAmountDecimal(calc.subtotal)} د</span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">TVA ({calc.taxRate}%)</span>
-                      <span className="font-semibold text-destructive">{calc.taxAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                      <span className="font-semibold text-destructive">{formatAmountDecimal(calc.taxAmount)} د</span>
                     </div>
                     <div className="flex justify-between text-sm font-bold text-primary">
                       <span>المجموع الكلي (TTC)</span>
-                      <span>{calc.totalAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                      <span>{formatAmountDecimal(calc.totalAmount)} د</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -572,15 +572,15 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">مجموع الأتعاب والمصاريف HT</span>
-                  <span className="font-bold">{grandTotal.subtotal.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} د</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">مجموع TVA</span>
-                  <span className="font-bold text-destructive">{grandTotal.taxAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} د</span>
                 </div>
                 <div className="flex justify-between text-sm border-t pt-1.5">
                   <span className="font-bold">المبلغ الإجمالي TTC</span>
-                  <span className="font-bold text-primary text-base">{grandTotal.totalAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} د</span>
                 </div>
               </div>
             )}
@@ -698,7 +698,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs font-bold text-primary">
-                        {calc?.totalAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د
+                        {formatAmountDecimal(calc?.totalAmount)} د
                       </span>
                       <button
                         onClick={e => { e.stopPropagation(); removeCase(block.caseId); }}
@@ -769,7 +769,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
                         <div className="text-[10px] text-muted-foreground">
                           مجموع المصاريف: <span className="font-bold text-foreground">
-                            {(calc?.expensesTotal || 0).toLocaleString('ar-u-nu-latn')} درهم
+                            {formatAmount(calc?.expensesTotal || 0)} درهم
                           </span>
                         </div>
                       </div>
@@ -803,13 +803,13 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                         <div className="space-y-1">
                           <Label className="text-[10px]">مبلغ TVA</Label>
                           <div className="h-8 flex items-center justify-center rounded-md border bg-muted/30 text-xs text-destructive font-semibold">
-                            {(calc?.taxAmount || 0).toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د
+                            {formatAmountDecimal(calc?.taxAmount || 0)} د
                           </div>
                         </div>
                         <div className="space-y-1">
                           <Label className="text-[10px]">المجموع الكلي</Label>
                           <div className="h-8 flex items-center justify-center rounded-md border bg-primary/10 text-xs font-bold text-primary">
-                            {(calc?.totalAmount || 0).toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د
+                            {formatAmountDecimal(calc?.totalAmount || 0)} د
                           </div>
                         </div>
                       </div>
@@ -824,15 +824,15 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">مجموع الأتعاب والمصاريف HT</span>
-                  <span className="font-bold">{grandTotal.subtotal.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} د</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">مجموع TVA</span>
-                  <span className="font-bold text-destructive">{grandTotal.taxAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} د</span>
                 </div>
                 <div className="flex justify-between text-sm border-t pt-1.5">
                   <span className="font-bold">المبلغ الإجمالي TTC</span>
-                  <span className="font-bold text-primary text-base">{grandTotal.totalAmount.toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2 })} د</span>
+                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} د</span>
                 </div>
               </div>
             )}

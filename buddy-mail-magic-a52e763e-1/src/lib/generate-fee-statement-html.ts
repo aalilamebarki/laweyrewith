@@ -8,7 +8,7 @@
  */
 
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
-import { numberToArabicWords, formatDateArabic } from '@/lib/formatters';
+import { numberToArabicWords, formatDateArabic, fmtMoney } from '@/lib/formatters';
 import { computeSecuritySeal, guillochePattern } from '@/lib/generate-receipt-html';
 
 // ─── Shared palette — IDENTICAL to generate-receipt-html.ts ──────────────────
@@ -26,10 +26,7 @@ function esc(s: string | null | undefined): string {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// ─── Amount formatter ─────────────────────────────────────────────────────────
-function fmtAmt(n: number): string {
-  return n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
+const fmtAmt = (n: number): string => fmtMoney(n);
 
 // ─── French date ──────────────────────────────────────────────────────────────
 function dateFr(d: string | null | undefined): string {

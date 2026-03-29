@@ -17,7 +17,7 @@ import {
   ChevronDown, Banknote, PiggyBank, Calculator, ArrowUpRight,
 } from 'lucide-react';
 import { useAccountingEntries } from '@/hooks/useAccounting';
-import { formatDateShort } from '@/lib/formatters';
+import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import { exportAccountingExcel, exportAccountingPDF } from '@/lib/export-accounting';
 
 const ENTRY_TYPE_META: Record<string, { label: string; color: string; dot: string }> = {
@@ -32,7 +32,6 @@ const PAYMENT_LABELS: Record<string, string> = {
   card:     'بطاقة بنكية',
 };
 
-const fmt = (n: number) => n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
@@ -116,7 +115,7 @@ const Finance = () => {
               <p className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">الإجمالي TTC</p>
               <TrendingUp className="h-4 w-4 text-emerald-400" />
             </div>
-            <p className="text-2xl font-extrabold" dir="ltr">{fmt(stats.totalTTC)}</p>
+            <p className="text-2xl font-extrabold" dir="ltr">{fmtMoney(stats.totalTTC)}</p>
             <p className="text-[11px] text-slate-300 mt-0.5">درهم مغربي</p>
           </CardContent>
         </Card>
@@ -127,7 +126,7 @@ const Finance = () => {
               <p className="text-[10px] text-muted-foreground">HT قبل الضريبة</p>
               <Calculator className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
-            <p className="text-lg font-bold text-foreground" dir="ltr">{fmt(stats.totalHT)}</p>
+            <p className="text-lg font-bold text-foreground" dir="ltr">{fmtMoney(stats.totalHT)}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">درهم</p>
           </CardContent>
         </Card>
@@ -138,7 +137,7 @@ const Finance = () => {
               <p className="text-[10px] text-muted-foreground">الضريبة TVA {taxRate}%</p>
               <Receipt className="h-3.5 w-3.5 text-orange-400" />
             </div>
-            <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(stats.totalTax)}</p>
+            <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(stats.totalTax)}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">درهم</p>
           </CardContent>
         </Card>
@@ -165,7 +164,7 @@ const Finance = () => {
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground">وصولات الأداء</p>
-                <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmt(stats.totalInvoices)}</p>
+                <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmtMoney(stats.totalInvoices)}</p>
               </div>
               <div className="mr-auto text-right">
                 <p className="text-[10px] text-muted-foreground">النسبة</p>
@@ -185,7 +184,7 @@ const Finance = () => {
               </div>
               <div>
                 <p className="text-[10px] text-muted-foreground">بيانات الأتعاب</p>
-                <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmt(stats.totalFeeStatements)}</p>
+                <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmtMoney(stats.totalFeeStatements)}</p>
               </div>
               <div className="mr-auto text-right">
                 <p className="text-[10px] text-muted-foreground">النسبة</p>
@@ -258,13 +257,13 @@ const Finance = () => {
                           <p className="truncate text-muted-foreground">{entry.description || '—'}</p>
                         </TableCell>
                         <TableCell className="text-xs py-2.5 text-right" dir="ltr">
-                          {fmt(Number(entry.amount_ht))}
+                          {fmtMoney(Number(entry.amount_ht))}
                         </TableCell>
                         <TableCell className="text-xs py-2.5 text-right text-orange-600 dark:text-orange-400" dir="ltr">
-                          {fmt(Number(entry.tax_amount))}
+                          {fmtMoney(Number(entry.tax_amount))}
                         </TableCell>
                         <TableCell className="py-2.5 text-right">
-                          <p className="text-sm font-extrabold text-foreground" dir="ltr">{fmt(Number(entry.amount_ttc))}</p>
+                          <p className="text-sm font-extrabold text-foreground" dir="ltr">{fmtMoney(Number(entry.amount_ttc))}</p>
                         </TableCell>
                         <TableCell className="py-2.5">
                           <Badge variant="outline" className="text-[10px]">
@@ -286,15 +285,15 @@ const Finance = () => {
                 <div className="flex items-center gap-6">
                   <div className="text-right">
                     <p className="text-[10px] text-muted-foreground">HT</p>
-                    <p className="text-sm font-bold" dir="ltr">{fmt(stats.totalHT)} د</p>
+                    <p className="text-sm font-bold" dir="ltr">{fmtMoney(stats.totalHT)} د</p>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] text-muted-foreground">TVA</p>
-                    <p className="text-sm font-bold text-orange-600" dir="ltr">{fmt(stats.totalTax)} د</p>
+                    <p className="text-sm font-bold text-orange-600" dir="ltr">{fmtMoney(stats.totalTax)} د</p>
                   </div>
                   <div className="text-right">
                     <p className="text-[10px] text-muted-foreground font-medium">TTC</p>
-                    <p className="text-base font-extrabold text-foreground" dir="ltr">{fmt(stats.totalTTC)} د</p>
+                    <p className="text-base font-extrabold text-foreground" dir="ltr">{fmtMoney(stats.totalTTC)} د</p>
                   </div>
                 </div>
               </div>

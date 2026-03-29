@@ -3,11 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, ArrowRight, Download, Printer, FileText, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatDateArabic, numberToArabicWords } from '@/lib/formatters';
+import { formatDateArabic, numberToArabicWords, fmtMoney } from '@/lib/formatters';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
-
-const fmt = (n: number) =>
-  n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const NAVY = '#1a2a44';
 const GOLD = '#c5a059';
@@ -266,7 +263,7 @@ const InvoicePreview = () => {
                       <p className="doc-font" style={{ fontSize: 6.5, color: 'rgba(255,255,255,0.4)' }}>Montant reçu</p>
                     </div>
                     <p className="amiri num" dir="ltr" style={{ fontSize: 28, color: 'white' }}>
-                      {fmt(amount)}{' '}
+                      {fmtMoney(amount)}{' '}
                       <span style={{ fontSize: 14, color: GOLD }}>MAD</span>
                     </p>
                   </div>

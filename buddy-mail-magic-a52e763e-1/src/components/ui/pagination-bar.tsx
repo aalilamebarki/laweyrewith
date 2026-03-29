@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { formatAmount } from '@/lib/formatters';
 
 interface PaginationBarProps {
   page: number;
@@ -40,7 +41,7 @@ export const PaginationBar = ({
   return (
     <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 py-3 px-1 ${className}`}>
       <p className="text-xs text-muted-foreground order-2 sm:order-1">
-        {from}–{to} من {totalCount.toLocaleString('ar-u-nu-latn')}
+        {from}–{to} من {formatAmount(totalCount)}
       </p>
       <div className="flex items-center gap-1 order-1 sm:order-2">
         <Button

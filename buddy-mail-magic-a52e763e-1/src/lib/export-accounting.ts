@@ -1,4 +1,5 @@
 import type { AccountingEntry } from '@/hooks/useAccounting';
+import { formatAmountDecimal } from '@/lib/formatters';
 
 const ENTRY_TYPE_LABELS: Record<string, string> = {
   invoice: 'وصل أداء',
@@ -12,7 +13,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   card: 'بطاقة بنكية',
 };
 
-const fmtNum = (n: number) => Number(n).toLocaleString('ar-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtNum = (n: number) => formatAmountDecimal(Number(n));
 
 export const exportAccountingExcel = async (entries: AccountingEntry[], year: number) => {
   const XLSX = await import('xlsx');

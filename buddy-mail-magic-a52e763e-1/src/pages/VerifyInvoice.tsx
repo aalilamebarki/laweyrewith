@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, ShieldCheck, ShieldX } from 'lucide-react';
+import { fmtMoney } from '@/lib/formatters';
 
 interface InvoiceData {
   invoice_number: string;
@@ -70,7 +71,7 @@ const VerifyInvoice = () => {
           </p>
         </div>
         <div className="text-left shrink-0">
-          <p className="text-base font-bold text-primary">{Number(invoice.amount).toLocaleString('fr-MA')} <span className="text-xs font-normal">د.م</span></p>
+          <p className="text-base font-bold text-primary">{fmtMoney(Number(invoice.amount))} <span className="text-xs font-normal">د.م</span></p>
         </div>
       </div>
 
@@ -89,7 +90,7 @@ const VerifyInvoice = () => {
           <h2 className="text-lg font-bold text-green-700">وصل موثّق</h2>
           <p className="text-sm text-gray-600">رقم الوصل: <span className="font-mono font-bold">{invoice.invoice_number}</span></p>
           <p className="text-sm text-gray-600">الموكل: <span className="font-semibold">{invoice.clients?.full_name}</span></p>
-          <p className="text-xl font-bold text-primary">{Number(invoice.amount).toLocaleString('fr-MA')} درهم</p>
+          <p className="text-xl font-bold text-primary">{fmtMoney(Number(invoice.amount))} درهم</p>
           <p className="text-xs text-gray-400 mt-4">ملف PDF غير متاح بعد — يرجى مراجعة المحامي</p>
         </div>
       )}

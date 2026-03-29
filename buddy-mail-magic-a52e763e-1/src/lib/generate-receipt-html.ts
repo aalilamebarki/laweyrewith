@@ -4,7 +4,7 @@
  */
 
 import type { InvoiceRecord } from '@/hooks/useInvoices';
-import { numberToArabicWords, formatDateArabic } from '@/lib/formatters';
+import { numberToArabicWords, formatDateArabic, fmtMoney } from '@/lib/formatters';
 
 // ─── HTML escaping ───────────────────────────────────────────────────────────
 function esc(s: string): string {
@@ -210,7 +210,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
   const caseType   = invoice.cases?.case_type    || '';
 
   const amount    = Number(invoice.amount || 0);
-  const amtFmt    = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amtFmt    = fmtMoney(amount);
   const tafkeet   = numberToArabicWords(amount);
   const tafkeetFr = numberToFrenchWords(amount);
   const arDate    = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });

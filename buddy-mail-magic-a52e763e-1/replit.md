@@ -157,7 +157,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 │   ├── components/    # UI components (incl. InteractiveCourtMap, DirectionsButton)
 │   ├── hooks/         # React Query data hooks
 │   ├── pages/         # Route pages (incl. CourtDetail.tsx for /court-map/:slug)
-│   ├── lib/           # Utilities (PDF, DOCX, formatters, court-mapping.ts with geo data)
+│   ├── lib/           # Utilities (PDF, DOCX, formatters, handle-error, court-mapping.ts with geo data)
+│   │   ├── formatters.ts  # Central currency/date/phone formatters — formatAmount (UI), fmtMoney (docs), formatCurrency, etc.
+│   │   └── handle-error.ts # getErrorMessage(err) — safe error message extraction
 │   └── integrations/supabase/  # Supabase auth client
 ├── server/            # Express backend
 │   ├── index.ts       # Server entry + scraper proxy

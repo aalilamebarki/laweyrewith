@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Receipt, FileText, CheckCircle2, AlertTriangle, TrendingUp } from 'lucide-react';
-import { formatDateShort } from '@/lib/formatters';
+import { formatDateShort, formatAmount } from '@/lib/formatters';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
 
@@ -45,15 +45,15 @@ const ClientFinanceSection = ({ clientId, invoices, statements }: Props) => {
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-lg border bg-muted/30 p-2.5 text-center">
           <p className="text-[10px] text-muted-foreground">المتفق عليه</p>
-          <p className="text-sm font-bold text-foreground">{totalAgreed.toLocaleString('ar-u-nu-latn')} د</p>
+          <p className="text-sm font-bold text-foreground">{formatAmount(totalAgreed)} د</p>
         </div>
         <div className="rounded-lg border bg-primary/5 border-primary/20 p-2.5 text-center">
           <p className="text-[10px] text-muted-foreground">المدفوع</p>
-          <p className="text-sm font-bold text-primary">{totalPaid.toLocaleString('ar-u-nu-latn')} د</p>
+          <p className="text-sm font-bold text-primary">{formatAmount(totalPaid)} د</p>
         </div>
         <div className="rounded-lg border bg-destructive/5 border-destructive/20 p-2.5 text-center">
           <p className="text-[10px] text-muted-foreground">المتبقي</p>
-          <p className="text-sm font-bold text-destructive">{remaining.toLocaleString('ar-u-nu-latn')} د</p>
+          <p className="text-sm font-bold text-destructive">{formatAmount(remaining)} د</p>
         </div>
       </div>
 
@@ -99,10 +99,10 @@ const ClientFinanceSection = ({ clientId, invoices, statements }: Props) => {
                     </span>
                   </div>
                   <div className="flex justify-between text-[10px]">
-                    <span className="text-muted-foreground">المبلغ: {stmtTotal.toLocaleString('ar-u-nu-latn')} د</span>
-                    <span className="text-muted-foreground">المدفوع: {stmtPaid.toLocaleString('ar-u-nu-latn')} د</span>
+                    <span className="text-muted-foreground">المبلغ: {formatAmount(stmtTotal)} د</span>
+                    <span className="text-muted-foreground">المدفوع: {formatAmount(stmtPaid)} د</span>
                     <span className={stmtRemaining > 0 ? 'font-bold text-destructive' : 'text-primary font-bold'}>
-                      {stmtRemaining > 0 ? `متبقي: ${stmtRemaining.toLocaleString('ar-u-nu-latn')} د` : '✅'}
+                      {stmtRemaining > 0 ? `متبقي: ${formatAmount(stmtRemaining)} د` : '✅'}
                     </span>
                   </div>
                   <Progress value={stmtProgress} className="h-1.5" />
@@ -123,7 +123,7 @@ const ClientFinanceSection = ({ clientId, invoices, statements }: Props) => {
             {clientInvoices.slice(0, 5).map(inv => (
               <div key={inv.id} className="flex justify-between items-center text-[10px] rounded border px-2 py-1.5">
                 <span className="font-medium">{inv.invoice_number}</span>
-                <span className="text-primary font-bold">{Number(inv.amount).toLocaleString('ar-u-nu-latn')} د</span>
+                <span className="text-primary font-bold">{formatAmount(Number(inv.amount))} د</span>
                 <span className="text-muted-foreground">{new Date(inv.created_at).toLocaleDateString('ar-MA')}</span>
               </div>
             ))}

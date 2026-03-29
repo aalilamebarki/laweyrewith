@@ -50,9 +50,8 @@ export const registerFonts = async (doc: jsPDF) => {
   doc.addFont('Amiri.ttf', 'Amiri', 'normal');
 };
 
-/* ── Number formatting (Moroccan) ── */
-export const fmt = (n: number) =>
-  n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* ── Number formatting (Moroccan) — re-export from central formatters ── */
+export { fmtMoney as fmt } from '@/lib/formatters';
 
 /* ── Horizontal line ── */
 export const hline = (doc: jsPDF, y: number, x1: number, x2: number, color: RGB = BORDER, w = 0.3) => {

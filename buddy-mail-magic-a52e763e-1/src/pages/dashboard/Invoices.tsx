@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useInvoices, type InvoiceRecord } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
-import { formatDateShort } from '@/lib/formatters';
+import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 
 const PAYMENT_META: Record<string, { label: string; icon: unknown; color: string }> = {
@@ -90,7 +90,7 @@ const Invoices = () => {
           <CardContent className="pt-4 pb-4">
             <p className="text-[10px] font-medium text-emerald-100 uppercase tracking-wide">المجموع الكلي</p>
             <p className="text-2xl font-extrabold mt-1" dir="ltr">
-              {totalAmount.toLocaleString('fr-MA', { minimumFractionDigits: 2 })}
+              {fmtMoney(totalAmount)}
             </p>
             <p className="text-[11px] text-emerald-100 mt-0.5">درهم</p>
           </CardContent>
@@ -109,7 +109,7 @@ const Invoices = () => {
               <p className="text-[10px] text-muted-foreground">نقداً</p>
             </div>
             <p className="text-lg font-bold text-foreground" dir="ltr">
-              {cashTotal.toLocaleString('fr-MA', { minimumFractionDigits: 2 })}
+              {fmtMoney(cashTotal)}
               <span className="text-xs font-normal text-muted-foreground mr-1">د</span>
             </p>
           </CardContent>
@@ -121,7 +121,7 @@ const Invoices = () => {
               <p className="text-[10px] text-muted-foreground">تحويل بنكي</p>
             </div>
             <p className="text-lg font-bold text-foreground" dir="ltr">
-              {transferTotal.toLocaleString('fr-MA', { minimumFractionDigits: 2 })}
+              {fmtMoney(transferTotal)}
               <span className="text-xs font-normal text-muted-foreground mr-1">د</span>
             </p>
           </CardContent>
@@ -192,7 +192,7 @@ const Invoices = () => {
                       <div className="text-right sm:text-left min-w-[100px]">
                         <p className="text-[10px] text-muted-foreground">المبلغ</p>
                         <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
-                          {Number(inv.amount).toLocaleString('fr-MA', { minimumFractionDigits: 2 })}
+                          {fmtMoney(Number(inv.amount))}
                           <span className="text-xs font-normal text-muted-foreground mr-1">د</span>
                         </p>
                       </div>

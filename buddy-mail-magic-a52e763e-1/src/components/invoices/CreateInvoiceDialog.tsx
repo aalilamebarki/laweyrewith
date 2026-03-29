@@ -19,7 +19,7 @@ import { useClients } from '@/hooks/useClients';
 import { useCases } from '@/hooks/useCases';
 import { useLetterheadOptions, useInvoices } from '@/hooks/useInvoices';
 import { useFeeStatements } from '@/hooks/useFeeStatements';
-import { formatDateArabic, displayCaseNumber } from '@/lib/formatters';
+import { formatDateArabic, displayCaseNumber, formatAmount } from '@/lib/formatters';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
 
 interface Props {
@@ -135,7 +135,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         value: s.id,
         label: s.statement_number,
         sublabel: remaining > 0
-          ? `متبقي: ${remaining.toLocaleString('ar-u-nu-latn')} د`
+          ? `متبقي: ${formatAmount(remaining)} د`
           : '✅ مؤدى بالكامل',
       };
     });
@@ -357,21 +357,21 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">المتفق عليه</span>
-                  <span className="font-medium">{selectedStatementInfo.totalAmount.toLocaleString('ar-u-nu-latn')} د</span>
+                  <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} د</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">المدفوع سابقاً</span>
-                  <span className="font-medium">{selectedStatementInfo.paidSoFar.toLocaleString('ar-u-nu-latn')} د</span>
+                  <span className="font-medium">{formatAmount(selectedStatementInfo.paidSoFar)} د</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">هذا الوصل</span>
-                  <span className="font-bold text-primary">{amount.toLocaleString('ar-u-nu-latn')} د</span>
+                  <span className="font-bold text-primary">{formatAmount(amount)} د</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">المتبقي بعد هذا الوصل</span>
                   <span className="font-bold">
-                    {Math.max(0, selectedStatementInfo.remaining - amount).toLocaleString('ar-u-nu-latn')} د
+                    {formatAmount(Math.max(0, selectedStatementInfo.remaining - amount))} د
                   </span>
                 </div>
               </div>
@@ -382,7 +382,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">المبلغ</span>
-                <span className="text-lg font-bold text-primary">{amount.toLocaleString('ar-u-nu-latn')} درهم</span>
+                <span className="text-lg font-bold text-primary">{formatAmount(amount)} درهم</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">طريقة الأداء</span>
@@ -441,17 +441,17 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
                   <div className="rounded-lg border bg-muted/30 p-2.5 space-y-1.5">
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">المتفق عليه</span>
-                      <span className="font-medium">{selectedStatementInfo.totalAmount.toLocaleString('ar-u-nu-latn')} د</span>
+                      <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} د</span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">المدفوع</span>
-                      <span className="font-medium text-primary">{selectedStatementInfo.paidSoFar.toLocaleString('ar-u-nu-latn')} د</span>
+                      <span className="font-medium text-primary">{formatAmount(selectedStatementInfo.paidSoFar)} د</span>
                     </div>
                     <Progress value={selectedStatementInfo.progress} className="h-2" />
                     <div className="flex justify-between items-center">
                       <span className="text-[10px] text-muted-foreground">{selectedStatementInfo.progress}% مؤدى</span>
                       <span className="text-xs font-bold">
-                        متبقي: {selectedStatementInfo.remaining.toLocaleString('ar-u-nu-latn')} د
+                        متبقي: {formatAmount(selectedStatementInfo.remaining)} د
                       </span>
                     </div>
                     {selectedStatementInfo.remaining === 0 && (

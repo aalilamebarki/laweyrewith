@@ -22,7 +22,7 @@ import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadO
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
-import { formatDateShort } from '@/lib/formatters';
+import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 
@@ -46,7 +46,6 @@ class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: s
 }
 
 /* ── helpers ─────────────────────────────────────── */
-const fmt = (n: number) => n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const PAYMENT_META: Record<string, { label: string; color: string }> = {
   cash:     { label: 'نقداً',        color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
@@ -346,7 +345,7 @@ const Billing = () => {
             <Card className="border-0 bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-md col-span-2 sm:col-span-1">
               <CardContent className="pt-4 pb-4">
                 <p className="text-[10px] font-medium text-emerald-100 uppercase tracking-wide">المجموع الكلي</p>
-                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmt(totalInvoices)}</p>
+                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalInvoices)}</p>
                 <p className="text-[11px] text-emerald-100 mt-0.5">درهم</p>
               </CardContent>
             </Card>
@@ -363,7 +362,7 @@ const Billing = () => {
                   <Banknote className="h-3.5 w-3.5 text-emerald-500" />
                   <p className="text-[10px] text-muted-foreground">نقداً</p>
                 </div>
-                <p className="text-lg font-bold" dir="ltr">{fmt(cashTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
+                <p className="text-lg font-bold" dir="ltr">{fmtMoney(cashTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
               </CardContent>
             </Card>
             <Card>
@@ -372,7 +371,7 @@ const Billing = () => {
                   <Building2 className="h-3.5 w-3.5 text-violet-500" />
                   <p className="text-[10px] text-muted-foreground">تحويل بنكي</p>
                 </div>
-                <p className="text-lg font-bold" dir="ltr">{fmt(transferTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
+                <p className="text-lg font-bold" dir="ltr">{fmtMoney(transferTotal)} <span className="text-xs font-normal text-muted-foreground">د</span></p>
               </CardContent>
             </Card>
           </div>
@@ -427,7 +426,7 @@ const Billing = () => {
                           <div className="min-w-[100px]">
                             <p className="text-[10px] text-muted-foreground">المبلغ</p>
                             <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
-                              {fmt(Number(inv.amount))} <span className="text-xs font-normal text-muted-foreground">د</span>
+                              {fmtMoney(Number(inv.amount))} <span className="text-xs font-normal text-muted-foreground">د</span>
                             </p>
                           </div>
 
@@ -474,7 +473,7 @@ const Billing = () => {
             <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md col-span-2 sm:col-span-1">
               <CardContent className="pt-4 pb-4">
                 <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">الإجمالي TTC</p>
-                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmt(totalStatements)}</p>
+                <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalStatements)}</p>
                 <p className="text-[11px] text-blue-100 mt-0.5">درهم مغربي</p>
               </CardContent>
             </Card>
@@ -488,14 +487,14 @@ const Billing = () => {
             <Card>
               <CardContent className="pt-4 pb-4">
                 <p className="text-[10px] text-muted-foreground">الأتعاب HT</p>
-                <p className="text-lg font-bold" dir="ltr">{fmt(fsFeesTotal)}</p>
+                <p className="text-lg font-bold" dir="ltr">{fmtMoney(fsFeesTotal)}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">قبل الضريبة</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
                 <p className="text-[10px] text-muted-foreground">الضريبة TVA</p>
-                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(fsTaxTotal)}</p>
+                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(fsTaxTotal)}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">مجموع الضريبة</p>
               </CardContent>
             </Card>
@@ -593,23 +592,23 @@ const Billing = () => {
                           {expTotal > 0 && (
                             <div className="px-4 py-3 border-l border-border/60 text-center">
                               <p className="text-[10px] text-muted-foreground">مصاريف</p>
-                              <p className="text-sm font-semibold" dir="ltr">{fmt(expTotal)}</p>
+                              <p className="text-sm font-semibold" dir="ltr">{fmtMoney(expTotal)}</p>
                               <p className="text-[9px] text-muted-foreground">د</p>
                             </div>
                           )}
                           <div className="px-4 py-3 border-l border-border/60 text-center">
                             <p className="text-[10px] text-muted-foreground">أتعاب HT</p>
-                            <p className="text-sm font-semibold" dir="ltr">{fmt(Number(s.lawyer_fees))}</p>
+                            <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(s.lawyer_fees))}</p>
                             <p className="text-[9px] text-muted-foreground">د</p>
                           </div>
                           <div className="px-4 py-3 border-l border-border/60 text-center">
                             <p className="text-[10px] text-muted-foreground">TVA {s.tax_rate}%</p>
-                            <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(Number(s.tax_amount))}</p>
+                            <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(s.tax_amount))}</p>
                             <p className="text-[9px] text-muted-foreground">د</p>
                           </div>
                           <div className="px-4 py-3 text-center bg-blue-50 dark:bg-blue-950/30">
                             <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">المجموع TTC</p>
-                            <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmt(Number(s.total_amount))}</p>
+                            <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmtMoney(Number(s.total_amount))}</p>
                             <p className="text-[9px] text-blue-500">درهم</p>
                           </div>
                         </div>
@@ -667,7 +666,7 @@ const Billing = () => {
                   <p className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">الإجمالي TTC</p>
                   <TrendingUp className="h-4 w-4 text-emerald-400" />
                 </div>
-                <p className="text-2xl font-extrabold" dir="ltr">{fmt(stats.totalTTC)}</p>
+                <p className="text-2xl font-extrabold" dir="ltr">{fmtMoney(stats.totalTTC)}</p>
                 <p className="text-[11px] text-slate-300 mt-0.5">درهم مغربي</p>
               </CardContent>
             </Card>
@@ -677,7 +676,7 @@ const Billing = () => {
                   <p className="text-[10px] text-muted-foreground">HT قبل الضريبة</p>
                   <Calculator className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
-                <p className="text-lg font-bold" dir="ltr">{fmt(stats.totalHT)}</p>
+                <p className="text-lg font-bold" dir="ltr">{fmtMoney(stats.totalHT)}</p>
                 <p className="text-[10px] text-muted-foreground">درهم</p>
               </CardContent>
             </Card>
@@ -687,7 +686,7 @@ const Billing = () => {
                   <p className="text-[10px] text-muted-foreground">TVA {taxRateLabel}</p>
                   <Receipt className="h-3.5 w-3.5 text-orange-400" />
                 </div>
-                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(stats.totalTax)}</p>
+                <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(stats.totalTax)}</p>
                 <p className="text-[10px] text-muted-foreground">درهم</p>
               </CardContent>
             </Card>
@@ -712,7 +711,7 @@ const Billing = () => {
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground">وصولات الأداء</p>
-                  <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmt(stats.totalInvoices)}</p>
+                  <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmtMoney(stats.totalInvoices)}</p>
                 </div>
                 <div className="mr-auto text-left">
                   <p className="text-[10px] text-muted-foreground">النسبة</p>
@@ -729,7 +728,7 @@ const Billing = () => {
                 </div>
                 <div>
                   <p className="text-[10px] text-muted-foreground">بيانات الأتعاب</p>
-                  <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmt(stats.totalFeeStatements)}</p>
+                  <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmtMoney(stats.totalFeeStatements)}</p>
                 </div>
                 <div className="mr-auto text-left">
                   <p className="text-[10px] text-muted-foreground">النسبة</p>
@@ -798,10 +797,10 @@ const Billing = () => {
                             <TableCell className="py-2.5 max-w-[130px]">
                               <p className="text-xs text-muted-foreground truncate">{entry.description || '—'}</p>
                             </TableCell>
-                            <TableCell className="text-xs py-2.5 text-right" dir="ltr">{fmt(Number(entry.amount_ht))}</TableCell>
-                            <TableCell className="text-xs py-2.5 text-right text-orange-600 dark:text-orange-400" dir="ltr">{fmt(Number(entry.tax_amount))}</TableCell>
+                            <TableCell className="text-xs py-2.5 text-right" dir="ltr">{fmtMoney(Number(entry.amount_ht))}</TableCell>
+                            <TableCell className="text-xs py-2.5 text-right text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(entry.tax_amount))}</TableCell>
                             <TableCell className="py-2.5 text-right">
-                              <p className="text-sm font-extrabold" dir="ltr">{fmt(Number(entry.amount_ttc))}</p>
+                              <p className="text-sm font-extrabold" dir="ltr">{fmtMoney(Number(entry.amount_ttc))}</p>
                             </TableCell>
                             <TableCell className="py-2.5">
                               <Badge variant="outline" className="text-[10px]">{pmLabel}</Badge>
@@ -821,15 +820,15 @@ const Billing = () => {
                     <div className="flex items-center gap-6">
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">HT</p>
-                        <p className="text-sm font-bold" dir="ltr">{fmt(stats.totalHT)} د</p>
+                        <p className="text-sm font-bold" dir="ltr">{fmtMoney(stats.totalHT)} د</p>
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">TVA</p>
-                        <p className="text-sm font-bold text-orange-600" dir="ltr">{fmt(stats.totalTax)} د</p>
+                        <p className="text-sm font-bold text-orange-600" dir="ltr">{fmtMoney(stats.totalTax)} د</p>
                       </div>
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">TTC</p>
-                        <p className="text-base font-extrabold" dir="ltr">{fmt(stats.totalTTC)} د</p>
+                        <p className="text-base font-extrabold" dir="ltr">{fmtMoney(stats.totalTTC)} د</p>
                       </div>
                     </div>
                   </div>

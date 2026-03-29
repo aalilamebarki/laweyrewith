@@ -4,6 +4,7 @@ import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Users, TrendingUp, AlertTriangle, CheckCircle2, Receipt } from 'lucide-react';
 import type { ClientLedgerEntry } from '@/hooks/useClientLedger';
+import { formatAmount } from '@/lib/formatters';
 
 interface Props {
   entries: ClientLedgerEntry[];
@@ -26,7 +27,7 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] text-muted-foreground">إجمالي المستحقات</p>
-                <p className="text-lg font-bold text-foreground">{globalStats.totalAgreed.toLocaleString('ar-u-nu-latn')} د</p>
+                <p className="text-lg font-bold text-foreground">{formatAmount(globalStats.totalAgreed)} د</p>
               </div>
               <Users className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -37,7 +38,7 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] text-muted-foreground">المحصّل</p>
-                <p className="text-lg font-bold text-primary">{globalStats.totalPaid.toLocaleString('ar-u-nu-latn')} د</p>
+                <p className="text-lg font-bold text-primary">{formatAmount(globalStats.totalPaid)} د</p>
               </div>
               <TrendingUp className="h-5 w-5 text-primary" />
             </div>
@@ -48,7 +49,7 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-[10px] text-muted-foreground">المتبقي</p>
-                <p className="text-lg font-bold text-destructive">{globalStats.totalRemaining.toLocaleString('ar-u-nu-latn')} د</p>
+                <p className="text-lg font-bold text-destructive">{formatAmount(globalStats.totalRemaining)} د</p>
               </div>
               <AlertTriangle className="h-5 w-5 text-destructive" />
             </div>
@@ -102,15 +103,15 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div>
                       <p className="text-[10px] text-muted-foreground">المتفق عليه</p>
-                      <p className="text-xs font-bold">{entry.totalAgreed.toLocaleString('ar-u-nu-latn')} د</p>
+                      <p className="text-xs font-bold">{formatAmount(entry.totalAgreed)} د</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground">المدفوع</p>
-                      <p className="text-xs font-bold text-primary">{entry.totalPaid.toLocaleString('ar-u-nu-latn')} د</p>
+                      <p className="text-xs font-bold text-primary">{formatAmount(entry.totalPaid)} د</p>
                     </div>
                     <div>
                       <p className="text-[10px] text-muted-foreground">المتبقي</p>
-                      <p className="text-xs font-bold text-destructive">{entry.remaining.toLocaleString('ar-u-nu-latn')} د</p>
+                      <p className="text-xs font-bold text-destructive">{formatAmount(entry.remaining)} د</p>
                     </div>
                   </div>
 
@@ -144,9 +145,9 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
                     {entries.map(entry => (
                       <TableRow key={entry.clientId}>
                         <TableCell className="font-semibold">{entry.clientName}</TableCell>
-                        <TableCell>{entry.totalAgreed.toLocaleString('ar-u-nu-latn')} د</TableCell>
-                        <TableCell className="text-primary font-medium">{entry.totalPaid.toLocaleString('ar-u-nu-latn')} د</TableCell>
-                        <TableCell className="font-bold text-destructive">{entry.remaining.toLocaleString('ar-u-nu-latn')} د</TableCell>
+                        <TableCell>{formatAmount(entry.totalAgreed)} د</TableCell>
+                        <TableCell className="text-primary font-medium">{formatAmount(entry.totalPaid)} د</TableCell>
+                        <TableCell className="font-bold text-destructive">{formatAmount(entry.remaining)} د</TableCell>
                         <TableCell className="min-w-[120px]">
                           <div className="flex items-center gap-2">
                             <Progress value={entry.progress} className="h-2 flex-1" />

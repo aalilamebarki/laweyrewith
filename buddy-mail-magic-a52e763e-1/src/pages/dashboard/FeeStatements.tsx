@@ -11,10 +11,9 @@ import {
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
-import { formatDateShort } from '@/lib/formatters';
+import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 
-const fmt = (n: number) => n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const getCaseNumbers = (s: FeeStatementRecord) => {
   if (s.fee_statement_cases && s.fee_statement_cases.length > 0)
@@ -129,7 +128,7 @@ const FeeStatements = () => {
         <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md col-span-2 sm:col-span-1">
           <CardContent className="pt-4 pb-4">
             <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">الإجمالي الكلي TTC</p>
-            <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmt(totalAmount)}</p>
+            <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalAmount)}</p>
             <p className="text-[11px] text-blue-100 mt-0.5">درهم مغربي</p>
           </CardContent>
         </Card>
@@ -143,14 +142,14 @@ const FeeStatements = () => {
         <Card className="border border-border">
           <CardContent className="pt-4 pb-4">
             <p className="text-[10px] text-muted-foreground">الأتعاب HT</p>
-            <p className="text-lg font-bold text-foreground" dir="ltr">{fmt(totalFees)}</p>
+            <p className="text-lg font-bold text-foreground" dir="ltr">{fmtMoney(totalFees)}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">قبل الضريبة</p>
           </CardContent>
         </Card>
         <Card className="border border-border">
           <CardContent className="pt-4 pb-4">
             <p className="text-[10px] text-muted-foreground">الضريبة TVA</p>
-            <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(totalTax)}</p>
+            <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(totalTax)}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">مجموع الضريبة</p>
           </CardContent>
         </Card>
@@ -249,23 +248,23 @@ const FeeStatements = () => {
                       {expTotal > 0 && (
                         <div className="px-4 py-3 border-l border-border/60 text-center">
                           <p className="text-[10px] text-muted-foreground">مصاريف</p>
-                          <p className="text-sm font-semibold text-foreground" dir="ltr">{fmt(expTotal)}</p>
+                          <p className="text-sm font-semibold text-foreground" dir="ltr">{fmtMoney(expTotal)}</p>
                           <p className="text-[9px] text-muted-foreground">د</p>
                         </div>
                       )}
                       <div className="px-4 py-3 border-l border-border/60 text-center">
                         <p className="text-[10px] text-muted-foreground">أتعاب HT</p>
-                        <p className="text-sm font-semibold text-foreground" dir="ltr">{fmt(Number(s.lawyer_fees))}</p>
+                        <p className="text-sm font-semibold text-foreground" dir="ltr">{fmtMoney(Number(s.lawyer_fees))}</p>
                         <p className="text-[9px] text-muted-foreground">د</p>
                       </div>
                       <div className="px-4 py-3 border-l border-border/60 text-center">
                         <p className="text-[10px] text-muted-foreground">TVA {s.tax_rate}%</p>
-                        <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmt(Number(s.tax_amount))}</p>
+                        <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(s.tax_amount))}</p>
                         <p className="text-[9px] text-muted-foreground">د</p>
                       </div>
                       <div className="px-4 py-3 text-center bg-blue-50 dark:bg-blue-950/30">
                         <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">المجموع TTC</p>
-                        <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmt(Number(s.total_amount))}</p>
+                        <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmtMoney(Number(s.total_amount))}</p>
                         <p className="text-[9px] text-blue-500">درهم</p>
                       </div>
                     </div>

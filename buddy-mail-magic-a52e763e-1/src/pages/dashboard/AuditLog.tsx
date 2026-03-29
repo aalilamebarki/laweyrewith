@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { fmtMoney } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ const PAY_AR: Record<string, string> = {
 };
 
 function fmtAmount(n: number) {
-  return n.toLocaleString('fr-MA', { minimumFractionDigits: 2 }) + ' د.م';
+  return fmtMoney(n) + ' د.م';
 }
 
 function fmtDate(iso: string) {

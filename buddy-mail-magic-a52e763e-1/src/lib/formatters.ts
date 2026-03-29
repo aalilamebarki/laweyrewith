@@ -89,6 +89,37 @@ export const formatPhoneMA = (phone: string): string => {
   return phone.trim();
 };
 
+// ─── Currency / Amount formatters ────────────────────────────────────────────
+// Two locales are used across the project:
+//   LOCALE ('ar-u-nu-latn') → UI components  (commas, dot decimal: 11,396.00)
+//   'fr-MA'                  → PDF / DOCX docs (spaces, comma decimal: 11 396,00)
+
+/** UI number — Arabic locale, Latin numerals, no suffix. 8000 → "8,000" */
+export const formatAmount = (n: number | string | null | undefined): string => {
+  const num = typeof n === 'string' ? parseFloat(n) || 0 : Number(n) || 0;
+  return num.toLocaleString(LOCALE);
+};
+
+/** UI number — 2 decimal places. 11396 → "11,396.00" */
+export const formatAmountDecimal = (n: number | string | null | undefined): string => {
+  const num = typeof n === 'string' ? parseFloat(n) || 0 : Number(n) || 0;
+  return num.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+/** UI currency with "د.م" suffix. 8000 → "8,000 د.م" */
+export const formatCurrency = (n: number | string): string =>
+  formatAmount(n) + ' د.م';
+
+/** UI currency with 2 decimals + "د.م". 11396 → "11,396.00 د.م" */
+export const formatCurrencyDecimal = (n: number | string): string =>
+  formatAmountDecimal(n) + ' د.م';
+
+/** Document formatter (fr-MA): 2 decimal places. 11396 → "11 396,00" */
+export const fmtMoney = (n: number | string | null | undefined): string => {
+  const num = typeof n === 'string' ? parseFloat(n) || 0 : Number(n) || 0;
+  return num.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
 export const numberToArabicWords = (num: number): string => {
   if (num === 0) return 'صفر درهم';
   const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];

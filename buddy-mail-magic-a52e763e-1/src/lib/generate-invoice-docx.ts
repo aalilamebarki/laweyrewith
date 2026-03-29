@@ -47,8 +47,7 @@ const FONT_FR_DEF = 'Calibri';
 type Fonts = { ar: string; fr: string };
 const defFonts: Fonts = { ar: FONT_AR_DEF, fr: FONT_FR_DEF };
 
-const fmt = (n: number) =>
-  n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { fmtMoney as fmt } from '@/lib/formatters';
 
 /* ── Border helpers ───────────────────────────────────────────────── */
 const noBorder = () => ({
@@ -351,7 +350,7 @@ function buildLegalStatement(
   tafkeet: string,
   fonts: Fonts,
 ): Paragraph[] {
-  const amtFmt = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amtFmt = fmt(amount);
   const barPart = barName ? `بهيئة المحامين ب${barName}` : '';
   const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g, ' ').trim();
 

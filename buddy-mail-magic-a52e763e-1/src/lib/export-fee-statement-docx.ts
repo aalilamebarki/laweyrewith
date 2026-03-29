@@ -41,8 +41,7 @@ const BORDER_CLR = 'e0ddd6';
 
 /* ── Helpers ───────────────────────────────────────────────────────── */
 
-const fmt = (n: number) =>
-  n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+import { fmtMoney as fmt } from '@/lib/formatters';
 
 const noBorder = () => ({
   top: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },

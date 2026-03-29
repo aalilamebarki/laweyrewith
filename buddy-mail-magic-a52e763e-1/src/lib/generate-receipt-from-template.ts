@@ -14,7 +14,7 @@
 
 import type JSZipType from 'jszip';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
-import { numberToArabicWords, formatDateArabic } from './formatters';
+import { numberToArabicWords, formatDateArabic, fmtMoney } from './formatters';
 import { escapeXml } from './docx-template-engine';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -377,7 +377,7 @@ export async function generateReceiptFromTemplate(
   const clientName = invoice.clients?.full_name || 'غير محدد';
   const city       = lh.city || 'الرباط';
   const amount     = Number(invoice.amount);
-  const amtFmt     = amount.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amtFmt     = fmtMoney(amount);
   const tafkeet    = numberToArabicWords(amount);
   const date       = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
   const uuid       = invoice.signature_uuid;
