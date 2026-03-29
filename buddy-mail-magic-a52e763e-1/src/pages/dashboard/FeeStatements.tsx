@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,14 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  FileText, Plus, Download, Loader2, Search, Pencil, Eye,
-  MoreVertical, Scale, CalendarDays, User, Briefcase, ChevronLeft,
-  ShieldCheck, Printer, X,
+  FileText, Plus, Loader2, Search, Pencil,
+  Scale, CalendarDays, User, Briefcase, ChevronLeft, Download,
 } from 'lucide-react';
-import DocxPreview, { type DocxPreviewHandle } from '@/components/DocxPreview';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useToast } from '@/hooks/use-toast';
 import { formatDateShort } from '@/lib/formatters';
@@ -34,10 +29,6 @@ const FeeStatements = () => {
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
   const [search, setSearch] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [previewing, setPreviewing] = useState<string | null>(null);
-  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
-  const [securePreviewing, setSecurePreviewing] = useState<string | null>(null);
-  const docxPreviewRef = useRef<DocxPreviewHandle>(null);
 
   const filtered = statements.filter(s =>
     !search ||
@@ -50,40 +41,14 @@ const FeeStatements = () => {
   const totalTax     = filtered.reduce((sum, s) => sum + Number(s.tax_amount), 0);
   const totalAmount  = filtered.reduce((sum, s) => sum + Number(s.total_amount), 0);
 
-  const previewSecure = async (s: FeeStatementRecord) => {
-    setSecurePreviewing(s.id);
-    try {
-      const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
-      const html = await generateFeeStatementHtml(s);
-      setPreviewHtml(html);
-    } catch (e: unknown) {
-      toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
-    } finally { setSecurePreviewing(null); }
-  };
-
-  const previewDocx = async (s: FeeStatementRecord) => {
-    setPreviewing(s.id);
-    try {
-      const { generateFeeStatementDocxBlob } = await import('@/lib/export-fee-statement-docx');
-      const blob = await generateFeeStatementDocxBlob(s);
-      await docxPreviewRef.current?.previewBlob(blob);
-    } catch (e: unknown) {
-      toast({ title: 'خطأ في المعاينة', description: (e as Error).message, variant: 'destructive' });
-    } finally { setPreviewing(null); }
-  };
-
   const downloadPdf = async (s: FeeStatementRecord) => {
     setDownloading(`pdf-${s.id}`);
-    try { const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads'); await downloadFeeStatementPdf(s); }
-    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
-    finally { setDownloading(null); }
-  };
-
-  const downloadDocx = async (s: FeeStatementRecord) => {
-    setDownloading(`docx-${s.id}`);
-    try { const { exportFeeStatementDocx } = await import('@/lib/export-fee-statement-docx'); await exportFeeStatementDocx(s); }
-    catch (e: unknown) { toast({ title: 'خطأ في التحميل', description: e.message, variant: 'destructive' }); }
-    finally { setDownloading(null); }
+    try {
+      const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
+      await downloadFeeStatementPdf(s);
+    } catch (e: unknown) {
+      toast({ title: 'خطأ في التحميل', description: (e as Error).message, variant: 'destructive' });
+    } finally { setDownloading(null); }
   };
 
   const openEdit = (s: FeeStatementRecord) => { setEditStatement(s); setDialogOpen(true); };
@@ -178,20 +143,17 @@ const FeeStatements = () => {
       ) : (
         <div className="space-y-3">
           {filtered.map(s => {
-            const caseNums = getCaseNumbers(s);
-            const expTotal = (s.fee_statement_items || []).reduce((sum, i) => sum + Number(i.amount), 0);
-            const isPdfLoading  = downloading === `pdf-${s.id}`;
-            const isDocxLoading = downloading === `docx-${s.id}`;
-            const isPreviewing  = previewing === s.id;
+            const caseNums  = getCaseNumbers(s);
+            const expTotal  = (s.fee_statement_items || []).reduce((sum, i) => sum + Number(i.amount), 0);
+            const isPdfLoading = downloading === `pdf-${s.id}`;
             const caseCount = s.fee_statement_cases?.length || (s.case_id ? 1 : 0);
 
             return (
               <Card key={s.id} className="border border-border hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-md transition-all duration-150 overflow-hidden">
                 <CardContent className="p-0">
-                  {/* ── Top bar: رقم البيان + الموكل + إجراءات ── */}
+                  {/* ── Top bar ── */}
                   <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-border/60 bg-muted/20">
                     <div className="flex items-center gap-3">
-                      {/* رقم البيان */}
                       <div className="flex items-center gap-2">
                         <div className="h-8 w-8 rounded-md bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center flex-shrink-0">
                           <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -202,12 +164,10 @@ const FeeStatements = () => {
                         </div>
                       </div>
                       <Separator orientation="vertical" className="h-6" />
-                      {/* الموكل */}
                       <div className="flex items-center gap-1.5">
                         <User className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                         <span className="text-sm font-semibold text-foreground">{s.clients?.full_name || '—'}</span>
                       </div>
-                      {/* ملفات */}
                       {caseCount > 0 && (
                         <Badge variant="secondary" className="text-[10px] gap-1">
                           <Briefcase className="h-2.5 w-2.5" />
@@ -215,7 +175,6 @@ const FeeStatements = () => {
                         </Badge>
                       )}
                     </div>
-                    {/* التاريخ */}
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <CalendarDays className="h-3.5 w-3.5" />
                       {formatDateShort(s.created_at)}
@@ -224,7 +183,6 @@ const FeeStatements = () => {
 
                   {/* ── Body ── */}
                   <div className="flex flex-wrap items-center gap-x-0 gap-y-0 p-0">
-                    {/* أرقام الملفات */}
                     {(caseNums || s.fee_statement_cases?.length) ? (
                       <div className="px-4 py-3 border-b sm:border-b-0 sm:border-l border-border/60 min-w-[160px] flex-1">
                         <p className="text-[10px] text-muted-foreground mb-0.5">أرقام الملفات</p>
@@ -289,39 +247,7 @@ const FeeStatements = () => {
 
                       <Separator orientation="vertical" className="h-4" />
 
-                      {/* معاينة آمنة */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
-                        onClick={() => previewSecure(s)}
-                        disabled={securePreviewing === s.id}
-                      >
-                        {securePreviewing === s.id
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <ShieldCheck className="h-3.5 w-3.5" />}
-                        <span className="hidden sm:inline">معاينة آمنة</span>
-                      </Button>
-
-                      <Separator orientation="vertical" className="h-4" />
-
-                      {/* معاينة Word */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
-                        onClick={() => previewDocx(s)}
-                        disabled={isPreviewing}
-                      >
-                        {isPreviewing
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <Eye className="h-3.5 w-3.5" />}
-                        <span className="hidden sm:inline">Word</span>
-                      </Button>
-
-                      <Separator orientation="vertical" className="h-4" />
-
-                      {/* PDF */}
+                      {/* تحميل PDF */}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -334,22 +260,6 @@ const FeeStatements = () => {
                           : <Download className="h-3.5 w-3.5" />}
                         PDF
                       </Button>
-
-                      <Separator orientation="vertical" className="h-4" />
-
-                      {/* Word */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 text-xs text-blue-700 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950"
-                        onClick={() => downloadDocx(s)}
-                        disabled={isDocxLoading}
-                      >
-                        {isDocxLoading
-                          ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          : <FileText className="h-3.5 w-3.5" />}
-                        Word
-                      </Button>
                     </div>
 
                     {/* معاينة كاملة */}
@@ -359,7 +269,7 @@ const FeeStatements = () => {
                         size="sm"
                         className="h-7 gap-1.5 text-xs border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950"
                       >
-                        <span className="hidden sm:inline">معاينة كاملة</span>
+                        <span className="hidden sm:inline">معاينة</span>
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
@@ -377,58 +287,6 @@ const FeeStatements = () => {
         onCreated={refetch}
         editData={editStatement}
       />
-      <DocxPreview ref={docxPreviewRef} title="معاينة بيان الأتعاب" />
-
-      {/* ── Secure Preview Modal ── */}
-      {previewHtml && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 flex flex-col"
-          onClick={() => setPreviewHtml(null)}
-        >
-          {/* Toolbar */}
-          <div
-            className="flex-shrink-0 flex items-center justify-between bg-gray-900 px-4 py-2 gap-3"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-emerald-400" />
-              <span className="text-white font-semibold text-sm">معاينة بيان الأتعاب الآمن</span>
-              <span className="text-gray-400 text-xs">Note d'honoraires sécurisée</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 gap-1.5 text-xs border-gray-600 text-gray-200 hover:bg-gray-700"
-                onClick={() => {
-                  const w = window.open('', '_blank');
-                  if (w) { w.document.write(previewHtml); w.document.close(); w.print(); }
-                }}
-              >
-                <Printer className="h-3.5 w-3.5" /> طباعة
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 w-7 p-0 text-gray-400 hover:text-white hover:bg-gray-700"
-                onClick={() => setPreviewHtml(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          {/* iframe */}
-          <div className="flex-1 bg-gray-100 flex items-start justify-center p-4 overflow-auto" onClick={e => e.stopPropagation()}>
-            <iframe
-              srcDoc={previewHtml}
-              className="w-[210mm] min-h-[297mm] shadow-2xl border-0 bg-white"
-              title="معاينة بيان الأتعاب"
-              sandbox="allow-same-origin allow-popups"
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 };

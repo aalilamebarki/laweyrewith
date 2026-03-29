@@ -222,13 +222,16 @@ const buildStatementData = (statement: FeeStatementRecord) => {
 };
 
 export const downloadFeeStatementPdf = async (statement: FeeStatementRecord) => {
-  const { generateFeeStatementPDF } = await import('@/lib/generate-fee-statement-pdf');
-  const pdfBlob = await generateFeeStatementPDF(buildStatementData(statement));
-  downloadBlob(pdfBlob, `${statement.statement_number}.pdf`);
+  const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+  const html    = await generateFeeStatementHtml(statement);
+  const pdfBlob = await htmlToPdfBlob(html);
+  const clientName = statement.clients?.full_name || '';
+  downloadBlob(pdfBlob, `بيان_أتعاب_${clientName}_${statement.statement_number}.pdf`);
 };
 
 export const previewFeeStatementPdf = async (statement: FeeStatementRecord) => {
-  const { generateFeeStatementPDF } = await import('@/lib/generate-fee-statement-pdf');
-  const pdfBlob = await generateFeeStatementPDF(buildStatementData(statement));
+  const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
+  const html    = await generateFeeStatementHtml(statement);
+  const pdfBlob = await htmlToPdfBlob(html);
   previewBlob(pdfBlob);
 };
