@@ -44,7 +44,8 @@ const MUTED  = '8496aa';
 const NAVY   = '1a3a5c';
 const CASE_BG = '2a4a6e';
 
-const FONT = 'Calibri';
+const FONT    = 'Calibri';
+const AR_FONT = 'Noto Kufi Arabic';
 const fmtAmt = (n: number): string => fmtMoney(n);
 
 function dateFr(d: string | null | undefined): string {
@@ -136,7 +137,15 @@ function centerPara(runs: TextRun[], opts?: { spacing?: { before?: number; after
 }
 
 function arRun(text: string, o: { bold?: boolean; size?: number; color?: string } = {}): TextRun {
-  return new TextRun({ text, font: FONT, size: (o.size || 12) * 2, bold: o.bold, color: o.color || DARK, rightToLeft: true });
+  return new TextRun({
+    text,
+    font: { ascii: FONT, hAnsi: FONT, cs: AR_FONT },
+    size: (o.size || 12) * 2,
+    bold: o.bold,
+    boldComplexScript: o.bold,
+    color: o.color || DARK,
+    rightToLeft: true,
+  });
 }
 
 function frRun(text: string, o: { bold?: boolean; size?: number; color?: string; font?: string } = {}): TextRun {
@@ -144,13 +153,14 @@ function frRun(text: string, o: { bold?: boolean; size?: number; color?: string;
 }
 
 function cell(paras: Paragraph[], o: {
-  w?: number; bg?: string; borders?: ReturnType<typeof THIN_BORDER>;
+  w?: number; wType?: (typeof WidthType)[keyof typeof WidthType];
+  bg?: string; borders?: ReturnType<typeof THIN_BORDER>;
   colspan?: number; vAlign?: (typeof VerticalAlign)[keyof typeof VerticalAlign];
   pad?: typeof CELL_PAD;
 } = {}): TableCell {
   return new TableCell({
     children: paras,
-    width: o.w ? { size: o.w, type: WidthType.PERCENTAGE } : undefined,
+    width: o.w ? { size: o.w, type: o.wType ?? WidthType.PERCENTAGE } : undefined,
     shading: o.bg ? { type: ShadingType.CLEAR, fill: o.bg } : undefined,
     borders: o.borders || THIN_BORDER(),
     columnSpan: o.colspan,
@@ -248,20 +258,26 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   /* ═══ BUILD WORD HEADER (lawyer info + icon + accent separator) ═══ */
   const headerChildren: (Paragraph | Table)[] = [];
 
+  /* A4 content width: 11906 - 800 (L) - 800 (R) = 10306 twips
+     Header 3 columns: FR=4100 | Icon=2100 | AR=4100 = 10300 twips */
+  const HDR_FR = 4100;
+  const HDR_IC = 2100;
+  const HDR_AR = 4100;
+
   const iconPara = iconImgBuf
     ? new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { before: 0, after: 0 },
         children: [new ImageRun({
           data: iconImgBuf,
-          transformation: { width: 55, height: 60 },
+          transformation: { width: 68, height: 75 },
           type: 'png',
         })],
       })
-    : centerPara([frRun('⚖', { size: 22, color: ACCENT })]);
+    : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
 
   headerChildren.push(new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
     layout: TableLayoutType.FIXED,
     rows: [new TableRow({
       children: [
@@ -269,9 +285,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
           frPara([frRun(`Maître ${lawyerFr}`, { bold: true, size: 15, color: DARK })]),
           frPara([frRun(barLineFr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
           ...(phone ? [frPara([frRun(`Tél : ${phone}`, { size: 12, color: MUTED })], { spacing: { before: 30 } })] : []),
-        ], { w: 40, borders: NO_BORDER() }),
+        ], { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
 
-        cell([iconPara], { w: 20, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
+        cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
 
         cell([
           arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
@@ -280,7 +296,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
             arRun('رقم الهاتف: ', { size: 12, color: MUTED }),
             frRun(phone, { size: 12, color: MUTED }),
           ], { spacing: { before: 30 } })] : []),
-        ], { w: 40, borders: NO_BORDER() }),
+        ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
     })],
   }));
