@@ -16,8 +16,6 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
-  Footer as DocxFooter,
-  Header as DocxHeader,
   ImageRun,
   Packer,
   Paragraph,
@@ -254,11 +252,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     iconImgBuf = await svgToPngBuffer(legalIconSvg(lawyerAr || lawyerFr), 100, 110);
   } catch { /* icon optional */ }
 
-  /* ═══ BUILD WORD HEADER (lawyer info + icon + accent separator) ═══ */
-  const headerChildren: (Paragraph | Table)[] = [];
+  /* ═══ BUILD LETTERHEAD (placed in document body — first page only, no Word header) ═══ */
 
   /* A4 content width: 11906 - 800 (L) - 800 (R) = 10306 twips
-     Header 3 columns: FR=4100 | Icon=2100 | AR=4100 = 10300 twips */
+     3 columns: FR=4100 | Icon=2100 | AR=4100 = 10300 twips */
   const HDR_FR = 4100;
   const HDR_IC = 2100;
   const HDR_AR = 4100;
@@ -275,18 +272,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       })
     : centerPara([frRun('⚖', { size: 24, color: ACCENT })]);
 
-  /* Header-specific Arabic paragraph — NO bidirectional (Word Mobile ignores
-     <w:bidi/> inside page headers). Physical RIGHT alignment + RTL runs only. */
-  const hdrArPara = (runs: TextRun[], sp?: { before?: number; after?: number }) =>
-    new Paragraph({
-      alignment: AlignmentType.RIGHT,
-      spacing: sp || { before: 0, after: 0 },
-      children: runs,
-    });
+  const children: (Paragraph | Table)[] = [];
 
-  /* LTR cell order: French (left) → Icon (center) → Arabic (right)
-     No visuallyRightToLeft — that flag rotates Arabic text in Word Mobile. */
-  headerChildren.push(new Table({
+  /* Letterhead table — LTR cell order: French(left) | Icon(center) | Arabic(right) */
+  children.push(new Table({
     width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
     columnWidths: [HDR_FR, HDR_IC, HDR_AR],
     layout: TableLayoutType.FIXED,
@@ -301,26 +290,23 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         cell([iconPara], { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER(), vAlign: VerticalAlign.CENTER }),
 
         cell([
-          hdrArPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
-          hdrArPara([arRun(barLineAr, { size: 12, color: ACCENT })], { before: 40 }),
-          ...(phone ? [hdrArPara([
+          arPara([arRun(`الأستاذ ${lawyerAr}`, { bold: true, size: 15, color: DARK })]),
+          arPara([arRun(barLineAr, { size: 12, color: ACCENT })], { spacing: { before: 40 } }),
+          ...(phone ? [arPara([
             frRun(phone, { size: 12, color: MUTED }),
             arRun(' :رقم الهاتف', { size: 12, color: MUTED }),
-          ], { before: 30 })] : []),
+          ], { spacing: { before: 30 } })] : []),
         ], { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
     })],
   }));
 
-  headerChildren.push(new Paragraph({
-    spacing: { before: 40, after: 0 },
+  /* Accent separator line under letterhead */
+  children.push(new Paragraph({
+    spacing: { before: 40, after: 60 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 3, color: ACCENT } },
     children: [],
   }));
-
-  const wordHeader = new DocxHeader({ children: headerChildren });
-
-  const children: (Paragraph | Table)[] = [];
 
   /* ═══ TITLE ROW — PDF: بيان الأتعاب(right) | number(center) | Note(left)
      Word: Note(left=cell0) | number(center=cell1) | بيان(right=cell2) ═══ */
@@ -745,11 +731,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       },
     },
     sections: [{
-      headers: { default: wordHeader },
       properties: {
         page: {
           size: { width: 11906, height: 16838 },
-          margin: { top: 1800, right: 800, bottom: 720, left: 800, header: 400, footer: 300 },
+          margin: { top: 720, right: 800, bottom: 720, left: 800 },
         },
       },
       children,
