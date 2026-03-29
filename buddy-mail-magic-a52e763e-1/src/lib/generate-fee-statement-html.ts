@@ -1,15 +1,17 @@
 /**
  * generate-fee-statement-html.ts
  * بيان الأتعاب والمصاريف — نفس تصميم وصل الأداء حرفياً
- * Same layout, same colors, same security features as generate-receipt-html.ts
- * Difference: fees/expenses table replaces the single amount block.
+ *
+ * Identical palette, header, guilloche, security bar as generate-receipt-html.ts.
+ * The key difference: fees & expenses are shown in a detailed per-case table
+ * with lawyer fees + itemised expenses + per-case subtotals + financial summary.
  */
 
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { numberToArabicWords, formatDateArabic } from '@/lib/formatters';
 import { computeSecuritySeal, guillochePattern } from '@/lib/generate-receipt-html';
 
-// ─── Shared palette (IDENTICAL to receipt) ───────────────────────────────────
+// ─── Shared palette — IDENTICAL to generate-receipt-html.ts ──────────────────
 const DARK   = '#2c3e50';
 const ACCENT = '#5b7fa6';
 const BORDER = '#d4dce8';
@@ -24,16 +26,16 @@ function esc(s: string | null | undefined): string {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// ─── Amount formatter ─────────────────────────────────────────────────────────
+function fmtAmt(n: number): string {
+  return n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 // ─── French date ──────────────────────────────────────────────────────────────
 function dateFr(d: string | null | undefined): string {
   if (!d) return '';
   try { return new Date(d).toLocaleDateString('fr-MA', { year: 'numeric', month: 'long', day: 'numeric' }); }
   catch { return d ?? ''; }
-}
-
-// ─── Amount formatter ─────────────────────────────────────────────────────────
-function fmtAmt(n: number): string {
-  return n.toLocaleString('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // ─── French number words ──────────────────────────────────────────────────────
@@ -72,15 +74,17 @@ function numberToFrenchWords(n: number): string {
 // ─── Moroccan city → Arabic ───────────────────────────────────────────────────
 const CITY_AR: Record<string, string> = {
   'rabat':'الرباط','sale':'سلا','salé':'سلا','casablanca':'الدار البيضاء',
-  'fes':'فاس','fez':'فاس','fès':'فاس','marrakech':'مراكش','tanger':'طنجة',
+  'dar el beida':'الدار البيضاء','fes':'فاس','fez':'فاس','fès':'فاس',
+  'marrakech':'مراكش','marrakesh':'مراكش','tanger':'طنجة','tangier':'طنجة',
   'agadir':'أكادير','meknes':'مكناس','meknès':'مكناس','oujda':'وجدة',
   'kenitra':'القنيطرة','kénitra':'القنيطرة','tetouan':'تطوان','tétouan':'تطوان',
+  'nador':'الناظور','khouribga':'خريبكة','beni mellal':'بني ملال',
+  'settat':'سطات','safi':'آسفي','el jadida':'الجديدة',
 };
 function cityAr(c: string): string { return CITY_AR[c.toLowerCase().trim()] || c; }
 
-// ─── Legal icon SVG (identical to receipt) ───────────────────────────────────
+// ─── Legal scales SVG icon (deterministic color from lawyer name) ─────────────
 function legalIconSvg(name: string): string {
-  // Simple deterministic hue from name (same as receipt)
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff;
   const hue  = 190 + (h % 50);
@@ -101,16 +105,21 @@ function legalIconSvg(name: string): string {
   </svg>`;
 }
 
+// ─── Microtext ribbon ─────────────────────────────────────────────────────────
+function microtextLine(num: string): string {
+  const unit = ` · ${num} · وثيقة قانونية أصلية · Document Légal Authentique`;
+  return unit.repeat(12);
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promise<string> {
   const lh = stmt.letterheads;
 
+  // Lawyer / office info
   const lawyerAr = lh?.lawyer_name  || '';
   const lawyerFr = lh?.name_fr      || lawyerAr;
   const titleAr  = lh?.title_ar     || 'المحامي';
   const titleFr  = lh?.title_fr     || 'Avocat';
-  const barAr    = lh?.bar_name_ar  || '';
-  const barFr    = lh?.bar_name_fr  || barAr;
   const address  = lh?.address      || '';
   const city     = lh?.city         || '';
   const phone    = lh?.phone        || '';
@@ -120,25 +129,32 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   const barLineAr = city ? `المحامي بهيئة المحامين بـ${cityInAr}` : (titleAr || 'المحامي');
   const barLineFr = city ? `Avocat au Barreau de ${city}`          : (titleFr || 'Avocat');
 
+  // Client
   const clientName = stmt.clients?.full_name || 'غير محدد';
   const clientCin  = stmt.clients?.cin       || '';
 
-  const totalAmount = Number(stmt.total_amount);
-  const lawyerFees  = Number(stmt.lawyer_fees);
-  const taxAmount   = Number(stmt.tax_amount);
-  const taxRate     = Number(stmt.tax_rate);
+  // Grand totals (from stmt-level fields)
+  const totalAmount  = Number(stmt.total_amount  || 0);
+  const lawyerFeesHT = Number(stmt.lawyer_fees   || 0);
+  const taxAmount    = Number(stmt.tax_amount     || 0);
+  const taxRate      = Number(stmt.tax_rate       || 0);
+
+  // All items across all cases
+  const allItems = stmt.fee_statement_items ?? [];
+  const totalExpenses = allItems.reduce((s, i) => s + Number(i.amount), 0);
 
   const tafkeet   = numberToArabicWords(totalAmount);
-  const tafkeetFr = numberToFrenchWords(totalAmount);
+  const tafkeetFr = numberToFrenchWords(Math.round(totalAmount));
   const arDate    = formatDateArabic(stmt.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
   const frDate    = dateFr(stmt.created_at);
+  const micro     = microtextLine(stmt.statement_number);
 
-  // ── Legal text (adapted for fees) ──
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدّم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ أتعابه والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهماً مغربياً (${tafkeet})، ويُعتبر هذا البيان سنداً نهائياً بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
+  // ── Legal text ────────────────────────────────────────────────────────────
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدّم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهماً مغربياً (${tafkeet})، ويُعتبر هذا البيان سنداً نهائياً بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
 
-  const legalFr = `Maître ${lawyerFr || lawyerAr || "l'Avocat"}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir fourni ses services juridiques à M./Mme ${clientName} pour un montant d'honoraires et de débours de ${fmtAmt(totalAmount)} dirhams marocains (${tafkeetFr}). La présente note vaut titre définitif dudit montant.`.replace(/\s+/g, ' ').trim();
+  const legalFr = `Maître ${lawyerFr || lawyerAr || "l'Avocat"}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir fourni ses services juridiques à M./Mme ${clientName} pour un montant d'honoraires et de débours de ${fmtAmt(totalAmount)} dirhams marocains (${tafkeetFr}). La présente note d'honoraires vaut titre définitif dudit montant.`.replace(/\s+/g, ' ').trim();
 
-  // ── QR codes & seal ──
+  // ── QR codes & security seal ───────────────────────────────────────────────
   const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/verify-fee/${stmt.signature_uuid || ''}`;
   const QRCode    = (await import('qrcode')).default;
   const qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
@@ -152,31 +168,28 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   const sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
   const guilloche = guillochePattern(`${ACCENT}18`);
 
-  // ── Info rows (same structure as receipt) ──
+  // ── Info table rows ────────────────────────────────────────────────────────
   const rows: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
-  if (clientName)                  rows.push({ ar: 'الموكِّل',          fr: 'Client',              val: clientName, bold: true });
-  if (clientCin)                   rows.push({ ar: 'بطاقة التعريف',     fr: 'CIN',                 val: clientCin });
-  if (stmt.power_of_attorney_date) rows.push({ ar: 'تاريخ الوكالة',     fr: 'Date de procuration', val: formatDateArabic(stmt.power_of_attorney_date, { year: 'numeric', month: 'long', day: 'numeric' }) });
+  if (clientName)                  rows.push({ ar: 'الموكِّل',         fr: 'Client',              val: clientName, bold: true });
+  if (clientCin)                   rows.push({ ar: 'بطاقة التعريف',    fr: 'CIN',                 val: clientCin });
+  if (stmt.power_of_attorney_date) rows.push({ ar: 'تاريخ الوكالة',    fr: 'Date de procuration', val: formatDateArabic(stmt.power_of_attorney_date, { year: 'numeric', month: 'long', day: 'numeric' }) });
 
-  // Case info: prefer first case or single case
   const hasCaseBlocks = (stmt.fee_statement_cases?.length ?? 0) > 0;
-  const firstCase = hasCaseBlocks
-    ? stmt.fee_statement_cases![0].cases
-    : stmt.cases;
+  const firstCase = hasCaseBlocks ? stmt.fee_statement_cases![0].cases : stmt.cases;
 
-  if (firstCase?.case_number) rows.push({ ar: 'رقم الملف',      fr: 'N° Dossier', val: firstCase.case_number });
-  if (firstCase?.court)       rows.push({ ar: 'المحكمة',         fr: 'Tribunal',   val: firstCase.court });
-  if (firstCase?.case_type)   rows.push({ ar: 'طبيعة النزاع',    fr: 'Nature',     val: firstCase.case_type });
+  if (firstCase?.case_number) rows.push({ ar: 'رقم الملف',     fr: 'N° Dossier', val: firstCase.case_number });
+  if (firstCase?.court)       rows.push({ ar: 'المحكمة',        fr: 'Tribunal',   val: firstCase.court });
+  if (firstCase?.case_type)   rows.push({ ar: 'طبيعة النزاع',   fr: 'Nature',     val: firstCase.case_type });
   if (hasCaseBlocks && (stmt.fee_statement_cases?.length ?? 0) > 1) {
-    rows.push({ ar: 'عدد الملفات', fr: 'Nb de dossiers', val: String(stmt.fee_statement_cases!.length) });
+    rows.push({ ar: 'عدد الملفات', fr: 'Nombre de dossiers', val: String(stmt.fee_statement_cases!.length) });
   }
 
   const infoRows = rows.map((r, i) => `
   <tr style="background:${i % 2 === 0 ? WHITE : BG};">
     <td style="width:30%; padding:8px 12px; border-bottom:1px solid ${BORDER};
                border-left:2px solid ${ACCENT}; text-align:right; vertical-align:middle;">
-      <div style="font-weight:700; color:${DARK}; font-size:12px; text-align:right;">${esc(r.ar)}</div>
-      <div style="color:${MUTED}; font-size:12px; direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
+      <div style="font-weight:700; color:${DARK}; font-size:12px;">${esc(r.ar)}</div>
+      <div style="color:${MUTED}; font-size:11px; direction:ltr; text-align:left; margin-top:1px;">${esc(r.fr)}</div>
     </td>
     <td style="padding:8px 14px; border-bottom:1px solid ${BORDER};
                text-align:${r.bold ? 'center' : 'right'};
@@ -187,59 +200,230 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     </td>
   </tr>`).join('');
 
-  // ── Fees table rows ──
-  let feesTableRows = '';
+  // ── Fees & Expenses table body ─────────────────────────────────────────────
+  //
+  //  Structure per case:
+  //    [case header row — NAVY, colspan=3]
+  //    [lawyer fees row]
+  //    [expense item rows — indented]
+  //    [per-case subtotal row]
+  //
+  //  Then summary section:
+  //    [total lawyer fees HT]
+  //    [total expenses/débours]
+  //    [TVA]
+  //    [Total TTC — NAVY]
+  //
+  let feesBodyRows = '';
 
   if (hasCaseBlocks) {
-    // Multi-case
-    feesTableRows = (stmt.fee_statement_cases ?? []).map((fc, idx) => {
+    // ── Multiple cases (or 1 case via fee_statement_cases) ──────────────────
+    for (let idx = 0; idx < stmt.fee_statement_cases!.length; idx++) {
+      const fc       = stmt.fee_statement_cases![idx];
       const caseInfo = fc.cases;
-      const fcItems  = (stmt.fee_statement_items ?? []).filter(i => i.case_id === fc.case_id);
-      const expTotal = fcItems.reduce((s, i) => s + Number(i.amount), 0);
-      const bg       = idx % 2 === 0 ? WHITE : BG;
+      const fcItems  = allItems.filter(i => i.case_id === fc.case_id);
+      const fcExpenses = fcItems.reduce((s, i) => s + Number(i.amount), 0);
+      const fcFees     = Number(fc.lawyer_fees);
+      const fcSubtotal = fcFees + fcExpenses;
 
-      const itemRows = fcItems.length > 0 ? fcItems.map(item => `
+      // Case section header (NAVY background)
+      const caseLabel = [
+        caseInfo?.case_number ? `[${esc(caseInfo.case_number)}]` : '',
+        caseInfo?.title        ? esc(caseInfo.title)             : '',
+        caseInfo?.court        ? `— ${esc(caseInfo.court)}`      : '',
+      ].filter(Boolean).join(' ');
+
+      feesBodyRows += `
+      <!-- ── Case header ── -->
+      <tr>
+        <td colspan="3" style="
+          padding:7px 12px;
+          background:${NAVY};
+          color:${WHITE};
+          font-weight:700;
+          font-size:11.5px;
+          text-align:right;
+          border-bottom:1px solid rgba(255,255,255,0.15);
+        ">
+          ${caseLabel || `الملف ${idx + 1}`}
+          ${caseInfo?.case_type ? `<span style="font-weight:400; font-size:10px; opacity:0.75; margin-right:8px;">${esc(caseInfo.case_type)}</span>` : ''}
+        </td>
+      </tr>`;
+
+      // Lawyer fees row (only if fees > 0)
+      if (fcFees > 0) {
+        feesBodyRows += `
+      <tr style="background:${idx % 2 === 0 ? WHITE : BG};">
+        <td style="padding:7px 12px 7px 18px; border-bottom:1px solid ${BORDER};
+                   text-align:right; font-size:12px; color:${DARK}; direction:rtl;">
+          أتعاب المحاماة
+          <span style="color:${MUTED}; font-size:10.5px; margin-right:6px; direction:ltr; display:inline-block;">
+            Honoraires d'avocat HT
+          </span>
+        </td>
+        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
+          ${fmtAmt(fcFees)}
+        </td>
+        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:12px; color:${MUTED};">
+          —
+        </td>
+      </tr>`;
+      }
+
+      // Expense item rows (indented)
+      for (const item of fcItems) {
+        feesBodyRows += `
       <tr style="background:${BG};">
-        <td colspan="2" style="padding:3px 14px 3px 22px; border-bottom:1px solid ${BORDER};
-            font-size:10.5px; color:${MUTED}; direction:rtl;">↳ ${esc(item.description)}</td>
-        <td style="padding:3px 10px; border-bottom:1px solid ${BORDER};
-            text-align:left; direction:ltr; font-size:10.5px; color:${DARK};">
+        <td style="padding:5px 12px 5px 28px; border-bottom:1px solid ${BORDER};
+                   text-align:right; font-size:11px; color:${DARK}; direction:rtl;">
+          <span style="color:${ACCENT}; margin-left:4px;">·</span> ${esc(item.description)}
+          <span style="color:${MUTED}; font-size:10px; margin-right:4px; direction:ltr; display:inline-block;">Débours</span>
+        </td>
+        <td style="padding:5px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:11px; color:${MUTED};">
+          —
+        </td>
+        <td style="padding:5px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:11px; color:${DARK}; white-space:nowrap;">
           ${fmtAmt(Number(item.amount))}
         </td>
-      </tr>`).join('') : '';
+      </tr>`;
+      }
 
-      return `
-      <tr style="background:${bg};">
-        <td style="padding:7px 12px; border-bottom:1px solid ${BORDER}; direction:rtl; vertical-align:top;">
-          <div style="font-weight:700; font-size:12px; color:${DARK};">${esc(caseInfo?.title || '—')}</div>
-          ${caseInfo?.case_number ? `<div style="font-size:10px; color:${MUTED}; direction:ltr;">${esc(caseInfo.case_number)}</div>` : ''}
-          ${caseInfo?.court ? `<div style="font-size:10px; color:${MUTED};">${esc(caseInfo.court)}</div>` : ''}
+      // Per-case subtotal row (only if case has both fees and expenses)
+      if (fcFees > 0 && fcExpenses > 0) {
+        feesBodyRows += `
+      <tr style="background:${BG}; border-top:1px solid ${BORDER};">
+        <td style="padding:6px 12px; border-bottom:1.5px solid ${BORDER};
+                   text-align:right; font-size:11px; font-weight:700; color:${DARK}; direction:rtl;">
+          إجمالي الملف
+          <span style="color:${MUTED}; font-size:10px; font-weight:400; margin-right:6px; direction:ltr; display:inline-block;">
+            Sous-total dossier
+          </span>
         </td>
-        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER}; text-align:left; direction:ltr;
-            font-size:12px; color:${DARK}; white-space:nowrap; vertical-align:middle;">
-          ${fmtAmt(Number(fc.lawyer_fees))}
+        <td style="padding:6px 10px; border-bottom:1.5px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:11px; font-weight:700; color:${DARK}; white-space:nowrap;">
+          ${fmtAmt(fcFees)}
         </td>
-        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER}; text-align:left; direction:ltr;
-            font-size:12px; color:${DARK}; white-space:nowrap; vertical-align:middle;">
-          ${expTotal > 0 ? fmtAmt(expTotal) : '—'}
+        <td style="padding:6px 10px; border-bottom:1.5px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:11px; font-weight:700; color:${DARK}; white-space:nowrap;">
+          ${fmtAmt(fcExpenses)}
         </td>
-      </tr>
-      ${itemRows}`;
-    }).join('');
-  } else if ((stmt.fee_statement_items?.length ?? 0) > 0) {
-    // Single case, items only
-    feesTableRows = (stmt.fee_statement_items ?? []).map((item, idx) => `
-    <tr style="background:${idx % 2 === 0 ? WHITE : BG};">
-      <td colspan="2" style="padding:7px 12px; border-bottom:1px solid ${BORDER}; direction:rtl; font-size:12px; color:${DARK};">
-        ${esc(item.description)}
+      </tr>`;
+      }
+    }
+
+  } else if (allItems.length > 0) {
+    // ── Single case, items only (no fee_statement_cases) ─────────────────────
+    for (let idx = 0; idx < allItems.length; idx++) {
+      const item = allItems[idx];
+      feesBodyRows += `
+      <tr style="background:${idx % 2 === 0 ? WHITE : BG};">
+        <td colspan="2" style="padding:7px 12px; border-bottom:1px solid ${BORDER};
+                               text-align:right; font-size:12px; color:${DARK}; direction:rtl;">
+          ${esc(item.description)}
+        </td>
+        <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                   text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
+          ${fmtAmt(Number(item.amount))}
+        </td>
+      </tr>`;
+    }
+
+  } else if (lawyerFeesHT > 0) {
+    // ── Fees only, no case blocks and no items ────────────────────────────────
+    feesBodyRows += `
+    <tr style="background:${WHITE};">
+      <td style="padding:8px 12px; border-bottom:1px solid ${BORDER};
+                 text-align:right; font-size:12px; color:${DARK};">
+        أتعاب المحاماة
+        <span style="color:${MUTED}; font-size:10.5px; margin-right:6px; direction:ltr; display:inline-block;">
+          Honoraires d'avocat HT
+        </span>
       </td>
-      <td style="padding:7px 10px; border-bottom:1px solid ${BORDER}; text-align:left; direction:ltr;
-          font-size:12px; color:${DARK}; white-space:nowrap;">
-        ${fmtAmt(Number(item.amount))}
+      <td style="padding:8px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; color:${DARK}; white-space:nowrap;">
+        ${fmtAmt(lawyerFeesHT)}
       </td>
-    </tr>`).join('');
+      <td style="padding:8px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; color:${MUTED};">
+        —
+      </td>
+    </tr>`;
   }
 
+  // ── Financial summary rows ─────────────────────────────────────────────────
+  const summaryRows = `
+    <!-- Separator before summary -->
+    <tr><td colspan="3" style="height:4px; background:${BG};"></td></tr>
+
+    <!-- Total lawyer fees HT -->
+    ${lawyerFeesHT > 0 ? `
+    <tr style="background:${BG};">
+      <td style="padding:7px 12px; border-bottom:1px solid ${BORDER};
+                 text-align:right; font-size:11.5px; font-weight:700; color:${DARK}; direction:rtl;">
+        مجموع الأتعاب HT
+        <span style="color:${MUTED}; font-size:10px; font-weight:400; margin-right:6px; direction:ltr; display:inline-block;">
+          Total honoraires HT
+        </span>
+      </td>
+      <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; font-weight:700; color:${DARK}; white-space:nowrap;">
+        ${fmtAmt(lawyerFeesHT)}
+      </td>
+      <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; color:${MUTED};">—</td>
+    </tr>` : ''}
+
+    <!-- Total expenses / débours -->
+    ${totalExpenses > 0 ? `
+    <tr style="background:${WHITE};">
+      <td style="padding:7px 12px; border-bottom:1px solid ${BORDER};
+                 text-align:right; font-size:11.5px; font-weight:700; color:${DARK}; direction:rtl;">
+        مجموع المصاريف القضائية
+        <span style="color:${MUTED}; font-size:10px; font-weight:400; margin-right:6px; direction:ltr; display:inline-block;">
+          Total débours
+        </span>
+      </td>
+      <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; color:${MUTED};">—</td>
+      <td style="padding:7px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:12px; font-weight:700; color:${DARK}; white-space:nowrap;">
+        ${fmtAmt(totalExpenses)}
+      </td>
+    </tr>` : ''}
+
+    <!-- TVA -->
+    ${taxAmount > 0 ? `
+    <tr style="background:${BG};">
+      <td colspan="2" style="padding:6px 12px; border-bottom:1px solid ${BORDER};
+                 text-align:right; font-size:11px; color:${MUTED}; direction:rtl;">
+        الضريبة على القيمة المضافة ${taxRate}%
+        <span style="direction:ltr; display:inline-block; margin-right:6px;">TVA ${taxRate}%</span>
+      </td>
+      <td style="padding:6px 10px; border-bottom:1px solid ${BORDER};
+                 text-align:left; direction:ltr; font-size:11px; color:${MUTED}; white-space:nowrap;">
+        ${fmtAmt(taxAmount)}
+      </td>
+    </tr>` : ''}
+
+    <!-- Total TTC — highlighted NAVY row -->
+    <tr style="background:${NAVY};">
+      <td colspan="2" style="padding:10px 12px; color:${WHITE}; font-weight:700; font-size:13px;
+                             text-align:right; direction:rtl;">
+        المجموع الإجمالي شاملاً الضريبة
+        <span style="display:inline-block; direction:ltr; font-size:11px; font-weight:400;
+                     opacity:0.8; margin-right:8px;">Total TTC</span>
+      </td>
+      <td style="padding:10px 14px; color:${WHITE}; font-weight:700; font-size:14px;
+                 text-align:left; direction:ltr; white-space:nowrap;">
+        ${fmtAmt(totalAmount)} MAD
+      </td>
+    </tr>`;
+
+  // ── Assemble full HTML ─────────────────────────────────────────────────────
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -250,9 +434,11 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     @page { size:A4 portrait; margin:0; }
     * { box-sizing:border-box; margin:0; padding:0;
         letter-spacing:0 !important; word-spacing:0 !important; }
-    body { font-family:'Cairo',Arial,sans-serif; font-size:12px;
-           color:${DARK}; direction:rtl; background:${WHITE};
-           -webkit-font-smoothing:antialiased; }
+    body {
+      font-family:'Cairo',Arial,sans-serif; font-size:12px;
+      color:${DARK}; direction:rtl; background:${WHITE};
+      -webkit-font-smoothing:antialiased;
+    }
     #doc {
       width:210mm; min-height:297mm; padding:13mm 14mm;
       background-image: url("${guilloche}");
@@ -260,24 +446,28 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
       position: relative;
     }
     div, td, span, p { font-family:'Cairo',Arial,sans-serif; }
-    .seal-box {
-      display:flex; align-items:center; gap:10px;
-      border:1.5px solid ${BORDER}; border-radius:6px;
-      padding:7px 10px; background:${BG}; margin-top:10px;
-    }
     .seal-code {
       font-family: monospace; font-size:9.5px; letter-spacing:1.5px !important;
       color:${ACCENT}; word-break:break-all; flex:1; text-align:center; direction:ltr;
+    }
+    .microtext-ribbon {
+      overflow:hidden; white-space:nowrap;
+      font-size:5.5px; color:${ACCENT}; opacity:0.55; line-height:1;
+      letter-spacing:0.2px !important;
+      padding:3px 0; margin-bottom:8px;
     }
   </style>
 </head>
 <body>
 <div id="doc">
 
-<!-- ══════════════ HEADER ══════════════ -->
+<!-- ══════════════ MICROTEXT RIBBON ══════════════ -->
+<div class="microtext-ribbon">${micro}</div>
+
+<!-- ══════════════ HEADER — 3 columns ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
-    <!-- RIGHT: Arabic info -->
+    <!-- RIGHT: Arabic lawyer info -->
     <td width="38%" style="text-align:right; vertical-align:top; padding-bottom:10px;">
       ${lawyerAr
         ? `<div style="font-size:15px; font-weight:700; color:${DARK};">الأستاذ ${esc(lawyerAr)}</div>
@@ -285,11 +475,11 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
            ${phone ? `<div style="font-size:12px; color:${MUTED}; margin-top:3px; text-align:right;">رقم الهاتف:&nbsp;<span style="direction:ltr; unicode-bidi:embed; display:inline-block;">${esc(phone)}</span></div>` : ''}`
         : `<div style="font-size:12px; color:${MUTED};">— يرجى ربط الترويسة —</div>`}
     </td>
-    <!-- CENTER: Icon -->
+    <!-- CENTER: Scales of Justice icon -->
     <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
       ${legalIconSvg(lawyerFr || lawyerAr || 'avocat')}
     </td>
-    <!-- LEFT: French info -->
+    <!-- LEFT: French lawyer info -->
     <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;">
       ${lawyerFr
         ? `<div style="font-size:15px; font-weight:700; color:${DARK};">Maître ${esc(lawyerFr)}</div>
@@ -300,7 +490,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   </tr>
 </table>
 
-<!-- separator -->
+<!-- ══════════════ ACCENT SEPARATOR ══════════════ -->
 <div style="border-top:2px solid ${ACCENT}; margin-bottom:10px;"></div>
 
 <!-- ══════════════ TITLE ROW ══════════════ -->
@@ -340,66 +530,41 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   ${infoRows}
 </table>
 
-<!-- ══════════════ FEES TABLE ══════════════ -->
+<!-- ══════════════ FEES & EXPENSES TABLE ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0"
        style="border-collapse:collapse; border:1px solid ${BORDER}; margin-bottom:8px;">
 
-  <!-- Header row -->
+  <!-- Table header -->
   <tr style="background:${NAVY};">
-    <td style="padding:8px 12px; color:${WHITE}; font-weight:700; font-size:11.5px; text-align:right; width:50%;">
+    <td style="padding:8px 12px; color:${WHITE}; font-weight:700; font-size:11.5px;
+               text-align:right; direction:rtl; width:52%;">
       البيان / Désignation
     </td>
-    <td style="padding:8px 10px; color:${WHITE}; font-weight:700; font-size:11.5px; text-align:left; direction:ltr; width:25%;">
+    <td style="padding:8px 10px; color:${WHITE}; font-weight:700; font-size:11.5px;
+               text-align:left; direction:ltr; width:24%;">
       الأتعاب HT
     </td>
-    <td style="padding:8px 10px; color:${WHITE}; font-weight:700; font-size:11.5px; text-align:left; direction:ltr; width:25%;">
+    <td style="padding:8px 10px; color:${WHITE}; font-weight:700; font-size:11.5px;
+               text-align:left; direction:ltr; width:24%;">
       المصاريف
     </td>
   </tr>
 
-  ${feesTableRows}
+  ${feesBodyRows}
+  ${summaryRows}
 
-  <!-- Subtotal row -->
-  <tr style="background:${BG};">
-    <td colspan="2" style="padding:7px 12px; font-size:11.5px; font-weight:700; color:${DARK}; text-align:right; border-top:1.5px solid ${BORDER};">
-      المجموع قبل الضريبة &nbsp;/&nbsp; <span style="direction:ltr; display:inline-block;">Sous-total HT</span>
-    </td>
-    <td style="padding:7px 10px; font-size:12px; font-weight:700; color:${DARK}; text-align:left; direction:ltr; border-top:1.5px solid ${BORDER};">
-      ${fmtAmt(lawyerFees)}
-    </td>
-  </tr>
-
-  <!-- TVA row -->
-  <tr style="background:${WHITE};">
-    <td colspan="2" style="padding:6px 12px; font-size:11px; color:${MUTED}; text-align:right;">
-      الضريبة على القيمة المضافة ${taxRate}% &nbsp;/&nbsp; <span style="direction:ltr; display:inline-block;">TVA ${taxRate}%</span>
-    </td>
-    <td style="padding:6px 10px; font-size:11px; color:${MUTED}; text-align:left; direction:ltr;">
-      ${fmtAmt(taxAmount)}
-    </td>
-  </tr>
-
-  <!-- Total TTC row -->
-  <tr style="background:${NAVY};">
-    <td colspan="2" style="padding:9px 12px; color:${WHITE}; font-weight:700; font-size:13px; text-align:right;">
-      المجموع الإجمالي شاملاً الضريبة &nbsp;/&nbsp; <span style="direction:ltr; display:inline-block;">Total TTC</span>
-    </td>
-    <td style="padding:9px 10px; color:${WHITE}; font-weight:700; font-size:14px; text-align:left; direction:ltr;">
-      ${fmtAmt(totalAmount)} MAD
-    </td>
-  </tr>
 </table>
 
 <!-- ══════════════ AMOUNT IN WORDS ══════════════ -->
 <div style="background:${BG}; border-right:3px solid ${ACCENT};
             padding:7px 11px; font-size:11px; color:${DARK};
-            margin-bottom:8px; line-height:1.6; text-align:right;">
+            margin-bottom:4px; line-height:1.6; text-align:right;">
   مبلغ قدره: <span style="font-weight:bold; color:${NAVY};">${esc(tafkeet)}</span> لا غير.
 </div>
 <div style="background:${BG}; border-left:3px solid ${ACCENT};
             padding:7px 11px; font-size:11px; color:${DARK};
             margin-bottom:10px; line-height:1.6; text-align:left; direction:ltr;">
-  Montant en lettres : <span style="font-weight:bold; color:${NAVY};">${esc(tafkeetFr)}</span>.
+  Montant en lettres&nbsp;: <span style="font-weight:bold; color:${NAVY};">${esc(tafkeetFr)}</span>.
 </div>
 
 ${stmt.notes ? `
@@ -451,6 +616,7 @@ ${stmt.notes ? `
   <div style="border:2px solid ${ACCENT}; border-radius:8px; overflow:hidden;
        margin-top:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
 
+    <!-- Top label bar -->
     <div style="background:${ACCENT}; padding:4px 12px; display:flex;
          align-items:center; justify-content:space-between; direction:rtl;">
       <span style="color:${WHITE}; font-size:8px; font-weight:700; letter-spacing:0.5px;">
@@ -461,19 +627,24 @@ ${stmt.notes ? `
       </span>
     </div>
 
+    <!-- QRs + Seal code row -->
     <div style="display:flex; align-items:stretch; direction:ltr;">
 
+      <!-- LEFT: Seal QR (hash verification) -->
       <div style="flex-shrink:0; text-align:center; padding:8px 10px;
-           border-right:1px solid ${BORDER}; background:${BG};">
+                  border-right:1px solid ${BORDER}; background:${BG};">
         <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR"
              style="display:block; margin:0 auto;"/>
         <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
         <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Code d'authenticité</div>
       </div>
 
+      <!-- CENTER: Seal info -->
       <div style="flex:1; text-align:center; padding:8px 10px; display:flex;
-           flex-direction:column; justify-content:center; gap:4px;">
-        <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl;">ختم التحقق الرقمي</div>
+                  flex-direction:column; justify-content:center; gap:4px;">
+        <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl;">
+          ختم التحقق الرقمي
+        </div>
         <div class="seal-code" style="font-size:8.5px;">${seal}</div>
         <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
         <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
@@ -481,18 +652,20 @@ ${stmt.notes ? `
         </div>
       </div>
 
+      <!-- RIGHT: Verify QR (URL) -->
       <div style="flex-shrink:0; text-align:center; padding:8px 10px;
-           border-left:1px solid ${BORDER}; background:${BG};">
+                  border-left:1px solid ${BORDER}; background:${BG};">
         <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR"
              style="display:block; margin:0 auto;"/>
         <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
         <div style="font-size:5.5px; color:${MUTED}; direction:ltr;">Lien de vérification</div>
       </div>
 
-    </div>
-  </div>
+    </div><!-- end QR row -->
 
-</div>
+  </div><!-- end security bar -->
+
+</div><!-- footer -->
 
 </div><!-- #doc -->
 </body>
