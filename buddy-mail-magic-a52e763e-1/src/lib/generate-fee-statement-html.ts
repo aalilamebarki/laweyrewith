@@ -64,6 +64,17 @@ function nameHue(name: string): number {
 }
 function hsl(hue: number, s: number, l: number) { return `hsl(${hue},${s}%,${l}%)`; }
 
+function hslToHex(hue: number, s: number, l: number): string {
+  const sl = s / 100, ll = l / 100;
+  const a = sl * Math.min(ll, 1 - ll);
+  const f = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const color = ll - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
 // ─── Legal icon SVG ───────────────────────────────────────────────────────────
 function legalIconSvg(lawyerName: string): string {
   const hue = nameHue(lawyerName);
@@ -111,8 +122,9 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   const clientName = stmt.clients?.full_name ?? '';
   const clientCin  = stmt.clients?.cin       ?? '';
 
-  const hue   = nameHue(lawyerAr || lawyerFr || 'lawyer');
+  const hue    = nameHue(lawyerAr || lawyerFr || 'lawyer');
   const ACCENT = hsl(hue, 55, 42);
+  const ACCENT_HEX = hslToHex(hue, 55, 42);
   const DARK   = '#1a2435';
   const MUTED  = '#6b7b8d';
   const BORDER = '#dde4ed';
@@ -143,7 +155,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     signature_uuid: stmt.signature_uuid,
     created_at:     stmt.created_at,
   });
-  const sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
+  const sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT_HEX, light: WHITE } });
   const guilloche = guillochePattern(`${ACCENT}18`);
 
   // ── Cases / expense rows ────────────────────────────────────────────────────
