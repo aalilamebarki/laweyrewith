@@ -311,19 +311,24 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     children: [],
   }));
 
-  /* ═══ TITLE ROW — 3 cols aligned to letterhead (DXA widths to avoid Word Mobile % bugs) ═══ */
+  /* ═══ TITLE ROW — wider title cells, narrow center for statement number ═══ */
+  /* Total width = HDR_FR+HDR_IC+HDR_AR = 9640. Split: 41% | 18% | 41% */
+  const TTL_FR = 3960;
+  const TTL_IC = 1720;
+  const TTL_AR = 3960;
+  const NO_TBL_BORDER = { top: { style: BorderStyle.NONE, size: 0, color: WHITE }, bottom: { style: BorderStyle.NONE, size: 0, color: WHITE }, left: { style: BorderStyle.NONE, size: 0, color: WHITE }, right: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideH: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideV: { style: BorderStyle.NONE, size: 0, color: WHITE } };
   children.push(new Table({
-    width: { size: HDR_FR + HDR_IC + HDR_AR, type: WidthType.DXA },
+    width: { size: TTL_FR + TTL_IC + TTL_AR, type: WidthType.DXA },
     layout: TableLayoutType.FIXED,
-    borders: { top: { style: BorderStyle.NONE, size: 0, color: WHITE }, bottom: { style: BorderStyle.NONE, size: 0, color: WHITE }, left: { style: BorderStyle.NONE, size: 0, color: WHITE }, right: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideH: { style: BorderStyle.NONE, size: 0, color: WHITE }, insideV: { style: BorderStyle.NONE, size: 0, color: WHITE } },
+    borders: NO_TBL_BORDER,
     rows: [new TableRow({
       children: [
-        cell([frPara([frRun("Note d'honoraires", { bold: true, size: 18, color: DARK })])],
-          { w: HDR_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
-        cell([centerPara([frRun(statement.statement_number, { bold: true, size: 11, color: ACCENT })])],
-          { w: HDR_IC, wType: WidthType.DXA, borders: NO_BORDER() }),
-        cell([arPara([arRun('بيان الأتعاب', { bold: true, size: 18, color: DARK })])],
-          { w: HDR_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
+        cell([frPara([frRun("Note d'honoraires", { bold: true, size: 15, color: DARK })])],
+          { w: TTL_FR, wType: WidthType.DXA, borders: NO_BORDER() }),
+        cell([centerPara([frRun(statement.statement_number, { bold: true, size: 10, color: ACCENT })])],
+          { w: TTL_IC, wType: WidthType.DXA, borders: NO_BORDER() }),
+        cell([arPara([arRun('بيان الأتعاب', { bold: true, size: 15, color: DARK })])],
+          { w: TTL_AR, wType: WidthType.DXA, borders: NO_BORDER() }),
       ],
     })],
   }));
