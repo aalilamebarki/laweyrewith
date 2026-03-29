@@ -121,11 +121,14 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       format: 'A4',
       printBackground: true,
       preferCSSPageSize: false,
-      margin: { top: '0', right: '0', bottom: '12mm', left: '0' },
+      margin: { top: '3mm', right: '0', bottom: '10mm', left: '0' },
       displayHeaderFooter: true,
       headerTemplate: '<span></span>',
-      footerTemplate: `<div style="width:100%; text-align:center; font-size:9px; color:#999; font-family:Arial,sans-serif; padding:0 20mm;">
-        <span class="pageNumber"></span> / <span class="totalPages"></span>
+      footerTemplate: `<div style="width:100%; text-align:center; font-size:14px; color:#1a2a44; font-family:Arial,sans-serif; direction:rtl;">
+        <span style="font-size:12px; color:#666;">الصفحة رقم</span>
+        <span style="display:inline-block; width:24px; height:24px; line-height:24px; border:1.5px solid #1a2a44; border-radius:50%; text-align:center; font-weight:bold; font-size:12px; margin:0 3px;"><span class="pageNumber"></span></span>
+        <span style="font-size:12px; color:#666;">/</span>
+        <span style="display:inline-block; width:24px; height:24px; line-height:24px; border:1.5px solid #1a2a44; border-radius:50%; text-align:center; font-weight:bold; font-size:12px; margin:0 3px;"><span class="totalPages"></span></span>
       </div>`,
     });
 
