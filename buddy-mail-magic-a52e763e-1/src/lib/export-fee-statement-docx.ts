@@ -836,12 +836,36 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      §6  DOCUMENT ASSEMBLY — titlePage:true + first/default Header/Footer
      ════════════════════════════════════════════════════════════════════ */
   const doc = new Document({
+    compatibility: {
+      doNotExpandShiftReturn: true,
+      version: 15,
+    },
     styles: {
       default: {
         document: {
+          run: { font: FONT, size: 22, color: '000000' },
+          paragraph: {
+            spacing: { line: 276, before: 0, after: 0 },
+            alignment: AlignmentType.LEFT,
+          },
+        },
+        heading1: {
+          run: { font: FONT, size: 28, bold: true, color: '000000' },
+          paragraph: { spacing: { before: 0, after: 0 } },
+        },
+        heading2: {
+          run: { font: FONT, size: 24, bold: true, color: '000000' },
+          paragraph: { spacing: { before: 0, after: 0 } },
+        },
+        listParagraph: {
           run: { font: FONT, size: 22 },
         },
       },
+    },
+    defaultTextRunProperties: {
+      font: FONT,
+      size: 22,
+      color: '000000',
     },
     sections: [{
       properties: {
@@ -876,9 +900,19 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   const settingsFile = zip.file('word/settings.xml');
   if (settingsFile) {
     const settingsXml = await settingsFile.async('text');
-    const updated = settingsXml.includes('<w:view ')
-      ? settingsXml
-      : settingsXml.replace('</w:settings>', '<w:view w:val="print"/></w:settings>');
+    let updated = settingsXml;
+    if (!updated.includes('<w:view ')) {
+      updated = updated.replace('</w:settings>', '<w:view w:val="print"/></w:settings>');
+    }
+    if (!updated.includes('<w:characterSpacingControl')) {
+      updated = updated.replace('</w:settings>', '<w:characterSpacingControl w:val="doNotCompress"/></w:settings>');
+    }
+    if (!updated.includes('<w:themeFontLang')) {
+      updated = updated.replace('</w:settings>', '<w:themeFontLang w:val="fr-FR" w:bidi="ar-MA"/></w:settings>');
+    }
+    if (!updated.includes('<w:decimalSymbol')) {
+      updated = updated.replace('</w:settings>', '<w:decimalSymbol w:val=","/><w:listSeparator w:val=";"/></w:settings>');
+    }
     zip.file('word/settings.xml', updated);
   }
 
