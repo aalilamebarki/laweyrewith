@@ -6,13 +6,16 @@
  *   - Arabic: alignment RIGHT + bidirectional:true + rightToLeft:true on TextRun.
  *   - French: alignment LEFT, no bidirectional, no rightToLeft.
  *   - Visible tables: visuallyRightToLeft:true, FIXED layout, PERCENTAGE widths.
- *   - Everything in body children[] — no Word Header/Footer objects.
+ *   - titlePage:true → headers/footers: { first: ..., default: empty } for first-page-only.
+ *   - Lawyer letterhead → Header object. Security bar → Footer object.
  */
 
 import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
+  Header,
   ImageRun,
   Packer,
   Paragraph,
@@ -247,7 +250,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   } catch { /* icon optional */ }
 
   /* ════════════════════════════════════════════════════════════════════
-     §1  HEADER & TITLE — all in body children[], no Word Header object
+     §1  HEADER (first page only) — lawyer info table inside Header object
      ════════════════════════════════════════════════════════════════════ */
 
   const iconPara = iconImgBuf
@@ -257,46 +260,50 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       })
     : new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '⚖', size: 48 })] });
 
-  const headerAndTitle: (Paragraph | Table)[] = [
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      layout: TableLayoutType.FIXED,
-      borders: noBorders,
-      rows: [
-        new TableRow({
-          children: [
-            new TableCell({
-              width: { size: 40, type: WidthType.PERCENTAGE },
-              borders: noBorders,
-              children: [
-                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true })] }),
-                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: barLineFr })] }),
-                ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Tél : ${phone}` })] })] : []),
-                ...(email ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: email })] })] : []),
-              ],
-            }),
-            new TableCell({
-              width: { size: 20, type: WidthType.PERCENTAGE },
-              borders: noBorders,
-              verticalAlign: VerticalAlign.CENTER,
-              children: [iconPara],
-            }),
-            new TableCell({
-              width: { size: 40, type: WidthType.PERCENTAGE },
-              borders: noBorders,
-              children: [
-                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true })] }),
-                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: barLineAr, rightToLeft: true })] }),
-                ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: true })] })] : []),
-              ],
-            }),
-          ],
-        }),
-      ],
-    }),
+  const headerTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
+    borders: noBorders,
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: 40, type: WidthType.PERCENTAGE },
+            borders: noBorders,
+            children: [
+              new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true })] }),
+              new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: barLineFr })] }),
+              ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Tél : ${phone}` })] })] : []),
+              ...(email ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: email })] })] : []),
+            ],
+          }),
+          new TableCell({
+            width: { size: 20, type: WidthType.PERCENTAGE },
+            borders: noBorders,
+            verticalAlign: VerticalAlign.CENTER,
+            children: [iconPara],
+          }),
+          new TableCell({
+            width: { size: 40, type: WidthType.PERCENTAGE },
+            borders: noBorders,
+            children: [
+              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true })] }),
+              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: barLineAr, rightToLeft: true })] }),
+              ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: true })] })] : []),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
 
-    new Paragraph({ text: '', spacing: { after: 400 } }),
+  const firstPageHeader = new Header({ children: [headerTable] });
+  const defaultHeader = new Header({ children: [] });
 
+  /* ════════════════════════════════════════════════════════════════════
+     §1b  TITLE & DATE — in body children[]
+     ════════════════════════════════════════════════════════════════════ */
+  const titleAndDate: (Paragraph | Table)[] = [
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       layout: TableLayoutType.FIXED,
@@ -670,16 +677,17 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     new Paragraph({ text: '', spacing: { after: 600 } }),
   );
 
+  /* ════════════════════════════════════════════════════════════════════
+     §5  FOOTER (first page only) — address + security bar inside Footer object
+     ════════════════════════════════════════════════════════════════════ */
+  const footerChildren: (Paragraph | Table)[] = [];
+
   if (address || email) {
-    footerParagraphs.push(centerPara(
+    footerChildren.push(centerPara(
       [frRun(`${address}${address && email ? '  ·  ' : ''}${email}`, { size: 9, color: MUTED })],
       { spacing: { before: 20 } },
     ));
   }
-
-  /* ════════════════════════════════════════════════════════════════════
-     §5  SECURITY BAR — QR codes + seal
-     ════════════════════════════════════════════════════════════════════ */
   const hasVerifyQr = !!(qrVerifyBuf && qrVerifyBuf.length > 100);
   const hasSealQr   = !!(qrSealBuf && qrSealBuf.length > 100);
   const qrCount     = (hasVerifyQr ? 1 : 0) + (hasSealQr ? 1 : 0);
@@ -719,7 +727,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ], { w: 18, bg: BG, vAlign: VerticalAlign.CENTER, pad: PAD_S, borders: noBorders }));
   }
 
-  const securityBar = new Table({
+  footerChildren.push(new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
     borders: {
@@ -746,10 +754,13 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       }),
       new TableRow({ children: secCells }),
     ],
-  });
+  }));
+
+  const firstPageFooter = new Footer({ children: footerChildren });
+  const defaultFooter = new Footer({ children: [] });
 
   /* ════════════════════════════════════════════════════════════════════
-     §6  DOCUMENT ASSEMBLY — everything in children[], no Header/Footer
+     §6  DOCUMENT ASSEMBLY — titlePage:true + first/default Header/Footer
      ════════════════════════════════════════════════════════════════════ */
   const doc = new Document({
     styles: {
@@ -761,18 +772,26 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     },
     sections: [{
       properties: {
+        titlePage: true,
         page: {
           size: { width: 11906, height: 16838 },
           margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 },
         },
       },
+      headers: {
+        first: firstPageHeader,
+        default: defaultHeader,
+      },
+      footers: {
+        first: firstPageFooter,
+        default: defaultFooter,
+      },
       children: [
-        ...headerAndTitle,
+        ...titleAndDate,
         clientTable,
         new Paragraph({ text: '', spacing: { after: 300 } }),
         feesTable,
         ...footerParagraphs,
-        securityBar,
       ],
     }],
   });
