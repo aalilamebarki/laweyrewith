@@ -324,7 +324,6 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         layout: TableLayoutType.FIXED,
         borders: noBorders,
         alignment: AlignmentType.CENTER,
-        visuallyRightToLeft: true,
         rows: [
           new TableRow({
             children: [
@@ -334,12 +333,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 verticalAlign: VerticalAlign.CENTER,
                 margins: { top: 0, bottom: 0, left: 0, right: 0 },
                 children: [
-                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 60 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 30 })] }),
-                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 50 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 24, color: MUTED })] }),
-                  ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 0 }, children: [
-                    new TextRun({ text: 'رقم الهاتف : ', rightToLeft: true, size: 24, color: MUTED }),
-                    new TextRun({ text: phone, size: 24, color: MUTED }),
-                  ] })] : []),
+                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30 })] }),
+                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineFr, size: 24, color: MUTED })] }),
+                  ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 24, color: MUTED })] })] : []),
                   new Paragraph({ spacing: { before: 10, after: 0 }, border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER } }, children: [] }),
                 ],
               }),
@@ -355,9 +351,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 verticalAlign: VerticalAlign.CENTER,
                 margins: { top: 0, bottom: 0, left: 0, right: 0 },
                 children: [
-                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30 })] }),
-                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineFr, size: 24, color: MUTED })] }),
-                  ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 24, color: MUTED })] })] : []),
+                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 30 })] }),
+                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 24, color: MUTED })] }),
+                  ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 0 }, children: [
+                    new TextRun({ text: 'رقم الهاتف : ', rightToLeft: true, size: 24, color: MUTED }),
+                    new TextRun({ text: phone, size: 24, color: MUTED }),
+                  ] })] : []),
                   new Paragraph({ spacing: { before: 10, after: 0 }, border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER } }, children: [] }),
                 ],
               }),
