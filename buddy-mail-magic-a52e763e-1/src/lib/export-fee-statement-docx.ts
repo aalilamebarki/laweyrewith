@@ -376,6 +376,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      §1b  TITLE & DATE — in body children[]
      ════════════════════════════════════════════════════════════════════ */
   const titleAndDate: (Paragraph | Table)[] = [
+    new Paragraph({ text: '', spacing: { after: 200 } }),
+
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       layout: TableLayoutType.FIXED,
@@ -386,13 +388,15 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
             new TableCell({
               width: { size: 33, type: WidthType.PERCENTAGE },
               borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
-                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: "Note d'honoraires", bold: true, size: 28 })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: false, children: [new TextRun({ text: "Note d'honoraires", bold: true, size: 28 })] }),
               ],
             }),
             new TableCell({
               width: { size: 34, type: WidthType.PERCENTAGE },
               borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
                 new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: statement.statement_number, color: '555555' })] }),
               ],
@@ -400,10 +404,11 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
             new TableCell({
               width: { size: 33, type: WidthType.PERCENTAGE },
               borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
                 new Paragraph({
-                  alignment: AlignmentType.RIGHT,
-                  bidirectional: true,
+                  alignment: AlignmentType.CENTER,
+                  bidirectional: false,
                   children: [new TextRun({ text: 'بيان الأتعاب', rightToLeft: true, bold: true, size: 28 })],
                 }),
               ],
@@ -412,8 +417,6 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         }),
       ],
     }),
-
-    new Paragraph({ text: '', spacing: { after: 200 } }),
 
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
