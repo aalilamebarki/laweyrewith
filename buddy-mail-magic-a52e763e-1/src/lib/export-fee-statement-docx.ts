@@ -317,7 +317,36 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ],
   });
 
-  const firstPageHeader = new Header({ children: [] });
+  const firstPageHeader = new Header({
+    children: [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        layout: TableLayoutType.FIXED,
+        borders: noBorders,
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 33, type: WidthType.PERCENTAGE },
+                borders: noBorders,
+                children: [new Paragraph({ children: [] })],
+              }),
+              new TableCell({
+                width: { size: 34, type: WidthType.PERCENTAGE },
+                borders: noBorders,
+                children: [new Paragraph({ children: [] })],
+              }),
+              new TableCell({
+                width: { size: 33, type: WidthType.PERCENTAGE },
+                borders: noBorders,
+                children: [new Paragraph({ children: [] })],
+              }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  });
   const defaultHeader = new Header({ children: [] });
 
   /* ════════════════════════════════════════════════════════════════════
