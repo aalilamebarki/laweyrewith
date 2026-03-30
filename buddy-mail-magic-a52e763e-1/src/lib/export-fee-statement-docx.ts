@@ -332,9 +332,9 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 borders: noBorders,
                 verticalAlign: VerticalAlign.CENTER,
                 children: [
-                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30, underline: { type: 'single' } })] }),
-                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 20 }, children: [new TextRun({ text: barLineFr, size: 24, color: MUTED, underline: { type: 'single' } })] }),
-                  ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 24, color: MUTED, underline: { type: 'single' } })] })] : []),
+                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30 })] }),
+                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 20 }, children: [new TextRun({ text: barLineFr, size: 24, color: MUTED })] }),
+                  ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 24, color: MUTED })] })] : []),
                 ],
               }),
               new TableCell({
