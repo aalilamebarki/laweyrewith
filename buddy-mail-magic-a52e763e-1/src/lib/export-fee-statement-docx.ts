@@ -354,8 +354,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                   new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 30 })] }),
                   new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 24, color: MUTED })] }),
                   ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 0 }, children: [
-                    new TextRun({ text: phone, rightToLeft: false, size: 24, color: MUTED }),
-                    new TextRun({ text: ' : رقم الهاتف', rightToLeft: true, size: 24, color: MUTED }),
+                    new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: false, size: 24, color: MUTED }),
                   ] })] : []),
                   new Paragraph({ spacing: { before: 10, after: 0 }, border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER } }, children: [] }),
                 ],
