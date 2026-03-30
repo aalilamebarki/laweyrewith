@@ -257,7 +257,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ? new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { before: 0, after: 0 },
-        children: [new ImageRun({ data: iconImgBuf, transformation: { width: 60, height: 60 }, type: 'png' })],
+        children: [new ImageRun({ data: iconImgBuf, transformation: { width: 80, height: 80 }, type: 'png' })],
       })
     : new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: '⚖', size: 48 })] });
 
@@ -366,7 +366,6 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       }),
       new Paragraph({
         spacing: { before: 120, after: 0 },
-        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: BORDER } },
         children: [],
       }),
     ],
