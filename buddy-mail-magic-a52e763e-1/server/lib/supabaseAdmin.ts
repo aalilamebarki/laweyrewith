@@ -2,6 +2,22 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
 
+export class MissingTableError extends Error {
+  table: string;
+  constructor(table: string, detail?: string) {
+    super(`Table '${table}' not found in Supabase${detail ? `: ${detail}` : ""}`);
+    this.name = "MissingTableError";
+    this.table = table;
+  }
+}
+
+function detectMissingTable(path: string, body: string): void {
+  if (body.includes("PGRST204") || body.includes("Could not find") || body.includes("relation") && body.includes("does not exist")) {
+    const table = path.split("?")[0];
+    throw new MissingTableError(table, body.slice(0, 200));
+  }
+}
+
 if (!SUPABASE_URL) {
   console.error("[supabaseAdmin] VITE_SUPABASE_URL is not set!");
 }
@@ -42,7 +58,10 @@ export async function supabaseRequest(
 
 export async function sbGet(path: string): Promise<any[]> {
   const res = await supabaseRequest("GET", path);
-  if (!res.ok) return [];
+  if (!res.ok) {
+    detectMissingTable(path, res.errorBody || "");
+    return [];
+  }
   return res.json().catch(() => []);
 }
 
@@ -56,7 +75,8 @@ export async function sbInsert(table: string, data: any): Promise<any> {
     Prefer: "return=representation",
   });
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
+    const text = res.errorBody || await res.text().catch(() => "");
+    detectMissingTable(table, text);
     console.error(`[sbInsert] ${table} → ${res.status}: ${text}`);
     return null;
   }
@@ -69,6 +89,7 @@ export async function sbUpdate(path: string, data: any): Promise<any | null> {
     Prefer: "return=representation",
   });
   if (!res.ok) {
+    detectMissingTable(path, res.errorBody || "");
     console.error(`[sbUpdate] ${path} → ${res.status}`);
     return null;
   }
@@ -79,6 +100,7 @@ export async function sbUpdate(path: string, data: any): Promise<any | null> {
 export async function sbDelete(path: string): Promise<boolean> {
   const res = await supabaseRequest("DELETE", path);
   if (!res.ok) {
+    detectMissingTable(path, res.errorBody || "");
     console.error(`[sbDelete] ${path} → ${res.status}`);
   }
   return res.ok;

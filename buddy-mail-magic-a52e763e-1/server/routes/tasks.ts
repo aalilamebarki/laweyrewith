@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { sbGet, sbGetOne, sbInsert, sbUpdate, sbDelete } from "../lib/supabaseAdmin.js";
+import { sbGet, sbGetOne, sbInsert, sbUpdate, sbDelete, MissingTableError } from "../lib/supabaseAdmin.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 
@@ -7,12 +7,10 @@ const router = Router();
 
 const MISSING_TABLE_WARNED = new Set<string>();
 function isMissingTable(err: any): boolean {
-  const msg = err?.message || String(err);
-  if (msg.includes("PGRST205") || msg.includes("Could not find the table")) {
-    const table = msg.match(/table '([^']+)'/)?.[1] || "unknown";
-    if (!MISSING_TABLE_WARNED.has(table)) {
-      console.warn(`[tasks] ⚠️ Table ${table} not found in Supabase — returning empty results`);
-      MISSING_TABLE_WARNED.add(table);
+  if (err instanceof MissingTableError) {
+    if (!MISSING_TABLE_WARNED.has(err.table)) {
+      console.warn(`[tasks] ⚠️ Table '${err.table}' not found — returning empty/fallback`);
+      MISSING_TABLE_WARNED.add(err.table);
     }
     return true;
   }
