@@ -287,7 +287,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
           new TableCell({
             width: { size: 40, type: WidthType.PERCENTAGE },
             borders: hdrCellBorders,
-            margins: { top: 40, bottom: 80, left: 0, right: 40 },
+            margins: { top: 40, bottom: 80, left: 0, right: 0 },
             verticalAlign: VerticalAlign.CENTER,
             children: [
               new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 40 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 24 })] }),
@@ -298,14 +298,14 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
           new TableCell({
             width: { size: 20, type: WidthType.PERCENTAGE },
             borders: hdrCellBorders,
-            margins: { top: 40, bottom: 80, left: 40, right: 40 },
+            margins: { top: 40, bottom: 80, left: 0, right: 0 },
             verticalAlign: VerticalAlign.CENTER,
             children: [iconPara],
           }),
           new TableCell({
             width: { size: 40, type: WidthType.PERCENTAGE },
             borders: hdrCellBorders,
-            margins: { top: 40, bottom: 80, left: 40, right: 80 },
+            margins: { top: 40, bottom: 80, left: 0, right: 0 },
             children: [
               new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 40 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 24 })] }),
               new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 30 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 18, color: MUTED })] }),
