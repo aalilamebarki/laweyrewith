@@ -5,6 +5,20 @@ import { dispatchNotification } from "../lib/notificationDispatcher.js";
 
 const router = Router();
 
+const MISSING_TABLE_WARNED = new Set<string>();
+function isMissingTable(err: any): boolean {
+  const msg = err?.message || String(err);
+  if (msg.includes("PGRST205") || msg.includes("Could not find the table")) {
+    const table = msg.match(/table '([^']+)'/)?.[1] || "unknown";
+    if (!MISSING_TABLE_WARNED.has(table)) {
+      console.warn(`[tasks] ⚠️ Table ${table} not found in Supabase — returning empty results`);
+      MISSING_TABLE_WARNED.add(table);
+    }
+    return true;
+  }
+  return false;
+}
+
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 
@@ -40,6 +54,7 @@ router.get("/", async (req, res) => {
     const rows = await sbGet(filter);
     res.json({ tasks: rows });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ tasks: [] });
     console.error("[tasks] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -56,6 +71,7 @@ router.get("/my", async (req, res) => {
 
     res.json({ tasks: rows });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ tasks: [] });
     console.error("[tasks/my] error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -80,6 +96,7 @@ router.get("/stats", async (req, res) => {
 
     res.json(stats);
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ new: 0, in_progress: 0, completed: 0, overdue: 0, cancelled: 0, total: 0 });
     console.error("[tasks/stats] error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -137,6 +154,7 @@ router.get("/deadlines", async (req, res) => {
 
     res.json({ deadlines });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ deadlines: [] });
     console.error("[tasks/deadlines] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -187,6 +205,7 @@ router.post("/deadlines", async (req, res) => {
 
     res.json({ deadline: created });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -212,6 +231,7 @@ router.put("/deadlines/:id", async (req, res) => {
     if (!updated) return res.status(404).json({ error: "Deadline not found" });
     res.json({ deadline: updated });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -230,6 +250,7 @@ router.delete("/deadlines/:id", async (req, res) => {
     );
     res.json({ success: true });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -249,6 +270,7 @@ router.get("/automation-rules", async (req, res) => {
 
     res.json({ rules: rows });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ rules: [] });
     console.error("[tasks/automation-rules] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -281,6 +303,7 @@ router.post("/automation-rules", async (req, res) => {
 
     res.json({ rule: created });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -306,6 +329,7 @@ router.put("/automation-rules/:id", async (req, res) => {
     if (!updated) return res.status(404).json({ error: "Rule not found" });
     res.json({ rule: updated });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -324,6 +348,7 @@ router.delete("/automation-rules/:id", async (req, res) => {
     );
     res.json({ success: true });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -384,6 +409,7 @@ router.post("/", async (req, res) => {
 
     res.json({ task: created });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -417,6 +443,7 @@ router.put("/:id", async (req, res) => {
 
     res.json({ task: updated });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -435,6 +462,7 @@ router.delete("/:id", async (req, res) => {
     );
     res.json({ success: true });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -459,6 +487,7 @@ router.get("/:id/comments", async (req, res) => {
 
     res.json({ comments: rows });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.json({ comments: [] });
     console.error("[tasks/comments] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -489,6 +518,7 @@ router.post("/:id/comments", async (req, res) => {
 
     res.json({ comment: created });
   } catch (err: any) {
+    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_comments not available" });
     console.error("[tasks/comments] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
