@@ -185,12 +185,18 @@ export const useSyncQueue = (): SyncQueueState => {
 
     setState(s => ({ ...s, currentBatch: batchIds }));
 
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    const userId = sessionData?.session?.user?.id;
+
     const promises = batchIds.map(async (caseId) => {
       try {
+        const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (accessToken) hdrs['Authorization'] = `Bearer ${accessToken}`;
         await fetch(`${API_BASE}/sync/${caseId}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
+          headers: hdrs,
+          body: JSON.stringify({ accessToken, userId }),
         });
       } catch (err) {
         console.error(`Sync queue error for case ${caseId}:`, err);

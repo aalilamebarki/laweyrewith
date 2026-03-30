@@ -355,9 +355,11 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         appealCourt = courtEntry.portalLabel;
       }
 
+      const syncHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) syncHeaders['Authorization'] = `Bearer ${accessToken}`;
       const res = await fetch(`/api/mahakim/sync/${caseId}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: syncHeaders,
         body: JSON.stringify({
           appealCourt,
           firstInstanceCourt,

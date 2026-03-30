@@ -70,7 +70,11 @@ export const useMahakimSync = (
   const fetchLatestJob = useCallback(async (): Promise<SyncJob | null> => {
     if (!caseId) return null;
     try {
-      const res = await fetch(`${API_BASE}/case/${caseId}/latest-job`);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE}/case/${caseId}/latest-job`, { headers });
       if (!res.ok) return null;
       const data = await res.json();
       if (!data) return null;
@@ -177,9 +181,11 @@ export const useMahakimSync = (
       const accessToken = sessionData?.session?.access_token;
       const userId = sessionData?.session?.user?.id;
 
+      const postHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) postHeaders['Authorization'] = `Bearer ${accessToken}`;
       const res = await fetch(`${API_BASE}/sync/${caseId}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: postHeaders,
         body: JSON.stringify({ appealCourt, firstInstanceCourt, caseNumber, accessToken, userId }),
       });
 

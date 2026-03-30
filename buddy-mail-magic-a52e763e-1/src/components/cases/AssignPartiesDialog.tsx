@@ -53,7 +53,11 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
     const loadData = async () => {
       // جلب حالة المزامنة
       try {
-        const jobRes = await fetch(`/api/mahakim/case/${caseId}/latest-job`);
+        const { data: sess } = await supabase.auth.getSession();
+        const tok = sess?.session?.access_token;
+        const hdrs: Record<string, string> = {};
+        if (tok) hdrs['Authorization'] = `Bearer ${tok}`;
+        const jobRes = await fetch(`/api/mahakim/case/${caseId}/latest-job`, { headers: hdrs });
         if (jobRes.ok) {
           const job = await jobRes.json();
           if (job) setScrapeStatus(job.status as unknown);
