@@ -330,7 +330,12 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
               new TableCell({
                 width: { size: 33, type: WidthType.PERCENTAGE },
                 borders: noBorders,
-                children: [new Paragraph({ children: [] })],
+                verticalAlign: VerticalAlign.CENTER,
+                children: [
+                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30 })] }),
+                  new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 20 }, children: [new TextRun({ text: barLineFr, size: 18, color: MUTED })] }),
+                  ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 16, color: MUTED })] })] : []),
+                ],
               }),
               new TableCell({
                 width: { size: 34, type: WidthType.PERCENTAGE },
