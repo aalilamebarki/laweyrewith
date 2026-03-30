@@ -337,8 +337,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 verticalAlign: VerticalAlign.CENTER,
                 margins: { top: 0, bottom: 0, left: 0, right: 0 },
                 children: [
-                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30 })] }),
-                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineFr, size: 24, color: MUTED })] }),
+                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 30, color: DARK })] }),
+                  new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineFr, size: 24, color: ACCENT })] }),
                   ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, bidirectional: false, spacing: { after: 0 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 24, color: MUTED })] })] : []),
                   new Paragraph({ spacing: { before: 10, after: 0 }, border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: BORDER } }, children: [] }),
                 ],
@@ -355,8 +355,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 verticalAlign: VerticalAlign.CENTER,
                 margins: { top: 0, bottom: 0, left: 0, right: 0 },
                 children: [
-                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 30 })] }),
-                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 24, color: MUTED })] }),
+                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 60 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 30, color: DARK })] }),
+                  new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 50 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 24, color: ACCENT })] }),
                   ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: false, spacing: { after: 0 }, children: [
                     new TextRun({ text: phone, rightToLeft: false, size: 24, color: MUTED }),
                     new TextRun({ text: '  الهاتف:', rightToLeft: true, size: 24, color: MUTED }),
@@ -394,7 +394,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
               borders: noBorders,
               verticalAlign: VerticalAlign.CENTER,
               children: [
-                new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: false, children: [new TextRun({ text: "Note d'honoraires", bold: true, size: 28 })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: false, children: [new TextRun({ text: "Note d'honoraires", bold: true, size: 28, color: DARK })] }),
               ],
             }),
             new TableCell({
@@ -402,7 +402,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
               borders: noBorders,
               verticalAlign: VerticalAlign.CENTER,
               children: [
-                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: statement.statement_number, color: '555555' })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: statement.statement_number, color: ACCENT })] }),
               ],
             }),
             new TableCell({
@@ -413,7 +413,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
                 new Paragraph({
                   alignment: AlignmentType.CENTER,
                   bidirectional: false,
-                  children: [new TextRun({ text: 'بيان الأتعاب', rightToLeft: true, bold: true, size: 28 })],
+                  children: [new TextRun({ text: 'بيان الأتعاب', rightToLeft: true, bold: true, size: 28, color: DARK })],
                 }),
               ],
             }),
