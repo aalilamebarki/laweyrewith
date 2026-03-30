@@ -323,6 +323,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         width: { size: 100, type: WidthType.PERCENTAGE },
         layout: TableLayoutType.FIXED,
         borders: noBorders,
+        alignment: AlignmentType.CENTER,
         rows: [
           new TableRow({
             children: [
