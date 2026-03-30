@@ -14,9 +14,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 
 ### Backend — Express (port 3001)
 - **Server**: Express.js (TypeScript, tsx) — `npm run server`
-- **ORM**: Drizzle ORM
-- **Database**: Neon PostgreSQL (provisioned via Replit)
-- **Schema**: `shared/schema.ts`
+- **Database**: Supabase PostgreSQL (unified — all tables including mahakim_sync_jobs, court_sessions, case_procedures, case_opponents)
+- **Mahakim routes**: Use Supabase REST API directly via `supabaseAdminGet/Insert/Update/Delete` helpers (no Drizzle ORM)
+- **Schema**: `shared/schema.ts` (kept for type inference only)
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
 - **Mahakim sync API**: `server/routes/mahakim.ts`
   - `POST /api/mahakim/sync/:caseId` — مزامنة ملف واحد

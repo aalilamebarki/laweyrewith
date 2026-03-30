@@ -45,7 +45,8 @@ const BUSINESS_HOUR_START = 8;   // 8 صباحاً
 const BUSINESS_HOUR_END   = 18;  // 6 مساءً
 
 /** تُعيد الوقت الحالي بتوقيت المغرب (Africa/Casablanca = UTC+1) */
-function moroccoNow(): { hour: number; minute: number; dateStr: string; timeStr: string } {
+function moroccoNow(): { hour: number; minute: number; dayOfWeek: number; dateStr: string; timeStr: string } {
+  const now = new Date();
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: MOROCCO_TZ,
     hour: "2-digit",
@@ -54,30 +55,38 @@ function moroccoNow(): { hour: number; minute: number; dateStr: string; timeStr:
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+    weekday: "short",
   });
-  const parts = fmt.formatToParts(new Date());
+  const parts = fmt.formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const weekday = get("weekday");
+  const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
   return {
-    hour:    parseInt(get("hour"),   10),
-    minute:  parseInt(get("minute"), 10),
-    dateStr: `${get("year")}-${get("month")}-${get("day")}`,
-    timeStr: `${get("hour")}:${get("minute")}`,
+    hour:      parseInt(get("hour"),   10),
+    minute:    parseInt(get("minute"), 10),
+    dayOfWeek: dayMap[weekday] ?? now.getDay(),
+    dateStr:   `${get("year")}-${get("month")}-${get("day")}`,
+    timeStr:   `${get("hour")}:${get("minute")}`,
   };
 }
 
-/** هل نحن الآن في ساعات عمل بوابة محاكم؟ */
+/** هل نحن الآن في ساعات عمل بوابة محاكم؟ (الاثنين–الجمعة، 8ص–6م بتوقيت المغرب) */
 function isMoroccoBusinessHours(): boolean {
-  const { hour } = moroccoNow();
+  const { hour, dayOfWeek } = moroccoNow();
+  if (dayOfWeek === 0 || dayOfWeek === 6) return false;
   return hour >= BUSINESS_HOUR_START && hour < BUSINESS_HOUR_END;
 }
 
 app.get("/api/health", (_req, res) => {
   const t = moroccoNow();
+  const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   res.json({
     status: "ok",
     timestamp: new Date().toISOString(),
     morocco_time: t.timeStr,
     morocco_date: t.dateStr,
+    morocco_day: dayNames[t.dayOfWeek],
+    is_weekend: t.dayOfWeek === 0 || t.dayOfWeek === 6,
     business_hours: isMoroccoBusinessHours(),
     timezone: MOROCCO_TZ,
   });
