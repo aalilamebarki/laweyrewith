@@ -216,6 +216,10 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   const tafkeetFr = numberToFrenchWords(Math.round(totalAmount));
   const arDate    = formatDateArabic(statement.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
   const frDate    = dateFr(statement.created_at);
+  const createdDate = statement.created_at ? new Date(statement.created_at) : new Date();
+  const dateYear = String(createdDate.getFullYear());
+  const frDateNoYear = createdDate.toLocaleDateString('fr-MA', { month: 'long', day: 'numeric' });
+  const arDateNoYear = formatDateArabic(statement.created_at, { month: 'long', day: 'numeric' });
 
   const hasCaseBlocks = (statement.fee_statement_cases?.length ?? 0) > 0;
   const statementCases = statement.fee_statement_cases || [];
@@ -376,7 +380,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      §1b  TITLE & DATE — in body children[]
      ════════════════════════════════════════════════════════════════════ */
   const titleAndDate: (Paragraph | Table)[] = [
-    new Paragraph({ text: '', spacing: { after: 200 } }),
+    new Paragraph({ text: '', spacing: { after: 100 } }),
 
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -418,6 +422,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       ],
     }),
 
+    new Paragraph({ text: '', spacing: { after: 200 } }),
+
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
       layout: TableLayoutType.FIXED,
@@ -426,17 +432,27 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
         new TableRow({
           children: [
             new TableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
+              width: { size: 33, type: WidthType.PERCENTAGE },
               borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
-                new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `${city ? `${city}, ` : ''}${frDate}`, color: MUTED })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: false, children: [new TextRun({ text: `${city ? `${city}, ` : ''}${frDateNoYear}`, color: MUTED })] }),
               ],
             }),
             new TableCell({
-              width: { size: 50, type: WidthType.PERCENTAGE },
+              width: { size: 34, type: WidthType.PERCENTAGE },
               borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
               children: [
-                new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `${cityInAr ? `${cityInAr}، ` : ''}${arDate}`, rightToLeft: true, color: MUTED })] }),
+                new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: dateYear, color: MUTED })] }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 33, type: WidthType.PERCENTAGE },
+              borders: noBorders,
+              verticalAlign: VerticalAlign.CENTER,
+              children: [
+                new Paragraph({ alignment: AlignmentType.CENTER, bidirectional: false, children: [new TextRun({ text: `${arDateNoYear}${cityInAr ? ` ،${cityInAr}` : ''}`, rightToLeft: true, color: MUTED })] }),
               ],
             }),
           ],
