@@ -1,5 +1,4 @@
 import { Router, Request, Response } from "express";
-import { cases } from "../../shared/schema.js";
 import {
   getAppealCourts,
   getFirstInstanceCourts,
@@ -362,7 +361,7 @@ function resolveAppealCourtFromName(courtName: string | null | undefined): strin
 }
 
 // ── بناء بيانات الطلب من بيانات الملف ──
-function buildSearchPayload(c: typeof cases.$inferSelect) {
+function buildSearchPayload(c: any) {
   if (!c.case_number) return null;
   const parsed = parseCaseNumber(c.case_number);
   if (!parsed) return null;

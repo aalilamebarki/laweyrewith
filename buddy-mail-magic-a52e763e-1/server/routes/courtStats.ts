@@ -1,15 +1,6 @@
 import { Router, Request, Response } from "express";
-import { db } from "../db.js";
-import { cases, courtSessions } from "../../shared/schema.js";
-import { eq, and, gte, sql } from "drizzle-orm";
+import { sbGet, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
-
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
-
-if (!SUPABASE_URL || !SUPABASE_ANON) {
-  console.warn("[court-stats] Missing SUPABASE_URL or SUPABASE_ANON_KEY env vars — auth will always fail");
-}
 
 async function resolveUserId(req: Request): Promise<string | null> {
   const authHeader = req.headers.authorization;
@@ -47,50 +38,29 @@ router.get("/", async (req: Request, res: Response) => {
 
     const todayStr = new Date().toISOString().split("T")[0];
 
-    const caseCounts = await db
-      .select({
-        court: cases.court,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(cases)
-      .where(
-        and(
-          eq(cases.status, "active"),
-          eq(cases.office_id, officeId)
-        )
-      )
-      .groupBy(cases.court);
-
-    const sessionCounts = await db
-      .select({
-        court: cases.court,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(courtSessions)
-      .innerJoin(cases, eq(courtSessions.case_id, cases.id))
-      .where(
-        and(
-          eq(courtSessions.status, "scheduled"),
-          gte(courtSessions.session_date, todayStr),
-          eq(courtSessions.office_id, officeId)
-        )
-      )
-      .groupBy(cases.court);
+    const [activeCases, scheduledSessions] = await Promise.all([
+      sbGet(
+        `cases?select=court&status=eq.active&office_id=eq.${officeId}`
+      ),
+      sbGet(
+        `court_sessions?select=case_id,cases(court)&status=eq.scheduled&session_date=gte.${todayStr}&office_id=eq.${officeId}`
+      ),
+    ]);
 
     const result: Record<string, { cases: number; sessions: number }> = {};
 
-    for (const row of caseCounts) {
+    for (const row of activeCases) {
       if (row.court) {
-        result[row.court] = { cases: row.count, sessions: 0 };
+        if (!result[row.court]) result[row.court] = { cases: 0, sessions: 0 };
+        result[row.court].cases++;
       }
     }
 
-    for (const row of sessionCounts) {
-      if (row.court) {
-        if (!result[row.court]) {
-          result[row.court] = { cases: 0, sessions: 0 };
-        }
-        result[row.court].sessions = row.count;
+    for (const row of scheduledSessions) {
+      const court = row.cases?.court;
+      if (court) {
+        if (!result[court]) result[court] = { cases: 0, sessions: 0 };
+        result[court].sessions++;
       }
     }
 

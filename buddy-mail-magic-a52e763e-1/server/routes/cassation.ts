@@ -1,7 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { db } from "../db.js";
-import { cassationRulings, cassationScrapingJobs, userRoles } from "../../shared/schema.js";
-import { eq, desc, and, count, ilike, or } from "drizzle-orm";
+import { sbGet, sbGetOne, sbInsert, sbUpdate, sbCount, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
 import { spawn } from "child_process";
@@ -12,8 +10,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const router = Router();
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 const STORAGE_BUCKET = "cassation-rulings";
 
 function getServiceKey() {
@@ -101,12 +97,11 @@ async function requireAdminRole(req: Request, res: Response, next: NextFunction)
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
   try {
-    const roles = await db
-      .select({ role: userRoles.role })
-      .from(userRoles)
-      .where(eq(userRoles.user_id, userId));
+    const roles = await sbGet(
+      `user_roles?select=role&user_id=eq.${userId}`
+    );
 
-    const hasAdmin = roles.some((r) => ADMIN_ROLES.includes(r.role));
+    const hasAdmin = roles.some((r: any) => ADMIN_ROLES.includes(r.role));
     if (!hasAdmin) {
       return res.status(403).json({ error: "Insufficient permissions. Director or partner role required." });
     }
@@ -167,19 +162,20 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
         }
       }
 
-      const existingCheck = ruling.sourceUrl
-        ? await db.select({ id: cassationRulings.id }).from(cassationRulings).where(eq(cassationRulings.source_url, ruling.sourceUrl)).limit(1)
-        : [];
-
-      if (existingCheck.length > 0) {
-        console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
-        continue;
+      if (ruling.sourceUrl) {
+        const existingCheck = await sbGet(
+          `cassation_rulings?select=id&source_url=eq.${encodeURIComponent(ruling.sourceUrl)}&limit=1`
+        );
+        if (existingCheck.length > 0) {
+          console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
+          continue;
+        }
       }
 
       const subjectText = extractedSubject || ruling.metadata?.["الموضوع"] || null;
       const aiSummary = generateBasicSummary(fullText || "", subjectText);
 
-      await db.insert(cassationRulings).values({
+      await sbInsert("cassation_rulings", {
         ruling_number: ruling.rulingNumber,
         file_number: ruling.fileNumber,
         ruling_date: ruling.rulingDate,
@@ -204,43 +200,40 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
 
 router.get("/stats", requireAdminRole, async (_req: Request, res: Response) => {
   try {
-    const totalResult = await db.select({ count: count() }).from(cassationRulings);
-    const total = totalResult[0]?.count ?? 0;
+    const total = await sbCount("cassation_rulings");
 
-    const chamberStats = await db
-      .select({ chamber: cassationRulings.chamber, count: count() })
-      .from(cassationRulings)
-      .groupBy(cassationRulings.chamber);
+    const allRulings = await sbGet(
+      `cassation_rulings?select=chamber,year,is_ocr`
+    );
 
-    const yearStats = await db
-      .select({ year: cassationRulings.year, count: count() })
-      .from(cassationRulings)
-      .groupBy(cassationRulings.year)
-      .orderBy(desc(cassationRulings.year));
+    const chamberMap: Record<string, number> = {};
+    const yearMap: Record<string, number> = {};
+    let ocrCount = 0;
 
-    const ocrResult = await db
-      .select({ count: count() })
-      .from(cassationRulings)
-      .where(eq(cassationRulings.is_ocr, true));
-    const ocrCount = ocrResult[0]?.count ?? 0;
+    for (const r of allRulings) {
+      const ch = r.chamber || "غير محدد";
+      chamberMap[ch] = (chamberMap[ch] || 0) + 1;
+      if (r.year != null) {
+        const y = String(r.year);
+        yearMap[y] = (yearMap[y] || 0) + 1;
+      }
+      if (r.is_ocr) ocrCount++;
+    }
 
-    const recentJobs = await db
-      .select()
-      .from(cassationScrapingJobs)
-      .orderBy(desc(cassationScrapingJobs.created_at))
-      .limit(10);
+    const chamberStats = Object.entries(chamberMap).map(([chamber, count]) => ({ chamber, count }));
+    const yearStats = Object.entries(yearMap)
+      .map(([year, count]) => ({ year: parseInt(year), count }))
+      .sort((a, b) => b.year - a.year);
+
+    const recentJobs = await sbGet(
+      `cassation_scraping_jobs?order=created_at.desc&limit=10`
+    );
 
     res.json({
       total,
       ocrCount,
-      chamberStats: chamberStats.map((s) => ({
-        chamber: s.chamber || "غير محدد",
-        count: s.count,
-      })),
-      yearStats: yearStats.map((s) => ({
-        year: s.year,
-        count: s.count,
-      })),
+      chamberStats,
+      yearStats,
       recentJobs,
       isRunning: activeJob !== null,
       currentProgress: activeJob?.progress ?? null,
@@ -261,37 +254,31 @@ router.get("/rulings", async (req: Request, res: Response) => {
     const year = req.query.year ? parseInt(req.query.year as string) : undefined;
     const search = req.query.search as string;
 
-    const conditions: ReturnType<typeof eq>[] = [];
-    if (chamber) conditions.push(eq(cassationRulings.chamber, chamber));
-    if (year) conditions.push(eq(cassationRulings.year, year));
+    let filter = `cassation_rulings?select=*`;
+    if (chamber) filter += `&chamber=eq.${encodeURIComponent(chamber)}`;
+    if (year) filter += `&year=eq.${year}`;
     if (search) {
-      conditions.push(
-        or(
-          ilike(cassationRulings.full_text, `%${search}%`),
-          ilike(cassationRulings.subject, `%${search}%`),
-          ilike(cassationRulings.ruling_number, `%${search}%`)
-        )!
-      );
+      const encodedSearch = encodeURIComponent(`%${search}%`);
+      filter += `&or=(full_text.ilike.${encodedSearch},subject.ilike.${encodedSearch},ruling_number.ilike.${encodedSearch})`;
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    let countPath = "cassation_rulings";
+    const filterParts: string[] = [];
+    if (chamber) filterParts.push(`chamber=eq.${encodeURIComponent(chamber)}`);
+    if (year) filterParts.push(`year=eq.${year}`);
+    if (search) {
+      const encodedSearch = encodeURIComponent(`%${search}%`);
+      filterParts.push(`or=(full_text.ilike.${encodedSearch},subject.ilike.${encodedSearch},ruling_number.ilike.${encodedSearch})`);
+    }
+    if (filterParts.length > 0) countPath += `?${filterParts.join("&")}`;
+    const total = await sbCount(countPath);
 
-    const results = await db
-      .select()
-      .from(cassationRulings)
-      .where(whereClause)
-      .orderBy(desc(cassationRulings.created_at))
-      .limit(limit)
-      .offset(offset);
+    filter += `&order=created_at.desc&limit=${limit}&offset=${offset}`;
 
-    const totalResult = await db
-      .select({ count: count() })
-      .from(cassationRulings)
-      .where(whereClause);
-    const total = totalResult[0]?.count ?? 0;
+    const results = await sbGet(filter);
 
     res.json({
-      rulings: results.map((r) => ({
+      rulings: results.map((r: any) => ({
         ...r,
         full_text: r.full_text ? r.full_text.substring(0, 500) + "..." : null,
         text_chunks: undefined,
@@ -307,17 +294,15 @@ router.get("/rulings", async (req: Request, res: Response) => {
 
 router.get("/rulings/:id", async (req: Request, res: Response) => {
   try {
-    const result = await db
-      .select()
-      .from(cassationRulings)
-      .where(eq(cassationRulings.id, req.params.id))
-      .limit(1);
+    const result = await sbGetOne(
+      `cassation_rulings?id=eq.${req.params.id}&limit=1`
+    );
 
-    if (result.length === 0) {
+    if (!result) {
       return res.status(404).json({ error: "Ruling not found" });
     }
 
-    res.json(result[0]);
+    res.json(result);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: message });
@@ -348,26 +333,25 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
 
     let startPage = 1;
     if (resumeFromJobId) {
-      const prevJobs = await db
-        .select({ current_page: cassationScrapingJobs.current_page })
-        .from(cassationScrapingJobs)
-        .where(eq(cassationScrapingJobs.id, resumeFromJobId))
-        .limit(1);
-      if (prevJobs.length > 0 && prevJobs[0].current_page) {
-        startPage = prevJobs[0].current_page;
+      const prevJob = await sbGetOne(
+        `cassation_scraping_jobs?select=current_page&id=eq.${resumeFromJobId}&limit=1`
+      );
+      if (prevJob?.current_page) {
+        startPage = prevJob.current_page;
       }
     }
 
-    const [job] = await db
-      .insert(cassationScrapingJobs)
-      .values({
-        status: "running",
-        chamber: chamber || null,
-        year: year || null,
-        batch_size: Math.min(batchSize, 100),
-        started_at: new Date(),
-      })
-      .returning();
+    const job = await sbInsert("cassation_scraping_jobs", {
+      status: "running",
+      chamber: chamber || null,
+      year: year || null,
+      batch_size: Math.min(batchSize, 100),
+      started_at: new Date().toISOString(),
+    });
+
+    if (!job) {
+      return res.status(500).json({ error: "Failed to create job" });
+    }
 
     activeJob = {
       jobId: job.id,
@@ -400,9 +384,9 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
         const { rulings, progress } = await scrapeRulings(scrapeOptions);
         await processAndSaveRulings(rulings, progress);
 
-        await db
-          .update(cassationScrapingJobs)
-          .set({
+        await sbUpdate(
+          `cassation_scraping_jobs?id=eq.${job.id}`,
+          {
             status: activeJob?.shouldStop ? "stopped" : "completed",
             total_found: progress.totalFound,
             total_scraped: progress.scraped,
@@ -410,24 +394,24 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
             total_ocr: progress.ocrCount,
             current_page: progress.currentPage,
             error_log: progress.errors.length > 0 ? progress.errors : null,
-            completed_at: new Date(),
-            updated_at: new Date(),
-          })
-          .where(eq(cassationScrapingJobs.id, job.id));
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        );
 
         console.log(`[cassation] Job ${job.id} completed: ${progress.scraped} scraped, ${progress.failed} failed`);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         console.error("[cassation] Job error:", message);
-        await db
-          .update(cassationScrapingJobs)
-          .set({
+        await sbUpdate(
+          `cassation_scraping_jobs?id=eq.${job.id}`,
+          {
             status: "failed",
             error_log: [{ error: message, timestamp: new Date().toISOString() }],
-            completed_at: new Date(),
-            updated_at: new Date(),
-          })
-          .where(eq(cassationScrapingJobs.id, job.id));
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        );
       } finally {
         activeJob = null;
       }
@@ -462,11 +446,9 @@ router.get("/progress", requireAdminRole, async (_req: Request, res: Response) =
 
 router.get("/jobs", requireAdminRole, async (_req: Request, res: Response) => {
   try {
-    const jobs = await db
-      .select()
-      .from(cassationScrapingJobs)
-      .orderBy(desc(cassationScrapingJobs.created_at))
-      .limit(20);
+    const jobs = await sbGet(
+      `cassation_scraping_jobs?order=created_at.desc&limit=20`
+    );
 
     res.json(jobs);
   } catch (err: unknown) {
@@ -481,17 +463,14 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
   }
 
   try {
-    const job = await db
-      .select()
-      .from(cassationScrapingJobs)
-      .where(eq(cassationScrapingJobs.id, req.params.jobId))
-      .limit(1);
+    const oldJob = await sbGetOne(
+      `cassation_scraping_jobs?id=eq.${req.params.jobId}&limit=1`
+    );
 
-    if (job.length === 0) {
+    if (!oldJob) {
       return res.status(404).json({ error: "Job not found" });
     }
 
-    const oldJob = job[0];
     if (oldJob.status === "running") {
       return res.status(409).json({ error: "Job is still running" });
     }
@@ -506,16 +485,17 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
       return res.json({ message: "No valid URLs to retry" });
     }
 
-    const [newJob] = await db
-      .insert(cassationScrapingJobs)
-      .values({
-        status: "running",
-        chamber: oldJob.chamber,
-        year: oldJob.year,
-        batch_size: Math.min(failedUrls.length, 100),
-        started_at: new Date(),
-      })
-      .returning();
+    const newJob = await sbInsert("cassation_scraping_jobs", {
+      status: "running",
+      chamber: oldJob.chamber,
+      year: oldJob.year,
+      batch_size: Math.min(failedUrls.length, 100),
+      started_at: new Date().toISOString(),
+    });
+
+    if (!newJob) {
+      return res.status(500).json({ error: "Failed to create retry job" });
+    }
 
     activeJob = {
       jobId: newJob.id,
@@ -547,26 +527,32 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
 
         await processAndSaveRulings(rulings, progress);
 
-        await db.update(cassationScrapingJobs).set({
-          status: "completed",
-          total_found: progress.totalFound,
-          total_scraped: progress.scraped,
-          total_failed: progress.failed,
-          total_ocr: progress.ocrCount,
-          error_log: progress.errors.length > 0 ? progress.errors : null,
-          completed_at: new Date(),
-          updated_at: new Date(),
-        }).where(eq(cassationScrapingJobs.id, newJob.id));
+        await sbUpdate(
+          `cassation_scraping_jobs?id=eq.${newJob.id}`,
+          {
+            status: "completed",
+            total_found: progress.totalFound,
+            total_scraped: progress.scraped,
+            total_failed: progress.failed,
+            total_ocr: progress.ocrCount,
+            error_log: progress.errors.length > 0 ? progress.errors : null,
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        );
 
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         console.error("[cassation] Retry job error:", message);
-        await db.update(cassationScrapingJobs).set({
-          status: "failed",
-          error_log: [{ error: message, timestamp: new Date().toISOString() }],
-          completed_at: new Date(),
-          updated_at: new Date(),
-        }).where(eq(cassationScrapingJobs.id, newJob.id));
+        await sbUpdate(
+          `cassation_scraping_jobs?id=eq.${newJob.id}`,
+          {
+            status: "failed",
+            error_log: [{ error: message, timestamp: new Date().toISOString() }],
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
+        );
       } finally {
         activeJob = null;
       }
@@ -577,8 +563,6 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
   }
 });
 
-// ── Python Scraper Endpoint ───────────────────────────────────────
-
 function runPythonScraper(args: string[]): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const scriptPath = path.resolve(__dirname, "../../scripts/cassation_scraper.py");
@@ -586,7 +570,7 @@ function runPythonScraper(args: string[]): Promise<{ stdout: string; stderr: str
 
     let stdout = "";
     let stderr = "";
-    const MAX = 10 * 1024 * 1024; // 10 MB
+    const MAX = 10 * 1024 * 1024;
 
     proc.stdout.on("data", (chunk: Buffer) => {
       if (stdout.length < MAX) stdout += chunk.toString();
@@ -604,7 +588,6 @@ function runPythonScraper(args: string[]): Promise<{ stdout: string; stderr: str
       }
     });
 
-    // Timeout: 5 minutes
     setTimeout(() => {
       proc.kill();
       reject(new Error("Python scraper timed out after 5 minutes"));
@@ -612,7 +595,6 @@ function runPythonScraper(args: string[]): Promise<{ stdout: string; stderr: str
   });
 }
 
-// POST /api/cassation/python-scrape  — جلب قرارات عبر Python
 router.post("/python-scrape", async (req: Request, res: Response) => {
   try {
     const { chamber, year, page = 1, limit = 20, proxy, enrich = true, test = false } = req.body;
@@ -647,24 +629,21 @@ router.post("/python-scrape", async (req: Request, res: Response) => {
       return res.json(result);
     }
 
-    // Insert rulings into the DB
-    const rulings = (result.rulings as Record<string, unknown>[]) || [];
+    const rulingsData = (result.rulings as Record<string, unknown>[]) || [];
     let saved = 0;
     let skipped = 0;
 
-    for (const ruling of rulings) {
+    for (const ruling of rulingsData) {
       const sourceUrl = ruling.source_url as string;
       if (!sourceUrl) { skipped++; continue; }
 
-      const existing = await db
-        .select({ id: cassationRulings.id })
-        .from(cassationRulings)
-        .where(eq(cassationRulings.source_url, sourceUrl))
-        .limit(1);
+      const existing = await sbGet(
+        `cassation_rulings?select=id&source_url=eq.${encodeURIComponent(sourceUrl)}&limit=1`
+      );
 
       if (existing.length > 0) { skipped++; continue; }
 
-      await db.insert(cassationRulings).values({
+      await sbInsert("cassation_rulings", {
         ruling_number: (ruling.ruling_number as string) || null,
         file_number:   (ruling.file_number  as string) || null,
         ruling_date:   (ruling.ruling_date  as string) || null,
@@ -672,46 +651,25 @@ router.post("/python-scrape", async (req: Request, res: Response) => {
         legal_branch:  (ruling.legal_branch as string) || null,
         subject:       (ruling.subject      as string) || null,
         full_text:     (ruling.full_text    as string) || null,
+        ai_summary:    (ruling.ai_summary   as string) || null,
         pdf_url:       (ruling.pdf_url      as string) || null,
         source_url:    sourceUrl,
-        year:          ruling.year != null ? Number(ruling.year) : null,
-        is_ocr:        Boolean(ruling.is_ocr),
-        metadata:      (ruling.metadata as Record<string, unknown>) || {},
-        created_at:    new Date(),
-        updated_at:    new Date(),
+        year:          (ruling.year         as number) || null,
+        is_ocr:        (ruling.is_ocr       as boolean) || false,
+        metadata:      (ruling.metadata     as any) || null,
       });
       saved++;
     }
 
-    return res.json({
-      success: true,
-      scraped: rulings.length,
-      saved,
-      skipped,
-      errors: result.errors || [],
-      pages_scraped: result.pages_scraped || 0,
-      geo_blocked: result.geo_blocked || false,
-      stderr_tail: stderr.slice(-1000),
+    res.json({
+      ...result,
+      dbStats: { saved, skipped, total: rulingsData.length },
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[cassation:python] Error:", message);
-    return res.status(500).json({ error: message });
-  }
-});
-
-// GET /api/cassation/python-test  — اختبار اتصال بسيط
-router.get("/python-test", async (_req: Request, res: Response) => {
-  try {
-    const { stdout, stderr } = await runPythonScraper(["--test"]);
-    let result: unknown;
-    try { result = JSON.parse(stdout); } catch { result = { raw: stdout.slice(0, 500) }; }
-    res.json({ result, stderr: stderr.slice(-500) });
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
     res.status(500).json({ error: message });
   }
 });
 
 export default router;
-

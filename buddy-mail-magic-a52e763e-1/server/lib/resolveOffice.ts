@@ -1,13 +1,8 @@
-import { db } from "../db.js";
-import { profiles } from "../../shared/schema.js";
-import { eq } from "drizzle-orm";
+import { sbGetOne } from "./supabaseAdmin.js";
 
 export async function resolveOfficeId(userId: string): Promise<string | null> {
-  const rows = await db
-    .select({ office_id: profiles.office_id })
-    .from(profiles)
-    .where(eq(profiles.user_id, userId))
-    .limit(1);
-
-  return rows[0]?.office_id ?? null;
+  const row = await sbGetOne(
+    `profiles?select=office_id&user_id=eq.${userId}&limit=1`
+  );
+  return row?.office_id ?? null;
 }

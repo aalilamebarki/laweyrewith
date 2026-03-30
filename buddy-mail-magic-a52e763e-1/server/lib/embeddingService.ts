@@ -1,5 +1,4 @@
-import { db } from "../db.js";
-import { sql } from "drizzle-orm";
+import { sbRpc } from "./supabaseAdmin.js";
 
 const EMBEDDING_DIM = 768;
 
@@ -65,61 +64,26 @@ export async function semanticSearchDB(
   } = {}
 ): Promise<SemanticSearchResult[]> {
   const { chamber, year, legalBranch, limit = 15, threshold = 0.3 } = options;
-  const embeddingStr = `[${queryEmbedding.join(",")}]`;
   const fetchLimit = Math.min(limit * 3, 100);
 
-  const conditions = [sql`cc.embedding IS NOT NULL`];
-  if (chamber) conditions.push(sql`cc.chamber = ${chamber}`);
-  if (year) conditions.push(sql`cc.year = ${year}`);
-  if (legalBranch) conditions.push(sql`cc.legal_branch = ${legalBranch}`);
+  const result = await sbRpc("match_cassation_chunks", {
+    query_embedding: `[${queryEmbedding.join(",")}]`,
+    match_threshold: threshold,
+    match_count: fetchLimit,
+    filter_chamber: chamber || null,
+    filter_year: year || null,
+    filter_legal_branch: legalBranch || null,
+  });
 
-  const whereClause = sql.join(conditions, sql` AND `);
-
-  const result = await db.execute(sql`
-    SELECT
-      cc.id AS chunk_id,
-      cc.ruling_id,
-      cc.chunk_text,
-      cc.chamber,
-      cc.legal_branch,
-      cc.year,
-      1 - (cc.embedding <=> ${embeddingStr}::vector) AS similarity,
-      cr.ruling_number,
-      cr.file_number,
-      cr.ruling_date,
-      cr.subject,
-      cr.ai_summary,
-      cr.pdf_url,
-      cr.source_url
-    FROM cassation_chunks cc
-    JOIN cassation_rulings cr ON cr.id = cc.ruling_id
-    WHERE ${whereClause}
-    ORDER BY cc.embedding <=> ${embeddingStr}::vector ASC
-    LIMIT ${fetchLimit}
-  `);
-
-  interface SearchRow {
-    chunk_id: string;
-    ruling_id: string;
-    chunk_text: string;
-    chamber: string | null;
-    legal_branch: string | null;
-    year: string | null;
-    similarity: string;
-    ruling_number: string | null;
-    file_number: string | null;
-    ruling_date: string | null;
-    subject: string | null;
-    ai_summary: string | null;
-    pdf_url: string | null;
-    source_url: string | null;
+  if (!result || !Array.isArray(result)) {
+    console.warn("[embeddingService] RPC match_cassation_chunks returned no results — function may not exist in Supabase yet");
+    return [];
   }
 
-  const rows = (result as { rows: SearchRow[] }).rows || [];
   const seen = new Set<string>();
   const deduplicated: SemanticSearchResult[] = [];
 
-  for (const row of rows) {
+  for (const row of result) {
     const sim = parseFloat(row.similarity);
     if (sim < threshold) continue;
     if (seen.has(row.ruling_id)) continue;
@@ -207,7 +171,7 @@ export async function formatEmbeddingForStorage(embedding: number[]): Promise<st
 }
 
 export async function ensurePgvectorExtension(): Promise<void> {
-  await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector`);
+  console.log("[embeddingService] pgvector extension is managed by Supabase — no action needed");
 }
 
 export { EMBEDDING_DIM };

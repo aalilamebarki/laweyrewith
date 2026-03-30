@@ -1,10 +1,4 @@
-import { db } from "../db.js";
-import {
-  courtSessions,
-  cases,
-  sessionRemindersSent,
-} from "../../shared/schema.js";
-import { eq, and, gte, lte } from "drizzle-orm";
+import { sbGet, sbInsert } from "./supabaseAdmin.js";
 import { dispatchNotification } from "./notificationDispatcher.js";
 import { resolveOfficeId } from "./resolveOffice.js";
 
@@ -46,38 +40,18 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
   const todayStr = `${year}-${month}-${day}`;
   const tomorrowStr = addOneDay(todayStr);
 
-  const sessions = await db
-    .select({
-      session_id: courtSessions.id,
-      session_date: courtSessions.session_date,
-      session_time: courtSessions.session_time,
-      user_id: courtSessions.user_id,
-      case_id: courtSessions.case_id,
-      case_title: cases.title,
-      case_number: cases.case_number,
-      court: cases.court,
-    })
-    .from(courtSessions)
-    .innerJoin(cases, eq(courtSessions.case_id, cases.id))
-    .where(
-      and(
-        gte(courtSessions.session_date, todayStr),
-        lte(courtSessions.session_date, tomorrowStr),
-        eq(courtSessions.status, "scheduled")
-      )
-    );
+  const sessions = await sbGet(
+    `court_sessions?select=id,session_date,session_time,user_id,case_id,cases(title,case_number,court)&session_date=gte.${todayStr}&session_date=lte.${tomorrowStr}&status=eq.scheduled`
+  );
 
   if (sessions.length === 0) return { sent: 0 };
 
-  const existingReminders = await db
-    .select({
-      session_id: sessionRemindersSent.session_id,
-      reminder_type: sessionRemindersSent.reminder_type,
-    })
-    .from(sessionRemindersSent);
+  const existingReminders = await sbGet(
+    `session_reminders_sent?select=session_id,reminder_type`
+  );
 
   const sentSet = new Set(
-    existingReminders.map((r) => `${r.session_id}:${r.reminder_type}`)
+    existingReminders.map((r: any) => `${r.session_id}:${r.reminder_type}`)
   );
 
   let sent = 0;
@@ -89,30 +63,31 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
       const sessionHour = parseInt(sessionTimeParts[0], 10) || 9;
       const sessionMinute = parseInt(sessionTimeParts[1], 10) || 0;
 
-      const caseLabel = session.case_number
-        ? `${session.case_title} (${session.case_number})`
-        : session.case_title;
+      const caseData = session.cases || {};
+      const caseLabel = caseData.case_number
+        ? `${caseData.title} (${caseData.case_number})`
+        : caseData.title || "";
 
       if (sessionDate === tomorrowStr) {
-        const key24h = `${session.session_id}:24h`;
+        const key24h = `${session.id}:24h`;
         if (!sentSet.has(key24h)) {
-          const message = `تذكير: لديك جلسة غداً في الملف "${caseLabel}" — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
+          const message = `تذكير: لديك جلسة غداً في الملف "${caseLabel}" — ${caseData.court || ""} الساعة ${session.session_time || "09:00"}`;
 
           await dispatchNotification({
             userId: session.user_id,
             caseId: session.case_id,
-            sessionId: session.session_id,
+            sessionId: session.id,
             message,
             type: "session_reminder_24h",
             pushTitle: "⚖️ تذكير بجلسة غداً",
             pushUrl: `/dashboard/cases/${session.case_id}`,
-            pushTag: `session-24h-${session.session_id}`,
+            pushTag: `session-24h-${session.id}`,
             triggerGcalSync: true,
           });
 
           const officeId24 = await resolveOfficeId(session.user_id);
-          await db.insert(sessionRemindersSent).values({
-            session_id: session.session_id,
+          await sbInsert("session_reminders_sent", {
+            session_id: session.id,
             user_id: session.user_id,
             reminder_type: "24h",
             office_id: officeId24,
@@ -128,24 +103,24 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
           (sessionHour - currentHour) * 60 + (sessionMinute - currentMinute);
 
         if (minutesUntil > 0 && minutesUntil <= 75) {
-          const key1h = `${session.session_id}:1h`;
+          const key1h = `${session.id}:1h`;
           if (!sentSet.has(key1h)) {
-            const message = `تذكير عاجل: جلستك في الملف "${caseLabel}" بعد أقل من ساعة — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
+            const message = `تذكير عاجل: جلستك في الملف "${caseLabel}" بعد أقل من ساعة — ${caseData.court || ""} الساعة ${session.session_time || "09:00"}`;
 
             await dispatchNotification({
               userId: session.user_id,
               caseId: session.case_id,
-              sessionId: session.session_id,
+              sessionId: session.id,
               message,
               type: "session_reminder_1h",
               pushTitle: "🔔 جلسة بعد أقل من ساعة!",
               pushUrl: `/dashboard/cases/${session.case_id}`,
-              pushTag: `session-1h-${session.session_id}`,
+              pushTag: `session-1h-${session.id}`,
             });
 
             const officeId1h = await resolveOfficeId(session.user_id);
-            await db.insert(sessionRemindersSent).values({
-              session_id: session.session_id,
+            await sbInsert("session_reminders_sent", {
+              session_id: session.id,
               user_id: session.user_id,
               reminder_type: "1h",
               office_id: officeId1h,
@@ -157,7 +132,7 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
         }
       }
     } catch (err) {
-      console.error(`[reminders] Error processing session ${session.session_id}:`, (err as Error).message);
+      console.error(`[reminders] Error processing session ${session.id}:`, (err as Error).message);
     }
   }
 

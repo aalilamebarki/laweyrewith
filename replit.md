@@ -28,17 +28,22 @@ The Vite dev server proxies `/api` and `/scraper` paths to the Express backend o
 ### Backend (Express + TypeScript, port 3001)
 
 - **Server**: Express.js running via `tsx` (TypeScript execution without compile step)
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Database**: Neon PostgreSQL (serverless Postgres), connection string via `DATABASE_URL` environment variable
-- **Schema**: Defined in `shared/schema.ts` — shared between frontend and backend
+- **Database**: Supabase PostgreSQL — all server code uses Supabase REST API (PostgREST) via shared helper module `server/lib/supabaseAdmin.ts`
+- **Database migration (completed March 2026)**: Migrated from dual-database (Neon + Supabase) to Supabase-only. All 14 server files that used Drizzle ORM now use the Supabase REST API helpers (`sbGet`, `sbInsert`, `sbUpdate`, `sbDelete`, `sbCount`, `sbRpc`). The old `db.ts` (Drizzle/Neon) is no longer imported by any file.
+- **Schema**: Table definitions in `shared/schema.ts` (used for reference; runtime queries use REST API)
+- **Vector Search**: Semantic search for cassation rulings uses Supabase RPC function `match_cassation_chunks`. The SQL for this function is in `supabase/migrations/20260330_vector_rpc_functions.sql` and must be applied via Supabase SQL Editor for vector search to work.
 - **Key route groups**:
   - `/api/mahakim/*` — court case sync from mahakim.ma portal
   - `/api/cassation/*` — Court of Cassation rulings scraping, OCR, and management
   - `/api/admin/*` — deploy webhook (git pull + restart)
   - `/api/push/*` — Web Push subscription management
+  - `/api/tasks/*` — task management, deadlines, automation rules
+  - `/api/rag/*` — AI-powered legal consultation with RAG (Retrieval-Augmented Generation)
+  - `/api/search` — global search across cases, clients, sessions, documents
+  - `/api/court-stats` — court statistics (case/session counts per court)
   - `/api/health` — health check with Morocco business hours awareness
 
-### Database Schema (Drizzle + PostgreSQL)
+### Database (Supabase PostgreSQL)
 
 Key tables in `shared/schema.ts`:
 - `profiles` — user profile data

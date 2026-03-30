@@ -1,23 +1,33 @@
-import { db } from "../db.js";
-import { notifications } from "../../shared/schema.js";
-import { eq } from "drizzle-orm";
+import { supabaseRequest, sbUpdate, type SupabaseResponse } from "./supabaseAdmin.js";
 import { sendPushToUser } from "./pushService.js";
 
 const POLL_INTERVAL_MS = 15_000;
 
-async function processUnsentNotifications(): Promise<number> {
-  try {
-    const pending = await db
-      .select({
-        id: notifications.id,
-        user_id: notifications.user_id,
-        message: notifications.message,
-        case_id: notifications.case_id,
-      })
-      .from(notifications)
-      .where(eq(notifications.push_status, "pending"))
-      .limit(50);
+let pushStatusColumnExists = true;
 
+async function processUnsentNotifications(): Promise<number> {
+  if (!pushStatusColumnExists) return 0;
+
+  try {
+    const res = await supabaseRequest(
+      "GET",
+      `notifications?select=id,user_id,message,case_id&push_status=eq.pending&limit=50`
+    );
+
+    if (!res.ok) {
+      const body = res.errorBody || "";
+      if (body.includes("push_status") && body.includes("does not exist")) {
+        console.warn(
+          "[notif-listener] Column 'push_status' missing from notifications table — disabling push polling. " +
+          "Run the SQL migration: supabase/migrations/20260330_add_push_status_columns.sql"
+        );
+        pushStatusColumnExists = false;
+        return 0;
+      }
+      return 0;
+    }
+
+    const pending: any[] = await res.json().catch(() => []);
     if (pending.length === 0) return 0;
 
     let sent = 0;
@@ -31,23 +41,23 @@ async function processUnsentNotifications(): Promise<number> {
         });
 
         if (sentCount > 0) {
-          await db
-            .update(notifications)
-            .set({ push_status: "sent", push_sent: new Date() })
-            .where(eq(notifications.id, notif.id));
+          await sbUpdate(
+            `notifications?id=eq.${notif.id}`,
+            { push_status: "sent", push_sent: new Date().toISOString() }
+          );
           sent++;
         } else {
-          await db
-            .update(notifications)
-            .set({ push_status: "no_subscription" })
-            .where(eq(notifications.id, notif.id));
+          await sbUpdate(
+            `notifications?id=eq.${notif.id}`,
+            { push_status: "no_subscription" }
+          );
         }
       } catch (err) {
         console.warn(`[notif-listener] Error processing notification ${notif.id}:`, (err as Error).message);
-        await db
-          .update(notifications)
-          .set({ push_status: "failed" })
-          .where(eq(notifications.id, notif.id));
+        await sbUpdate(
+          `notifications?id=eq.${notif.id}`,
+          { push_status: "failed" }
+        );
       }
     }
     return sent;

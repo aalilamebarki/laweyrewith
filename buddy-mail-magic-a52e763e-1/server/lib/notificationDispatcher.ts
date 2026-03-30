@@ -1,6 +1,4 @@
-import { db } from "../db.js";
-import { notifications, notificationPreferences } from "../../shared/schema.js";
-import { eq } from "drizzle-orm";
+import { sbGetOne, sbUpdate, supabaseRequest } from "./supabaseAdmin.js";
 import { sendPushToUser } from "./pushService.js";
 import { triggerGcalSyncForUser } from "./gcalAutoSync.js";
 import { resolveOfficeId } from "./resolveOffice.js";
@@ -28,14 +26,14 @@ interface DispatchOptions {
   triggerGcalSync?: boolean;
 }
 
-async function getUserPreferences(userId: string) {
-  const rows = await db
-    .select()
-    .from(notificationPreferences)
-    .where(eq(notificationPreferences.user_id, userId))
-    .limit(1);
+let hasPushStatusColumn = true;
 
-  if (rows.length > 0) return rows[0];
+async function getUserPreferences(userId: string) {
+  const row = await sbGetOne(
+    `notification_preferences?user_id=eq.${userId}&limit=1`
+  );
+
+  if (row) return row;
 
   return {
     push_enabled: true,
@@ -66,6 +64,27 @@ function isTypeEnabled(
   }
 }
 
+async function insertNotification(data: Record<string, any>): Promise<any> {
+  const res = await supabaseRequest("POST", "notifications", data, undefined, {
+    Prefer: "return=representation",
+  });
+  if (!res.ok) {
+    if (hasPushStatusColumn && res.errorBody?.includes("push_status") && res.errorBody?.includes("does not exist")) {
+      hasPushStatusColumn = false;
+      const { push_status, ...dataWithout } = data;
+      const retryRes = await supabaseRequest("POST", "notifications", dataWithout, undefined, {
+        Prefer: "return=representation",
+      });
+      if (!retryRes.ok) return null;
+      const retryResult = await retryRes.json().catch(() => null);
+      return Array.isArray(retryResult) ? retryResult[0] : retryResult;
+    }
+    return null;
+  }
+  const result = await res.json().catch(() => null);
+  return Array.isArray(result) ? result[0] : result;
+}
+
 export async function dispatchNotification(opts: DispatchOptions): Promise<boolean> {
   const { userId, caseId, sessionId, message, type, pushTitle, pushUrl, pushTag, triggerGcalSync } = opts;
 
@@ -74,14 +93,20 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
     const shouldPush = isTypeEnabled(prefs, type);
 
     const officeId = await resolveOfficeId(userId);
-    const [inserted] = await db.insert(notifications).values({
+    const notifData: Record<string, any> = {
       user_id: userId,
       case_id: caseId,
       session_id: sessionId || null,
       message,
-      push_status: shouldPush ? "pending" : "skipped",
       office_id: officeId,
-    }).returning({ id: notifications.id });
+    };
+
+    if (hasPushStatusColumn) {
+      notifData.push_status = shouldPush ? "pending" : "skipped";
+    }
+
+    const inserted = await insertNotification(notifData);
+    if (!inserted) return false;
 
     if (shouldPush) {
       try {
@@ -92,23 +117,27 @@ export async function dispatchNotification(opts: DispatchOptions): Promise<boole
           tag: pushTag || `${type}-${caseId}`,
         });
 
-        if (sentCount > 0) {
-          await db
-            .update(notifications)
-            .set({ push_status: "sent", push_sent: new Date() })
-            .where(eq(notifications.id, inserted.id));
-        } else {
-          await db
-            .update(notifications)
-            .set({ push_status: "no_subscription" })
-            .where(eq(notifications.id, inserted.id));
+        if (hasPushStatusColumn) {
+          if (sentCount > 0) {
+            await sbUpdate(
+              `notifications?id=eq.${inserted.id}`,
+              { push_status: "sent", push_sent: new Date().toISOString() }
+            );
+          } else {
+            await sbUpdate(
+              `notifications?id=eq.${inserted.id}`,
+              { push_status: "no_subscription" }
+            );
+          }
         }
       } catch (e) {
         console.warn(`[dispatch] push error for ${userId.slice(0, 8)}:`, e);
-        await db
-          .update(notifications)
-          .set({ push_status: "failed" })
-          .where(eq(notifications.id, inserted.id));
+        if (hasPushStatusColumn) {
+          await sbUpdate(
+            `notifications?id=eq.${inserted.id}`,
+            { push_status: "failed" }
+          );
+        }
       }
     }
 

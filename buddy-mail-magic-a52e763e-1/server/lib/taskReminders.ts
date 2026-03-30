@@ -1,6 +1,4 @@
-import { db } from "../db.js";
-import { tasks, legalDeadlines, cases } from "../../shared/schema.js";
-import { eq, and, or, lte } from "drizzle-orm";
+import { sbGet, sbUpdate } from "./supabaseAdmin.js";
 import { dispatchNotification } from "./notificationDispatcher.js";
 
 function getTodayStr(): string {
@@ -30,19 +28,16 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
   let reminders = 0;
 
   try {
-    const overdueTasks = await db
-      .select()
-      .from(tasks)
-      .where(
-        and(
-          or(eq(tasks.status, "new"), eq(tasks.status, "in_progress")),
-          lte(tasks.due_date, today)
-        )
-      );
+    const overdueTasks = await sbGet(
+      `tasks?select=*&status=in.(new,in_progress)&due_date=lte.${today}`
+    );
 
     for (const task of overdueTasks) {
       if (task.status !== "overdue") {
-        await db.update(tasks).set({ status: "overdue", updated_at: new Date() }).where(eq(tasks.id, task.id));
+        await sbUpdate(
+          `tasks?id=eq.${task.id}`,
+          { status: "overdue", updated_at: new Date().toISOString() }
+        );
         overdue++;
 
         if (task.assigned_to) {
@@ -71,15 +66,9 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
       }
     }
 
-    const dueTomorrowTasks = await db
-      .select()
-      .from(tasks)
-      .where(
-        and(
-          or(eq(tasks.status, "new"), eq(tasks.status, "in_progress")),
-          eq(tasks.due_date, tomorrow)
-        )
-      );
+    const dueTomorrowTasks = await sbGet(
+      `tasks?select=*&status=in.(new,in_progress)&due_date=eq.${tomorrow}`
+    );
 
     for (const task of dueTomorrowTasks) {
       if (task.assigned_to) {
@@ -100,28 +89,27 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
   }
 
   try {
-    const activeDeadlines = await db
-      .select({
-        deadline: legalDeadlines,
-        case_title: cases.title,
-      })
-      .from(legalDeadlines)
-      .innerJoin(cases, eq(legalDeadlines.case_id, cases.id))
-      .where(eq(legalDeadlines.status, "active"));
+    const activeDeadlines = await sbGet(
+      `legal_deadlines?select=*,cases(title)&status=eq.active`
+    );
 
     for (const row of activeDeadlines) {
-      const dl = row.deadline;
+      const dl = row;
+      const caseTitle = row.cases?.title || "";
       const daysLeft = Math.ceil(
         (new Date(dl.deadline_date).getTime() - new Date(today).getTime()) / (1000 * 60 * 60 * 24)
       );
 
       if (daysLeft < 0) {
-        await db.update(legalDeadlines).set({ status: "expired", updated_at: new Date() }).where(eq(legalDeadlines.id, dl.id));
+        await sbUpdate(
+          `legal_deadlines?id=eq.${dl.id}`,
+          { status: "expired", updated_at: new Date().toISOString() }
+        );
 
         await dispatchNotification({
           userId: dl.created_by,
           caseId: dl.case_id,
-          message: `انتهى أجل "${deadlineLabel(dl.deadline_type)}" للملف "${row.case_title}"`,
+          message: `انتهى أجل "${deadlineLabel(dl.deadline_type)}" للملف "${caseTitle}"`,
           type: "case_status_update",
           pushTitle: "🚨 أجل قانوني منتهي",
           pushUrl: `/dashboard/legal-deadlines`,
@@ -131,7 +119,7 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
         await dispatchNotification({
           userId: dl.created_by,
           caseId: dl.case_id,
-          message: `تحذير: أجل "${deadlineLabel(dl.deadline_type)}" للملف "${row.case_title}" ينتهي بعد ${daysLeft} يوم`,
+          message: `تحذير: أجل "${deadlineLabel(dl.deadline_type)}" للملف "${caseTitle}" ينتهي بعد ${daysLeft} يوم`,
           type: "case_status_update",
           pushTitle: "⚠️ أجل قانوني وشيك",
           pushUrl: `/dashboard/legal-deadlines`,

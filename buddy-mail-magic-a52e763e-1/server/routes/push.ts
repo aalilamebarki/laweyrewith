@@ -1,12 +1,7 @@
 import { Router, Request, Response } from "express";
-import { db } from "../db.js";
-import { pushSubscriptions, notificationPreferences } from "../../shared/schema.js";
-import { eq, and } from "drizzle-orm";
+import { sbGet, sbGetOne, sbInsert, sbUpdate, sbDelete, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
 import { getVapidPublicKey } from "../lib/pushService.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 
 async function resolveUserId(req: Request): Promise<string | null> {
   const authHeader = req.headers.authorization;
@@ -50,24 +45,18 @@ router.post("/subscribe", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "subscription required" });
     }
 
-    const existing = await db
-      .select()
-      .from(pushSubscriptions)
-      .where(
-        and(
-          eq(pushSubscriptions.user_id, userId),
-          eq(pushSubscriptions.endpoint, subscription.endpoint)
-        )
-      );
+    const existing = await sbGet(
+      `push_subscriptions?user_id=eq.${userId}&endpoint=eq.${encodeURIComponent(subscription.endpoint)}`
+    );
 
     if (existing.length > 0) {
-      await db
-        .update(pushSubscriptions)
-        .set({ subscription, updated_at: new Date() })
-        .where(eq(pushSubscriptions.id, existing[0].id));
+      await sbUpdate(
+        `push_subscriptions?id=eq.${existing[0].id}`,
+        { subscription, updated_at: new Date().toISOString() }
+      );
     } else {
       const officeId = await resolveOfficeId(userId);
-      await db.insert(pushSubscriptions).values({
+      await sbInsert("push_subscriptions", {
         user_id: userId,
         endpoint: subscription.endpoint,
         subscription,
@@ -94,14 +83,9 @@ router.post("/unsubscribe", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "endpoint required" });
     }
 
-    await db
-      .delete(pushSubscriptions)
-      .where(
-        and(
-          eq(pushSubscriptions.user_id, userId),
-          eq(pushSubscriptions.endpoint, endpoint)
-        )
-      );
+    await sbDelete(
+      `push_subscriptions?user_id=eq.${userId}&endpoint=eq.${encodeURIComponent(endpoint)}`
+    );
 
     res.json({ ok: true });
   } catch (err) {
@@ -117,14 +101,12 @@ router.get("/preferences", async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const rows = await db
-      .select()
-      .from(notificationPreferences)
-      .where(eq(notificationPreferences.user_id, userId))
-      .limit(1);
+    const row = await sbGetOne(
+      `notification_preferences?user_id=eq.${userId}&limit=1`
+    );
 
-    if (rows.length > 0) {
-      return res.json(rows[0]);
+    if (row) {
+      return res.json(row);
     }
 
     const officeId = await resolveOfficeId(userId);
@@ -138,8 +120,8 @@ router.get("/preferences", async (req: Request, res: Response) => {
       gcal_auto_sync: true,
       office_id: officeId,
     };
-    const [created] = await db.insert(notificationPreferences).values(defaults).returning();
-    res.json(created);
+    const created = await sbInsert("notification_preferences", defaults);
+    res.json(created || defaults);
   } catch (err) {
     console.error("[push] preferences get error:", err);
     res.status(500).json({ error: "Internal error" });
@@ -162,25 +144,22 @@ router.put("/preferences", async (req: Request, res: Response) => {
       "gcal_auto_sync",
     ] as const;
 
-    const updates: Record<string, boolean | Date> = { updated_at: new Date() };
+    const updates: Record<string, any> = { updated_at: new Date().toISOString() };
     for (const field of allowedFields) {
       if (typeof req.body[field] === "boolean") {
         updates[field] = req.body[field];
       }
     }
 
-    const existing = await db
-      .select({ id: notificationPreferences.id })
-      .from(notificationPreferences)
-      .where(eq(notificationPreferences.user_id, userId))
-      .limit(1);
+    const existing = await sbGetOne(
+      `notification_preferences?select=id&user_id=eq.${userId}&limit=1`
+    );
 
-    if (existing.length > 0) {
-      const [updated] = await db
-        .update(notificationPreferences)
-        .set(updates)
-        .where(eq(notificationPreferences.user_id, userId))
-        .returning();
+    if (existing) {
+      const updated = await sbUpdate(
+        `notification_preferences?user_id=eq.${userId}`,
+        updates
+      );
       return res.json(updated);
     }
 
@@ -196,8 +175,8 @@ router.put("/preferences", async (req: Request, res: Response) => {
       office_id: officeId,
       ...updates,
     };
-    const [created] = await db.insert(notificationPreferences).values(defaults).returning();
-    res.json(created);
+    const created = await sbInsert("notification_preferences", defaults);
+    res.json(created || defaults);
   } catch (err) {
     console.error("[push] preferences update error:", err);
     res.status(500).json({ error: "Internal error" });

@@ -1,7 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { db } from "../db.js";
-import { cassationRulings, cassationChunks, userRoles } from "../../shared/schema.js";
-import { eq, count, sql, inArray } from "drizzle-orm";
+import { sbGet, sbGetOne, sbInsert, sbDelete, sbCount, sbRpc, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
 import {
   generateEmbedding,
   semanticSearchDB,
@@ -12,12 +10,6 @@ import {
 } from "../lib/embeddingService.js";
 
 const router = Router();
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.VITE_SUPABASE_ANON_KEY ||
-  "";
 
 async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -43,11 +35,10 @@ const ADMIN_ROLES = ["director", "partner"];
 const RAG_ALLOWED_ROLES = ["director", "partner", "clerk"];
 
 async function getUserRoles(userId: string): Promise<string[]> {
-  const roles = await db
-    .select({ role: userRoles.role })
-    .from(userRoles)
-    .where(eq(userRoles.user_id, userId));
-  return roles.map((r) => r.role);
+  const roles = await sbGet(
+    `user_roles?select=role&user_id=eq.${userId}`
+  );
+  return roles.map((r: any) => r.role);
 }
 
 async function requireAdminRole(
@@ -126,39 +117,23 @@ router.post(
     (async () => {
       try {
         if (forceReembed) {
-          await db.delete(cassationChunks);
+          await sbDelete("cassation_chunks?id=gt.0");
           console.log("[rag] Cleared all existing chunks for re-embedding");
         }
 
-        const PAGE_SIZE = 200;
-        const countResult = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(cassationRulings);
-        const totalRulings = countResult[0]?.count ?? 0;
+        const totalRulings = await sbCount("cassation_rulings");
 
         embeddingJob!.total = totalRulings;
         console.log(`[rag] Starting embedding for ${totalRulings} rulings (batchSize=${batchSize})`);
 
+        const PAGE_SIZE = 200;
         let pageOffset = 0;
         let hasMore = true;
 
         while (hasMore && !embeddingJob!.shouldStop) {
-          const rulings = await db
-            .select({
-              id: cassationRulings.id,
-              full_text: cassationRulings.full_text,
-              text_chunks: cassationRulings.text_chunks,
-              ai_summary: cassationRulings.ai_summary,
-              subject: cassationRulings.subject,
-              chamber: cassationRulings.chamber,
-              legal_branch: cassationRulings.legal_branch,
-              year: cassationRulings.year,
-              ruling_number: cassationRulings.ruling_number,
-            })
-            .from(cassationRulings)
-            .orderBy(cassationRulings.id)
-            .limit(PAGE_SIZE)
-            .offset(pageOffset);
+          const rulings = await sbGet(
+            `cassation_rulings?select=id,full_text,text_chunks,ai_summary,subject,chamber,legal_branch,year,ruling_number&order=id.asc&limit=${PAGE_SIZE}&offset=${pageOffset}`
+          );
 
           if (rulings.length === 0) {
             hasMore = false;
@@ -172,7 +147,7 @@ router.post(
 
             const batch = rulings.slice(batchStart, batchStart + batchSize);
 
-          const batchPromises = batch.map(async (ruling) => {
+          const batchPromises = batch.map(async (ruling: any) => {
             if (embeddingJob!.shouldStop) return;
 
             try {
@@ -195,13 +170,10 @@ router.post(
                 return;
               }
 
-              const existingChunks = await db
-                .select({ chunk_index: cassationChunks.chunk_index })
-                .from(cassationChunks)
-                .where(
-                  sql`${cassationChunks.ruling_id} = ${ruling.id} AND ${cassationChunks.embedding} IS NOT NULL`
-                );
-              const embeddedIndexes = new Set(existingChunks.map((c) => c.chunk_index));
+              const existingChunks = await sbGet(
+                `cassation_chunks?select=chunk_index&ruling_id=eq.${ruling.id}&embedding=not.is.null`
+              );
+              const embeddedIndexes = new Set(existingChunks.map((c: any) => c.chunk_index));
 
               for (let i = 0; i < textChunks.length; i++) {
                 if (embeddingJob!.shouldStop) break;
@@ -226,13 +198,11 @@ router.post(
                   const embedding = await generateEmbedding(textForEmbedding);
                   const vectorStr = await formatEmbeddingForStorage(embedding);
 
-                  await db
-                    .delete(cassationChunks)
-                    .where(
-                      sql`${cassationChunks.ruling_id} = ${ruling.id} AND ${cassationChunks.chunk_index} = ${i}`
-                    );
+                  await sbDelete(
+                    `cassation_chunks?ruling_id=eq.${ruling.id}&chunk_index=eq.${i}`
+                  );
 
-                  await db.insert(cassationChunks).values({
+                  await sbInsert("cassation_chunks", {
                     ruling_id: ruling.id,
                     chunk_index: i,
                     chunk_text: chunk,
@@ -296,27 +266,18 @@ router.get("/embed/progress", async (_req: Request, res: Response) => {
 
 router.get("/embed/stats", async (_req: Request, res: Response) => {
   try {
-    const totalChunks = await db
-      .select({ count: count() })
-      .from(cassationChunks);
-    const embeddedChunks = await db
-      .select({ count: count() })
-      .from(cassationChunks)
-      .where(sql`${cassationChunks.embedding} IS NOT NULL`);
-    const totalRulings = await db
-      .select({ count: count() })
-      .from(cassationRulings);
-    const embeddedRulingsResult = await db.execute(
-      sql`SELECT COUNT(DISTINCT ruling_id) as count FROM cassation_chunks WHERE embedding IS NOT NULL`
-    );
+    const totalChunks = await sbCount("cassation_chunks");
+    const embeddedChunks = await sbCount("cassation_chunks?embedding=not.is.null");
+    const totalRulings = await sbCount("cassation_rulings");
 
-    const embeddedRulingsRows = (embeddedRulingsResult as { rows: Array<{ count: string }> }).rows;
+    const distinctResult = await sbRpc("count_embedded_rulings");
+    const embeddedRulings = distinctResult ?? 0;
 
     res.json({
-      totalRulings: totalRulings[0]?.count ?? 0,
-      embeddedRulings: Number(embeddedRulingsRows?.[0]?.count ?? 0),
-      totalChunks: totalChunks[0]?.count ?? 0,
-      embeddedChunks: embeddedChunks[0]?.count ?? 0,
+      totalRulings,
+      embeddedRulings: typeof embeddedRulings === "number" ? embeddedRulings : Number(embeddedRulings),
+      totalChunks,
+      embeddedChunks,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

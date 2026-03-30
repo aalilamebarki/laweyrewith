@@ -1,12 +1,4 @@
-import { db } from "../db.js";
-import {
-  tasks,
-  taskAutomationRules,
-  cases,
-  profiles,
-  userRoles,
-} from "../../shared/schema.js";
-import { eq, and } from "drizzle-orm";
+import { sbGet, sbInsert } from "./supabaseAdmin.js";
 import { resolveOfficeId } from "./resolveOffice.js";
 import { dispatchNotification } from "./notificationDispatcher.js";
 
@@ -17,17 +9,9 @@ function addDays(dateStr: string, days: number): string {
 }
 
 async function findUserByRole(officeId: string, role: string): Promise<string | null> {
-  const rows = await db
-    .select({ user_id: userRoles.user_id })
-    .from(userRoles)
-    .where(
-      and(
-        eq(userRoles.office_id, officeId),
-        eq(userRoles.role, role as any)
-      )
-    )
-    .limit(1);
-
+  const rows = await sbGet(
+    `user_roles?select=user_id&office_id=eq.${officeId}&role=eq.${role}&limit=1`
+  );
   return rows[0]?.user_id ?? null;
 }
 
@@ -57,16 +41,9 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
     const officeId = await resolveOfficeId(ctx.userId);
     if (!officeId) return 0;
 
-    const rules = await db
-      .select()
-      .from(taskAutomationRules)
-      .where(
-        and(
-          eq(taskAutomationRules.office_id, officeId),
-          eq(taskAutomationRules.trigger_event, ctx.event),
-          eq(taskAutomationRules.is_active, true)
-        )
-      );
+    const rules = await sbGet(
+      `task_automation_rules?office_id=eq.${officeId}&trigger_event=eq.${ctx.event}&is_active=eq.true`
+    );
 
     if (rules.length === 0) return 0;
 
@@ -95,7 +72,7 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
         const today = new Date().toISOString().slice(0, 10);
         const dueDate = addDays(today, rule.due_days);
 
-        const [task] = await db.insert(tasks).values({
+        const task = await sbInsert("tasks", {
           title,
           description,
           assigned_to: assignTo,
@@ -106,9 +83,9 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
           is_automated: true,
           automation_source: rule.name,
           office_id: officeId,
-        }).returning();
+        });
 
-        if (assignTo) {
+        if (assignTo && task) {
           const message = `مهمة تلقائية: "${title}"${ctx.caseTitle ? ` — ملف: ${ctx.caseTitle}` : ""}`;
           await dispatchNotification({
             userId: assignTo,

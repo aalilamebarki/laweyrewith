@@ -1,0 +1,119 @@
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
+
+if (!SUPABASE_URL) {
+  console.error("[supabaseAdmin] VITE_SUPABASE_URL is not set!");
+}
+
+export interface SupabaseResponse extends Response {
+  errorBody?: string;
+}
+
+export async function supabaseRequest(
+  method: string,
+  path: string,
+  body: any = null,
+  accessToken?: string,
+  extra: Record<string, string> = {}
+): Promise<SupabaseResponse> {
+  const token = accessToken || SUPABASE_SERVICE_KEY;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    apikey: SUPABASE_ANON,
+    Authorization: `Bearer ${token}`,
+    ...extra,
+  };
+  if (method !== "GET" && !extra["Prefer"]) {
+    headers["Prefer"] = "return=minimal";
+  }
+  const res: SupabaseResponse = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const text = await res.clone().text().catch(() => "");
+    res.errorBody = text;
+    console.warn(`[supabase] ${method} ${path} → ${res.status}: ${text}`);
+  }
+  return res;
+}
+
+export async function sbGet(path: string): Promise<any[]> {
+  const res = await supabaseRequest("GET", path);
+  if (!res.ok) return [];
+  return res.json().catch(() => []);
+}
+
+export async function sbGetOne(path: string): Promise<any | null> {
+  const rows = await sbGet(path);
+  return rows[0] ?? null;
+}
+
+export async function sbInsert(table: string, data: any): Promise<any> {
+  const res = await supabaseRequest("POST", table, data, undefined, {
+    Prefer: "return=representation",
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    console.error(`[sbInsert] ${table} → ${res.status}: ${text}`);
+    return null;
+  }
+  const result = await res.json().catch(() => null);
+  return Array.isArray(result) ? result[0] : result;
+}
+
+export async function sbUpdate(path: string, data: any): Promise<any | null> {
+  const res = await supabaseRequest("PATCH", path, data, undefined, {
+    Prefer: "return=representation",
+  });
+  if (!res.ok) {
+    console.error(`[sbUpdate] ${path} → ${res.status}`);
+    return null;
+  }
+  const result = await res.json().catch(() => null);
+  return Array.isArray(result) ? result[0] : result;
+}
+
+export async function sbDelete(path: string): Promise<boolean> {
+  const res = await supabaseRequest("DELETE", path);
+  if (!res.ok) {
+    console.error(`[sbDelete] ${path} → ${res.status}`);
+  }
+  return res.ok;
+}
+
+export async function sbCount(path: string): Promise<number> {
+  const res = await supabaseRequest("GET", path, null, undefined, {
+    Prefer: "count=exact",
+    "Range-Unit": "items",
+    Range: "0-0",
+  });
+  const contentRange = res.headers.get("content-range");
+  if (contentRange) {
+    const total = contentRange.split("/")[1];
+    return total === "*" ? 0 : parseInt(total, 10);
+  }
+  return 0;
+}
+
+export async function sbRpc(fnName: string, params: any = {}): Promise<any> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON,
+      Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+    },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    console.error(`[sbRpc] ${fnName} → ${res.status}: ${text}`);
+    return null;
+  }
+  return res.json().catch(() => null);
+}
+
+export { SUPABASE_URL, SUPABASE_ANON, SUPABASE_SERVICE_KEY };
