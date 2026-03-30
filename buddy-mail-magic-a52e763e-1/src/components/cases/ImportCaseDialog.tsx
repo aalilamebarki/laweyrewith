@@ -136,6 +136,8 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
       // ── 3. تشغيل الجلب في الخلفية (بدون انتظار) ──
       if (!accessToken) {
         console.warn('[quick-import] no access token — skipping background sync');
+        setPhase('done');
+        toast.success('تم تسجيل الملف بنجاح', { duration: 3000 });
         return;
       }
       fetch('/api/mahakim/quick-import', {
