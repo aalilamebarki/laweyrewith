@@ -256,40 +256,60 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   const iconPara = iconImgBuf
     ? new Paragraph({
         alignment: AlignmentType.CENTER,
-        children: [new ImageRun({ data: iconImgBuf, transformation: { width: 68, height: 75 }, type: 'png' })],
+        spacing: { before: 0, after: 0 },
+        children: [new ImageRun({ data: iconImgBuf, transformation: { width: 60, height: 60 }, type: 'png' })],
       })
-    : new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: '⚖', size: 48 })] });
+    : new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 0 }, children: [new TextRun({ text: '⚖', size: 48 })] });
+
+  const hdrBottomBorder = { style: BorderStyle.SINGLE, size: 12, color: '333333' };
+  const hdrNone = { style: BorderStyle.NONE, size: 0, color: 'auto' };
+  const hdrCellBorders = {
+    top: hdrNone,
+    left: hdrNone,
+    right: hdrNone,
+    bottom: hdrBottomBorder,
+  };
 
   const headerTable = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     layout: TableLayoutType.FIXED,
-    borders: noBorders,
+    borders: {
+      top: hdrNone,
+      bottom: hdrNone,
+      left: hdrNone,
+      right: hdrNone,
+      insideHorizontal: hdrNone,
+      insideVertical: hdrNone,
+    },
     rows: [
       new TableRow({
         children: [
           new TableCell({
             width: { size: 40, type: WidthType.PERCENTAGE },
-            borders: noBorders,
+            borders: hdrCellBorders,
+            margins: { top: 40, bottom: 80, left: 80, right: 40 },
             children: [
-              new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true })] }),
-              new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: barLineFr })] }),
-              ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: `Tél : ${phone}` })] })] : []),
-              ...(email ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ text: email })] })] : []),
+              new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 40 }, children: [new TextRun({ text: `Maître ${lawyerFr}`, bold: true, size: 24 })] }),
+              new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 30 }, children: [new TextRun({ text: barLineFr, size: 18, color: MUTED })] }),
+              ...(phone ? [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 20 }, children: [new TextRun({ text: `Tél : ${phone}`, size: 16, color: MUTED })] })] : []),
+              ...(email ? [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { after: 20 }, children: [new TextRun({ text: email, size: 16, color: MUTED })] })] : []),
             ],
           }),
           new TableCell({
             width: { size: 20, type: WidthType.PERCENTAGE },
-            borders: noBorders,
+            borders: hdrCellBorders,
+            margins: { top: 40, bottom: 80, left: 40, right: 40 },
             verticalAlign: VerticalAlign.CENTER,
             children: [iconPara],
           }),
           new TableCell({
             width: { size: 40, type: WidthType.PERCENTAGE },
-            borders: noBorders,
+            borders: hdrCellBorders,
+            margins: { top: 40, bottom: 80, left: 40, right: 80 },
             children: [
-              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true })] }),
-              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: barLineAr, rightToLeft: true })] }),
-              ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, children: [new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: true })] })] : []),
+              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 40 }, children: [new TextRun({ text: `الأستاذ ${lawyerAr}`, rightToLeft: true, bold: true, size: 24 })] }),
+              new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 30 }, children: [new TextRun({ text: barLineAr, rightToLeft: true, size: 18, color: MUTED })] }),
+              ...(phone ? [new Paragraph({ alignment: AlignmentType.RIGHT, bidirectional: true, spacing: { after: 20 }, children: [new TextRun({ text: `رقم الهاتف : ${phone}`, rightToLeft: true, size: 16, color: MUTED })] })] : []),
             ],
           }),
         ],
