@@ -1,7 +1,7 @@
 # محاماة ذكية — Moroccan Legal Practice Management System
 
 ## Overview
-A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Drizzle ORM on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
+A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Supabase REST API on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
 
 ## Architecture
 
@@ -15,7 +15,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 ### Backend — Express (port 3001)
 - **Server**: Express.js (TypeScript, tsx) — `npm run server`
 - **Database**: Supabase PostgreSQL (unified — all tables including mahakim_sync_jobs, court_sessions, case_procedures, case_opponents)
-- **Mahakim routes**: Use Supabase REST API directly via `supabaseAdminGet/Insert/Update/Delete` helpers (no Drizzle ORM)
+- **Mahakim routes**: Use Supabase REST API directly via `supabaseAdminGet/Insert/Update/Delete` helpers
 - **Schema**: `shared/schema.ts` (kept for type inference only)
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
 - **Mahakim sync API**: `server/routes/mahakim.ts`
@@ -77,7 +77,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Auto-assignment**: DB trigger `set_office_id_on_insert()` auto-sets `office_id` on every insert using `get_user_office_id()` (SECURITY DEFINER function)
 - **Auto-registration**: `handle_new_user_office()` trigger fires AFTER INSERT on `auth.users`, creates an office and assigns user as `director`
 - **RLS policies**: All table policies filter by `office_id = get_user_office_id()` — frontend queries need no explicit office_id filters
-- **Server-side**: Drizzle ORM queries (Express routes) use `resolveOfficeId()` helper from `server/lib/resolveOffice.ts` to filter by office
+- **Server-side**: Express routes use `resolveOfficeId()` helper from `server/lib/resolveOffice.ts` to filter by office
 - **Settings**: Office info (name, address, etc.) managed in Settings page from `offices` table; restricted to director/partner roles
 - **Migration**: `supabase/migrations/20260328000001_multi_tenancy_offices.sql`
 - **Affected tables**: profiles, user_roles, cases, clients, court_sessions, invoices, fee_statements, accounting_entries, articles, generated_documents, letterheads, notifications, push_subscriptions, case_opponents, case_procedures, accounting_counters, mahakim_sync_jobs, document_attachments, reference_documents, required_actions, notification_preferences, session_reminders_sent, google_calendar_tokens, site_settings, tasks, task_comments, legal_deadlines, task_automation_rules
@@ -163,12 +163,12 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 │   └── integrations/supabase/  # Supabase auth client
 ├── server/            # Express backend
 │   ├── index.ts       # Server entry + scraper proxy
-│   └── db.ts          # Drizzle + Neon connection
+│   └── (removed)      # Database connection (migrated to Supabase REST)
 ├── scraper/           # Python FastAPI scraper service
 │   ├── main.py        # FastAPI app (Playwright + stealth)
 │   └── requirements.txt  # Python dependencies
 ├── shared/
-│   └── schema.ts      # Drizzle schema (all tables)
+│   └── schema.ts      # TypeScript type definitions (all tables)
 ├── scripts/           # Python scraping scripts (CLI tools)
 │   ├── mahakim_scraper.py   # Core scraper (CLI)
 │   ├── sync_mahakim.py      # Selenium-based sync
@@ -180,7 +180,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 │   └── migrations/    # Original SQL migrations (reference)
 ├── .env.example       # All required env vars with comments
 ├── ecosystem.config.js  # PM2 config (production)
-├── drizzle.config.ts
+├── (removed drizzle.config.ts)
 └── vite.config.ts
 ```
 
@@ -212,8 +212,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 ## Development Commands
 - `npm run dev` — Start Vite frontend dev server
 - `npm run server` — Start Express API server
-- `npm run db:push` — Sync Drizzle schema to Neon DB
-- `npm run db:studio` — Open Drizzle visual DB browser
+- (removed: db:push, db:studio — migrated to Supabase)
 - `npm run build` — Build frontend to `dist/`
 
 ## Production Deployment (Ubuntu/Debian VPS)
@@ -250,6 +249,6 @@ warp-cli connect
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)
 - `lovable-tagger` removed; `@vitejs/plugin-react` only
-- Database schema recreated in Drizzle ORM (`shared/schema.ts`)
+- Database types defined as TypeScript interfaces in `shared/schema.ts` (migrated from Drizzle ORM)
 - Supabase Edge Functions preserved as reference in `supabase/functions/`
 - Chromium installed at `/tmp/playwright` (persistent across restarts with env var)

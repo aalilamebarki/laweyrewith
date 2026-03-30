@@ -67,6 +67,7 @@ export function useNotificationPreferences() {
     setPrefs(optimistic);
     try {
       const headers = await getAuthHeaders();
+      if (!headers.Authorization) { setSaving(false); return; }
       const res = await fetch('/api/push/preferences', {
         method: 'PUT',
         headers,

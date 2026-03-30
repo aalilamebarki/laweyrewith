@@ -98,9 +98,13 @@ const Clients = () => {
       if (!name) return;
       setTranslating(true);
       try {
+        const { data: sess } = await supabase.auth.getSession();
+        const tok = sess?.session?.access_token;
+        const hdrs: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (tok) hdrs['Authorization'] = `Bearer ${tok}`;
         const res = await fetch('/api/translate-name', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: hdrs,
           body: JSON.stringify({ name }),
         });
         if (res.ok) {

@@ -134,9 +134,11 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
       const accessToken = sessionData?.session?.access_token;
 
       // ── 3. تشغيل الجلب في الخلفية (بدون انتظار) ──
+      const importHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) importHeaders['Authorization'] = `Bearer ${accessToken}`;
       fetch('/api/mahakim/quick-import', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: importHeaders,
         body: JSON.stringify({
           caseId,
           caseNumber,

@@ -48,7 +48,8 @@ export function usePushNotifications() {
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
 
-      const vapidRes = await fetch('/api/push/vapid-key');
+      const vapidHeaders = await getAuthHeaders();
+      const vapidRes = await fetch('/api/push/vapid-key', { headers: vapidHeaders });
       if (!vapidRes.ok) { setLoading(false); return false; }
       const { publicKey } = await vapidRes.json();
 
