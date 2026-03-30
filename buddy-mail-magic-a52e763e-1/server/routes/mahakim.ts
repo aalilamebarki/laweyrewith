@@ -441,8 +441,15 @@ if (!SUPABASE_URL || SUPABASE_SERVICE_KEY === SUPABASE_ANON) {
   console.warn("[mahakim] ⚠️ SUPABASE_SERVICE_ROLE_KEY not set — falling back to anon key for admin operations");
 }
 
-async function supabaseAdminGet(path: string): Promise<any[]> {
-  const res = await supabaseRequest("GET", path, null);
+function extractToken(req?: any): string | undefined {
+  if (!req) return undefined;
+  const auth = req.headers?.authorization;
+  if (auth?.startsWith("Bearer ")) return auth.slice(7);
+  return undefined;
+}
+
+async function supabaseAdminGet(path: string, req?: any): Promise<any[]> {
+  const res = await supabaseRequest("GET", path, null, extractToken(req));
   if (!res.ok) {
     console.error(`[supabaseAdminGet] FAILED: ${path} → ${res.status}`);
     return [];
@@ -450,8 +457,8 @@ async function supabaseAdminGet(path: string): Promise<any[]> {
   return res.json().catch(() => []);
 }
 
-async function supabaseAdminInsert(table: string, data: any): Promise<any> {
-  const res = await supabaseRequest("POST", table, data, undefined, { "Prefer": "return=representation" });
+async function supabaseAdminInsert(table: string, data: any, req?: any): Promise<any> {
+  const res = await supabaseRequest("POST", table, data, extractToken(req), { "Prefer": "return=representation" });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     console.error(`[supabaseAdminInsert] FAILED: ${table} → ${res.status}: ${text}`);
@@ -461,16 +468,16 @@ async function supabaseAdminInsert(table: string, data: any): Promise<any> {
   return Array.isArray(result) ? result[0] : result;
 }
 
-async function supabaseAdminUpdate(path: string, data: any): Promise<boolean> {
-  const res = await supabaseRequest("PATCH", path, data);
+async function supabaseAdminUpdate(path: string, data: any, req?: any): Promise<boolean> {
+  const res = await supabaseRequest("PATCH", path, data, extractToken(req));
   if (!res.ok) {
     console.error(`[supabaseAdminUpdate] FAILED: ${path} → ${res.status}`);
   }
   return res.ok;
 }
 
-async function supabaseAdminDelete(path: string): Promise<boolean> {
-  const res = await supabaseRequest("DELETE", path, null);
+async function supabaseAdminDelete(path: string, req?: any): Promise<boolean> {
+  const res = await supabaseRequest("DELETE", path, null, extractToken(req));
   if (!res.ok) {
     console.error(`[supabaseAdminDelete] FAILED: ${path} → ${res.status}`);
   }
@@ -866,7 +873,7 @@ router.post("/preview", async (req: Request, res: Response) => {
 router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
   try {
     const jobs = await supabaseAdminGet(
-      `mahakim_sync_jobs?case_id=eq.${req.params.caseId}&order=created_at.desc&limit=1`
+      `mahakim_sync_jobs?case_id=eq.${req.params.caseId}&order=created_at.desc&limit=1`, req
     );
     return res.json(jobs[0] || null);
   } catch (err: any) {
@@ -884,7 +891,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
   try {
     // جلب بيانات الملف من Supabase
     const caseRows = await supabaseAdminGet(
-      `cases?id=eq.${caseId}&select=case_number,court,court_level,mahakim_appellate_court,status`
+      `cases?id=eq.${caseId}&select=case_number,court,court_level,mahakim_appellate_court,status`, req
     );
     const caseRow = caseRows[0];
 
@@ -935,7 +942,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       case_number: effectiveCaseNumber,
       status: "running",
       request_payload: payload,
-    });
+    }, req);
 
     if (!job) {
       return res.status(500).json({ error: "فشل إنشاء مهمة المزامنة" });
@@ -994,7 +1001,7 @@ router.post("/sync-all", async (req: Request, res: Response) => {
 
   try {
     const allCases = await supabaseAdminGet(
-      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`
+      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`, req
     );
 
     const results: any[] = [];
@@ -1040,7 +1047,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
     const today = new Date().toISOString().split("T")[0];
 
     const expiredSessions = await supabaseAdminGet(
-      `court_sessions?session_date=lt.${today}&status=eq.scheduled&select=case_id,session_date`
+      `court_sessions?session_date=lt.${today}&status=eq.scheduled&select=case_id,session_date`, req
     );
 
     if (expiredSessions.length === 0) {
@@ -1057,7 +1064,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
 
     const caseIds = [...latestExpiredByCase.keys()];
     const allCases = await supabaseAdminGet(
-      `cases?case_number=not.is.null&select=id,case_number,court,court_level,mahakim_appellate_court`
+      `cases?case_number=not.is.null&select=id,case_number,court,court_level,mahakim_appellate_court`, req
     );
     const toSync = allCases.filter((c: any) => caseIds.includes(c.id));
 
@@ -1117,7 +1124,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 
     const cutoffISO = new Date(Date.now() - 25 * 60 * 1000).toISOString();
     const failedJobs = await supabaseAdminGet(
-      `mahakim_sync_jobs?status=eq.failed&updated_at=lt.${cutoffISO}&order=updated_at.desc&select=case_id,error_message,updated_at`
+      `mahakim_sync_jobs?status=eq.failed&updated_at=lt.${cutoffISO}&order=updated_at.desc&select=case_id,error_message,updated_at`, req
     );
 
     const seenCases = new Set<string>();
@@ -1142,7 +1149,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 
     const toRetry = networkFailedCases.slice(0, 5);
     const caseRows = await supabaseAdminGet(
-      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`
+      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`, req
     );
     const matchedCases = caseRows.filter((c: any) => toRetry.includes(c.id));
     const results: any[] = [];
@@ -1160,7 +1167,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
         case_number: c.case_number || "",
         status: "running",
         request_payload: payload,
-      });
+      }, req);
 
       if (!job) {
         results.push({ case_id: c.id, status: "error", error: "فشل إنشاء مهمة المزامنة" });
@@ -1237,9 +1244,9 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/jobs — سجل مهام المزامنة
 // ═══════════════════════════════════════════════════════════════
-router.get("/jobs", async (_req: Request, res: Response) => {
+router.get("/jobs", async (req: Request, res: Response) => {
   try {
-    const jobs = await supabaseAdminGet("mahakim_sync_jobs?order=created_at.asc");
+    const jobs = await supabaseAdminGet("mahakim_sync_jobs?order=created_at.asc", req);
     return res.json(jobs);
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -1252,7 +1259,7 @@ router.get("/jobs", async (_req: Request, res: Response) => {
 router.get("/case/:caseId/procedures", async (req: Request, res: Response) => {
   try {
     const procs = await supabaseAdminGet(
-      `case_procedures?case_id=eq.${req.params.caseId}&order=action_date.asc`
+      `case_procedures?case_id=eq.${req.params.caseId}&order=action_date.asc`, req
     );
     return res.json(procs);
   } catch (err: any) {
