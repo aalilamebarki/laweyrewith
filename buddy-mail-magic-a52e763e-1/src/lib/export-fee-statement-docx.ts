@@ -317,7 +317,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
     ],
   });
 
-  const firstPageHeader = new Header({ children: [headerTable] });
+  const firstPageHeader = new Header({ children: [] });
   const defaultHeader = new Header({ children: [] });
 
   /* ════════════════════════════════════════════════════════════════════
