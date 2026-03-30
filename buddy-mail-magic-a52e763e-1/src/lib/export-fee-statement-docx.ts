@@ -335,7 +335,8 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
               new TableCell({
                 width: { size: 34, type: WidthType.PERCENTAGE },
                 borders: noBorders,
-                children: [new Paragraph({ children: [] })],
+                verticalAlign: VerticalAlign.CENTER,
+                children: [iconPara],
               }),
               new TableCell({
                 width: { size: 33, type: WidthType.PERCENTAGE },
