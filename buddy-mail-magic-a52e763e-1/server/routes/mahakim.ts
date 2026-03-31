@@ -887,7 +887,7 @@ router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync/:caseId", async (req: Request, res: Response) => {
   const { caseId } = req.params;
-  const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body;
+  const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body || {};
 
   try {
     // جلب بيانات الملف من Supabase
@@ -994,7 +994,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 // POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-all", async (req: Request, res: Response) => {
-  const { userId: rawUserId, accessToken } = req.body;
+  const { userId: rawUserId, accessToken } = req.body || {};
   const isValidUUID = (s: string) =>
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
   const userId =
