@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
-import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -168,6 +167,7 @@ router.get("/clients/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -207,6 +207,7 @@ router.delete("/clients/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -223,6 +224,7 @@ router.put("/clients/bulk-assign", async (req, res) => {
     );
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -323,6 +325,7 @@ router.get("/court-sessions/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -358,6 +361,7 @@ router.put("/court-sessions/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -369,6 +373,7 @@ router.delete("/court-sessions/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -383,6 +388,7 @@ router.get("/case-opponents", async (req, res) => {
     const rows = await dbSelect(`SELECT * FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`, [case_id]);
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -431,6 +437,7 @@ router.put("/case-opponents/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -444,6 +451,7 @@ router.delete("/case-opponents/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -456,6 +464,7 @@ router.delete("/case-opponents/by-case/:caseId", async (req, res) => {
     await dbQuery(`DELETE FROM case_opponents WHERE case_id = $1`, [req.params.caseId]);
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -485,6 +494,7 @@ router.get("/case-procedures", async (req, res) => {
     );
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -516,6 +526,7 @@ router.put("/case-procedures/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });

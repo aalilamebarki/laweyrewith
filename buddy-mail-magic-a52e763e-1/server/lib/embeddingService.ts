@@ -1,4 +1,4 @@
-import { dbQuery, dbSelect } from "./neonDb.js";
+import { dbQuery } from "./neonDb.js";
 
 const EMBEDDING_DIM = 768;
 

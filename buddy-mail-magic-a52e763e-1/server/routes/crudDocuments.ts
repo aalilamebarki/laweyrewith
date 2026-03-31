@@ -1,6 +1,5 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
-import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -31,6 +30,7 @@ router.get("/generated-documents/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -64,6 +64,7 @@ router.put("/generated-documents/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -75,6 +76,7 @@ router.delete("/generated-documents/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -88,6 +90,7 @@ router.get("/document-templates", async (req, res) => {
     );
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -99,6 +102,7 @@ router.get("/document-templates/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -126,6 +130,7 @@ router.put("/document-templates/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -137,6 +142,7 @@ router.delete("/document-templates/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -150,6 +156,7 @@ router.get("/reference-documents", async (req, res) => {
     );
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -161,6 +168,7 @@ router.get("/reference-documents/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -188,6 +196,7 @@ router.put("/reference-documents/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -199,6 +208,7 @@ router.delete("/reference-documents/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -255,6 +265,7 @@ router.get("/legal-documents/categories/list", async (req, res) => {
     );
     res.json({ data: rows.map((r: any) => r.category) });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -266,6 +277,7 @@ router.get("/legal-documents/types/list", async (req, res) => {
     );
     res.json({ data: rows.map((r: any) => r.doc_type) });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -276,6 +288,7 @@ router.get("/legal-documents/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-documents]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });

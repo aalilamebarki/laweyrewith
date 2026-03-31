@@ -151,7 +151,7 @@ export async function sbRpc(fnName: string, params: any = {}): Promise<any> {
 
 // ─── admin-proxy: بديل عن service_role JWT لبيئات Lovable Cloud ─────────────
 const ADMIN_PROXY_URL = (() => {
-  const base = SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+  const base = SUPABASE_URL || "";
   return `${base}/functions/v1/admin-proxy`;
 })();
 const INTERNAL_SECRET = process.env.INTERNAL_SECRET || "";

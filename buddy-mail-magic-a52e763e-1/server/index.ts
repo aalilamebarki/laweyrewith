@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import path from "path";
 import { fileURLToPath } from "url";
 import mahakimRouter from "./routes/mahakim.js";
@@ -27,6 +28,7 @@ import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
 import { requireAuth } from "./middleware/auth.js";
+import { shutdownPool } from "./lib/neonDb.js";
 import {
   documentConversionLimiter,
   feeStatementSaveLimiter,
@@ -38,6 +40,7 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.set("trust proxy", 1);
+app.use(compression());
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: false }));
 
@@ -142,13 +145,24 @@ app.all("/api/{*path}", (_req, res) => {
   res.status(404).json({ error: "Not found" });
 });
 
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = err.status || err.statusCode || 500;
+  const message = status < 500 ? err.message : "Internal server error";
+  if (status >= 500) {
+    console.error("[global-error]", err.stack || err.message || err);
+  }
+  if (!res.headersSent) {
+    res.status(status).json({ error: message });
+  }
+});
+
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
 app.get("/{*path}", (_req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
 
@@ -156,7 +170,7 @@ app.listen(PORT, () => {
   console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
 
   // ─── إعدادات Supabase Edge Functions ────────────────────────────────────
-  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
   const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
   const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/scrape-mahakim`;
 
@@ -276,5 +290,21 @@ app.listen(PORT, () => {
   console.log(`الجدولة: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة + تذكيرات كل 30 دقيقة`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل — في انتظار الساعة " + BUSINESS_HOUR_START + ":00"}`);
 });
+
+async function gracefulShutdown(signal: string) {
+  console.log(`[shutdown] ${signal} received — closing server…`);
+  server.close(async () => {
+    await shutdownPool();
+    console.log("[shutdown] done");
+    process.exit(0);
+  });
+  setTimeout(() => {
+    console.error("[shutdown] forced exit after timeout");
+    process.exit(1);
+  }, 10000);
+}
+
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT",  () => gracefulShutdown("SIGINT"));
 
 export default app;
