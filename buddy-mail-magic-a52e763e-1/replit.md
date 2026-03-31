@@ -1,7 +1,7 @@
 # محاماة ذكية — Moroccan Legal Practice Management System
 
 ## Overview
-A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Supabase REST API on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
+A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Neon PostgreSQL on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
 
 ## Architecture
 
@@ -10,13 +10,14 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Routing**: React Router v6
 - **State**: TanStack Query (React Query)
 - **UI**: Shadcn/ui + Tailwind CSS (RTL Arabic layout)
-- **Auth**: Supabase Auth (client-side)
+- **Auth**: Supabase Auth (client-side — JWT tokens sent to backend)
 
 ### Backend — Express (port 3001)
 - **Server**: Express.js (TypeScript, tsx) — `npm run server`
-- **Database**: Supabase PostgreSQL (unified — all tables including mahakim_sync_jobs, court_sessions, case_procedures, case_opponents)
-- **Mahakim routes**: Use Supabase REST API directly via `supabaseAdminGet/Insert/Update/Delete` helpers
-- **Schema**: `shared/schema.ts` (kept for type inference only)
+- **Database**: Neon PostgreSQL (external — `NEON_DATABASE_URL` secret) — direct pg Pool, no RLS
+- **DB helper**: `server/lib/neonDb.ts` — `dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbUpsert, dbQuery`
+- **Schema**: `scripts/neon-schema.sql` — all 30+ tables, applied to Neon, no RLS
+- **Note**: Frontend auth still uses Supabase (JWT); backend verifies via Supabase `/auth/v1/user`
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
 - **Mahakim sync API**: `server/routes/mahakim.ts`
   - `POST /api/mahakim/sync/:caseId` — مزامنة ملف واحد

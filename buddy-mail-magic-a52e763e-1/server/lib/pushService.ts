@@ -1,5 +1,5 @@
 import webpush from "web-push";
-import { sbGet, sbDelete } from "./supabaseAdmin.js";
+import { dbSelect, dbDelete } from "./neonDb.js";
 
 const VAPID_PUBLIC = process.env.VAPID_PUBLIC_KEY || "";
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY || "";
@@ -32,8 +32,9 @@ export async function sendPushToUser(
 ): Promise<number> {
   if (!ensureConfigured()) return 0;
 
-  const subs = await sbGet(
-    `push_subscriptions?user_id=eq.${userId}`
+  const subs = await dbSelect(
+    "SELECT * FROM push_subscriptions WHERE user_id=$1",
+    [userId]
   );
 
   if (subs.length === 0) return 0;
@@ -52,9 +53,7 @@ export async function sendPushToUser(
     } catch (err: unknown) {
       const statusCode = (err as { statusCode?: number }).statusCode;
       if (statusCode === 410 || statusCode === 404) {
-        await sbDelete(
-          `push_subscriptions?id=eq.${sub.id}`
-        );
+        await dbDelete("push_subscriptions", { id: sub.id });
       } else {
         console.warn("[push] خطأ إرسال:", (err as Error).message);
       }
@@ -69,7 +68,7 @@ export async function sendPushToAllUsers(
 ): Promise<number> {
   if (!ensureConfigured()) return 0;
 
-  const subs = await sbGet(`push_subscriptions`);
+  const subs = await dbSelect("SELECT * FROM push_subscriptions");
   if (subs.length === 0) return 0;
 
   let sent = 0;
@@ -86,9 +85,7 @@ export async function sendPushToAllUsers(
     } catch (err: unknown) {
       const statusCode = (err as { statusCode?: number }).statusCode;
       if (statusCode === 410 || statusCode === 404) {
-        await sbDelete(
-          `push_subscriptions?id=eq.${sub.id}`
-        );
+        await dbDelete("push_subscriptions", { id: sub.id });
       }
     }
   }

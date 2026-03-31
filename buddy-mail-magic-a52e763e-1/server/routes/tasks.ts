@@ -1,21 +1,9 @@
 import { Router } from "express";
-import { sbGet, sbGetOne, sbInsert, sbUpdate, sbDelete, MissingTableError } from "../lib/supabaseAdmin.js";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete } from "../lib/neonDb.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 
 const router = Router();
-
-const MISSING_TABLE_WARNED = new Set<string>();
-function isMissingTable(err: any): boolean {
-  if (err instanceof MissingTableError) {
-    if (!MISSING_TABLE_WARNED.has(err.table)) {
-      console.warn(`[tasks] ⚠️ Table '${err.table}' not found — returning empty/fallback`);
-      MISSING_TABLE_WARNED.add(err.table);
-    }
-    return true;
-  }
-  return false;
-}
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
@@ -40,19 +28,24 @@ router.get("/", async (req, res) => {
 
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
+
     const { status, assigned_to, priority, case_id } = req.query;
 
-    let filter = `tasks?select=*&office_id=eq.${officeId}`;
-    if (status && status !== "all") filter += `&status=eq.${status}`;
-    if (assigned_to) filter += `&assigned_to=eq.${assigned_to}`;
-    if (priority) filter += `&priority=eq.${priority}`;
-    if (case_id) filter += `&case_id=eq.${case_id}`;
-    filter += `&order=created_at.desc&limit=200`;
+    const conditions: string[] = ["office_id=$1"];
+    const params: any[] = [officeId];
+    let idx = 2;
 
-    const rows = await sbGet(filter);
+    if (status && status !== "all") { conditions.push(`status=$${idx++}`); params.push(status); }
+    if (assigned_to) { conditions.push(`assigned_to=$${idx++}`); params.push(assigned_to); }
+    if (priority) { conditions.push(`priority=$${idx++}`); params.push(priority); }
+    if (case_id) { conditions.push(`case_id=$${idx++}`); params.push(case_id); }
+
+    const rows = await dbSelect(
+      `SELECT * FROM tasks WHERE ${conditions.join(" AND ")} ORDER BY created_at DESC LIMIT 200`,
+      params
+    );
     res.json({ tasks: rows });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ tasks: [] });
     console.error("[tasks] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -63,13 +56,13 @@ router.get("/my", async (req, res) => {
     const user = await verifyUser(req.headers.authorization);
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const rows = await sbGet(
-      `tasks?select=*&assigned_to=eq.${user.id}&status=in.(new,in_progress,overdue)&order=due_date.asc&limit=50`
+    const rows = await dbSelect(
+      "SELECT * FROM tasks WHERE assigned_to=$1 AND status IN ('new','in_progress','overdue') ORDER BY due_date ASC LIMIT 50",
+      [user.id]
     );
 
     res.json({ tasks: rows });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ tasks: [] });
     console.error("[tasks/my] error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -83,8 +76,9 @@ router.get("/stats", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const allTasks = await sbGet(
-      `tasks?select=status&office_id=eq.${officeId}`
+    const allTasks = await dbSelect(
+      "SELECT status FROM tasks WHERE office_id=$1",
+      [officeId]
     );
 
     const stats: Record<string, number> = { new: 0, in_progress: 0, completed: 0, overdue: 0, cancelled: 0, total: allTasks.length };
@@ -94,7 +88,6 @@ router.get("/stats", async (req, res) => {
 
     res.json(stats);
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ new: 0, in_progress: 0, completed: 0, overdue: 0, cancelled: 0, total: 0 });
     console.error("[tasks/stats] error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -108,14 +101,16 @@ router.get("/team-members", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.json({ members: [] });
 
-    const profiles = await sbGet(
-      `profiles?select=user_id,full_name&office_id=eq.${officeId}`
+    const profiles = await dbSelect(
+      "SELECT user_id, full_name FROM profiles WHERE office_id=$1",
+      [officeId]
     );
 
     const members = [];
     for (const p of profiles) {
-      const roleRow = await sbGetOne(
-        `user_roles?select=role&user_id=eq.${p.user_id}&limit=1`
+      const roleRow = await dbSelectOne(
+        "SELECT role FROM user_roles WHERE user_id=$1 LIMIT 1",
+        [p.user_id]
       );
       members.push({
         user_id: p.user_id,
@@ -139,20 +134,24 @@ router.get("/deadlines", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const rows = await sbGet(
-      `legal_deadlines?select=*,cases(title,case_number,court)&office_id=eq.${officeId}&order=deadline_date.asc&limit=100`
+    const rows = await dbSelect(
+      `SELECT ld.*, c.title AS case_title, c.case_number, c.court
+       FROM legal_deadlines ld
+       LEFT JOIN cases c ON c.id = ld.case_id
+       WHERE ld.office_id=$1
+       ORDER BY ld.deadline_date ASC LIMIT 100`,
+      [officeId]
     );
 
     const deadlines = rows.map((r: any) => ({
-      deadline: { ...r, cases: undefined },
-      case_title: r.cases?.title,
-      case_number: r.cases?.case_number,
-      court: r.cases?.court,
+      deadline: { ...r, case_title: undefined, case_number: undefined, court: undefined },
+      case_title: r.case_title,
+      case_number: r.case_number,
+      court: r.court,
     }));
 
     res.json({ deadlines });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ deadlines: [] });
     console.error("[tasks/deadlines] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -185,12 +184,13 @@ router.post("/deadlines", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const caseRow = await sbGetOne(
-      `cases?select=id&id=eq.${case_id}&office_id=eq.${officeId}&limit=1`
+    const caseRow = await dbSelectOne(
+      "SELECT id FROM cases WHERE id=$1 AND office_id=$2 LIMIT 1",
+      [case_id, officeId]
     );
     if (!caseRow) return res.status(400).json({ error: "Case not found in your office" });
 
-    const created = await sbInsert("legal_deadlines", {
+    const created = await dbInsert("legal_deadlines", {
       case_id,
       deadline_type,
       notification_date,
@@ -203,7 +203,6 @@ router.post("/deadlines", async (req, res) => {
 
     res.json({ deadline: created });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -216,20 +215,16 @@ router.put("/deadlines/:id", async (req, res) => {
 
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
+
     const updates: any = { ...req.body, updated_at: new Date().toISOString() };
     delete updates.id;
     delete updates.created_at;
     delete updates.office_id;
 
-    const updated = await sbUpdate(
-      `legal_deadlines?id=eq.${req.params.id}&office_id=eq.${officeId}`,
-      updates
-    );
-
-    if (!updated) return res.status(404).json({ error: "Deadline not found" });
-    res.json({ deadline: updated });
+    const rows = await dbUpdate("legal_deadlines", { id: req.params.id, office_id: officeId }, updates);
+    if (!rows.length) return res.status(404).json({ error: "Deadline not found" });
+    res.json({ deadline: rows[0] });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -243,12 +238,9 @@ router.delete("/deadlines/:id", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    await sbDelete(
-      `legal_deadlines?id=eq.${req.params.id}&office_id=eq.${officeId}`
-    );
+    await dbDelete("legal_deadlines", { id: req.params.id, office_id: officeId });
     res.json({ success: true });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table legal_deadlines not available" });
     console.error("[tasks/deadlines] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -262,13 +254,13 @@ router.get("/automation-rules", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const rows = await sbGet(
-      `task_automation_rules?office_id=eq.${officeId}&order=created_at.desc`
+    const rows = await dbSelect(
+      "SELECT * FROM task_automation_rules WHERE office_id=$1 ORDER BY created_at DESC",
+      [officeId]
     );
 
     res.json({ rules: rows });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ rules: [] });
     console.error("[tasks/automation-rules] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -287,7 +279,7 @@ router.post("/automation-rules", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const created = await sbInsert("task_automation_rules", {
+    const created = await dbInsert("task_automation_rules", {
       name,
       trigger_event,
       task_title_template,
@@ -301,7 +293,6 @@ router.post("/automation-rules", async (req, res) => {
 
     res.json({ rule: created });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -314,20 +305,16 @@ router.put("/automation-rules/:id", async (req, res) => {
 
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
+
     const updates: any = { ...req.body, updated_at: new Date().toISOString() };
     delete updates.id;
     delete updates.created_at;
     delete updates.office_id;
 
-    const updated = await sbUpdate(
-      `task_automation_rules?id=eq.${req.params.id}&office_id=eq.${officeId}`,
-      updates
-    );
-
-    if (!updated) return res.status(404).json({ error: "Rule not found" });
-    res.json({ rule: updated });
+    const rows = await dbUpdate("task_automation_rules", { id: req.params.id, office_id: officeId }, updates);
+    if (!rows.length) return res.status(404).json({ error: "Rule not found" });
+    res.json({ rule: rows[0] });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -341,12 +328,9 @@ router.delete("/automation-rules/:id", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    await sbDelete(
-      `task_automation_rules?id=eq.${req.params.id}&office_id=eq.${officeId}`
-    );
+    await dbDelete("task_automation_rules", { id: req.params.id, office_id: officeId });
     res.json({ success: true });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_automation_rules not available" });
     console.error("[tasks/automation-rules] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -364,19 +348,21 @@ router.post("/", async (req, res) => {
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     if (case_id) {
-      const caseRow = await sbGetOne(
-        `cases?select=id&id=eq.${case_id}&office_id=eq.${officeId}&limit=1`
+      const caseRow = await dbSelectOne(
+        "SELECT id FROM cases WHERE id=$1 AND office_id=$2 LIMIT 1",
+        [case_id, officeId]
       );
       if (!caseRow) return res.status(400).json({ error: "Case not found in your office" });
     }
     if (assigned_to) {
-      const member = await sbGetOne(
-        `profiles?select=user_id&user_id=eq.${assigned_to}&office_id=eq.${officeId}&limit=1`
+      const member = await dbSelectOne(
+        "SELECT user_id FROM profiles WHERE user_id=$1 AND office_id=$2 LIMIT 1",
+        [assigned_to, officeId]
       );
       if (!member) return res.status(400).json({ error: "Assignee not found in your office" });
     }
 
-    const created = await sbInsert("tasks", {
+    const created = await dbInsert("tasks", {
       title,
       description: description || null,
       assigned_to: assigned_to || null,
@@ -389,7 +375,7 @@ router.post("/", async (req, res) => {
 
     if (assigned_to && assigned_to !== user.id && created) {
       const caseInfo = case_id
-        ? await sbGetOne(`cases?select=title&id=eq.${case_id}&limit=1`)
+        ? await dbSelectOne("SELECT title FROM cases WHERE id=$1 LIMIT 1", [case_id])
         : null;
       const caseLabel = caseInfo?.title || "";
       const message = `تم إسناد مهمة جديدة إليك: "${title}"${caseLabel ? ` — ملف: ${caseLabel}` : ""}`;
@@ -407,7 +393,6 @@ router.post("/", async (req, res) => {
 
     res.json({ task: created });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -420,6 +405,7 @@ router.put("/:id", async (req, res) => {
 
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
+
     const { id } = req.params;
     const updates: any = { ...req.body, updated_at: new Date().toISOString() };
 
@@ -432,16 +418,11 @@ router.put("/:id", async (req, res) => {
     delete updates.created_by;
     delete updates.office_id;
 
-    const updated = await sbUpdate(
-      `tasks?id=eq.${id}&office_id=eq.${officeId}`,
-      updates
-    );
+    const rows = await dbUpdate("tasks", { id, office_id: officeId }, updates);
+    if (!rows.length) return res.status(404).json({ error: "Task not found" });
 
-    if (!updated) return res.status(404).json({ error: "Task not found" });
-
-    res.json({ task: updated });
+    res.json({ task: rows[0] });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] PUT error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -455,12 +436,9 @@ router.delete("/:id", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    await sbDelete(
-      `tasks?id=eq.${req.params.id}&office_id=eq.${officeId}`
-    );
+    await dbDelete("tasks", { id: req.params.id, office_id: officeId });
     res.json({ success: true });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table tasks not available" });
     console.error("[tasks] DELETE error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -474,18 +452,19 @@ router.get("/:id/comments", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const taskRow = await sbGetOne(
-      `tasks?select=id&id=eq.${req.params.id}&office_id=eq.${officeId}&limit=1`
+    const taskRow = await dbSelectOne(
+      "SELECT id FROM tasks WHERE id=$1 AND office_id=$2 LIMIT 1",
+      [req.params.id, officeId]
     );
     if (!taskRow) return res.status(404).json({ error: "Task not found" });
 
-    const rows = await sbGet(
-      `task_comments?task_id=eq.${req.params.id}&order=created_at.asc`
+    const rows = await dbSelect(
+      "SELECT * FROM task_comments WHERE task_id=$1 ORDER BY created_at ASC",
+      [req.params.id]
     );
 
     res.json({ comments: rows });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.json({ comments: [] });
     console.error("[tasks/comments] GET error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }
@@ -502,12 +481,13 @@ router.post("/:id/comments", async (req, res) => {
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
-    const taskRow = await sbGetOne(
-      `tasks?select=id&id=eq.${req.params.id}&office_id=eq.${officeId}&limit=1`
+    const taskRow = await dbSelectOne(
+      "SELECT id FROM tasks WHERE id=$1 AND office_id=$2 LIMIT 1",
+      [req.params.id, officeId]
     );
     if (!taskRow) return res.status(404).json({ error: "Task not found" });
 
-    const created = await sbInsert("task_comments", {
+    const created = await dbInsert("task_comments", {
       task_id: req.params.id,
       user_id: user.id,
       content,
@@ -516,7 +496,6 @@ router.post("/:id/comments", async (req, res) => {
 
     res.json({ comment: created });
   } catch (err: any) {
-    if (isMissingTable(err)) return res.status(400).json({ error: "Table task_comments not available" });
     console.error("[tasks/comments] POST error:", err.message);
     res.status(500).json({ error: "Internal error" });
   }

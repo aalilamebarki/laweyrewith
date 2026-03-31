@@ -1,6 +1,9 @@
 import { Router, Request, Response } from "express";
-import { sbGet, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
+import { dbSelect } from "../lib/neonDb.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
+
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 
 async function resolveUserId(req: Request): Promise<string | null> {
   const authHeader = req.headers.authorization;
@@ -39,11 +42,16 @@ router.get("/", async (req: Request, res: Response) => {
     const todayStr = new Date().toISOString().split("T")[0];
 
     const [activeCases, scheduledSessions] = await Promise.all([
-      sbGet(
-        `cases?select=court&status=eq.active&office_id=eq.${officeId}`
+      dbSelect(
+        "SELECT court FROM cases WHERE status='active' AND office_id=$1",
+        [officeId]
       ),
-      sbGet(
-        `court_sessions?select=case_id,cases(court)&status=eq.scheduled&session_date=gte.${todayStr}&office_id=eq.${officeId}`
+      dbSelect(
+        `SELECT cs.case_id, c.court
+         FROM court_sessions cs
+         JOIN cases c ON c.id = cs.case_id
+         WHERE cs.status='scheduled' AND cs.session_date >= $1 AND cs.office_id=$2`,
+        [todayStr, officeId]
       ),
     ]);
 
@@ -57,10 +65,9 @@ router.get("/", async (req: Request, res: Response) => {
     }
 
     for (const row of scheduledSessions) {
-      const court = row.cases?.court;
-      if (court) {
-        if (!result[court]) result[court] = { cases: 0, sessions: 0 };
-        result[court].sessions++;
+      if (row.court) {
+        if (!result[row.court]) result[row.court] = { cases: 0, sessions: 0 };
+        result[row.court].sessions++;
       }
     }
 

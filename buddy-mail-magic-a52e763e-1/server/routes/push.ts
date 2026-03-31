@@ -1,7 +1,10 @@
 import { Router, Request, Response } from "express";
-import { sbGet, sbGetOne, sbInsert, sbUpdate, sbDelete, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete } from "../lib/neonDb.js";
 import { getVapidPublicKey } from "../lib/pushService.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
+
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 
 async function resolveUserId(req: Request): Promise<string | null> {
   const authHeader = req.headers.authorization;
@@ -45,21 +48,22 @@ router.post("/subscribe", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "subscription required" });
     }
 
-    const existing = await sbGet(
-      `push_subscriptions?user_id=eq.${userId}&endpoint=eq.${encodeURIComponent(subscription.endpoint)}`
+    const existing = await dbSelect(
+      "SELECT * FROM push_subscriptions WHERE user_id=$1 AND endpoint=$2",
+      [userId, subscription.endpoint]
     );
 
     if (existing.length > 0) {
-      await sbUpdate(
-        `push_subscriptions?id=eq.${existing[0].id}`,
-        { subscription, updated_at: new Date().toISOString() }
-      );
+      await dbUpdate("push_subscriptions", { id: existing[0].id }, {
+        subscription: JSON.stringify(subscription),
+        updated_at: new Date().toISOString(),
+      });
     } else {
       const officeId = await resolveOfficeId(userId);
-      await sbInsert("push_subscriptions", {
+      await dbInsert("push_subscriptions", {
         user_id: userId,
         endpoint: subscription.endpoint,
-        subscription,
+        subscription: JSON.stringify(subscription),
         office_id: officeId,
       });
     }
@@ -83,9 +87,13 @@ router.post("/unsubscribe", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "endpoint required" });
     }
 
-    await sbDelete(
-      `push_subscriptions?user_id=eq.${userId}&endpoint=eq.${encodeURIComponent(endpoint)}`
+    const rows = await dbSelect(
+      "SELECT id FROM push_subscriptions WHERE user_id=$1 AND endpoint=$2",
+      [userId, endpoint]
     );
+    for (const row of rows) {
+      await dbDelete("push_subscriptions", { id: row.id });
+    }
 
     res.json({ ok: true });
   } catch (err) {
@@ -101,8 +109,9 @@ router.get("/preferences", async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const row = await sbGetOne(
-      `notification_preferences?user_id=eq.${userId}&limit=1`
+    const row = await dbSelectOne(
+      "SELECT * FROM notification_preferences WHERE user_id=$1 LIMIT 1",
+      [userId]
     );
 
     if (row) {
@@ -120,7 +129,7 @@ router.get("/preferences", async (req: Request, res: Response) => {
       gcal_auto_sync: true,
       office_id: officeId,
     };
-    const created = await sbInsert("notification_preferences", defaults);
+    const created = await dbInsert("notification_preferences", defaults);
     res.json(created || defaults);
   } catch (err) {
     console.error("[push] preferences get error:", err);
@@ -151,16 +160,14 @@ router.put("/preferences", async (req: Request, res: Response) => {
       }
     }
 
-    const existing = await sbGetOne(
-      `notification_preferences?select=id&user_id=eq.${userId}&limit=1`
+    const existing = await dbSelectOne(
+      "SELECT id FROM notification_preferences WHERE user_id=$1 LIMIT 1",
+      [userId]
     );
 
     if (existing) {
-      const updated = await sbUpdate(
-        `notification_preferences?user_id=eq.${userId}`,
-        updates
-      );
-      return res.json(updated);
+      const rows = await dbUpdate("notification_preferences", { user_id: userId }, updates);
+      return res.json(rows[0] || existing);
     }
 
     const officeId = await resolveOfficeId(userId);
@@ -175,7 +182,7 @@ router.put("/preferences", async (req: Request, res: Response) => {
       office_id: officeId,
       ...updates,
     };
-    const created = await sbInsert("notification_preferences", defaults);
+    const created = await dbInsert("notification_preferences", defaults);
     res.json(created || defaults);
   } catch (err) {
     console.error("[push] preferences update error:", err);

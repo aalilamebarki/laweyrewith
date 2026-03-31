@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { sbGet, sbGetOne, sbInsert, sbUpdate, sbCount, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbQuery } from "../lib/neonDb.js";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
 import { spawn } from "child_process";
@@ -10,6 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const router = Router();
 
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 const STORAGE_BUCKET = "cassation-rulings";
 
 function getServiceKey() {
@@ -97,8 +99,9 @@ async function requireAdminRole(req: Request, res: Response, next: NextFunction)
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
   try {
-    const roles = await sbGet(
-      `user_roles?select=role&user_id=eq.${userId}`
+    const roles = await dbSelect(
+      "SELECT role FROM user_roles WHERE user_id=$1",
+      [userId]
     );
 
     const hasAdmin = roles.some((r: any) => ADMIN_ROLES.includes(r.role));
@@ -163,8 +166,9 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
       }
 
       if (ruling.sourceUrl) {
-        const existingCheck = await sbGet(
-          `cassation_rulings?select=id&source_url=eq.${encodeURIComponent(ruling.sourceUrl)}&limit=1`
+        const existingCheck = await dbSelect(
+          "SELECT id FROM cassation_rulings WHERE source_url=$1 LIMIT 1",
+          [ruling.sourceUrl]
         );
         if (existingCheck.length > 0) {
           console.log(`[cassation] Skipping duplicate: ${ruling.sourceUrl}`);
@@ -175,7 +179,7 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
       const subjectText = extractedSubject || ruling.metadata?.["الموضوع"] || null;
       const aiSummary = generateBasicSummary(fullText || "", subjectText);
 
-      await sbInsert("cassation_rulings", {
+      await dbInsert("cassation_rulings", {
         ruling_number: ruling.rulingNumber,
         file_number: ruling.fileNumber,
         ruling_date: ruling.rulingDate,
@@ -183,14 +187,14 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
         legal_branch: legalBranch,
         subject: subjectText,
         full_text: fullText,
-        text_chunks: textChunks,
+        text_chunks: textChunks ? JSON.stringify(textChunks) : null,
         ai_summary: aiSummary,
         pdf_url: ruling.pdfUrl,
         pdf_storage_path: storagePath,
         source_url: ruling.sourceUrl,
         year: ruling.year,
         is_ocr: isOcr,
-        metadata: ruling.metadata,
+        metadata: ruling.metadata ? JSON.stringify(ruling.metadata) : null,
       });
     } catch (err: any) {
       console.error("[cassation] Failed to save ruling:", err.message);
@@ -198,12 +202,18 @@ async function processAndSaveRulings(rulings: any[], progress: ScrapeProgress): 
   }
 }
 
+async function dbCount(table: string, whereClause?: string, params?: any[]): Promise<number> {
+  const sql = `SELECT COUNT(*) FROM ${table}${whereClause ? " WHERE " + whereClause : ""}`;
+  const { rows } = await dbQuery(sql, params || []);
+  return parseInt(rows[0]?.count || "0", 10);
+}
+
 router.get("/stats", requireAdminRole, async (_req: Request, res: Response) => {
   try {
-    const total = await sbCount("cassation_rulings");
+    const total = await dbCount("cassation_rulings");
 
-    const allRulings = await sbGet(
-      `cassation_rulings?select=chamber,year,is_ocr`
+    const allRulings = await dbSelect(
+      "SELECT chamber, year, is_ocr FROM cassation_rulings"
     );
 
     const chamberMap: Record<string, number> = {};
@@ -225,8 +235,8 @@ router.get("/stats", requireAdminRole, async (_req: Request, res: Response) => {
       .map(([year, count]) => ({ year: parseInt(year), count }))
       .sort((a, b) => b.year - a.year);
 
-    const recentJobs = await sbGet(
-      `cassation_scraping_jobs?order=created_at.desc&limit=10`
+    const recentJobs = await dbSelect(
+      "SELECT * FROM cassation_scraping_jobs ORDER BY created_at DESC LIMIT 10"
     );
 
     res.json({
@@ -254,28 +264,30 @@ router.get("/rulings", async (req: Request, res: Response) => {
     const year = req.query.year ? parseInt(req.query.year as string) : undefined;
     const search = req.query.search as string;
 
-    let filter = `cassation_rulings?select=*`;
-    if (chamber) filter += `&chamber=eq.${encodeURIComponent(chamber)}`;
-    if (year) filter += `&year=eq.${year}`;
+    const conditions: string[] = [];
+    const params: any[] = [];
+    let idx = 1;
+
+    if (chamber) { conditions.push(`chamber=$${idx++}`); params.push(chamber); }
+    if (year) { conditions.push(`year=$${idx++}`); params.push(year); }
     if (search) {
-      const encodedSearch = encodeURIComponent(`%${search}%`);
-      filter += `&or=(full_text.ilike.${encodedSearch},subject.ilike.${encodedSearch},ruling_number.ilike.${encodedSearch})`;
+      conditions.push(`(full_text ILIKE $${idx} OR subject ILIKE $${idx} OR ruling_number ILIKE $${idx})`);
+      params.push(`%${search}%`);
+      idx++;
     }
 
-    let countPath = "cassation_rulings";
-    const filterParts: string[] = [];
-    if (chamber) filterParts.push(`chamber=eq.${encodeURIComponent(chamber)}`);
-    if (year) filterParts.push(`year=eq.${year}`);
-    if (search) {
-      const encodedSearch = encodeURIComponent(`%${search}%`);
-      filterParts.push(`or=(full_text.ilike.${encodedSearch},subject.ilike.${encodedSearch},ruling_number.ilike.${encodedSearch})`);
-    }
-    if (filterParts.length > 0) countPath += `?${filterParts.join("&")}`;
-    const total = await sbCount(countPath);
+    const whereClause = conditions.length > 0 ? "WHERE " + conditions.join(" AND ") : "";
 
-    filter += `&order=created_at.desc&limit=${limit}&offset=${offset}`;
+    const countResult = await dbQuery(
+      `SELECT COUNT(*) FROM cassation_rulings ${whereClause}`,
+      params
+    );
+    const total = parseInt(countResult.rows[0]?.count || "0", 10);
 
-    const results = await sbGet(filter);
+    const results = await dbSelect(
+      `SELECT * FROM cassation_rulings ${whereClause} ORDER BY created_at DESC LIMIT $${idx} OFFSET $${idx + 1}`,
+      [...params, limit, offset]
+    );
 
     res.json({
       rulings: results.map((r: any) => ({
@@ -294,8 +306,9 @@ router.get("/rulings", async (req: Request, res: Response) => {
 
 router.get("/rulings/:id", async (req: Request, res: Response) => {
   try {
-    const result = await sbGetOne(
-      `cassation_rulings?id=eq.${req.params.id}&limit=1`
+    const result = await dbSelectOne(
+      "SELECT * FROM cassation_rulings WHERE id=$1 LIMIT 1",
+      [req.params.id]
     );
 
     if (!result) {
@@ -333,15 +346,16 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
 
     let startPage = 1;
     if (resumeFromJobId) {
-      const prevJob = await sbGetOne(
-        `cassation_scraping_jobs?select=current_page&id=eq.${resumeFromJobId}&limit=1`
+      const prevJob = await dbSelectOne(
+        "SELECT current_page FROM cassation_scraping_jobs WHERE id=$1 LIMIT 1",
+        [resumeFromJobId]
       );
       if (prevJob?.current_page) {
         startPage = prevJob.current_page;
       }
     }
 
-    const job = await sbInsert("cassation_scraping_jobs", {
+    const job = await dbInsert("cassation_scraping_jobs", {
       status: "running",
       chamber: chamber || null,
       year: year || null,
@@ -384,34 +398,28 @@ router.post("/start", requireAdminRole, async (req: Request, res: Response) => {
         const { rulings, progress } = await scrapeRulings(scrapeOptions);
         await processAndSaveRulings(rulings, progress);
 
-        await sbUpdate(
-          `cassation_scraping_jobs?id=eq.${job.id}`,
-          {
-            status: activeJob?.shouldStop ? "stopped" : "completed",
-            total_found: progress.totalFound,
-            total_scraped: progress.scraped,
-            total_failed: progress.failed,
-            total_ocr: progress.ocrCount,
-            current_page: progress.currentPage,
-            error_log: progress.errors.length > 0 ? progress.errors : null,
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-        );
+        await dbUpdate("cassation_scraping_jobs", { id: job.id }, {
+          status: activeJob?.shouldStop ? "stopped" : "completed",
+          total_found: progress.totalFound,
+          total_scraped: progress.scraped,
+          total_failed: progress.failed,
+          total_ocr: progress.ocrCount,
+          current_page: progress.currentPage,
+          error_log: progress.errors.length > 0 ? JSON.stringify(progress.errors) : null,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
 
         console.log(`[cassation] Job ${job.id} completed: ${progress.scraped} scraped, ${progress.failed} failed`);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         console.error("[cassation] Job error:", message);
-        await sbUpdate(
-          `cassation_scraping_jobs?id=eq.${job.id}`,
-          {
-            status: "failed",
-            error_log: [{ error: message, timestamp: new Date().toISOString() }],
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-        );
+        await dbUpdate("cassation_scraping_jobs", { id: job.id }, {
+          status: "failed",
+          error_log: JSON.stringify([{ error: message, timestamp: new Date().toISOString() }]),
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
       } finally {
         activeJob = null;
       }
@@ -446,8 +454,8 @@ router.get("/progress", requireAdminRole, async (_req: Request, res: Response) =
 
 router.get("/jobs", requireAdminRole, async (_req: Request, res: Response) => {
   try {
-    const jobs = await sbGet(
-      `cassation_scraping_jobs?order=created_at.desc&limit=20`
+    const jobs = await dbSelect(
+      "SELECT * FROM cassation_scraping_jobs ORDER BY created_at DESC LIMIT 20"
     );
 
     res.json(jobs);
@@ -463,8 +471,9 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
   }
 
   try {
-    const oldJob = await sbGetOne(
-      `cassation_scraping_jobs?id=eq.${req.params.jobId}&limit=1`
+    const oldJob = await dbSelectOne(
+      "SELECT * FROM cassation_scraping_jobs WHERE id=$1 LIMIT 1",
+      [req.params.jobId]
     );
 
     if (!oldJob) {
@@ -475,7 +484,10 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
       return res.status(409).json({ error: "Job is still running" });
     }
 
-    const errorLog = oldJob.error_log as Array<{ url: string; error: string }> | null;
+    const errorLog = (typeof oldJob.error_log === "string"
+      ? JSON.parse(oldJob.error_log)
+      : oldJob.error_log) as Array<{ url: string; error: string }> | null;
+
     if (!errorLog || errorLog.length === 0) {
       return res.json({ message: "No failed items to retry" });
     }
@@ -485,7 +497,7 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
       return res.json({ message: "No valid URLs to retry" });
     }
 
-    const newJob = await sbInsert("cassation_scraping_jobs", {
+    const newJob = await dbInsert("cassation_scraping_jobs", {
       status: "running",
       chamber: oldJob.chamber,
       year: oldJob.year,
@@ -527,32 +539,26 @@ router.post("/retry/:jobId", requireAdminRole, async (req: Request, res: Respons
 
         await processAndSaveRulings(rulings, progress);
 
-        await sbUpdate(
-          `cassation_scraping_jobs?id=eq.${newJob.id}`,
-          {
-            status: "completed",
-            total_found: progress.totalFound,
-            total_scraped: progress.scraped,
-            total_failed: progress.failed,
-            total_ocr: progress.ocrCount,
-            error_log: progress.errors.length > 0 ? progress.errors : null,
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-        );
+        await dbUpdate("cassation_scraping_jobs", { id: newJob.id }, {
+          status: "completed",
+          total_found: progress.totalFound,
+          total_scraped: progress.scraped,
+          total_failed: progress.failed,
+          total_ocr: progress.ocrCount,
+          error_log: progress.errors.length > 0 ? JSON.stringify(progress.errors) : null,
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
 
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
         console.error("[cassation] Retry job error:", message);
-        await sbUpdate(
-          `cassation_scraping_jobs?id=eq.${newJob.id}`,
-          {
-            status: "failed",
-            error_log: [{ error: message, timestamp: new Date().toISOString() }],
-            completed_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          }
-        );
+        await dbUpdate("cassation_scraping_jobs", { id: newJob.id }, {
+          status: "failed",
+          error_log: JSON.stringify([{ error: message, timestamp: new Date().toISOString() }]),
+          completed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        });
       } finally {
         activeJob = null;
       }
@@ -637,13 +643,14 @@ router.post("/python-scrape", async (req: Request, res: Response) => {
       const sourceUrl = ruling.source_url as string;
       if (!sourceUrl) { skipped++; continue; }
 
-      const existing = await sbGet(
-        `cassation_rulings?select=id&source_url=eq.${encodeURIComponent(sourceUrl)}&limit=1`
+      const existing = await dbSelect(
+        "SELECT id FROM cassation_rulings WHERE source_url=$1 LIMIT 1",
+        [sourceUrl]
       );
 
       if (existing.length > 0) { skipped++; continue; }
 
-      await sbInsert("cassation_rulings", {
+      await dbInsert("cassation_rulings", {
         ruling_number: (ruling.ruling_number as string) || null,
         file_number:   (ruling.file_number  as string) || null,
         ruling_date:   (ruling.ruling_date  as string) || null,
@@ -656,7 +663,7 @@ router.post("/python-scrape", async (req: Request, res: Response) => {
         source_url:    sourceUrl,
         year:          (ruling.year         as number) || null,
         is_ocr:        (ruling.is_ocr       as boolean) || false,
-        metadata:      (ruling.metadata     as any) || null,
+        metadata:      ruling.metadata ? JSON.stringify(ruling.metadata) : null,
       });
       saved++;
     }
