@@ -7,7 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { supabase } from '@/integrations/supabase/client';
+import { getAuthToken } from '@/lib/authClient';
 import {
   Gavel, Users, CalendarDays, AlertTriangle,
   Plus, RefreshCw, FolderOpen, ChevronLeft,
@@ -96,10 +96,10 @@ const statusMap: Record<string, { label: string; cls: string }> = {
 };
 
 async function fetchMyTasks() {
-  const { data: { session } } = await supabase.auth.getSession();
+  const token = getAuthToken();
   const headers = {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${session?.access_token ?? ''}`,
+    Authorization: `Bearer ${token ?? ''}`,
   };
   const res = await fetch('/api/tasks/my', { headers });
   const data = await res.json();

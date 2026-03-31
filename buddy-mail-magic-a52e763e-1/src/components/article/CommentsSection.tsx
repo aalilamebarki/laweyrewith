@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, ThumbsUp, Reply, Trash2, Send, LogIn, ChevronDown, BadgeCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { apiPublicGet, apiPost, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
@@ -38,10 +37,10 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
 
   // Auth state
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = authClient.onAuthStateChange((_event, session) => {
       setUserId(session?.user?.id || null);
     });
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    authClient.getSession().then(({ data: { session } }) => {
       setUserId(session?.user?.id || null);
     });
     return () => subscription.unsubscribe();

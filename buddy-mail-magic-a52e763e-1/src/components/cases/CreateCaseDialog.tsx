@@ -1,3 +1,4 @@
+import { getAuthToken } from '@/lib/authClient';
 import { useState, useEffect, useMemo } from 'react';
 import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -11,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Plus, X, ChevronsUpDown, Check, UserPlus, UserRoundPlus, AlertTriangle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
@@ -340,8 +340,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   const triggerAutoSync = async (caseId: string, caseNumber: string, courtEntry: FlatCourtEntry | null) => {
     if (!courtEntry) return;
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
+      const accessToken = getAuthToken();
 
       let appealCourt = '';
       let firstInstanceCourt: string | undefined;

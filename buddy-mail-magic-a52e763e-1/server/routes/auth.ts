@@ -155,6 +155,29 @@ router.post("/reset-password", async (req: Request, res: Response) => {
   }
 });
 
+// POST /api/auth/update-profile (requires Bearer token)
+router.post("/update-profile", async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "غير مصرح" });
+  }
+  const token = authHeader.slice(7);
+  try {
+    const payload = verifyToken(token) as any;
+    if (!payload?.userId) return res.status(401).json({ error: "رمز غير صالح" });
+
+    const { full_name } = req.body;
+    if (!full_name) return res.status(400).json({ error: "الاسم مطلوب" });
+
+    await dbUpdate("auth_users", { id: payload.userId }, { full_name });
+
+    return res.json({ success: true, message: "تم تحديث الملف الشخصي" });
+  } catch (err: any) {
+    console.error("[auth/update-profile]", err.message);
+    return res.status(500).json({ error: "خطأ داخلي" });
+  }
+});
+
 // POST /api/auth/update-password (requires Bearer token)
 router.post("/update-password", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;

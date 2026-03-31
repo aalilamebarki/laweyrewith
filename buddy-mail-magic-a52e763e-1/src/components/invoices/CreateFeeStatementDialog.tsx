@@ -1,3 +1,5 @@
+import { storageFrom } from '@/lib/storageClient';
+import { getAuthToken } from '@/lib/authClient';
 import { useState, useEffect } from 'react';
 import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -12,7 +14,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Loader2, FileText, Plus, Trash2, X, ChevronDown, ChevronUp, Eye, ArrowRight } from 'lucide-react';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
-import { supabase } from '@/integrations/supabase/client';
 import { apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -266,8 +267,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       const letterhead = letterheads.find(l => l.id === form.letterheadId);
 
       // Get JWT for server-side save (bypasses RLS for users without an office)
-      const { data: { session } } = await supabase.auth.getSession();
-      const jwt = session?.access_token || '';
+      const jwt = getAuthToken() || '';
 
       // Build payload for server-side save
       const feesOnlyTax = caseCalcs.reduce((s, c) => s + (c.lawyerFees * c.taxRate / 100), 0);
@@ -418,8 +418,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
       const { generateFeeStatementHtml } = await import('@/lib/generate-fee-statement-html');
       const html = await generateFeeStatementHtml(recordForHtml as never);
-      const { data: fsPdfSession } = await supabase.auth.getSession();
-      const fsPdfToken = fsPdfSession.session?.access_token;
+      const fsPdfToken = getAuthToken();
       const htmlRes = await fetch('/api/html-to-pdf', {
         method: 'POST',
         headers: {
@@ -434,11 +433,9 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       // Upload PDF
       const pdfPath = `${user.id}/fee-statements/${stmtId}.pdf`;
       if (isEdit) {
-        await supabase.storage.from('invoices').remove([pdfPath]);
+        await storageFrom('invoices').remove([pdfPath]);
       }
-      const { error: uploadError } = await supabase.storage
-        .from('invoices')
-        .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
+      const { error: uploadError } = await storageFrom('invoices').upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
       if (uploadError) throw uploadError;
 
       await apiPut(`/api/crud/fee-statements/${stmtId}`, { pdf_path: pdfPath });

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
+import { getAuthToken } from '@/lib/authClient';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import { CalendarDays, Plus, Search, ChevronsUpDown, Check, FolderOpen, Pencil, Trash2, FileDown, CalendarRange, List } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useSessions, useSessionsPaginated, type SessionRecord } from '@/hooks/useSessions';
@@ -159,12 +159,14 @@ const CourtSessions = () => {
       const tokenRes = await apiGet<{ data: { id: string } | null }>('/api/crud/google-calendar-tokens');
       if (!tokenRes.data) return;
 
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
+      const token = getAuthToken();
+      if (!token) return;
 
-      const res = await supabase.functions.invoke('google-calendar-sync', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const syncFetch = await fetch('/api/gcal/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
+      const res = { data: syncFetch.ok ? await syncFetch.json() : null, error: syncFetch.ok ? null : { message: 'sync failed' } };
 
       if (!res.error && res.data?.synced > 0) {
         toast.success('تمت مزامنة الجلسة مع Google Calendar', { icon: '📅' });

@@ -1187,6 +1187,53 @@ router.get("/case/:caseId/procedures", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
+// POST /api/mahakim/bookmarklet — استقبال بيانات Bookmarklet
+// ═══════════════════════════════════════════════════════════════
+router.post("/bookmarklet", async (req: Request, res: Response) => {
+  try {
+    const { caseNumber, caseInfo, procedures, allLabels } = req.body;
+
+    if (!caseNumber) {
+      return res.status(400).json({ success: false, error: "رقم القضية مطلوب" });
+    }
+
+    const existingCase = await dbSelectOne<any>(
+      "SELECT id FROM cases WHERE case_number=$1 LIMIT 1",
+      [caseNumber]
+    );
+
+    if (!existingCase) {
+      return res.status(404).json({
+        success: false,
+        error: `لم يتم العثور على القضية رقم ${caseNumber} في النظام`,
+      });
+    }
+
+    const caseId = existingCase.id;
+    const updates: Record<string, any> = {};
+
+    if (caseInfo?.judge) updates.mahakim_judge = caseInfo.judge;
+    if (caseInfo?.department) updates.mahakim_department = caseInfo.department;
+    if (caseInfo?.status) updates.mahakim_status = caseInfo.status;
+    updates.last_synced_at = new Date().toISOString();
+    updates.last_sync_result = JSON.stringify({ allLabels, scrapedAt: new Date().toISOString(), source: "bookmarklet" });
+
+    await dbUpdate("cases", { id: caseId }, updates);
+
+    console.log(`[mahakim/bookmarklet] Updated case ${caseNumber} (${caseId})`);
+
+    return res.json({
+      success: true,
+      message: `تم تحديث بيانات القضية ${caseNumber} بنجاح`,
+      caseId,
+    });
+  } catch (err: any) {
+    console.error("[mahakim/bookmarklet]", err.message);
+    return res.status(500).json({ success: false, error: "خطأ داخلي في الخادم" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/status — حالة الاتصال بـ API محاكم
 // ═══════════════════════════════════════════════════════════════
 router.get("/status", async (_req: Request, res: Response) => {

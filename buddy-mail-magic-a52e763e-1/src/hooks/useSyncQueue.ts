@@ -1,3 +1,4 @@
+import { getAuthToken } from '@/lib/authClient';
 /**
  * مدير المزامنة الذكي — معطّل مؤقتاً (يمكن إعادة تفعيله)
  * Smart Sync Queue Manager — temporarily disabled (can be re-enabled)
@@ -6,7 +7,6 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -186,7 +186,7 @@ export const useSyncQueue = (): SyncQueueState => {
 
     setState(s => ({ ...s, currentBatch: batchIds }));
 
-    const { data: sessionData } = await supabase.auth.getSession();
+    const sessionData = { session: { access_token: getAuthToken() } };
     const accessToken = sessionData?.session?.access_token;
     const userId = sessionData?.session?.user?.id;
 

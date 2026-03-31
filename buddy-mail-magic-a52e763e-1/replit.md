@@ -10,7 +10,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Routing**: React Router v6
 - **State**: TanStack Query (React Query)
 - **UI**: Shadcn/ui + Tailwind CSS (RTL Arabic layout)
-- **Auth**: Custom JWT Auth — `src/lib/authClient.ts` (localStorage token), exposed via `supabase.auth` wrapper in `src/integrations/supabase/client.ts`
+- **Auth**: Custom JWT Auth — `src/lib/authClient.ts` (localStorage token `auth_token`); use `getAuthToken()` / `getAuthHeaders()` directly. `src/integrations/supabase/client.ts` is a no-op stub (auth + storage + functions) — zero real Supabase code remaining.
 
 ### Backend — Express (port 3001)
 - **Server**: Express.js (TypeScript, tsx) — `npm run server`
@@ -20,7 +20,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Auth middleware**: `server/middleware/auth.ts` — verifies JWT locally via `jsonwebtoken` (JWT_SECRET env var), extracts userId+officeId from Neon profiles/user_roles
 - **Auth system**: Fully custom JWT — `server/routes/auth.ts` handles login/register/forgot-password/reset/update-password/invite; `server/lib/jwtUtils.ts` signs/verifies 7-day JWTs; `auth_users` table in Neon stores hashed passwords (bcrypt). Zero Supabase.
 - **File storage**: Local filesystem via `uploads/` directory — `server/routes/uploads.ts` (multer-based POST/GET/DELETE). Files served at `/api/uploads/:bucket/:filename`.
-- **Frontend auth wrapper**: `src/integrations/supabase/client.ts` exports `supabase = { auth: authClient, storage: localStorageWrapper, functions: stub }` — backwards-compatible with all existing component calls
+- **Frontend auth wrapper**: `src/integrations/supabase/client.ts` exports `supabase = { auth: authClient, storage: storageFrom wrapper, functions: stub }` — kept as compatibility shim, all real code now uses `getAuthToken()` / `storageFrom()` directly
 - **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
   - `server/routes/crudCases.ts` — cases, clients, court-sessions, case-opponents, case-procedures
   - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads, invoice-receipts-audit

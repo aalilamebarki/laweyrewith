@@ -560,4 +560,14 @@ function chunkText(
   return chunks;
 }
 
+// POST /api/rag/functions/:name — stub for edge-function compatibility
+router.post("/functions/:name", async (req: Request, res: Response) => {
+  const { name } = req.params;
+  console.warn(`[rag/functions] Edge function stub called: ${name}`);
+  return res.status(503).json({
+    error: `Edge function '${name}' is not available in this environment. This feature requires additional server-side configuration.`,
+    details: "Contact the system administrator to enable this feature.",
+  });
+});
+
 export default router;

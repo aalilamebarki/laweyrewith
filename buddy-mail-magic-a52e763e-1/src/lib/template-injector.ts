@@ -1,3 +1,4 @@
+import { storageFrom } from '@/lib/storageClient';
 /**
  * Template Injector
  * 
@@ -20,15 +21,13 @@
 
 import JSZip from 'jszip';
 import { Document, Packer, Paragraph, Table } from 'docx';
-import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Download a template blob from Supabase storage.
  */
 export async function downloadTemplate(templatePath: string): Promise<Blob | null> {
   try {
-    const { data, error } = await supabase.storage
-      .from('letterhead-templates')
+    const { data, error } = await storageFrom('letterhead-templates')
       .download(templatePath);
     if (error || !data) {
       console.warn('Template download failed:', error?.message);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { getAuthToken } from '@/lib/authClient';
 import { toast } from 'sonner';
 
 interface NotificationPrefs {
@@ -20,9 +20,8 @@ const defaults: NotificationPrefs = {
   gcal_auto_sync: true,
 };
 
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
+function getAuthHeaders(): Record<string, string> {
+  const token = getAuthToken();
   if (!token) return { 'Content-Type': 'application/json' };
   return {
     'Content-Type': 'application/json',

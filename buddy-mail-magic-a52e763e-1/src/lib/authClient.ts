@@ -1,6 +1,15 @@
 const TOKEN_KEY = "auth_token";
 const USER_KEY = "auth_user";
 
+export function getAuthToken(): string | null {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const token = getAuthToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export interface AuthUser {
   id: string;
   email: string;

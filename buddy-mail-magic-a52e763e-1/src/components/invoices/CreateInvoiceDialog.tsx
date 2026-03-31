@@ -1,3 +1,5 @@
+import { storageFrom } from '@/lib/storageClient';
+import { getAuthToken } from '@/lib/authClient';
 import { useState, useMemo, useEffect } from 'react';
 
 import { useFormPersist } from '@/hooks/useFormPersist';
@@ -12,7 +14,6 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Receipt, Eye, ArrowRight, Plus, AlertCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -184,11 +185,6 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         return;
       }
 
-      const { data: seqNumber, error: seqError } = await supabase
-        .rpc('next_accounting_number', { _user_id: user.id, _type: 'invoice' });
-      if (seqError) throw seqError;
-      const invoiceNumber = seqNumber as string;
-
       const now = new Date();
 
       const { data: invoice } = await apiPost<{ data: { id: string; signature_uuid: string; invoice_number?: string } }>('/api/crud/invoices', {
@@ -196,14 +192,13 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         case_id: form.caseId || null,
         letterhead_id: form.letterheadId || null,
         fee_statement_id: form.feeStatementId || null,
-        invoice_number: invoiceNumber,
         amount,
         description: form.description || null,
         payment_method: form.paymentMethod,
       });
 
       await apiPost('/api/crud/accounting-entries', {
-        entry_number: invoiceNumber,
+        entry_number: invoice.invoice_number ?? '',
         entry_type: 'invoice',
         reference_id: invoice.id,
         client_id: form.clientId || null,
@@ -223,12 +218,12 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
           const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
           const html = await generateReceiptHtml(fullInvoice as unknown as import('@/hooks/useInvoices').InvoiceRecord);
 
-          const { data: { session } } = await supabase.auth.getSession();
+          const token = getAuthToken();
           const res = await fetch('/api/html-to-pdf', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: JSON.stringify({ html }),
           });
@@ -236,8 +231,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
           if (res.ok) {
             const pdfBlob = await res.blob();
             const pdfPath = `${user.id}/${invoice.id}.pdf`;
-            const { error: uploadError } = await supabase.storage
-              .from('invoices')
+            const { error: uploadError } = await storageFrom('invoices')
               .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
             if (!uploadError) {
               await apiPut(`/api/crud/invoices/${invoice.id}`, { pdf_path: pdfPath });
@@ -253,7 +247,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
       try {
         const { computeSecuritySeal } = await import('@/lib/generate-receipt-html');
         const seal = await computeSecuritySeal({
-          invoice_number: invoiceNumber,
+          invoice_number: invoice.invoice_number ?? '',
           amount,
           signature_uuid: invoice.signature_uuid,
           created_at: now.toISOString(),

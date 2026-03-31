@@ -20,9 +20,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory, generateCourtSlug } from '@/lib/court-mapping';
-import { supabase } from '@/integrations/supabase/client';
 import ThemeToggle from '@/components/ThemeToggle';
 import DirectionsButton from '@/components/DirectionsButton';
+import { getAuthToken } from '@/lib/authClient';
 
 const InteractiveCourtMap = lazy(() => import('@/components/InteractiveCourtMap'));
 
@@ -138,7 +138,7 @@ const CourtMap = () => {
   const { data: session } = useQuery({
     queryKey: ['auth-session-court-map'],
     queryFn: async () => {
-      const { data } = await supabase.auth.getSession();
+      const data = { session: { access_token: getAuthToken() } };
       return data.session;
     },
     staleTime: 5 * 60 * 1000,

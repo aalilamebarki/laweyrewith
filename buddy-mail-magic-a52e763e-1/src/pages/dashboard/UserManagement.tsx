@@ -10,11 +10,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPut, apiDelete } from '@/lib/api';
 import { UserCog, Plus, Shield, Trash2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { getAuthToken } from '@/lib/authClient';
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; description: string }> = {
   director: { label: 'محامي مدير', color: 'bg-primary/10 text-primary', description: 'صلاحيات كاملة' },
@@ -96,8 +96,9 @@ const UserManagement = () => {
 
   const addUserMutation = useMutation({
     mutationFn: async ({ email, password, fullName, role }: { email: string; password: string; fullName: string; role: AppRole }) => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error('غير مصرّح');
+      const sessionToken = getAuthToken();
+      if (!sessionToken) throw new Error('غير مصرّح');
+      const session = { access_token: sessionToken };
 
       const response = await fetch('/api/users/invite', {
         method: 'POST',

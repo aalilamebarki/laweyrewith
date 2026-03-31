@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { getAuthToken } from '@/lib/authClient';
 
 interface Message { role: 'user' | 'assistant'; content: string; }
 
@@ -41,12 +41,11 @@ const PARTY_ROLES = [
   { value: 'not_sure', label: 'لم أرفع دعوى بعد / أستفسر فقط' },
 ];
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/legal-chat`;
+const CHAT_URL = '/api/rag/consult';
 
 async function fetchRagContext(query: string): Promise<string> {
   try {
-    const { data: sessionData } = await supabase.auth.getSession();
-    const token = sessionData.session?.access_token;
+    const token = getAuthToken();
     if (!token) return "";
 
     const resp = await fetch("/api/rag/rag-context", {
@@ -68,8 +67,7 @@ async function fetchRagContext(query: string): Promise<string> {
 
 async function tryRagConsult(query: string, caseContext?: string, messages?: Message[]): Promise<string | null> {
   try {
-    const { data: sessionData } = await supabase.auth.getSession();
-    const token = sessionData.session?.access_token;
+    const token = getAuthToken();
     if (!token) return null;
 
     const recentMessages = messages
@@ -114,7 +112,7 @@ async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
 
   const resp = await fetch(CHAT_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken() || ''}` },
     body: JSON.stringify({ messages, caseContext: enrichedContext }),
   });
   if (!resp.ok) {

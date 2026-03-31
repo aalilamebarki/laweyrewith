@@ -1,3 +1,4 @@
+import { storageFrom } from '@/lib/storageClient';
 /**
  * Receipt Generation — Exact same approach as memos/articles
  *
@@ -16,7 +17,6 @@ import type JSZipType from 'jszip';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { numberToArabicWords, formatDateArabic, fmtMoney, formatDateFr } from './formatters';
 import { escapeXml } from './docx-template-engine';
-import { supabase } from '@/integrations/supabase/client';
 
 const CITY_AR: Record<string, string> = {
   'rabat':'الرباط','sale':'سلا','salé':'سلا','casablanca':'الدار البيضاء',
@@ -391,8 +391,7 @@ export async function generateReceiptFromTemplate(
   }
 
   // 1. Download the actual template
-  const { data: tplBlob, error: tplErr } = await supabase.storage
-    .from('letterhead-templates')
+  const { data: tplBlob, error: tplErr } = await storageFrom('letterhead-templates')
     .download(lh.template_path);
   if (tplErr || !tplBlob) {
     throw new Error(`فشل تحميل قالب الرأسية: ${tplErr?.message || 'خطأ غير معروف'}`);
