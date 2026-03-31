@@ -236,6 +236,16 @@ router.get("/court-sessions", async (req, res) => {
     let idx = 2;
 
     if (case_id) { conditions.push(`cs.case_id = $${idx++}`); params.push(case_id); }
+    const { case_ids } = req.query;
+    if (case_ids) {
+      const ids = Array.isArray(case_ids) ? case_ids as string[] : (case_ids as string).split(",");
+      if (ids.length > 0) {
+        const placeholders = ids.map((_: string, i: number) => `$${idx + i}`).join(",");
+        conditions.push(`cs.case_id IN (${placeholders})`);
+        params.push(...ids);
+        idx += ids.length;
+      }
+    }
     if (date) { conditions.push(`cs.session_date = $${idx++}`); params.push(date); }
     const { from_date } = req.query;
     if (from_date) { conditions.push(`cs.session_date >= $${idx++}`); params.push(from_date); }

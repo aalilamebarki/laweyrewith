@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiGet } from '@/lib/api';
 import { fmtMoney } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -116,20 +116,14 @@ export default function AuditLog() {
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    supabase
-      .from('invoice_receipts_audit')
-      .select('*')
-      .eq('issued_by_user_id', user.id)
-      .order('issued_at', { ascending: false })
-      .limit(500)
-      .then(({ data, error }) => {
-        if (error) {
-          if (error.code === '42P01') {
-            toast({ title: 'الجدول غير موجود بعد', description: 'يرجى تشغيل SQL الإعداد من لوحة Supabase', variant: 'destructive' });
-          }
-        } else {
-          setRows((data ?? []) as AuditRow[]);
-        }
+    apiGet('/api/crud/invoice-receipts-audit')
+      .then(({ data }) => {
+        setRows((data ?? []) as AuditRow[]);
+      })
+      .catch((err) => {
+        console.error('[audit-log]', err.message);
+      })
+      .finally(() => {
         setLoading(false);
       });
   }, [user]);

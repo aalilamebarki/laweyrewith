@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPut } from '@/lib/api';
 import { toast } from 'sonner';
 import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal, Bell, BellOff, Wand2 } from 'lucide-react';
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
@@ -94,12 +94,7 @@ const SettingsPage = () => {
   const loadOfficeSettings = async () => {
     if (!officeId) return;
     try {
-      const { data } = await supabase
-        .from('offices')
-        .select('*')
-        .eq('id', officeId)
-        .maybeSingle();
-
+      const { data } = await apiGet('/api/crud/offices/me');
       if (data) {
         setOfficeName(data.name || '');
         setOfficeAddress(data.address || '');
@@ -114,12 +109,7 @@ const SettingsPage = () => {
 
   const loadSettings = async () => {
     try {
-      const { data } = await (supabase as unknown)
-        .from('site_settings')
-        .select('*')
-        .limit(1)
-        .maybeSingle();
-
+      const { data } = await apiGet('/api/crud/site-settings');
       if (data) {
         setSenderEmail(data.sender_email || '');
         setSenderName(data.sender_name || '');
@@ -141,18 +131,13 @@ const SettingsPage = () => {
     }
     setSavingOffice(true);
     try {
-      const { error } = await supabase
-        .from('offices')
-        .update({
-          name: officeName,
-          address: officeAddress,
-          phone: officePhone,
-          email: officeEmail,
-          logo_url: officeLogo || null,
-        })
-        .eq('id', officeId);
-
-      if (error) throw error;
+      await apiPut('/api/crud/offices/me', {
+        name: officeName,
+        address: officeAddress,
+        phone: officePhone,
+        email: officeEmail,
+        logo_url: officeLogo || null,
+      });
       toast.success('تم حفظ إعدادات المكتب');
     } catch {
       toast.error('حدث خطأ في الحفظ');
@@ -163,27 +148,14 @@ const SettingsPage = () => {
   const saveEmailSettings = async () => {
     setSavingEmail(true);
     try {
-      const settings = {
+      await apiPut('/api/crud/site-settings', {
         sender_email: senderEmail,
         sender_name: senderName,
         email_domain: emailDomain,
         notify_reset: notifyReset,
         notify_signup: notifySignup,
         notify_case: notifyCase,
-      };
-
-      const { data: existing } = await (supabase as unknown)
-        .from('site_settings')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (existing) {
-        await (supabase as unknown).from('site_settings').update(settings).eq('id', existing.id);
-      } else {
-        await (supabase as unknown).from('site_settings').insert(settings);
-      }
-
+      });
       toast.success('تم حفظ إعدادات البريد');
     } catch {
       toast.error('حدث خطأ في الحفظ');

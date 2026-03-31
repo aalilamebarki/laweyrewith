@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiGet, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { CalendarDays, Link2, Unlink, RefreshCw, CheckCircle2 } from 'lucide-react';
 
@@ -22,12 +23,12 @@ const GoogleCalendarSection = () => {
   const checkConnection = async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase
-      .from('google_calendar_tokens')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    setConnected(!!data);
+    try {
+      const { data } = await apiGet('/api/crud/google-calendar-tokens');
+      setConnected(!!data);
+    } catch {
+      setConnected(false);
+    }
     setLoading(false);
   };
 
@@ -49,22 +50,18 @@ const GoogleCalendarSection = () => {
       // Open OAuth in new window
       const popup = window.open(res.data.url, 'google-calendar-auth', 'width=600,height=700');
 
-      // Poll for completion
       const pollInterval = setInterval(async () => {
         if (popup?.closed) {
           clearInterval(pollInterval);
           await checkConnection();
           setConnecting(false);
-          // Re-check if connected
-          const { data } = await supabase
-            .from('google_calendar_tokens')
-            .select('id')
-            .eq('user_id', user!.id)
-            .maybeSingle();
-          if (data) {
-            setConnected(true);
-            toast.success('تم ربط Google Calendar بنجاح!');
-          }
+          try {
+            const { data } = await apiGet('/api/crud/google-calendar-tokens');
+            if (data) {
+              setConnected(true);
+              toast.success('تم ربط Google Calendar بنجاح!');
+            }
+          } catch { /* ignored */ }
         }
       }, 1000);
     } catch {
@@ -76,16 +73,12 @@ const GoogleCalendarSection = () => {
   const handleDisconnect = async () => {
     if (!user) return;
     setDisconnecting(true);
-    const { error } = await supabase
-      .from('google_calendar_tokens')
-      .delete()
-      .eq('user_id', user.id);
-
-    if (error) {
-      toast.error('فشل في فصل الربط');
-    } else {
+    try {
+      await apiDelete('/api/crud/google-calendar-tokens');
       setConnected(false);
       toast.success('تم فصل Google Calendar');
+    } catch {
+      toast.error('فشل في فصل الربط');
     }
     setDisconnecting(false);
   };

@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiGet } from '@/lib/api';
 import { Activity, CheckCircle2, XCircle, Clock, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -63,13 +63,12 @@ const SyncStatsSection = () => {
     startOfMonth.setDate(1);
     startOfMonth.setHours(0, 0, 0, 0);
 
-    const { data } = await supabase
-      .from('mahakim_sync_jobs')
-      .select('status, created_at, completed_at')
-      .eq('user_id', user.id)
-      .gte('created_at', startOfMonth.toISOString());
-
-    setJobs((data as SyncJob[]) ?? []);
+    try {
+      const { data } = await apiGet(`/api/crud/mahakim-sync-jobs?gte=${startOfMonth.toISOString()}`);
+      setJobs((data as SyncJob[]) ?? []);
+    } catch {
+      setJobs([]);
+    }
     setLoading(false);
   };
 

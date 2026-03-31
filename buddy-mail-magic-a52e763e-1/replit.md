@@ -21,9 +21,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Supabase SDK (kept)**: Only for Auth admin (`users.ts`) + Storage signed URLs (`feeStatementPdf.ts`, `invoicePdf.ts`) — zero Supabase DB calls on frontend or backend
 - **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
   - `server/routes/crudCases.ts` — cases, clients, court-sessions, case-opponents, case-procedures
-  - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads
+  - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads, invoice-receipts-audit
   - `server/routes/crudDocuments.ts` — generated-documents, document-references, document-attachments, legal-documents, document-templates
-  - `server/routes/crudMisc.ts` — articles, comments, notifications, profiles, dashboard-stats, site-settings, notification-preferences, newsletter-subscribers
+  - `server/routes/crudMisc.ts` — articles, comments, notifications, profiles, dashboard-stats, site-settings, notification-preferences, newsletter-subscribers, google-calendar-tokens, user-roles, legal-deadlines, activity/team
 - **Frontend API helper**: `src/lib/api.ts` — `apiGet, apiPost, apiPut, apiDelete, apiPublicGet` (auto-attaches Supabase JWT)
 - **Data migrated**: 11,251 rows from Supabase → Neon (see `scripts/migrate-supabase-to-neon.ts`)
 - **Neon functions**: `next_accounting_number(user_id, type)` — sequential accounting numbers
