@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Mail } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import AnimatedSection from './AnimatedSection';
 
@@ -15,8 +14,12 @@ const CTASection = () => {
     if (!email) return;
     setSubmitting(true);
     try {
-      const { error } = await supabase.from('newsletter_subscribers').insert({ email });
-      if (error) throw error;
+      const res = await fetch('/api/crud/newsletter-subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) throw new Error('failed');
       toast.success('تم الاشتراك بنجاح!');
       setEmail('');
     } catch {

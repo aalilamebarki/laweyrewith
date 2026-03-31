@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -242,19 +242,11 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
   // ── جلب موكلي المستخدم ──
   const loadClients = useCallback(async () => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from('clients')
-      .select('id, full_name, phone, email, cin, address, user_id')
-    console.log('[CaseParties] loadClients →', { count: data?.length, error: error?.message });
-    if (!data) return;
-
-    // تحديث الموكلين القدامى الذين ليس لهم user_id — نُعيِّنهم للمستخدم الحالي
-    const orphans = data.filter((c: unknown) => !c.user_id).map((c: unknown) => c.id);
-    if (orphans.length > 0) {
-      await supabase.from('clients').update({ user_id: user.id }).in('id', orphans);
-    }
-
-    setUserClients(data as Client[]);
+    try {
+      const { data } = await apiGet<{ data: Client[] }>('/api/crud/clients');
+      if (!data) return;
+      setUserClients(data as Client[]);
+    } catch { /* ignore */ }
   }, [user]);
 
   useEffect(() => { loadClients(); }, [loadClients]);
@@ -400,19 +392,17 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     setSaving(true);
     try {
       if (editingParty) {
-        const { error } = await supabase.from('case_opponents').update({
+        await apiPut(`/api/crud/case-opponents/${editingParty.id}`, {
           name: formName.trim(), party_type: formType,
           phone: formPhone.trim() || null, address: formAddress.trim() || null,
-        }).eq('id', editingParty.id);
-        if (error) throw error;
+        });
         toast.success('تم تعديل بيانات الطرف');
       } else {
-        const { error } = await supabase.from('case_opponents').insert({
+        await apiPost('/api/crud/case-opponents', {
           case_id: caseId, name: formName.trim(), party_type: formType,
           phone: formPhone.trim() || null, address: formAddress.trim() || null,
           sort_order: parties.length,
         });
-        if (error) throw error;
         toast.success('تم إضافة الطرف بنجاح');
       }
       setDialogOpen(false);
@@ -423,8 +413,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`هل تريد حذف "${name}"؟`)) return;
-    const { error } = await supabase.from('case_opponents').delete().eq('id', id);
-    if (error) { toast.error('خطأ في الحذف'); return; }
+    try { await apiDelete(`/api/crud/case-opponents/${id}`); } catch { toast.error('خطأ في الحذف'); return; }
     toast.success('تم حذف الطرف');
     onRefresh();
   };
@@ -533,11 +522,10 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
       const { client, party } = suggestedMatch;
       const newIds = new Set([...clientPartyIds, party.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
-      const { error } = await supabase.from('cases').update({
+      await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: client.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
-      }).eq('id', caseId);
-      if (error) throw error;
+      });
       toast.success(`تم تعيين "${client.full_name}" كموكل للملف`);
       setSuggestedMatch(null);
       setSuggestionDismissed(true);
@@ -555,16 +543,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     try {
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
-      const { error } = await supabase.from('cases').update({
+      await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: matchedClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
-      }).eq('id', caseId);
-      if (error) throw error;
+      });
       if (!selectedPartyForClient.phone && matchedClient.phone || !selectedPartyForClient.address && matchedClient.address) {
-        await supabase.from('case_opponents').update({
+        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || matchedClient.phone || null,
           address: selectedPartyForClient.address || matchedClient.address || null,
-        }).eq('id', selectedPartyForClient.id);
+        });
       }
       toast.success(`تم ربط "${matchedClient.full_name}" بالملف كموكل`);
       setClientDialogOpen(false);
@@ -581,17 +568,15 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
     try {
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
-      const { error } = await supabase.from('cases').update({
+      await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: client.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
-      }).eq('id', caseId);
-      if (error) throw error;
-      // تحديث بيانات الطرف بمعلومات الموكل إن كانت ناقصة
+      });
       if ((!selectedPartyForClient.phone && client.phone) || (!selectedPartyForClient.address && client.address)) {
-        await supabase.from('case_opponents').update({
+        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || client.phone || null,
           address: selectedPartyForClient.address || client.address || null,
-        }).eq('id', selectedPartyForClient.id);
+        });
       }
       toast.success(`✓ تم تعيين "${client.full_name}" كموكل للملف`);
       setClientDialogOpen(false);
@@ -621,26 +606,23 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
     setSavingClient(true);
     try {
-      const { data: newClient, error: clientErr } = await supabase.from('clients').insert({
+      const { data: newClient } = await apiPost<{ data: { id: string } }>('/api/crud/clients', {
         full_name: clientFormName.trim(),
         phone: clientFormPhone.trim() || null,
         cin: clientFormCin.trim() || null,
         address: clientFormAddress.trim() || null,
-        user_id: user!.id,
-      }).select('id').single();
-      if (clientErr) throw clientErr;
+      });
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
-      const { error: caseErr } = await supabase.from('cases').update({
+      await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: newClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
-      }).eq('id', caseId);
-      if (caseErr) throw caseErr;
+      });
       if (!selectedPartyForClient.phone && clientFormPhone.trim() || !selectedPartyForClient.address && clientFormAddress.trim()) {
-        await supabase.from('case_opponents').update({
+        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: clientFormPhone.trim() || selectedPartyForClient.phone || null,
           address: clientFormAddress.trim() || selectedPartyForClient.address || null,
-        }).eq('id', selectedPartyForClient.id);
+        });
       }
       toast.success(`تم حفظ "${clientFormName.trim()}" كموكل بنجاح`);
       setClientDialogOpen(false);

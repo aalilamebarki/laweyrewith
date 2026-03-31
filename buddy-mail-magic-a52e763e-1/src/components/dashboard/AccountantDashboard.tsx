@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { DollarSign, FileText, ChevronLeft, Receipt, TrendingUp, Wallet, Calculator, Plus, CreditCard, ClipboardList } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -38,17 +38,15 @@ const AccountantDashboard = () => {
     queryKey: ['accountant_invoice_stats', user?.id],
     queryFn: async () => {
       if (!user?.id) return { total: 0, draft: 0, paid: 0, totalAmount: 0 };
-      const [allRes, draftRes, paidRes] = await Promise.all([
-        supabase.from('invoices').select('id, amount', { count: 'exact' }),
-        supabase.from('invoices').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
-        supabase.from('invoices').select('id, amount').eq('status', 'paid'),
-      ]);
-      const totalAmount = (allRes.data || []).reduce((sum, inv) => sum + parseFloat(inv.amount || '0'), 0);
-      const paidAmount = (paidRes.data || []).reduce((sum, inv) => sum + parseFloat(inv.amount || '0'), 0);
+      const { data: invoices } = await apiGet<{ data: any[] }>('/api/crud/invoices');
+      const all = invoices || [];
+      const totalAmount = all.reduce((sum: number, inv: any) => sum + parseFloat(inv.amount || '0'), 0);
+      const paidInvoices = all.filter((inv: any) => inv.status === 'paid');
+      const paidAmount = paidInvoices.reduce((sum: number, inv: any) => sum + parseFloat(inv.amount || '0'), 0);
       return {
-        total: allRes.count ?? 0,
-        draft: draftRes.count ?? 0,
-        paid: paidRes.data?.length ?? 0,
+        total: all.length,
+        draft: all.filter((inv: any) => inv.status === 'draft').length,
+        paid: paidInvoices.length,
         totalAmount,
         paidAmount,
       };
@@ -60,12 +58,8 @@ const AccountantDashboard = () => {
     queryKey: ['accountant_recent_invoices', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('invoices')
-        .select('id, invoice_number, amount, status, created_at, clients(full_name)')
-        .order('created_at', { ascending: false })
-        .limit(8);
-      return data || [];
+      const { data } = await apiGet<{ data: any[] }>('/api/crud/invoices');
+      return (data || []).slice(0, 8);
     },
     enabled: !!user?.id,
   });
@@ -74,12 +68,8 @@ const AccountantDashboard = () => {
     queryKey: ['accountant_recent_entries', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('accounting_entries')
-        .select('id, entry_number, entry_type, entry_date, amount_ttc, description, clients(full_name)')
-        .order('created_at', { ascending: false })
-        .limit(8);
-      return data || [];
+      const { data } = await apiGet<{ data: any[] }>('/api/crud/accounting-entries');
+      return (data || []).slice(0, 8);
     },
     enabled: !!user?.id,
   });
@@ -88,11 +78,10 @@ const AccountantDashboard = () => {
     queryKey: ['accountant_fee_stats', user?.id],
     queryFn: async () => {
       if (!user?.id) return { count: 0, totalAmount: 0 };
-      const { data, count } = await supabase
-        .from('fee_statements')
-        .select('id, total_amount', { count: 'exact' });
-      const totalAmount = (data || []).reduce((sum, fs) => sum + parseFloat(fs.total_amount || '0'), 0);
-      return { count: count ?? 0, totalAmount };
+      const { data } = await apiGet<{ data: any[] }>('/api/crud/fee-statements');
+      const all = data || [];
+      const totalAmount = all.reduce((sum: number, fs: any) => sum + parseFloat(fs.total_amount || '0'), 0);
+      return { count: all.length, totalAmount };
     },
     enabled: !!user?.id,
   });

@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Gavel, CalendarDays, AlertTriangle,
@@ -104,18 +105,19 @@ const ClerkDashboard = () => {
     queryKey: ['clerk_stats', user?.id],
     queryFn: async (): Promise<StatsData> => {
       if (!user?.id) return { activeCases: 0, todaySessions: 0, needsAttention: 0, closedCases: 0 };
-      const [casesRes, todayRes, staleRes, closedRes] = await Promise.all([
-        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('court_sessions').select('id', { count: 'exact', head: true }).eq('session_date', today),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active')
-          .or(`last_synced_at.is.null,last_synced_at.lt.${new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()}`),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'closed'),
+      const [dashStats, casesRes] = await Promise.all([
+        apiGet<{ activeCases: number; closedCases: number; todaySessions: number }>('/api/crud/dashboard-stats'),
+        apiGet<{ data: any[] }>('/api/crud/cases'),
       ]);
+      const staleThreshold = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+      const needsAttention = (casesRes.data || []).filter((c: any) =>
+        c.status === 'active' && (!c.last_synced_at || c.last_synced_at < staleThreshold)
+      ).length;
       return {
-        activeCases: casesRes.count ?? 0,
-        todaySessions: todayRes.count ?? 0,
-        needsAttention: staleRes.count ?? 0,
-        closedCases: closedRes.count ?? 0,
+        activeCases: dashStats.activeCases ?? 0,
+        todaySessions: dashStats.todaySessions ?? 0,
+        needsAttention,
+        closedCases: dashStats.closedCases ?? 0,
       };
     },
     staleTime: 3 * 60 * 1000,
@@ -126,13 +128,8 @@ const ClerkDashboard = () => {
     queryKey: ['clerk_upcoming_sessions', user?.id],
     queryFn: async (): Promise<SessionRow[]> => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('court_sessions')
-        .select('id, case_id, session_date, session_time, court_room, cases(title, case_number, court, clients(full_name))')
-        .gte('session_date', today)
-        .order('session_date', { ascending: true })
-        .limit(6);
-      return (data ?? []) as SessionRow[];
+      const { data } = await apiGet<{ data: SessionRow[] }>(`/api/crud/court-sessions?from_date=${today}`);
+      return (data ?? []).slice(0, 6);
     },
     staleTime: 2 * 60 * 1000,
   });
@@ -141,12 +138,8 @@ const ClerkDashboard = () => {
     queryKey: ['clerk_recent_cases', user?.id],
     queryFn: async (): Promise<CaseRow[]> => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('cases')
-        .select('id, title, case_number, status, court, case_type, clients(full_name)')
-        .order('updated_at', { ascending: false })
-        .limit(6);
-      return (data ?? []) as CaseRow[];
+      const { data } = await apiGet<{ data: CaseRow[] }>('/api/crud/cases');
+      return (data ?? []).slice(0, 6);
     },
     staleTime: 2 * 60 * 1000,
   });

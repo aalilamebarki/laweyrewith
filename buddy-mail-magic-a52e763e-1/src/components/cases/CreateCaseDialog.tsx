@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Plus, X, ChevronsUpDown, Check, UserPlus, UserRoundPlus, AlertTriangle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -104,14 +105,14 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         court: editingCase.court || '',
         case_number_raw: editingCase.case_number || '',
       });
-      supabase.from('case_opponents').select('*').eq('case_id', editingCase.id).order('sort_order').then(({ data }) => {
+      apiGet<{ data: any[] }>(`/api/crud/case-opponents?case_id=${editingCase.id}`).then(({ data }) => {
         if (data && data.length > 0) {
-          const opps = data.filter((o: unknown) => o.party_type !== 'presence');
-          const pres = data.filter((o: unknown) => o.party_type === 'presence');
+          const opps = data.filter((o: any) => o.party_type !== 'presence');
+          const pres = data.filter((o: any) => o.party_type === 'presence');
           const isAll = opps.length === 1 && opps[0].name === 'كل من له المصلحة';
           setAgainstAllInterested(isAll);
-          setOpponents(isAll ? [{ ...emptyOpponent }] : opps.map((o: unknown) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
-          setPresenceParties(pres.map((o: unknown) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
+          setOpponents(isAll ? [{ ...emptyOpponent }] : opps.map((o: any) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
+          setPresenceParties(pres.map((o: any) => ({ name: o.name, address: o.address || '', phone: o.phone || '' })));
         } else {
           setOpponents([{ name: editingCase.opposing_party || '', address: editingCase.opposing_party_address || '', phone: editingCase.opposing_party_phone || '' }]);
           setPresenceParties([]);
@@ -213,10 +214,11 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
   const handleAddQuickClient = async () => {
     if (!newClientName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
-    const { data, error } = await supabase.from('clients').insert({ full_name: newClientName.trim(), user_id: user?.id ?? null }).select('*').single();
-    if (error) { toast.error('خطأ في إضافة الموكل'); return; }
-    setClients(prev => [...prev, data].sort((a, b) => a.full_name.localeCompare(b.full_name)));
-    updateField('client_id', data.id);
+    try {
+      const { data } = await apiPost<{ data: any }>('/api/crud/clients', { full_name: newClientName.trim() });
+      setClients(prev => [...prev, data].sort((a, b) => a.full_name.localeCompare(b.full_name)));
+      updateField('client_id', data.id);
+    } catch { toast.error('خطأ في إضافة الموكل'); return; }
     setNewClientName('');
     setAddClientDialogOpen(false);
     toast.success('تم إضافة الموكل');
@@ -290,13 +292,11 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
       let caseId: string;
       if (editingCase) {
-        const { error } = await supabase.from('cases').update(payload).eq('id', editingCase.id);
-        if (error) throw error;
+        await apiPut(`/api/crud/cases/${editingCase.id}`, payload);
         caseId = editingCase.id;
-        await supabase.from('case_opponents').delete().eq('case_id', caseId);
+        await apiDelete(`/api/crud/case-opponents/by-case/${caseId}`);
       } else {
-        const { data, error } = await supabase.from('cases').insert(payload).select('id').single();
-        if (error) throw error;
+        const { data } = await apiPost<{ data: { id: string } }>('/api/crud/cases', payload);
         caseId = data.id;
       }
 
@@ -305,8 +305,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         ? [{ case_id: caseId, name: ALL_INTERESTED, address: null, phone: null, sort_order: 0, party_type: 'opponent' }]
         : validOpponents.map((o, i) => ({ case_id: caseId, name: o.name.trim(), address: o.address.trim() || null, phone: o.phone.trim() || null, sort_order: i, party_type: 'opponent' }));
       const presencePayload = validPresence.map((p, i) => ({ case_id: caseId, name: p.name.trim(), address: p.address.trim() || null, phone: p.phone.trim() || null, sort_order: i, party_type: 'presence' }));
-      const { error: oppError } = await supabase.from('case_opponents').insert([...opponentsPayload, ...presencePayload]);
-      if (oppError) throw oppError;
+      await apiPost('/api/crud/case-opponents', [...opponentsPayload, ...presencePayload]);
 
       toast.success(editingCase ? 'تم تحديث الملف' : 'تم إنشاء الملف بنجاح');
       if (!editingCase) draft.clear();

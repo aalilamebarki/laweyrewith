@@ -1,0 +1,421 @@
+import { Router } from "express";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const router = Router();
+
+router.get("/articles", async (req, res) => {
+  try {
+    const { status, category, slug, limit: lim } = req.query;
+    const conditions: string[] = [];
+    const params: any[] = [];
+    let idx = 1;
+
+    if (status) { conditions.push(`status = $${idx++}`); params.push(status); }
+    if (category) { conditions.push(`category = $${idx++}`); params.push(category); }
+    if (slug) {
+      conditions.push(`slug = $${idx++}`);
+      params.push(slug);
+      const where = conditions.join(" AND ");
+      const row = await dbSelectOne(`SELECT * FROM articles WHERE ${where}`, params);
+      return res.json({ data: row ? [row] : [] });
+    }
+
+    const where = conditions.length ? "WHERE " + conditions.join(" AND ") : "";
+    const limitVal = lim ? Math.min(parseInt(lim as string, 10), 500) : 100;
+    params.push(limitVal);
+
+    const rows = await dbSelect(
+      `SELECT * FROM articles ${where} ORDER BY published_at DESC NULLS LAST, created_at DESC LIMIT $${idx}`,
+      params
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/articles]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/articles/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    const row = isUuid
+      ? await dbSelectOne(`SELECT * FROM articles WHERE id = $1`, [id])
+      : await dbSelectOne(`SELECT * FROM articles WHERE slug = $1`, [id]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/newsletter-subscribers", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "email required" });
+    const row = await dbInsert("newsletter_subscribers", { email });
+    res.json({ data: row });
+  } catch (err: any) {
+    if (err.code === '23505') {
+      return res.json({ data: { email }, duplicate: true });
+    }
+    console.error("[crud/newsletter-subscribers POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/comments", async (req, res) => {
+  try {
+    const { article_id } = req.query;
+    if (!article_id) return res.status(400).json({ error: "article_id required" });
+    const rows = await dbSelect(
+      `SELECT c.*, json_build_object('full_name', p.full_name, 'avatar_url', p.avatar_url) as profiles
+       FROM comments c
+       LEFT JOIN profiles p ON p.user_id = c.user_id
+       WHERE c.article_id = $1
+       ORDER BY c.created_at ASC`,
+      [article_id]
+    );
+    const reactions = await dbSelect(
+      `SELECT cr.* FROM comment_reactions cr
+       JOIN comments co ON co.id = cr.comment_id
+       WHERE co.article_id = $1`,
+      [article_id]
+    );
+    res.json({ data: rows, reactions });
+  } catch (err: any) {
+    console.error("[crud/comments]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/comments", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("comments", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/comments POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/comments/:id", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("comments", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/comment-reactions", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("comment_reactions", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/comment-reactions POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/comment-reactions", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { comment_id } = req.query;
+    if (!comment_id) return res.status(400).json({ error: "comment_id required" });
+    await dbQuery(`DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2`, [comment_id, userId]);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/notifications", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { unread_only } = req.query;
+    let sql = `SELECT * FROM notifications WHERE user_id = $1`;
+    if (unread_only === "true") sql += ` AND is_read = false`;
+    sql += ` ORDER BY created_at DESC LIMIT 50`;
+    const rows = await dbSelect(sql, [userId]);
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/notifications/:id/read", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    await dbUpdate("notifications", { id: req.params.id, user_id: userId }, { is_read: true });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/notifications/mark-read", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { ids } = req.body;
+    if (Array.isArray(ids) && ids.length > 0) {
+      const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
+      await dbQuery(
+        `UPDATE notifications SET is_read = true WHERE user_id = $1 AND id IN (${placeholders})`,
+        [userId, ...ids]
+      );
+    } else {
+      await dbQuery(`UPDATE notifications SET is_read = true WHERE user_id = $1`, [userId]);
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/required-actions", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT * FROM required_actions WHERE user_id = $1 ORDER BY label`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/required-actions GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/required-actions", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("required_actions", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/required-actions POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/profiles/me", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM profiles WHERE user_id = $1`, [userId]);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/profiles/me", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const existing = await dbSelectOne(`SELECT id FROM profiles WHERE user_id = $1`, [userId]);
+    if (existing) {
+      const rows = await dbUpdate("profiles", { user_id: userId }, data);
+      res.json({ data: rows[0] });
+    } else {
+      const row = await dbInsert("profiles", { ...data, user_id: userId });
+      res.json({ data: row });
+    }
+  } catch (err: any) {
+    console.error("[crud/profiles PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/user-roles/me", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM user_roles WHERE user_id = $1 LIMIT 1`, [userId]);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/offices/me", requireAuth, async (req, res) => {
+  try {
+    const officeId = req.user!.officeId;
+    if (!officeId) return res.json({ data: null });
+    const row = await dbSelectOne(`SELECT * FROM offices WHERE id = $1`, [officeId]);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/offices/me", requireAuth, async (req, res) => {
+  try {
+    const officeId = req.user!.officeId;
+    if (!officeId) {
+      const data = { ...req.body };
+      delete data.id;
+      const office = await dbInsert("offices", data);
+      if (office) {
+        await dbUpdate("profiles", { user_id: req.user!.userId }, { office_id: (office as any).id });
+      }
+      return res.json({ data: office });
+    }
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("offices", { id: officeId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/offices PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/dashboard-stats", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const staleThreshold = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+    const [activeCases, totalCases, closedCases, todaySessions, totalProcedures,
+           invoiceStats, draftInvoices, paidInvoices, needsAttention] = await Promise.all([
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1 AND status = 'active'`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1 AND status = 'closed'`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM court_sessions WHERE user_id = $1 AND session_date = $2`, [userId, today]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM case_procedures cp JOIN cases c ON c.id = cp.case_id WHERE c.assigned_to = $1`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt, COALESCE(SUM(amount), 0)::numeric as total FROM invoices WHERE user_id = $1`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM invoices WHERE user_id = $1 AND status = 'draft'`, [userId]),
+      dbQuery(`SELECT COALESCE(SUM(amount), 0)::numeric as total FROM invoices WHERE user_id = $1 AND status = 'paid'`, [userId]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1 AND status = 'active' AND (last_synced_at IS NULL OR last_synced_at < $2)`, [userId, staleThreshold]),
+    ]);
+
+    res.json({
+      activeCases: activeCases.rows[0]?.cnt ?? 0,
+      totalCases: totalCases.rows[0]?.cnt ?? 0,
+      closedCases: closedCases.rows[0]?.cnt ?? 0,
+      todaySessions: todaySessions.rows[0]?.cnt ?? 0,
+      totalProcedures: totalProcedures.rows[0]?.cnt ?? 0,
+      invoiceCount: invoiceStats.rows[0]?.cnt ?? 0,
+      invoiceTotal: Number(invoiceStats.rows[0]?.total ?? 0),
+      draftInvoices: draftInvoices.rows[0]?.cnt ?? 0,
+      paidTotal: Number(paidInvoices.rows[0]?.total ?? 0),
+      needsAttention: needsAttention.rows[0]?.cnt ?? 0,
+    });
+  } catch (err: any) {
+    console.error("[crud/dashboard-stats]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/mahakim-sync-jobs", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { case_id, status } = req.query;
+    const conditions: string[] = [`user_id = $1`];
+    const params: any[] = [userId];
+    let idx = 2;
+    if (case_id) { conditions.push(`case_id = $${idx++}`); params.push(case_id); }
+    if (status) { conditions.push(`status = $${idx++}`); params.push(status); }
+    const where = conditions.join(" AND ");
+    const rows = await dbSelect(
+      `SELECT * FROM mahakim_sync_jobs WHERE ${where} ORDER BY created_at DESC LIMIT 50`,
+      params
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/notification-preferences", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT * FROM notification_preferences WHERE user_id = $1`,
+      [userId]
+    );
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/notification-preferences", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const existing = await dbSelectOne(`SELECT id FROM notification_preferences WHERE user_id = $1`, [userId]);
+    if (existing) {
+      const rows = await dbUpdate("notification_preferences", { user_id: userId }, data);
+      res.json({ data: rows[0] });
+    } else {
+      const row = await dbInsert("notification_preferences", { ...data, user_id: userId });
+      res.json({ data: row });
+    }
+  } catch (err: any) {
+    console.error("[crud/notification-preferences PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/google-calendar-tokens", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT id, user_id, calendar_id, connected_at, updated_at FROM google_calendar_tokens WHERE user_id = $1`,
+      [userId]
+    );
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/site-settings", requireAuth, async (req, res) => {
+  try {
+    const row = await dbSelectOne(`SELECT * FROM site_settings LIMIT 1`);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/site-settings", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const role = await dbSelectOne(`SELECT role FROM user_roles WHERE user_id = $1`, [userId]);
+    if (!role || !['admin', 'director'].includes((role as any).role)) {
+      return res.status(403).json({ error: "Forbidden — admin or director role required" });
+    }
+    const data = { ...req.body };
+    delete data.id;
+    const existing = await dbSelectOne(`SELECT id FROM site_settings LIMIT 1`);
+    if (existing) {
+      const rows = await dbUpdate("site_settings", { id: (existing as any).id }, data);
+      res.json({ data: rows[0] });
+    } else {
+      const row = await dbInsert("site_settings", data);
+      res.json({ data: row });
+    }
+  } catch (err: any) {
+    console.error("[crud/site-settings PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+export default router;

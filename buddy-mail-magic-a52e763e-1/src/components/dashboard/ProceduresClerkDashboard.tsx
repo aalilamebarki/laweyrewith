@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarDays, ClipboardList, ChevronLeft, Clock, ListChecks, Plus, Pencil } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
@@ -77,11 +77,7 @@ const ProceduresClerkDashboard = () => {
     queryKey: ['procedures_clerk_procedures', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('case_procedures')
-        .select('id, action_type, action_date, decision, next_session_date, case_id, office_id, cases(title, case_number, court)')
-        .order('created_at', { ascending: false })
-        .limit(20);
+      const { data } = await apiGet<{ data: ProcedureRow[] }>('/api/crud/case-procedures?limit=20');
       return (data || []) as ProcedureRow[];
     },
     enabled: !!user?.id,
@@ -91,10 +87,7 @@ const ProceduresClerkDashboard = () => {
     queryKey: ['procedures_clerk_cases', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('cases')
-        .select('id, title, case_number')
-        .order('created_at', { ascending: false });
+      const { data } = await apiGet<{ data: CaseOption[] }>('/api/crud/cases');
       return (data || []) as CaseOption[];
     },
     enabled: !!user?.id,
@@ -104,13 +97,8 @@ const ProceduresClerkDashboard = () => {
     queryKey: ['procedures_clerk_sessions', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('court_sessions')
-        .select('*, cases(title, case_number, court, clients(full_name))')
-        .gte('session_date', today)
-        .order('session_date', { ascending: true })
-        .limit(8);
-      return (data || []) as SessionRow[];
+      const { data } = await apiGet<{ data: SessionRow[] }>(`/api/crud/court-sessions?from_date=${today}`);
+      return (data || []).slice(0, 8) as SessionRow[];
     },
     enabled: !!user?.id,
   });
@@ -119,13 +107,10 @@ const ProceduresClerkDashboard = () => {
     queryKey: ['procedures_clerk_stats', user?.id],
     queryFn: async () => {
       if (!user?.id) return { totalProcedures: 0, todaySessions: 0 };
-      const [procRes, sessRes] = await Promise.all([
-        supabase.from('case_procedures').select('id', { count: 'exact', head: true }),
-        supabase.from('court_sessions').select('id', { count: 'exact', head: true }).eq('session_date', today),
-      ]);
+      const dashStats = await apiGet<{ totalProcedures: number; todaySessions: number }>('/api/crud/dashboard-stats');
       return {
-        totalProcedures: procRes.count ?? 0,
-        todaySessions: sessRes.count ?? 0,
+        totalProcedures: dashStats.totalProcedures ?? 0,
+        todaySessions: dashStats.todaySessions ?? 0,
       };
     },
     enabled: !!user?.id,
@@ -145,16 +130,9 @@ const ProceduresClerkDashboard = () => {
       };
 
       if (data.id) {
-        const { error } = await supabase
-          .from('case_procedures')
-          .update(payload)
-          .eq('id', data.id);
-        if (error) throw error;
+        await apiPut(`/api/crud/case-procedures/${data.id}`, payload);
       } else {
-        const { error } = await supabase
-          .from('case_procedures')
-          .insert(payload);
-        if (error) throw error;
+        await apiPost('/api/crud/case-procedures', payload);
       }
     },
     onSuccess: () => {

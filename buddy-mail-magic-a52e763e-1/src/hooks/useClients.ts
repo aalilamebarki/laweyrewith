@@ -1,10 +1,6 @@
-/**
- * هوك جلب الموكلين مع التخزين المؤقت عبر react-query
- */
-
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface ClientRecord {
@@ -30,26 +26,11 @@ export const useClients = () => {
     queryKey: ['clients', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
-        .from('clients')
-        .select('*')
-        .order('full_name');
-      return (data || []) as ClientRecord[];
+      const res = await apiGet<{ data: ClientRecord[] }>('/api/crud/clients');
+      return res.data || [];
     },
     enabled: !!userId,
   });
-
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`clients_realtime_${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients', filter: `user_id=eq.${userId}` }, () => {
-        queryClient.invalidateQueries({ queryKey: ['clients'] });
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient, userId]);
 
   const setClients = useCallback((updater: ClientRecord[] | ((prev: ClientRecord[]) => ClientRecord[])) => {
     queryClient.setQueryData(['clients', userId], (prev: ClientRecord[] | undefined) => {
@@ -60,10 +41,6 @@ export const useClients = () => {
 
   return { clients, setClients, loading, refetch };
 };
-
-/* ─────────────────────────────────────────
-   Paginated variant — server-side search
-   ───────────────────────────────────────── */
 
 export interface UseClientsPaginatedOptions {
   page: number;
@@ -80,13 +57,10 @@ export interface ClientsPaginatedResult {
 }
 
 export const useClientsPaginated = (options: UseClientsPaginatedOptions): ClientsPaginatedResult => {
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id;
 
   const { page, pageSize, search = '' } = options;
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
 
   const queryKey = ['clients_paginated', userId, page, pageSize, search] as const;
 
@@ -95,41 +69,24 @@ export const useClientsPaginated = (options: UseClientsPaginatedOptions): Client
     queryFn: async () => {
       if (!userId) return { clients: [] as ClientRecord[], totalCount: 0 };
 
-      let query = supabase
-        .from('clients')
-        .select('*', { count: 'exact' })
-        .eq('user_id', userId);
+      const params = new URLSearchParams();
+      params.set('count', 'exact');
+      params.set('page', String(page));
+      params.set('pageSize', String(pageSize));
+      if (search) params.set('search', search);
 
-      if (search) {
-        query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,email.ilike.%${search}%`);
-      }
-
-      const { data: rows, count, error } = await query
-        .order('created_at', { ascending: false })
-        .range(from, to);
-
-      if (error) throw error;
+      const res = await apiGet<{ data: ClientRecord[]; totalCount: number }>(
+        `/api/crud/clients?${params.toString()}`
+      );
 
       return {
-        clients: (rows || []) as ClientRecord[],
-        totalCount: count ?? 0,
+        clients: res.data || [],
+        totalCount: res.totalCount ?? 0,
       };
     },
     enabled: !!userId,
     placeholderData: (prev) => prev,
   });
-
-  // Realtime — invalidate all paginated client queries on change
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`clients_paginated_rt_${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients', filter: `user_id=eq.${userId}` }, () => {
-        queryClient.invalidateQueries({ queryKey: ['clients_paginated', userId] });
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient, userId]);
 
   const totalCount = data?.totalCount ?? 0;
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));

@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 import { toast } from 'sonner';
 import CommentsSection from '@/components/article/CommentsSection';
 
@@ -355,10 +355,19 @@ const NewsletterCTA = () => {
   const handleSub = async () => {
     if (!email) return;
     setSubmitting(true);
-    const { error } = await supabase.from('newsletter_subscribers').insert({ email });
-    if (!error) { toast.success('تم الاشتراك بنجاح!'); setEmail(''); }
-    else if (error.code === '23505') toast.info('أنت مشترك بالفعل');
-    else toast.error('حدث خطأ');
+    try {
+      const res = await fetch('/api/crud/newsletter-subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const body = await res.json();
+      if (body.duplicate) toast.info('أنت مشترك بالفعل');
+      else if (res.ok) { toast.success('تم الاشتراك بنجاح!'); setEmail(''); }
+      else toast.error('حدث خطأ');
+    } catch {
+      toast.error('حدث خطأ');
+    }
     setSubmitting(false);
   };
   return (
@@ -420,13 +429,19 @@ const BlogArticle = () => {
   useEffect(() => {
     const fetchArticle = async () => {
       if (!slug) return;
-      const { data } = await supabase.from('articles').select('*').eq('slug', slug).eq('status', 'published').single();
-      if (data) {
-        setArticle(data);
-        const { data: rel } = await supabase.from('articles')
-          .select('id, title, slug, excerpt, cover_image, category, reading_time, created_at')
-          .eq('status', 'published').eq('category', data.category || 'عام').neq('slug', slug).limit(3);
-        if (rel) setRelated(rel);
+      try {
+        const res = await apiPublicGet<{ data: unknown }>(`/api/crud/articles/${slug}`);
+        const data = res.data;
+        if (data) {
+          setArticle(data);
+          const relRes = await apiPublicGet<{ data: unknown[] }>(`/api/crud/articles?status=published&category=${encodeURIComponent(data.category || 'عام')}&limit=4`);
+          if (relRes.data) {
+            const filtered = relRes.data.filter((a: any) => a.slug !== slug).slice(0, 3);
+            setRelated(filtered);
+          }
+        }
+      } catch {
+        // article not found
       }
       setLoading(false);
     };

@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2, FileText, Plus, Trash2, X, ChevronDown, ChevronUp, Eye, ArrowRight } from 'lucide-react';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
 import { supabase } from '@/integrations/supabase/client';
+import { apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useClients } from '@/hooks/useClients';
@@ -440,7 +441,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
       if (uploadError) throw uploadError;
 
-      await supabase.from('fee_statements').update({ pdf_path: pdfPath }).eq('id', stmtId);
+      await apiPut(`/api/crud/fee-statements/${stmtId}`, { pdf_path: pdfPath });
 
       toast({ title: isEdit ? 'تم تحديث البيان بنجاح' : 'تم إنشاء بيان الأتعاب بنجاح', variant: 'success' });
       if (!isEdit) draft.clear();

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 
 const Articles = () => {
   const [articles, setArticles] = useState<unknown[]>([]);
@@ -14,8 +14,12 @@ const Articles = () => {
 
   useEffect(() => {
     const fetchArticles = async () => {
-      const { data } = await supabase.from('articles').select('*').order('created_at', { ascending: false });
-      if (data) setArticles(data);
+      try {
+        const res = await apiPublicGet<{ data: unknown[] }>('/api/crud/articles');
+        if (res.data) setArticles(res.data);
+      } catch (e) {
+        console.error('Failed to fetch articles:', e);
+      }
       setLoading(false);
     };
     fetchArticles();

@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -193,20 +194,22 @@ const DocumentGenerator = () => {
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [clientsRes, casesRes, docsRes, lhRes, refDocsRes] = await Promise.all([
-        supabase.from('clients').select('id, full_name, email, phone, address, cin'),
-        supabase.from('cases').select('*').order('created_at', { ascending: false }),
-        supabase.from('generated_documents')
-          .select('id, doc_type, content, opponent_memo, step_number, status, created_at, thread_id, title, client_name, client_id, opposing_party, court, case_number, case_id')
-          .order('created_at', { ascending: true }),
-        supabase.from('letterheads').select('id, lawyer_name, template_path, header_data') as unknown,
-        supabase.from('reference_documents').select('*').order('created_at', { ascending: false }) as unknown,
-      ]);
-      if (clientsRes.data) setClients(clientsRes.data as ClientInfo[]);
-      if (casesRes.data) setCases(casesRes.data as CaseFile[]);
-      if (docsRes.data) setAllDocs(docsRes.data as ThreadDoc[]);
-      if (lhRes.data) setLetterheads(lhRes.data as Letterhead[]);
-      if (refDocsRes.data) setReferenceDocs(refDocsRes.data as ReferenceDocument[]);
+      try {
+        const [clientsRes, casesRes, docsRes, lhRes, refDocsRes] = await Promise.all([
+          apiGet<{ data: ClientInfo[] }>('/api/crud/clients'),
+          apiGet<{ data: CaseFile[] }>('/api/crud/cases'),
+          apiGet<{ data: ThreadDoc[] }>('/api/crud/generated-documents'),
+          apiGet<{ data: Letterhead[] }>('/api/crud/letterheads'),
+          apiGet<{ data: ReferenceDocument[] }>('/api/crud/reference-documents'),
+        ]);
+        if (clientsRes.data) setClients(clientsRes.data);
+        if (casesRes.data) setCases(casesRes.data);
+        if (docsRes.data) setAllDocs(docsRes.data);
+        if (lhRes.data) setLetterheads(lhRes.data);
+        if (refDocsRes.data) setReferenceDocs(refDocsRes.data);
+      } catch (e) {
+        console.error('Failed to load data:', e);
+      }
       setLoading(false);
     };
     load();
@@ -283,16 +286,14 @@ const DocumentGenerator = () => {
   const createNewClient = async () => {
     if (!user || !newClient.full_name.trim()) return;
     try {
-      const { data, error } = await supabase.from('clients').insert({
+      const res = await apiPost<{ data: ClientInfo }>('/api/crud/clients', {
         full_name: newClient.full_name.trim(),
         cin: newClient.cin.trim() || null,
         address: newClient.address.trim() || null,
         phone: newClient.phone.trim() || null,
         email: newClient.email.trim() || null,
-        user_id: user.id,
-      } as unknown).select().single();
-      if (error) throw error;
-      const created = data as ClientInfo;
+      });
+      const created = res.data;
       setClients(prev => [...prev, created]);
       setSelectedClientId(created.id);
       setClientSearch(created.full_name);
@@ -301,7 +302,7 @@ const DocumentGenerator = () => {
       setView('case_select');
       toast({ title: 'تم إنشاء الموكل', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -317,13 +318,12 @@ const DocumentGenerator = () => {
 
   const deleteCase = async (caseId: string) => {
     try {
-      const { error } = await supabase.from('cases').delete().eq('id', caseId);
-      if (error) throw error;
+      await apiDelete(`/api/crud/cases/${caseId}`);
       setCases(prev => prev.filter(c => c.id !== caseId));
       setAllDocs(prev => prev.filter(d => d.case_id !== caseId));
       toast({ title: 'تم حذف الملف وجميع مستنداته', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -331,7 +331,7 @@ const DocumentGenerator = () => {
     if (!user || !selectedClient || !newCase.opposing_party.trim()) return;
     try {
       const caseNumber = `${Date.now()}`;
-      const { data, error } = await supabase.from('cases').insert({
+      const res = await apiPost<{ data: CaseFile }>('/api/crud/cases', {
         case_number: caseNumber,
         title: newCase.title.trim() || `${selectedClient.full_name} ضد ${newCase.opposing_party.trim()}`,
         client_id: selectedClient.id,
@@ -341,10 +341,8 @@ const DocumentGenerator = () => {
         opposing_party: newCase.opposing_party.trim(),
         opposing_party_address: newCase.opposing_party_address.trim() || null,
         description: newCase.description.trim() || null,
-        assigned_to: user.id,
-      } as unknown).select().single();
-      if (error) throw error;
-      const created = data as CaseFile;
+      });
+      const created = res.data;
       setCases(prev => [created, ...prev]);
       setSelectedCase(created);
       setActiveDocType('');
@@ -354,7 +352,7 @@ const DocumentGenerator = () => {
       setView('chat');
       toast({ title: 'تم إنشاء الملف', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -369,8 +367,7 @@ const DocumentGenerator = () => {
       const step = caseDocs.length + 1;
       const parentId = caseDocs.length > 0 ? caseDocs[caseDocs.length - 1].id : null;
 
-      const { data, error } = await supabase.from('generated_documents').insert({
-        user_id: user.id,
+      const res = await apiPost<{ data: ThreadDoc }>('/api/crud/generated-documents', {
         client_id: selectedClient?.id || null,
         case_id: selectedCase.id,
         doc_type: 'مذكرة الخصم',
@@ -386,18 +383,17 @@ const DocumentGenerator = () => {
         parent_id: parentId,
         step_number: step,
         metadata: {},
-      } as unknown).select().single();
-      if (error) throw error;
+      });
+      const data = res.data;
 
-      // Upload files as attachments
       if (data) {
         for (const file of files) {
           const path = `${user.id}/${data.id}/${file.name}`;
           const { error: upErr } = await supabase.storage.from('document-attachments').upload(path, file);
           if (!upErr) {
-            await supabase.from('document_attachments').insert({
+            await apiPost('/api/crud/document-attachments', {
               document_id: data.id, file_name: file.name, file_path: path, file_type: file.type,
-            } as unknown);
+            });
           }
         }
       }
@@ -406,7 +402,7 @@ const DocumentGenerator = () => {
       setAllDocs(prev => [...prev, newDoc]);
       toast({ title: 'تم حفظ مذكرة الخصم بالأرشيف', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setIsParsing(false);
     }
@@ -426,32 +422,34 @@ const DocumentGenerator = () => {
           p.name.includes('شكاية') ? 'شكاية' :
           p.name.includes('حكم') || p.name.includes('قرار') ? 'حكم قضائي' : 'عام';
         
-        const { data, error } = await supabase.from('reference_documents').insert({
-          user_id: user.id,
+        const res = await apiPost<{ data: ReferenceDocument }>('/api/crud/reference-documents', {
           title: p.name.replace(/\.[^.]+$/, ''),
           doc_type: docType,
           content: p.text.slice(0, 10000),
           file_name: p.name,
-        } as unknown).select().single();
-        if (error) throw error;
-        if (data) setReferenceDocs(prev => [data as ReferenceDocument, ...prev]);
+        });
+        if (res.data) setReferenceDocs(prev => [res.data, ...prev]);
       }
       toast({ title: `تم رفع ${parsed.length} نموذج مرجعي`, variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     } finally {
       setIsUploadingRef(false);
     }
   };
 
   const deleteReferenceDoc = async (id: string) => {
-    const { error } = await supabase.from('reference_documents').delete().eq('id', id) as unknown;
-    if (!error) setReferenceDocs(prev => prev.filter(d => d.id !== id));
+    try {
+      await apiDelete(`/api/crud/reference-documents/${id}`);
+      setReferenceDocs(prev => prev.filter(d => d.id !== id));
+    } catch { }
   };
 
   const updateRefDocType = async (id: string, newType: string) => {
-    const { error } = await supabase.from('reference_documents').update({ doc_type: newType }).eq('id', id) as unknown;
-    if (!error) setReferenceDocs(prev => prev.map(d => d.id === id ? { ...d, doc_type: newType } : d));
+    try {
+      await apiPut(`/api/crud/reference-documents/${id}`, { doc_type: newType });
+      setReferenceDocs(prev => prev.map(d => d.id === id ? { ...d, doc_type: newType } : d));
+    } catch { }
   };
 
   // ─── Chat / Send Message ──────────────────────────────────────────────
@@ -614,8 +612,7 @@ const DocumentGenerator = () => {
     const parentId = caseDocs.length > 0 ? caseDocs[caseDocs.length - 1].id : null;
 
     try {
-      const { data, error } = await supabase.from('generated_documents').insert({
-        user_id: user.id,
+      const res = await apiPost<{ data: ThreadDoc }>('/api/crud/generated-documents', {
         client_id: selectedClient?.id || null,
         case_id: selectedCase.id,
         doc_type: docType,
@@ -630,14 +627,12 @@ const DocumentGenerator = () => {
         parent_id: parentId,
         step_number: step,
         metadata: {},
-      } as unknown).select().single();
-
-      if (error) throw error;
-      const newDoc = data as ThreadDoc;
+      });
+      const newDoc = res.data;
       setAllDocs(prev => [...prev, newDoc]);
       toast({ title: 'تم حفظ المستند', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -961,11 +956,11 @@ const DocumentGenerator = () => {
                   setActiveDocType(chatDocConfig.doc_type);
                   // Update case with court info if provided
                   if (selectedCase && (chatDocConfig.court || chatDocConfig.case_number)) {
-                    supabase.from('cases').update({
+                    apiPut(`/api/crud/cases/${selectedCase.id}`, {
                       court: chatDocConfig.court || selectedCase.court,
                       court_level: chatDocConfig.court_level || selectedCase.court_level,
                       case_number: chatDocConfig.case_number || selectedCase.case_number,
-                    }).eq('id', selectedCase.id).then(() => {
+                    }).then(() => {
                       setSelectedCase(prev => prev ? {
                         ...prev,
                         court: chatDocConfig.court || prev.court,

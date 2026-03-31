@@ -18,7 +18,13 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **DB helper**: `server/lib/neonDb.ts` — `dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbUpsert, dbQuery`
 - **Schema**: `scripts/neon-schema.sql` — all 30+ tables, applied to Neon, no RLS
 - **Auth middleware**: `server/middleware/auth.ts` — verifies JWT via Supabase `/auth/v1/user`, then lookups profiles/user_roles from Neon
-- **Supabase SDK (kept)**: Only for Auth admin (`users.ts`) + Storage signed URLs (`feeStatementPdf.ts`, `invoicePdf.ts`) — zero Supabase DB calls
+- **Supabase SDK (kept)**: Only for Auth admin (`users.ts`) + Storage signed URLs (`feeStatementPdf.ts`, `invoicePdf.ts`) — zero Supabase DB calls on frontend or backend
+- **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
+  - `server/routes/crudCases.ts` — cases, clients, court-sessions, case-opponents, case-procedures
+  - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads
+  - `server/routes/crudDocuments.ts` — generated-documents, document-references, document-attachments, legal-documents, document-templates
+  - `server/routes/crudMisc.ts` — articles, comments, notifications, profiles, dashboard-stats, site-settings, notification-preferences, newsletter-subscribers
+- **Frontend API helper**: `src/lib/api.ts` — `apiGet, apiPost, apiPut, apiDelete, apiPublicGet` (auto-attaches Supabase JWT)
 - **Data migrated**: 11,251 rows from Supabase → Neon (see `scripts/migrate-supabase-to-neon.ts`)
 - **Neon functions**: `next_accounting_number(user_id, type)` — sequential accounting numbers
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000

@@ -1,10 +1,5 @@
-/**
- * هوك جلب الفواتير مع التخزين المؤقت عبر react-query
- */
-
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface InvoiceRecord {
@@ -42,11 +37,7 @@ export interface InvoiceRecord {
   fee_statements?: { statement_number: string; total_amount: number; lawyer_fees: number } | null;
 }
 
-const SELECT_QUERY         = '*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
-const SELECT_QUERY_COMPAT  = '*, clients(full_name, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)';
-
 export const useInvoices = () => {
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id;
 
@@ -54,34 +45,11 @@ export const useInvoices = () => {
     queryKey: ['invoices', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data, error } = await supabase
-        .from('invoices')
-        .select(SELECT_QUERY)
-        .order('created_at', { ascending: false });
-      if (error) {
-        // full_name_fr column may not exist yet — retry without it
-        const { data: fallback } = await supabase
-          .from('invoices')
-          .select(SELECT_QUERY_COMPAT)
-          .order('created_at', { ascending: false });
-        return (fallback || []) as unknown as InvoiceRecord[];
-      }
-      return (data || []) as unknown as InvoiceRecord[];
+      const res = await apiGet<{ data: InvoiceRecord[] }>('/api/crud/invoices');
+      return res.data || [];
     },
     enabled: !!userId,
   });
-
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`invoices_realtime_${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices', filter: `user_id=eq.${userId}` }, () => {
-        queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient, userId]);
 
   return { invoices, loading, refetch };
 };
@@ -110,11 +78,8 @@ export const useLetterheadOptions = () => {
     queryKey: ['letterhead_options', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
-        .from('letterheads')
-        .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path')
-        .order('created_at', { ascending: false });
-      return (data || []) as LetterheadOption[];
+      const res = await apiGet<{ data: LetterheadOption[] }>('/api/crud/letterheads');
+      return res.data || [];
     },
     enabled: !!userId,
   });

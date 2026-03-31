@@ -11,6 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -109,21 +110,20 @@ const DocumentTemplates = () => {
   useEffect(() => {
     if (!user) return;
     const load = async () => {
-      const [clientsRes, casesRes, lhRes] = await Promise.all([
-        supabase.from('clients').select('id, full_name, email, phone, address, cin'),
-        supabase.from('cases').select('id, case_number, title, client_id, case_type, court, court_level, opposing_party, opposing_party_address, status, description, mahakim_judge').order('created_at', { ascending: false }),
-        (supabase.from('letterheads') as any).select('id, lawyer_name, template_path, header_data'),
-      ]);
-      if (clientsRes.data) setClients(clientsRes.data as ClientInfo[]);
-      if (casesRes.data) setCases(casesRes.data as CaseFile[]);
-      if (lhRes?.data) setLetterheads(lhRes.data as Letterhead[]);
-
       try {
-        const ctRes = await (supabase.from('document_templates') as any).select('*').eq('user_id', user.id).order('created_at', { ascending: false });
-        if (!ctRes.error && ctRes.data) setCustomTemplates(ctRes.data as CustomTemplate[]);
-      } catch {
+        const [clientsRes, casesRes, lhRes, ctRes] = await Promise.all([
+          apiGet<{ data: ClientInfo[] }>('/api/crud/clients'),
+          apiGet<{ data: CaseFile[] }>('/api/crud/cases'),
+          apiGet<{ data: Letterhead[] }>('/api/crud/letterheads'),
+          apiGet<{ data: CustomTemplate[] }>('/api/crud/document-templates'),
+        ]);
+        if (clientsRes.data) setClients(clientsRes.data);
+        if (casesRes.data) setCases(casesRes.data);
+        if (lhRes.data) setLetterheads(lhRes.data);
+        if (ctRes.data) setCustomTemplates(ctRes.data);
+      } catch (e) {
+        console.error('Failed to load data:', e);
       }
-
       setLoading(false);
     };
     load();
@@ -302,8 +302,7 @@ const DocumentTemplates = () => {
     if (!user || !editorContent.trim()) return;
     setIsSaving(true);
     try {
-      const { data, error } = await supabase.from('generated_documents').insert({
-        user_id: user.id,
+      await apiPost('/api/crud/generated-documents', {
         client_id: selectedClient?.id || null,
         case_id: selectedCase?.id || null,
         doc_type: selectedTemplate?.name || 'مستند قانوني',
@@ -316,8 +315,7 @@ const DocumentTemplates = () => {
         status: 'final',
         thread_id: selectedCase?.id || null,
         metadata: { source: 'template', template_id: selectedTemplate?.id },
-      } as unknown).select().single();
-      if (error) throw error;
+      });
       toast({ title: 'تم حفظ المستند بنجاح', variant: 'success' });
     } catch (e: unknown) {
       toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
@@ -459,7 +457,6 @@ const DocumentTemplates = () => {
     if (!user || !newTemplateName.trim() || !newTemplateContent.trim()) return;
     try {
       const payload = {
-        user_id: user.id,
         name: newTemplateName.trim(),
         category: newTemplateCategory,
         description: newTemplateDescription.trim() || null,
@@ -470,14 +467,12 @@ const DocumentTemplates = () => {
       };
 
       if (editingTemplate) {
-        const { error } = await (supabase.from('document_templates') as any).update(payload).eq('id', editingTemplate.id);
-        if (error) throw error;
-        setCustomTemplates(prev => prev.map(t => t.id === editingTemplate.id ? { ...t, ...payload } as CustomTemplate : t));
+        const res = await apiPut<{ data: CustomTemplate }>(`/api/crud/document-templates/${editingTemplate.id}`, payload);
+        setCustomTemplates(prev => prev.map(t => t.id === editingTemplate.id ? { ...t, ...payload, id: editingTemplate.id } as CustomTemplate : t));
         toast({ title: 'تم تعديل القالب', variant: 'success' });
       } else {
-        const { data, error } = await (supabase.from('document_templates') as any).insert(payload).select().single();
-        if (error) throw error;
-        if (data) setCustomTemplates(prev => [data as CustomTemplate, ...prev]);
+        const res = await apiPost<{ data: CustomTemplate }>('/api/crud/document-templates', payload);
+        if (res.data) setCustomTemplates(prev => [res.data, ...prev]);
         toast({ title: 'تم إنشاء القالب الجديد', variant: 'success' });
       }
       resetTemplateForm();
@@ -488,8 +483,7 @@ const DocumentTemplates = () => {
 
   const deleteCustomTemplate = async (id: string) => {
     try {
-      const { error } = await (supabase.from('document_templates') as any).delete().eq('id', id);
-      if (error) throw error;
+      await apiDelete(`/api/crud/document-templates/${id}`);
       setCustomTemplates(prev => prev.filter(t => t.id !== id));
       toast({ title: 'تم حذف القالب', variant: 'success' });
     } catch (e: unknown) {
