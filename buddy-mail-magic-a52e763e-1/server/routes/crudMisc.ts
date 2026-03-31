@@ -55,6 +55,16 @@ router.get("/articles/:id", async (req, res) => {
   }
 });
 
+router.get("/newsletter-subscribers", async (req, res) => {
+  try {
+    const rows = await dbSelect(`SELECT * FROM newsletter_subscribers ORDER BY created_at DESC LIMIT 500`);
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/newsletter-subscribers GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/newsletter-subscribers", async (req, res) => {
   try {
     const { email } = req.body;
