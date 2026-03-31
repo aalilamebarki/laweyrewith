@@ -1,6 +1,17 @@
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
+
+// التحقق أن المفتاح بصيغة JWT صالحة (3 أجزاء مفصولة بنقاط)
+// مفاتيح Lovable الداخلية (sb_secret_...) لا تعمل خارج Edge Functions
+function isValidJwt(key: string | undefined): boolean {
+  if (!key) return false;
+  return key.split(".").length === 3;
+}
+const _rawServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_KEY = isValidJwt(_rawServiceKey) ? _rawServiceKey! : SUPABASE_ANON;
+if (_rawServiceKey && !isValidJwt(_rawServiceKey)) {
+  console.warn("[supabaseAdmin] SUPABASE_SERVICE_ROLE_KEY ليس JWT صالح — يُستخدم مفتاح anon");
+}
 
 export class MissingTableError extends Error {
   table: string;
