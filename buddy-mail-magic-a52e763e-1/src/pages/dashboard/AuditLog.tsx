@@ -287,7 +287,7 @@ export default function AuditLog() {
             <AlertTriangle className="h-3.5 w-3.5" /> إعداد مطلوب (مرة واحدة فقط)
           </p>
           <p className="text-xs text-amber-700 dark:text-amber-400">
-            قم بتشغيل ملف <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded">supabase/invoice_audit_setup.sql</code> من لوحة تحكم Supabase → SQL Editor
+            قم بتشغيل ملف <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded">scripts/neon-schema.sql</code> لإنشاء جدول التدقيق في قاعدة البيانات
           </p>
         </CardContent>
       </Card>
