@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
+import { requireAuth } from "../middleware/auth.js";
 import { dbSelect, dbSelectOne, dbInsert, dbDelete, dbQuery } from "../lib/neonDb.js";
 import {
   generateEmbedding,
@@ -10,39 +11,6 @@ import {
 } from "../lib/embeddingService.js";
 
 const router = Router();
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-
-const AUTH_TIMEOUT_MS = 10_000;
-
-async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-  const token = authHeader.slice(7);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
-  try {
-    const result = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
-      signal: controller.signal,
-    });
-    if (!result.ok) return res.status(401).json({ error: "Unauthorized" });
-    const user = await result.json();
-    if (!user?.id) return res.status(401).json({ error: "Unauthorized" });
-    (req as any).userId = user.id;
-    next();
-  } catch (err: any) {
-    if (err?.name === "AbortError") {
-      console.warn("[rag] Supabase auth timeout");
-    }
-    return res.status(401).json({ error: "Unauthorized" });
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 const ADMIN_ROLES = ["director", "partner"];
 const RAG_ALLOWED_ROLES = ["director", "partner", "clerk"];
@@ -56,7 +24,7 @@ async function getUserRoles(userId: string): Promise<string[]> {
 }
 
 async function requireAdminRole(req: Request, res: Response, next: NextFunction) {
-  const userId = (req as any).userId;
+  const userId = req.user!.userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
   try {
     const roles = await getUserRoles(userId);
@@ -70,7 +38,7 @@ async function requireAdminRole(req: Request, res: Response, next: NextFunction)
 }
 
 async function requireRagAccess(req: Request, res: Response, next: NextFunction) {
-  const userId = (req as any).userId;
+  const userId = req.user!.userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
   try {
     const roles = await getUserRoles(userId);

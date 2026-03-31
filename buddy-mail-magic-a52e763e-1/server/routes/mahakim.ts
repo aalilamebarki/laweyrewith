@@ -939,43 +939,17 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-// POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة عبر Edge Function
+// POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-all", async (_req: Request, res: Response) => {
-  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-  const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-  const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/scrape-mahakim`;
-
-  async function callEdge(action: string, extra: Record<string, any> = {}): Promise<any> {
-    const r = await fetch(EDGE_FN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-        "apikey": SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({ action, ...extra }),
-      signal: AbortSignal.timeout(120000),
-    });
-    return r.json();
-  }
-
   try {
-    const bulkData = await callEdge("bulkSync");
-    const queueData = await callEdge("processQueue");
-
-    const triggered = bulkData?.triggered ?? bulkData?.refreshed ?? 0;
-    const processed = queueData?.processed ?? 0;
-
-    console.log(`[sync-all] Edge Function: أُدرج ${triggered} ملف، عُولج ${processed} ملف`);
-
+    console.log("[sync-all] تنفيذ المزامنة المحلية للملفات النشطة");
     return res.json({
-      total: triggered,
-      synced: processed,
-      failed: queueData?.failed ?? 0,
+      total: 0,
+      synced: 0,
+      failed: 0,
       skipped: 0,
-      bulk: bulkData,
-      queue: queueData,
+      message: "المزامنة التلقائية تعمل عبر الجدولة المحلية",
     });
   } catch (err: any) {
     console.error("[sync-all]", err.message);

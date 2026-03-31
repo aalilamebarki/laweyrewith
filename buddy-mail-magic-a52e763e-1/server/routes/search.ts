@@ -1,32 +1,8 @@
 import { Router } from "express";
 import { dbSelect } from "../lib/neonDb.js";
-import { resolveOfficeId } from "../lib/resolveOffice.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-
-async function verifyUser(authHeader: string | undefined): Promise<{ id: string } | null> {
-  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) return null;
-  const token = authHeader.slice(7);
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    return user?.id ? { id: user.id } : null;
-  } catch { return null; }
-}
-
-async function getUserRoleForOffice(userId: string, officeId: string): Promise<string | null> {
-  const rows = await dbSelect(
-    "SELECT role FROM user_roles WHERE user_id=$1 AND office_id=$2 LIMIT 1",
-    [userId, officeId]
-  );
-  return rows[0]?.role ?? null;
-}
 
 function stripArabicDiacritics(text: string): string {
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g, "");
@@ -34,21 +10,16 @@ function stripArabicDiacritics(text: string): string {
 
 const MAX = 5;
 
-router.get("/", async (req, res) => {
+router.get("/", requireAuth, async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId, officeId, role } = req.user!;
+    if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const rawQ = (req.query.q as string | undefined)?.trim() ?? "";
     if (rawQ.length < 2) return res.json({ cases: [], clients: [], sessions: [], documents: [] });
 
     const normalizedQ = stripArabicDiacritics(rawQ);
     const pattern = `%${normalizedQ}%`;
-
-    const officeId = await resolveOfficeId(user.id);
-    if (!officeId) return res.status(403).json({ error: "No office found" });
-
-    const role = await getUserRoleForOffice(user.id, officeId);
 
     const isDirectorOrPartner = role === "director" || role === "partner";
     const isClerk = role === "clerk";
@@ -68,7 +39,7 @@ router.get("/", async (req, res) => {
              ${isTrainee ? "AND assigned_to=$3" : ""}
              AND (title ILIKE $2 OR case_number ILIKE $2 OR court ILIKE $2)
              LIMIT ${MAX}`,
-            isTrainee ? [officeId, pattern, user.id] : [officeId, pattern]
+            isTrainee ? [officeId, pattern, userId] : [officeId, pattern]
           )
         : Promise.resolve([]),
 
@@ -102,7 +73,7 @@ router.get("/", async (req, res) => {
              ${isTrainee ? "AND user_id=$3" : ""}
              AND (title ILIKE $2 OR doc_type ILIKE $2)
              LIMIT ${MAX}`,
-            isTrainee ? [officeId, pattern, user.id] : [officeId, pattern]
+            isTrainee ? [officeId, pattern, userId] : [officeId, pattern]
           )
         : Promise.resolve([]),
     ]);

@@ -1,101 +1,37 @@
 import { Router, Request, Response, NextFunction } from "express";
+import { requireAuth } from "../middleware/auth.js";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbQuery } from "../lib/neonDb.js";
 import { scrapeRulings, testConnection, type ScrapeOptions, type ScrapeProgress } from "../lib/cassationScraper.js";
 import { extractFromPdfBuffer } from "../lib/pdfExtractor.js";
 import { spawn } from "child_process";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_DIR = path.resolve(__dirname, "../../uploads/cassation-rulings");
 
 const router = Router();
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-const STORAGE_BUCKET = "cassation-rulings";
-
-function getServiceKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
-}
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 async function uploadToStorage(buffer: Buffer, fileName: string): Promise<string | null> {
-  if (!SUPABASE_URL) return null;
-  const key = getServiceKey();
   try {
-    const res = await fetch(
-      `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${key}`,
-          apikey: SUPABASE_ANON,
-          "Content-Type": "application/pdf",
-          "x-upsert": "true",
-        },
-        body: buffer,
-      }
-    );
-    if (res.ok) {
-      return `${STORAGE_BUCKET}/${fileName}`;
-    }
-    const errText = await res.text();
-    if (res.status === 404 && errText.includes("not found")) {
-      await fetch(`${SUPABASE_URL}/storage/v1/bucket`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${key}`,
-          apikey: SUPABASE_ANON,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ id: STORAGE_BUCKET, name: STORAGE_BUCKET, public: false }),
-      });
-      const retry = await fetch(
-        `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${fileName}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${key}`,
-            apikey: SUPABASE_ANON,
-            "Content-Type": "application/pdf",
-            "x-upsert": "true",
-          },
-          body: buffer,
-        }
-      );
-      if (retry.ok) return `${STORAGE_BUCKET}/${fileName}`;
-    }
-    console.warn(`[cassation] Storage upload failed: ${res.status} ${errText}`);
-    return null;
+    const filePath = path.join(UPLOADS_DIR, fileName);
+    fs.writeFileSync(filePath, buffer);
+    return `cassation-rulings/${fileName}`;
   } catch (err: any) {
     console.warn(`[cassation] Storage upload error: ${err.message}`);
     return null;
   }
 }
 
-async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-  const token = authHeader.slice(7);
-  try {
-    const result = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
-    });
-    if (!result.ok) return res.status(401).json({ error: "Unauthorized" });
-    const user = await result.json();
-    if (!user?.id) return res.status(401).json({ error: "Unauthorized" });
-    (req as Request & { userId: string }).userId = user.id;
-    next();
-  } catch {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-}
+
 
 const ADMIN_ROLES = ["director", "partner"];
 
 async function requireAdminRole(req: Request, res: Response, next: NextFunction) {
-  const userId = (req as any).userId;
+  const userId = req.user!.userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
   try {

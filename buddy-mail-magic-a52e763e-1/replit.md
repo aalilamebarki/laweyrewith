@@ -10,15 +10,17 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Routing**: React Router v6
 - **State**: TanStack Query (React Query)
 - **UI**: Shadcn/ui + Tailwind CSS (RTL Arabic layout)
-- **Auth**: Supabase Auth (client-side — JWT tokens sent to backend)
+- **Auth**: Custom JWT Auth — `src/lib/authClient.ts` (localStorage token), exposed via `supabase.auth` wrapper in `src/integrations/supabase/client.ts`
 
 ### Backend — Express (port 3001)
 - **Server**: Express.js (TypeScript, tsx) — `npm run server`
 - **Database**: Neon PostgreSQL (external — `NEON_DATABASE_URL` secret) — direct pg Pool, no RLS
 - **DB helper**: `server/lib/neonDb.ts` — `dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbUpsert, dbQuery`
 - **Schema**: `scripts/neon-schema.sql` — all 30+ tables, applied to Neon, no RLS
-- **Auth middleware**: `server/middleware/auth.ts` — verifies JWT via Supabase `/auth/v1/user`, then lookups profiles/user_roles from Neon
-- **Supabase SDK (kept)**: Only for Auth admin (`users.ts`) + Storage signed URLs (`feeStatementPdf.ts`, `invoicePdf.ts`) — zero Supabase DB calls on frontend or backend
+- **Auth middleware**: `server/middleware/auth.ts` — verifies JWT locally via `jsonwebtoken` (JWT_SECRET env var), extracts userId+officeId from Neon profiles/user_roles
+- **Auth system**: Fully custom JWT — `server/routes/auth.ts` handles login/register/forgot-password/reset/update-password/invite; `server/lib/jwtUtils.ts` signs/verifies 7-day JWTs; `auth_users` table in Neon stores hashed passwords (bcrypt). Zero Supabase.
+- **File storage**: Local filesystem via `uploads/` directory — `server/routes/uploads.ts` (multer-based POST/GET/DELETE). Files served at `/api/uploads/:bucket/:filename`.
+- **Frontend auth wrapper**: `src/integrations/supabase/client.ts` exports `supabase = { auth: authClient, storage: localStorageWrapper, functions: stub }` — backwards-compatible with all existing component calls
 - **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
   - `server/routes/crudCases.ts` — cases, clients, court-sessions, case-opponents, case-procedures
   - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads, invoice-receipts-audit
