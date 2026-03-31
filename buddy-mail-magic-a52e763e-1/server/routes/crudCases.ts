@@ -329,6 +329,10 @@ router.post("/court-sessions", async (req, res) => {
 router.put("/court-sessions/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
@@ -372,11 +376,14 @@ router.post("/case-opponents", async (req, res) => {
     if (Array.isArray(body)) {
       if (body.length === 0) return res.json({ data: [] });
       const caseId = body[0].case_id;
+      if (!caseId) return res.status(400).json({ error: "case_id required" });
+      const allSameCaseId = body.every((item: any) => item.case_id === caseId);
+      if (!allSameCaseId) return res.status(400).json({ error: "All items must have the same case_id" });
       const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [caseId, userId]);
       if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
       const results = [];
       for (const item of body) {
-        const d = { ...item };
+        const d = { ...item, case_id: caseId };
         delete d.id;
         results.push(await dbInsert("case_opponents", d));
       }
