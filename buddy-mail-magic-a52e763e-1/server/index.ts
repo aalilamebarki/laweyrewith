@@ -33,6 +33,44 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// ─── جلب SUPABASE_SERVICE_ROLE_KEY من Edge Function عند بدء التشغيل ─────────
+const _SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+const _INTERNAL_SECRET = process.env.INTERNAL_SECRET || "";
+
+async function fetchServiceRoleKey(): Promise<void> {
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) return; // موجود بالفعل
+  if (!_INTERNAL_SECRET) {
+    console.warn("[service-key] ⚠️ INTERNAL_SECRET غير موجود — لن يتم جلب مفتاح الخدمة");
+    return;
+  }
+  try {
+    const res = await fetch(`${_SUPABASE_URL}/functions/v1/get-service-key`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": _INTERNAL_SECRET,
+      },
+      body: JSON.stringify({}),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      const err = await res.text().catch(() => "");
+      console.warn(`[service-key] ⚠️ فشل الجلب (${res.status}): ${err}`);
+      return;
+    }
+    const { key } = await res.json();
+    if (key) {
+      process.env.SUPABASE_SERVICE_ROLE_KEY = key;
+      console.log("[service-key] ✅ تم جلب SUPABASE_SERVICE_ROLE_KEY بنجاح");
+    }
+  } catch (err: any) {
+    console.warn("[service-key] ⚠️ خطأ في جلب المفتاح:", err.message);
+  }
+}
+
+// تشغيل الجلب فوراً قبل بدء الخادم
+await fetchServiceRoleKey();
+
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: false }));

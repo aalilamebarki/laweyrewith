@@ -79,6 +79,7 @@ build = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && npm run build"]
 [userenv]
 
 [userenv.shared]
+INTERNAL_SECRET = "7b93c77246b352f8e1b931c8bf6bf761395c42e2305a0b1f6fae57d966121de2"
 
 [postMerge]
 path = "scripts/post-merge.sh"
