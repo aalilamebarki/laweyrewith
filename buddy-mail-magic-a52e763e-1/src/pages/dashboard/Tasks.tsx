@@ -33,7 +33,7 @@ function getAuthHeaders() {
 }
 
 async function fetchTasks(filters: Record<string, string> = {}) {
-  const headers = await getAuthHeaders();
+  const headers = getAuthHeaders();
   const params = new URLSearchParams(filters);
   const res = await fetch(`${API_BASE}?${params}`, { headers });
   const data = await res.json();
@@ -41,13 +41,13 @@ async function fetchTasks(filters: Record<string, string> = {}) {
 }
 
 async function fetchStats() {
-  const headers = await getAuthHeaders();
+  const headers = getAuthHeaders();
   const res = await fetch(`${API_BASE}/stats`, { headers });
   return res.json();
 }
 
 async function fetchTeamMembers() {
-  const headers = await getAuthHeaders();
+  const headers = getAuthHeaders();
   const res = await fetch(`${API_BASE}/team-members`, { headers });
   const data = await res.json();
   return data.members || [];
@@ -143,7 +143,7 @@ const Tasks = () => {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       const res = await fetch(API_BASE, { method: 'POST', headers, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('Failed to create task');
       return res.json();
@@ -160,7 +160,7 @@ const Tasks = () => {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...data }: any) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       const res = await fetch(`${API_BASE}/${id}`, { method: 'PUT', headers, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('Failed to update task');
       return res.json();
@@ -176,7 +176,7 @@ const Tasks = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       await fetch(`${API_BASE}/${id}`, { method: 'DELETE', headers });
     },
     onSuccess: () => {

@@ -30,7 +30,7 @@ function getAuthHeaders() {
 }
 
 async function fetchDeadlines() {
-  const headers = await getAuthHeaders();
+  const headers = getAuthHeaders();
   const res = await fetch(`${API_BASE}/deadlines`, { headers });
   const data = await res.json();
   return data.deadlines || [];
@@ -79,7 +79,7 @@ const LegalDeadlines = () => {
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       const res = await fetch(`${API_BASE}/deadlines`, { method: 'POST', headers, body: JSON.stringify(data) });
       if (!res.ok) throw new Error('Failed');
       return res.json();
@@ -95,7 +95,7 @@ const LegalDeadlines = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       await fetch(`${API_BASE}/deadlines/${id}`, { method: 'DELETE', headers });
     },
     onSuccess: () => {
@@ -106,7 +106,7 @@ const LegalDeadlines = () => {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const headers = await getAuthHeaders();
+      const headers = getAuthHeaders();
       await fetch(`${API_BASE}/deadlines/${id}`, {
         method: 'PUT',
         headers,
