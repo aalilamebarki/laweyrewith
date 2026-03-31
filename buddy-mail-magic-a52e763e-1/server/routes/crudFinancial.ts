@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
-import { requireAuth } from "../middleware/auth.js";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete } from "../lib/neonDb.js";
 
 const router = Router();
 
@@ -57,6 +56,7 @@ router.get("/invoices/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -123,6 +123,7 @@ router.put("/invoices/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -134,6 +135,7 @@ router.delete("/invoices/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -199,6 +201,7 @@ router.get("/fee-statements/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -225,6 +228,7 @@ router.put("/fee-statements/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -236,6 +240,7 @@ router.delete("/fee-statements/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -272,6 +277,7 @@ router.get("/accounting-entries/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -302,6 +308,7 @@ router.get("/letterheads", async (req, res) => {
     );
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -313,6 +320,7 @@ router.get("/letterheads/:id", async (req, res) => {
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -346,6 +354,7 @@ router.put("/letterheads/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -357,6 +366,7 @@ router.delete("/letterheads/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -434,6 +444,7 @@ router.get("/fee-statement-items", async (req, res) => {
     const rows = await dbSelect(`SELECT * FROM fee_statement_items WHERE fee_statement_id = $1 ORDER BY sort_order`, [fee_statement_id]);
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -448,6 +459,7 @@ router.post("/fee-statement-items", async (req, res) => {
     const row = await dbInsert("fee_statement_items", data);
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -463,6 +475,7 @@ router.put("/fee-statement-items/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -476,6 +489,7 @@ router.delete("/fee-statement-items/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -493,6 +507,7 @@ router.get("/fee-statement-cases", async (req, res) => {
        WHERE fsc.fee_statement_id = $1`, [fee_statement_id]);
     res.json({ data: rows });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -511,6 +526,7 @@ router.post("/fee-statement-cases", async (req, res) => {
     const row = await dbInsert("fee_statement_cases", data);
     res.json({ data: row });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -530,6 +546,7 @@ router.put("/fee-statement-cases/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -543,6 +560,7 @@ router.delete("/fee-statement-cases/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -561,6 +579,7 @@ router.put("/accounting-entries/:id", async (req, res) => {
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -572,6 +591,7 @@ router.delete("/accounting-entries/:id", async (req, res) => {
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
+    console.error("[crud-financial]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });

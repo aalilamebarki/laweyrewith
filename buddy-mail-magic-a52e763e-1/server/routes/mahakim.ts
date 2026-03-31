@@ -942,7 +942,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 // POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة عبر Edge Function
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-all", async (_req: Request, res: Response) => {
-  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
   const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
   const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/scrape-mahakim`;
 
