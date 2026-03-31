@@ -1,4 +1,4 @@
-import { sbGet, sbInsert } from "./supabaseAdmin.js";
+import { dbSelect, dbInsert } from "./neonDb.js";
 import { resolveOfficeId } from "./resolveOffice.js";
 import { dispatchNotification } from "./notificationDispatcher.js";
 
@@ -9,8 +9,9 @@ function addDays(dateStr: string, days: number): string {
 }
 
 async function findUserByRole(officeId: string, role: string): Promise<string | null> {
-  const rows = await sbGet(
-    `user_roles?select=user_id&office_id=eq.${officeId}&role=eq.${role}&limit=1`
+  const rows = await dbSelect(
+    "SELECT user_id FROM user_roles WHERE office_id=$1 AND role=$2 LIMIT 1",
+    [officeId, role]
   );
   return rows[0]?.user_id ?? null;
 }
@@ -41,8 +42,9 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
     const officeId = await resolveOfficeId(ctx.userId);
     if (!officeId) return 0;
 
-    const rules = await sbGet(
-      `task_automation_rules?office_id=eq.${officeId}&trigger_event=eq.${ctx.event}&is_active=eq.true`
+    const rules = await dbSelect(
+      "SELECT * FROM task_automation_rules WHERE office_id=$1 AND trigger_event=$2 AND is_active=true",
+      [officeId, ctx.event]
     );
 
     if (rules.length === 0) return 0;
@@ -72,7 +74,7 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
         const today = new Date().toISOString().slice(0, 10);
         const dueDate = addDays(today, rule.due_days);
 
-        const task = await sbInsert("tasks", {
+        const task = await dbInsert("tasks", {
           title,
           description,
           assigned_to: assignTo,

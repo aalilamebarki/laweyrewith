@@ -8,6 +8,14 @@ import {
 } from "../lib/mahakim.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 import { runAutomation } from "../lib/taskAutomation.js";
+import {
+  dbSelect,
+  dbSelectOne,
+  dbInsert,
+  dbUpdate,
+  dbDelete,
+  dbQuery,
+} from "../lib/neonDb.js";
 
 const router = Router();
 
@@ -403,91 +411,7 @@ function isFinalJudgment(text: string | null | undefined): boolean {
   return finalKeywords.some((kw) => text.includes(kw));
 }
 
-// ── Supabase REST API helper ──
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
-// مفاتيح Lovable (sb_secret_...) ليست JWT — نتحقق من الصيغة قبل الاستخدام
-const _rawKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const SUPABASE_SERVICE_KEY = (_rawKey && _rawKey.split(".").length === 3) ? _rawKey : SUPABASE_ANON;
-
-async function supabaseRequest(
-  method: string,
-  path: string,
-  body: any,
-  accessToken?: string,
-  extra: Record<string, string> = {}
-) {
-  const token = accessToken || SUPABASE_SERVICE_KEY;
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    apikey: SUPABASE_ANON,
-    Authorization: `Bearer ${token}`,
-    ...extra,
-  };
-  if (method !== "GET" && !extra["Prefer"]) {
-    headers["Prefer"] = "return=minimal";
-  }
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.warn(`[supabase] ${method} ${path} → ${res.status}: ${text}`);
-  }
-  return res;
-}
-
-if (!SUPABASE_URL || SUPABASE_SERVICE_KEY === SUPABASE_ANON) {
-  console.warn("[mahakim] ⚠️ SUPABASE_SERVICE_ROLE_KEY not set — falling back to anon key for admin operations");
-}
-
-function extractToken(req?: any): string | undefined {
-  if (!req) return undefined;
-  const auth = req.headers?.authorization;
-  if (auth?.startsWith("Bearer ")) return auth.slice(7);
-  if (req.body?.accessToken) return req.body.accessToken;
-  return undefined;
-}
-
-async function supabaseAdminGet(path: string, req?: any): Promise<any[]> {
-  const res = await supabaseRequest("GET", path, null, extractToken(req));
-  if (!res.ok) {
-    console.error(`[supabaseAdminGet] FAILED: ${path} → ${res.status}`);
-    return [];
-  }
-  return res.json().catch(() => []);
-}
-
-async function supabaseAdminInsert(table: string, data: any, req?: any): Promise<any> {
-  const res = await supabaseRequest("POST", table, data, extractToken(req), { "Prefer": "return=representation" });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    console.error(`[supabaseAdminInsert] FAILED: ${table} → ${res.status}: ${text}`);
-    return null;
-  }
-  const result = await res.json().catch(() => null);
-  return Array.isArray(result) ? result[0] : result;
-}
-
-async function supabaseAdminUpdate(path: string, data: any, req?: any): Promise<boolean> {
-  const res = await supabaseRequest("PATCH", path, data, extractToken(req));
-  if (!res.ok) {
-    console.error(`[supabaseAdminUpdate] FAILED: ${path} → ${res.status}`);
-  }
-  return res.ok;
-}
-
-async function supabaseAdminDelete(path: string, req?: any): Promise<boolean> {
-  const res = await supabaseRequest("DELETE", path, null, extractToken(req));
-  if (!res.ok) {
-    console.error(`[supabaseAdminDelete] FAILED: ${path} → ${res.status}`);
-  }
-  return res.ok;
-}
-
-// ── حفظ نتائج المزامنة في قاعدة البيانات (Supabase فقط) ──
+// ── حفظ نتائج المزامنة في قاعدة البيانات (Neon) ──
 async function saveScraperResult(
   caseId: string,
   scraperResult: any,
@@ -529,8 +453,8 @@ async function saveScraperResult(
   const registrationDate = card.registration_date || "";
   const participationType = card.participation_type || scraperResult.participation_type || "";
 
-  // ── 1. جلب الحالة السابقة من Supabase ──
-  const prevCases = await supabaseAdminGet(`cases?id=eq.${caseId}&select=mahakim_status`);
+  // ── 1. جلب الحالة السابقة من Neon ──
+  const prevCases = await dbSelect("SELECT mahakim_status FROM cases WHERE id=$1", [caseId]);
   const previousJudgment = prevCases[0]?.mahakim_status || null;
   const judgmentChanged =
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
@@ -556,24 +480,12 @@ async function saveScraperResult(
   if (registrationDate) extendedFields.mahakim_registration_date = registrationDate;
   if (participationType) extendedFields.mahakim_participation_type = participationType;
 
-  // محاولة PATCH مع الأعمدة الأساسية أولاً — آمن دائماً
-  await supabaseAdminUpdate(`cases?id=eq.${caseId}`, supaUpdateData);
-
-  // محاولة إضافة الأعمدة الموسّعة إن وُجدت (تجاهل خطأ 400 إذا لم تكن موجودة)
-  if (Object.keys(extendedFields).length > 0) {
-    const extRes = await supabaseRequest("PATCH", `cases?id=eq.${caseId}`, extendedFields);
-    if (!extRes.ok) {
-      const errText = (extRes as any).errorBody || "";
-      if (!errText.includes("PGRST204") && !errText.includes("42703")) {
-        // خطأ غير متوقع
-        console.warn(`[saveScraperResult] Extended fields PATCH failed: ${errText.slice(0, 100)}`);
-      }
-      // PGRST204/42703 = الأعمدة غير موجودة — يتجاهل بصمت والبيانات محفوظة في last_sync_result
-    }
-  }
+  // ── تحديث الملف في Neon (كل الأعمدة متاحة، لا قيود RLS) ──
+  const allCaseFields = { ...supaUpdateData, ...extendedFields };
+  await dbUpdate("cases", { id: caseId }, allCaseFields);
 
   // ── 3. حفظ الإجراءات ──
-  await supabaseAdminDelete(`case_procedures?case_id=eq.${caseId}&source=eq.mahakim`);
+  await dbQuery("DELETE FROM case_procedures WHERE case_id=$1 AND source=$2", [caseId, "mahakim"]);
 
   if (procedures.length > 0) {
     const procedureRows = procedures
@@ -610,7 +522,12 @@ async function saveScraperResult(
     );
 
     if (validProcedureRows.length > 0) {
-      await supabaseRequest("POST", "case_procedures", validProcedureRows, token).catch(() => {});
+      for (const row of validProcedureRows) {
+        await dbInsert("case_procedures", row).catch((e: any) =>
+          console.warn("[neon] case_procedures insert:", e.message)
+        );
+      }
+      console.log(`[neon] ✓ حُفظت ${validProcedureRows.length} إجراءات في Neon`);
     }
   }
 
@@ -640,27 +557,26 @@ async function saveScraperResult(
       newOpponents[0];
 
     if (newOpponents.length > 0) {
-      await supabaseAdminDelete(`case_opponents?case_id=eq.${caseId}`);
-      await supabaseRequest("POST", "case_opponents", newOpponents, token).catch(() => {});
-      console.log(`[supabase] ✓ حُفظت ${newOpponents.length} أطراف في Supabase`);
+      await dbQuery("DELETE FROM case_opponents WHERE case_id=$1", [caseId]);
+      for (const opp of newOpponents) {
+        await dbInsert("case_opponents", opp).catch((e: any) =>
+          console.warn("[neon] case_opponents insert:", e.message)
+        );
+      }
+      console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
       if (firstDefendant) {
-        await supabaseAdminUpdate(`cases?id=eq.${caseId}`, { opposing_party: firstDefendant.name });
+        await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
       }
     }
   }
 
   // ── 5. الجلسات ──
-  // نُنشئ كائن req مؤقت يحمل token المستخدم لتجاوز RLS على court_sessions
-  // بدون token (مزامنة تلقائية) → نتخطى حفظ الجلسات بصمت
   let sessionId: string | null = null;
   const today = new Date().toISOString().split("T")[0];
-  const sessionReq = accessToken
-    ? { headers: { authorization: `Bearer ${accessToken}` }, body: {} }
-    : undefined;
 
-  const existingSessions: any[] = await supabaseAdminGet(
-    `court_sessions?case_id=eq.${caseId}&select=id,user_id,session_date,status`,
-    sessionReq
+  const existingSessions = await dbSelect(
+    "SELECT id, user_id, session_date::text, status FROM court_sessions WHERE case_id=$1",
+    [caseId]
   );
 
   if (!userId && existingSessions.length > 0) {
@@ -672,10 +588,9 @@ async function saveScraperResult(
   );
 
   if (pastScheduled.length > 0) {
-    await supabaseAdminUpdate(
-      `court_sessions?case_id=eq.${caseId}&session_date=lt.${today}&status=eq.scheduled`,
-      { status: "held" },
-      sessionReq
+    await dbQuery(
+      "UPDATE court_sessions SET status='held' WHERE case_id=$1 AND session_date < $2 AND status='scheduled'",
+      [caseId, today]
     );
   }
 
@@ -702,16 +617,16 @@ async function saveScraperResult(
       const updateFields: Record<string, any> = { status: "scheduled" };
       if (nextSessionTime) updateFields.session_time = nextSessionTime;
       if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
-      await supabaseAdminUpdate(`court_sessions?id=eq.${existingSession.id}`, updateFields, sessionReq);
+      await dbUpdate("court_sessions", { id: existingSession.id }, updateFields);
       sessionId = existingSession.id;
       console.log(`[session] ✅ تحديث جلسة موجودة — ${nextSessionDate} (ملف ${caseId})`);
     } else {
-      const newSession = await supabaseAdminInsert("court_sessions", sessionData, sessionReq);
+      const newSession = await dbInsert("court_sessions", sessionData);
       sessionId = newSession?.id || null;
       if (sessionId) {
         console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
-      } else if (accessToken) {
-        console.warn(`[session] ⚠️ لم تُحفظ الجلسة — تحقق من RLS على court_sessions`);
+      } else {
+        console.warn(`[session] ⚠️ لم تُحفظ الجلسة`);
       }
     }
   }
@@ -906,8 +821,9 @@ router.post("/preview", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
   try {
-    const jobs = await supabaseAdminGet(
-      `mahakim_sync_jobs?case_id=eq.${req.params.caseId}&order=created_at.desc&limit=1`, req
+    const jobs = await dbSelect(
+      "SELECT * FROM mahakim_sync_jobs WHERE case_id=$1 ORDER BY created_at DESC LIMIT 1",
+      [req.params.caseId]
     );
     return res.json(jobs[0] || null);
   } catch (err: any) {
@@ -923,9 +839,10 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
   const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body || {};
 
   try {
-    // جلب بيانات الملف من Supabase
-    const caseRows = await supabaseAdminGet(
-      `cases?id=eq.${caseId}&select=case_number,court,court_level,mahakim_appellate_court,status`, req
+    // جلب بيانات الملف من Neon
+    const caseRows = await dbSelect(
+      "SELECT case_number, court, court_level, status FROM cases WHERE id=$1",
+      [caseId]
     );
     const caseRow = caseRows[0];
 
@@ -970,13 +887,13 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
         ? userId
         : "00000000-0000-0000-0000-000000000000";
 
-    const job = await supabaseAdminInsert("mahakim_sync_jobs", {
+    const job = await dbInsert("mahakim_sync_jobs", {
       case_id: caseId,
       user_id: effectiveUserId,
       case_number: effectiveCaseNumber,
       status: "running",
-      request_payload: payload,
-    }, req);
+      request_payload: JSON.stringify(payload),
+    });
 
     if (!job) {
       return res.status(500).json({ error: "فشل إنشاء مهمة المزامنة" });
@@ -985,35 +902,33 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
     res.json({ success: true, jobId: job.id });
 
     (async () => {
+      const now = () => new Date().toISOString();
       try {
         const result = await callMahakimAPI(payload!);
 
         if (result.status !== "success") {
-          await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+          await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "failed",
             error_message: result.error || "لم يُعثر على الملف في بوابة محاكم",
-            updated_at: new Date().toISOString(),
-            completed_at: new Date().toISOString(),
+            completed_at: now(),
           });
           return;
         }
 
         const saved = await saveScraperResult(caseId, result, effectiveUserId, accessToken, payload?.court);
 
-        await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+        await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
           status: "completed",
-          result_data: saved,
-          next_session_date: saved.next_session_date,
-          updated_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
+          result_data: JSON.stringify(saved),
+          next_session_date: saved.next_session_date || null,
+          completed_at: now(),
         });
       } catch (err: any) {
         console.error("[sync]", err.message);
-        await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+        await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
           status: "failed",
           error_message: err.message,
-          updated_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
+          completed_at: now(),
         });
       }
     })();
@@ -1075,8 +990,9 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
   try {
     const today = new Date().toISOString().split("T")[0];
 
-    const expiredSessions = await supabaseAdminGet(
-      `court_sessions?session_date=lt.${today}&status=eq.scheduled&select=case_id,session_date`, req
+    const expiredSessions = await dbSelect(
+      "SELECT case_id, session_date::text FROM court_sessions WHERE session_date < $1 AND status='scheduled'",
+      [today]
     );
 
     if (expiredSessions.length === 0) {
@@ -1092,8 +1008,8 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
     }
 
     const caseIds = [...latestExpiredByCase.keys()];
-    const allCases = await supabaseAdminGet(
-      `cases?case_number=not.is.null&select=id,case_number,court,court_level,mahakim_appellate_court`, req
+    const allCases = await dbSelect(
+      "SELECT id, case_number, court, court_level FROM cases WHERE case_number IS NOT NULL"
     );
     const toSync = allCases.filter((c: any) => caseIds.includes(c.id));
 
@@ -1152,8 +1068,9 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
     }
 
     const cutoffISO = new Date(Date.now() - 25 * 60 * 1000).toISOString();
-    const failedJobs = await supabaseAdminGet(
-      `mahakim_sync_jobs?status=eq.failed&updated_at=lt.${cutoffISO}&order=updated_at.desc&select=case_id,error_message,updated_at`, req
+    const failedJobs = await dbSelect(
+      "SELECT case_id, error_message, updated_at FROM mahakim_sync_jobs WHERE status='failed' AND updated_at < $1 ORDER BY updated_at DESC",
+      [cutoffISO]
     );
 
     const seenCases = new Set<string>();
@@ -1177,11 +1094,12 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
     }
 
     const toRetry = networkFailedCases.slice(0, 5);
-    const caseRows = await supabaseAdminGet(
-      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`, req
+    const caseRows = await dbSelect(
+      "SELECT id, case_number, court, court_level FROM cases WHERE case_number IS NOT NULL AND status='active'"
     );
     const matchedCases = caseRows.filter((c: any) => toRetry.includes(c.id));
     const results: any[] = [];
+    const nowTs = () => new Date().toISOString();
 
     for (const c of matchedCases) {
       const payload = buildSearchPayload(c as any);
@@ -1190,13 +1108,13 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
         continue;
       }
 
-      const job = await supabaseAdminInsert("mahakim_sync_jobs", {
+      const job = await dbInsert("mahakim_sync_jobs", {
         case_id: c.id,
         user_id: "00000000-0000-0000-0000-000000000000",
         case_number: c.case_number || "",
         status: "running",
-        request_payload: payload,
-      }, req);
+        request_payload: JSON.stringify(payload),
+      });
 
       if (!job) {
         results.push({ case_id: c.id, status: "error", error: "فشل إنشاء مهمة المزامنة" });
@@ -1209,12 +1127,11 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
         if (result.status === "success") {
           const saved = await saveScraperResult(c.id, result);
 
-          await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+          await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "completed",
-            result_data: saved,
-            next_session_date: saved.next_session_date,
-            updated_at: new Date().toISOString(),
-            completed_at: new Date().toISOString(),
+            result_data: JSON.stringify(saved),
+            next_session_date: saved.next_session_date || null,
+            completed_at: nowTs(),
           });
 
           const nextDateStr = saved.next_session_date;
@@ -1242,20 +1159,18 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
             console.log(`[retry] ✅ ${c.case_number} — نجح الجلب`);
           }
         } else {
-          await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+          await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "failed",
             error_message: result.error || "لا نتائج",
-            updated_at: new Date().toISOString(),
-            completed_at: new Date().toISOString(),
+            completed_at: nowTs(),
           });
           results.push({ case_id: c.id, status: result.status });
         }
       } catch (err: any) {
-        await supabaseAdminUpdate(`mahakim_sync_jobs?id=eq.${job.id}`, {
+        await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
           status: "failed",
           error_message: err.message,
-          updated_at: new Date().toISOString(),
-          completed_at: new Date().toISOString(),
+          completed_at: nowTs(),
         });
         results.push({ case_id: c.id, status: "error", error: err.message });
       }
@@ -1273,9 +1188,9 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/jobs — سجل مهام المزامنة
 // ═══════════════════════════════════════════════════════════════
-router.get("/jobs", async (req: Request, res: Response) => {
+router.get("/jobs", async (_req: Request, res: Response) => {
   try {
-    const jobs = await supabaseAdminGet("mahakim_sync_jobs?order=created_at.asc", req);
+    const jobs = await dbSelect("SELECT * FROM mahakim_sync_jobs ORDER BY created_at ASC");
     return res.json(jobs);
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -1287,8 +1202,9 @@ router.get("/jobs", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 router.get("/case/:caseId/procedures", async (req: Request, res: Response) => {
   try {
-    const procs = await supabaseAdminGet(
-      `case_procedures?case_id=eq.${req.params.caseId}&order=action_date.asc`, req
+    const procs = await dbSelect(
+      "SELECT * FROM case_procedures WHERE case_id=$1 ORDER BY action_date ASC",
+      [req.params.caseId]
     );
     return res.json(procs);
   } catch (err: any) {

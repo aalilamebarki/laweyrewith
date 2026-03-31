@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { sbGet } from "../lib/supabaseAdmin.js";
+import { dbSelect } from "../lib/neonDb.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
 
 const router = Router();
@@ -21,8 +21,9 @@ async function verifyUser(authHeader: string | undefined): Promise<{ id: string 
 }
 
 async function getUserRoleForOffice(userId: string, officeId: string): Promise<string | null> {
-  const rows = await sbGet(
-    `user_roles?select=role&user_id=eq.${userId}&office_id=eq.${officeId}&limit=1`
+  const rows = await dbSelect(
+    "SELECT role FROM user_roles WHERE user_id=$1 AND office_id=$2 LIMIT 1",
+    [userId, officeId]
   );
   return rows[0]?.role ?? null;
 }
@@ -43,7 +44,6 @@ router.get("/", async (req, res) => {
 
     const normalizedQ = stripArabicDiacritics(rawQ);
     const pattern = `%${normalizedQ}%`;
-    const encodedPattern = encodeURIComponent(pattern);
 
     const officeId = await resolveOfficeId(user.id);
     if (!officeId) return res.status(403).json({ error: "No office found" });
@@ -60,38 +60,49 @@ router.get("/", async (req, res) => {
     const canSeeSessions = isDirectorOrPartner || isClerk || isTrainee || isProceduresClerk;
     const canSeeDocs = isDirectorOrPartner || isClerk || isTrainee;
 
-    const traineeFilter = isTrainee ? `&assigned_to=eq.${user.id}` : "";
-    const traineeDocFilter = isTrainee ? `&user_id=eq.${user.id}` : "";
-
     const [caseRows, clientRows, sessionRows, docRows] = await Promise.all([
       canSeeCases
-        ? sbGet(
-            `cases?select=id,title,case_number,court,status&office_id=eq.${officeId}${traineeFilter}&or=(title.ilike.${encodedPattern},case_number.ilike.${encodedPattern},court.ilike.${encodedPattern})&limit=${MAX}`
+        ? dbSelect(
+            `SELECT id, title, case_number, court, status FROM cases
+             WHERE office_id=$1
+             ${isTrainee ? "AND assigned_to=$3" : ""}
+             AND (title ILIKE $2 OR case_number ILIKE $2 OR court ILIKE $2)
+             LIMIT ${MAX}`,
+            isTrainee ? [officeId, pattern, user.id] : [officeId, pattern]
           )
         : Promise.resolve([]),
 
       canSeeClients
-        ? sbGet(
-            `clients?select=id,full_name,phone,email&office_id=eq.${officeId}&or=(full_name.ilike.${encodedPattern},phone.ilike.${encodedPattern},email.ilike.${encodedPattern})&limit=${MAX}`
+        ? dbSelect(
+            `SELECT id, full_name, phone, email FROM clients
+             WHERE office_id=$1
+             AND (full_name ILIKE $2 OR phone ILIKE $2 OR email ILIKE $2)
+             LIMIT ${MAX}`,
+            [officeId, pattern]
           )
         : Promise.resolve([]),
 
       canSeeSessions
-        ? sbGet(
-            `court_sessions?select=id,case_id,session_date,required_action,cases(title,court)&office_id=eq.${officeId}&or=(cases.title.ilike.${encodedPattern},cases.court.ilike.${encodedPattern},required_action.ilike.${encodedPattern})&limit=${MAX}`
-          ).then(rows => rows.map((r: any) => ({
-            id: r.id,
-            case_id: r.case_id,
-            session_date: r.session_date,
-            required_action: r.required_action,
-            case_title: r.cases?.title,
-            case_court: r.cases?.court,
-          })))
+        ? dbSelect(
+            `SELECT cs.id, cs.case_id, cs.session_date::text, cs.required_action,
+                    c.title AS case_title, c.court AS case_court
+             FROM court_sessions cs
+             JOIN cases c ON c.id = cs.case_id
+             WHERE cs.office_id=$1
+             AND (c.title ILIKE $2 OR c.court ILIKE $2 OR cs.required_action ILIKE $2)
+             LIMIT ${MAX}`,
+            [officeId, pattern]
+          )
         : Promise.resolve([]),
 
       canSeeDocs
-        ? sbGet(
-            `generated_documents?select=id,title,doc_type,case_id&office_id=eq.${officeId}${traineeDocFilter}&or=(title.ilike.${encodedPattern},doc_type.ilike.${encodedPattern})&limit=${MAX}`
+        ? dbSelect(
+            `SELECT id, title, doc_type, case_id FROM generated_documents
+             WHERE office_id=$1
+             ${isTrainee ? "AND user_id=$3" : ""}
+             AND (title ILIKE $2 OR doc_type ILIKE $2)
+             LIMIT ${MAX}`,
+            isTrainee ? [officeId, pattern, user.id] : [officeId, pattern]
           )
         : Promise.resolve([]),
     ]);

@@ -1,4 +1,4 @@
-import { sbGet, sbUpdate } from "./supabaseAdmin.js";
+import { dbSelect, dbUpdate } from "./neonDb.js";
 import { dispatchNotification } from "./notificationDispatcher.js";
 
 function getTodayStr(): string {
@@ -28,16 +28,17 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
   let reminders = 0;
 
   try {
-    const overdueTasks = await sbGet(
-      `tasks?select=*&status=in.(new,in_progress)&due_date=lte.${today}`
+    const overdueTasks = await dbSelect(
+      "SELECT * FROM tasks WHERE status IN ('new','in_progress') AND due_date <= $1",
+      [today]
     );
 
     for (const task of overdueTasks) {
       if (task.status !== "overdue") {
-        await sbUpdate(
-          `tasks?id=eq.${task.id}`,
-          { status: "overdue", updated_at: new Date().toISOString() }
-        );
+        await dbUpdate("tasks", { id: task.id }, {
+          status: "overdue",
+          updated_at: new Date().toISOString(),
+        });
         overdue++;
 
         if (task.assigned_to) {
@@ -66,8 +67,9 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
       }
     }
 
-    const dueTomorrowTasks = await sbGet(
-      `tasks?select=*&status=in.(new,in_progress)&due_date=eq.${tomorrow}`
+    const dueTomorrowTasks = await dbSelect(
+      "SELECT * FROM tasks WHERE status IN ('new','in_progress') AND due_date = $1",
+      [tomorrow]
     );
 
     for (const task of dueTomorrowTasks) {
@@ -89,22 +91,24 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
   }
 
   try {
-    const activeDeadlines = await sbGet(
-      `legal_deadlines?select=*,cases(title)&status=eq.active`
+    const activeDeadlines = await dbSelect(
+      `SELECT ld.*, c.title AS case_title
+       FROM legal_deadlines ld
+       LEFT JOIN cases c ON c.id = ld.case_id
+       WHERE ld.status = 'active'`
     );
 
-    for (const row of activeDeadlines) {
-      const dl = row;
-      const caseTitle = row.cases?.title || "";
+    for (const dl of activeDeadlines) {
+      const caseTitle = dl.case_title || "";
       const daysLeft = Math.ceil(
         (new Date(dl.deadline_date).getTime() - new Date(today).getTime()) / (1000 * 60 * 60 * 24)
       );
 
       if (daysLeft < 0) {
-        await sbUpdate(
-          `legal_deadlines?id=eq.${dl.id}`,
-          { status: "expired", updated_at: new Date().toISOString() }
-        );
+        await dbUpdate("legal_deadlines", { id: dl.id }, {
+          status: "expired",
+          updated_at: new Date().toISOString(),
+        });
 
         await dispatchNotification({
           userId: dl.created_by,

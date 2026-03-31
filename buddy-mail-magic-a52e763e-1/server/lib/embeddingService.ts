@@ -1,4 +1,4 @@
-import { sbRpc } from "./supabaseAdmin.js";
+import { dbQuery, dbSelect } from "./neonDb.js";
 
 const EMBEDDING_DIM = 768;
 
@@ -66,47 +66,75 @@ export async function semanticSearchDB(
   const { chamber, year, legalBranch, limit = 15, threshold = 0.3 } = options;
   const fetchLimit = Math.min(limit * 3, 100);
 
-  const result = await sbRpc("match_cassation_chunks", {
-    query_embedding: `[${queryEmbedding.join(",")}]`,
-    match_threshold: threshold,
-    match_count: fetchLimit,
-    filter_chamber: chamber || null,
-    filter_year: year || null,
-    filter_legal_branch: legalBranch || null,
-  });
+  try {
+    const vectorStr = `[${queryEmbedding.join(",")}]`;
+    const params: any[] = [vectorStr, threshold, fetchLimit];
+    const conditions: string[] = [];
+    let pidx = 4;
 
-  if (!result || !Array.isArray(result)) {
-    console.warn("[embeddingService] RPC match_cassation_chunks returned no results — function may not exist in Supabase yet");
+    if (chamber) { conditions.push(`cc.chamber = $${pidx++}`); params.push(chamber); }
+    if (year) { conditions.push(`cc.year = $${pidx++}`); params.push(year); }
+    if (legalBranch) { conditions.push(`cc.legal_branch = $${pidx++}`); params.push(legalBranch); }
+
+    const whereExtra = conditions.length > 0 ? `AND ${conditions.join(" AND ")}` : "";
+
+    const sql = `
+      SELECT
+        cc.ruling_id,
+        cc.chunk_text,
+        cc.chamber,
+        cc.legal_branch,
+        cc.year,
+        1 - (cc.embedding <=> $1::vector) AS similarity,
+        cr.ruling_number,
+        cr.file_number,
+        cr.ruling_date,
+        cr.subject,
+        cr.ai_summary,
+        cr.pdf_url,
+        cr.source_url
+      FROM cassation_chunks cc
+      JOIN cassation_rulings cr ON cr.id = cc.ruling_id
+      WHERE cc.embedding IS NOT NULL
+        AND 1 - (cc.embedding <=> $1::vector) >= $2
+        ${whereExtra}
+      ORDER BY similarity DESC
+      LIMIT $3
+    `;
+
+    const { rows } = await dbQuery(sql, params);
+
+    const seen = new Set<string>();
+    const deduplicated: SemanticSearchResult[] = [];
+
+    for (const row of rows) {
+      const sim = parseFloat(row.similarity);
+      if (sim < threshold) continue;
+      if (seen.has(row.ruling_id)) continue;
+      seen.add(row.ruling_id);
+      deduplicated.push({
+        ruling_id: row.ruling_id,
+        similarity: sim,
+        matched_text: row.chunk_text,
+        ruling_number: row.ruling_number,
+        file_number: row.file_number,
+        ruling_date: row.ruling_date,
+        chamber: row.chamber,
+        legal_branch: row.legal_branch,
+        subject: row.subject,
+        ai_summary: row.ai_summary,
+        year: row.year ? parseInt(row.year) : null,
+        pdf_url: row.pdf_url,
+        source_url: row.source_url,
+      });
+      if (deduplicated.length >= limit) break;
+    }
+
+    return deduplicated;
+  } catch (err: any) {
+    console.warn("[embeddingService] semanticSearchDB error:", err.message);
     return [];
   }
-
-  const seen = new Set<string>();
-  const deduplicated: SemanticSearchResult[] = [];
-
-  for (const row of result) {
-    const sim = parseFloat(row.similarity);
-    if (sim < threshold) continue;
-    if (seen.has(row.ruling_id)) continue;
-    seen.add(row.ruling_id);
-    deduplicated.push({
-      ruling_id: row.ruling_id,
-      similarity: sim,
-      matched_text: row.chunk_text,
-      ruling_number: row.ruling_number,
-      file_number: row.file_number,
-      ruling_date: row.ruling_date,
-      chamber: row.chamber,
-      legal_branch: row.legal_branch,
-      subject: row.subject,
-      ai_summary: row.ai_summary,
-      year: row.year ? parseInt(row.year) : null,
-      pdf_url: row.pdf_url,
-      source_url: row.source_url,
-    });
-    if (deduplicated.length >= limit) break;
-  }
-
-  return deduplicated;
 }
 
 export interface SemanticSearchResult {
@@ -171,7 +199,12 @@ export async function formatEmbeddingForStorage(embedding: number[]): Promise<st
 }
 
 export async function ensurePgvectorExtension(): Promise<void> {
-  console.log("[embeddingService] pgvector extension is managed by Supabase — no action needed");
+  try {
+    await dbQuery("CREATE EXTENSION IF NOT EXISTS vector");
+    console.log("[embeddingService] pgvector extension ensured on Neon");
+  } catch (err: any) {
+    console.warn("[embeddingService] pgvector extension check:", err.message);
+  }
 }
 
 export { EMBEDDING_DIM };

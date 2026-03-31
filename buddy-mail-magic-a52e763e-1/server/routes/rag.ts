@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import { sbGet, sbGetOne, sbInsert, sbDelete, sbCount, sbRpc, SUPABASE_URL, SUPABASE_ANON } from "../lib/supabaseAdmin.js";
+import { dbSelect, dbSelectOne, dbInsert, dbDelete, dbQuery } from "../lib/neonDb.js";
 import {
   generateEmbedding,
   semanticSearchDB,
@@ -10,6 +10,9 @@ import {
 } from "../lib/embeddingService.js";
 
 const router = Router();
+
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
+const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
 
 async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
@@ -35,17 +38,14 @@ const ADMIN_ROLES = ["director", "partner"];
 const RAG_ALLOWED_ROLES = ["director", "partner", "clerk"];
 
 async function getUserRoles(userId: string): Promise<string[]> {
-  const roles = await sbGet(
-    `user_roles?select=role&user_id=eq.${userId}`
+  const roles = await dbSelect(
+    "SELECT role FROM user_roles WHERE user_id=$1",
+    [userId]
   );
   return roles.map((r: any) => r.role);
 }
 
-async function requireAdminRole(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
+async function requireAdminRole(req: Request, res: Response, next: NextFunction) {
   const userId = (req as any).userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
   try {
@@ -59,11 +59,7 @@ async function requireAdminRole(
   }
 }
 
-async function requireRagAccess(
-  req: Request,
-  res: Response,
-  next: NextFunction
-) {
+async function requireRagAccess(req: Request, res: Response, next: NextFunction) {
   const userId = (req as any).userId;
   if (!userId) return res.status(401).json({ error: "Unauthorized" });
   try {
@@ -117,11 +113,12 @@ router.post(
     (async () => {
       try {
         if (forceReembed) {
-          await sbDelete("cassation_chunks?id=gt.0");
+          await dbQuery("DELETE FROM cassation_chunks WHERE id IS NOT NULL");
           console.log("[rag] Cleared all existing chunks for re-embedding");
         }
 
-        const totalRulings = await sbCount("cassation_rulings");
+        const countResult = await dbQuery("SELECT COUNT(*) FROM cassation_rulings");
+        const totalRulings = parseInt(countResult.rows[0]?.count || "0", 10);
 
         embeddingJob!.total = totalRulings;
         console.log(`[rag] Starting embedding for ${totalRulings} rulings (batchSize=${batchSize})`);
@@ -131,8 +128,11 @@ router.post(
         let hasMore = true;
 
         while (hasMore && !embeddingJob!.shouldStop) {
-          const rulings = await sbGet(
-            `cassation_rulings?select=id,full_text,text_chunks,ai_summary,subject,chamber,legal_branch,year,ruling_number&order=id.asc&limit=${PAGE_SIZE}&offset=${pageOffset}`
+          const rulings = await dbSelect(
+            `SELECT id, full_text, text_chunks, ai_summary, subject, chamber, legal_branch, year, ruling_number
+             FROM cassation_rulings
+             ORDER BY id ASC LIMIT $1 OFFSET $2`,
+            [PAGE_SIZE, pageOffset]
           );
 
           if (rulings.length === 0) {
@@ -147,93 +147,89 @@ router.post(
 
             const batch = rulings.slice(batchStart, batchStart + batchSize);
 
-          const batchPromises = batch.map(async (ruling: any) => {
-            if (embeddingJob!.shouldStop) return;
+            const batchPromises = batch.map(async (ruling: any) => {
+              if (embeddingJob!.shouldStop) return;
 
-            try {
-              let textChunks: string[] = [];
+              try {
+                let textChunks: string[] = [];
 
-              if (
-                ruling.text_chunks &&
-                Array.isArray(ruling.text_chunks) &&
-                ruling.text_chunks.length > 0
-              ) {
-                textChunks = ruling.text_chunks as string[];
-              } else if (ruling.full_text) {
-                textChunks = chunkText(ruling.full_text, 1500, 200);
-              } else if (ruling.ai_summary) {
-                textChunks = [ruling.ai_summary];
-              }
+                const parsedChunks = typeof ruling.text_chunks === "string"
+                  ? JSON.parse(ruling.text_chunks)
+                  : ruling.text_chunks;
 
-              if (textChunks.length === 0) {
-                embeddingJob!.processed++;
-                return;
-              }
-
-              const existingChunks = await sbGet(
-                `cassation_chunks?select=chunk_index&ruling_id=eq.${ruling.id}&embedding=not.is.null`
-              );
-              const embeddedIndexes = new Set(existingChunks.map((c: any) => c.chunk_index));
-
-              for (let i = 0; i < textChunks.length; i++) {
-                if (embeddingJob!.shouldStop) break;
-                if (embeddedIndexes.has(i)) continue;
-
-                const chunk = textChunks[i];
-                const contextPrefix = [
-                  ruling.chamber ? `الغرفة: ${ruling.chamber}` : "",
-                  ruling.legal_branch
-                    ? `الفرع: ${ruling.legal_branch}`
-                    : "",
-                  ruling.subject ? `الموضوع: ${ruling.subject}` : "",
-                ]
-                  .filter(Boolean)
-                  .join(" | ");
-
-                const textForEmbedding = contextPrefix
-                  ? `${contextPrefix}\n${chunk}`
-                  : chunk;
-
-                try {
-                  const embedding = await generateEmbedding(textForEmbedding);
-                  const vectorStr = await formatEmbeddingForStorage(embedding);
-
-                  await sbDelete(
-                    `cassation_chunks?ruling_id=eq.${ruling.id}&chunk_index=eq.${i}`
-                  );
-
-                  await sbInsert("cassation_chunks", {
-                    ruling_id: ruling.id,
-                    chunk_index: i,
-                    chunk_text: chunk,
-                    embedding: vectorStr,
-                    chamber: ruling.chamber,
-                    legal_branch: ruling.legal_branch,
-                    year: ruling.year,
-                  });
-                } catch (err: unknown) {
-                  const msg = err instanceof Error ? err.message : String(err);
-                  console.warn(
-                    `[rag] Failed to embed chunk ${i} of ${ruling.id}: ${msg}`
-                  );
-                  embeddingJob!.failed++;
+                if (parsedChunks && Array.isArray(parsedChunks) && parsedChunks.length > 0) {
+                  textChunks = parsedChunks as string[];
+                } else if (ruling.full_text) {
+                  textChunks = chunkText(ruling.full_text, 1500, 200);
+                } else if (ruling.ai_summary) {
+                  textChunks = [ruling.ai_summary];
                 }
 
-                await new Promise((r) => setTimeout(r, 200));
+                if (textChunks.length === 0) {
+                  embeddingJob!.processed++;
+                  return;
+                }
+
+                const existingChunks = await dbSelect(
+                  "SELECT chunk_index FROM cassation_chunks WHERE ruling_id=$1 AND embedding IS NOT NULL",
+                  [ruling.id]
+                );
+                const embeddedIndexes = new Set(existingChunks.map((c: any) => c.chunk_index));
+
+                for (let i = 0; i < textChunks.length; i++) {
+                  if (embeddingJob!.shouldStop) break;
+                  if (embeddedIndexes.has(i)) continue;
+
+                  const chunk = textChunks[i];
+                  const contextPrefix = [
+                    ruling.chamber ? `الغرفة: ${ruling.chamber}` : "",
+                    ruling.legal_branch ? `الفرع: ${ruling.legal_branch}` : "",
+                    ruling.subject ? `الموضوع: ${ruling.subject}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" | ");
+
+                  const textForEmbedding = contextPrefix
+                    ? `${contextPrefix}\n${chunk}`
+                    : chunk;
+
+                  try {
+                    const embedding = await generateEmbedding(textForEmbedding);
+                    const vectorStr = await formatEmbeddingForStorage(embedding);
+
+                    await dbQuery(
+                      "DELETE FROM cassation_chunks WHERE ruling_id=$1 AND chunk_index=$2",
+                      [ruling.id, i]
+                    );
+
+                    await dbInsert("cassation_chunks", {
+                      ruling_id: ruling.id,
+                      chunk_index: i,
+                      chunk_text: chunk,
+                      embedding: vectorStr,
+                      chamber: ruling.chamber,
+                      legal_branch: ruling.legal_branch,
+                      year: ruling.year,
+                    });
+                  } catch (err: unknown) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    console.warn(`[rag] Failed to embed chunk ${i} of ${ruling.id}: ${msg}`);
+                    embeddingJob!.failed++;
+                  }
+
+                  await new Promise((r) => setTimeout(r, 200));
+                }
+
+                embeddingJob!.processed++;
+              } catch (err: unknown) {
+                const msg = err instanceof Error ? err.message : String(err);
+                console.warn(`[rag] Failed to process ruling ${ruling.id}: ${msg}`);
+                embeddingJob!.failed++;
+                embeddingJob!.processed++;
               }
+            });
 
-              embeddingJob!.processed++;
-            } catch (err: unknown) {
-              const msg = err instanceof Error ? err.message : String(err);
-              console.warn(
-                `[rag] Failed to process ruling ${ruling.id}: ${msg}`
-              );
-              embeddingJob!.failed++;
-              embeddingJob!.processed++;
-            }
-          });
-
-          await Promise.all(batchPromises);
+            await Promise.all(batchPromises);
           }
         }
 
@@ -266,16 +262,23 @@ router.get("/embed/progress", async (_req: Request, res: Response) => {
 
 router.get("/embed/stats", async (_req: Request, res: Response) => {
   try {
-    const totalChunks = await sbCount("cassation_chunks");
-    const embeddedChunks = await sbCount("cassation_chunks?embedding=not.is.null");
-    const totalRulings = await sbCount("cassation_rulings");
+    const totalChunksResult = await dbQuery("SELECT COUNT(*) FROM cassation_chunks");
+    const totalChunks = parseInt(totalChunksResult.rows[0]?.count || "0", 10);
 
-    const distinctResult = await sbRpc("count_embedded_rulings");
-    const embeddedRulings = distinctResult ?? 0;
+    const embeddedChunksResult = await dbQuery("SELECT COUNT(*) FROM cassation_chunks WHERE embedding IS NOT NULL");
+    const embeddedChunks = parseInt(embeddedChunksResult.rows[0]?.count || "0", 10);
+
+    const totalRulingsResult = await dbQuery("SELECT COUNT(*) FROM cassation_rulings");
+    const totalRulings = parseInt(totalRulingsResult.rows[0]?.count || "0", 10);
+
+    const embeddedRulingsResult = await dbQuery(
+      "SELECT COUNT(DISTINCT ruling_id) FROM cassation_chunks WHERE embedding IS NOT NULL"
+    );
+    const embeddedRulings = parseInt(embeddedRulingsResult.rows[0]?.count || "0", 10);
 
     res.json({
       totalRulings,
-      embeddedRulings: typeof embeddedRulings === "number" ? embeddedRulings : Number(embeddedRulings),
+      embeddedRulings,
       totalChunks,
       embeddedChunks,
     });
