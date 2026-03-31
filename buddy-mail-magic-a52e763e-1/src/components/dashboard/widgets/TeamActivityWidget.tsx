@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { Activity, ChevronLeft, CalendarDays, Gavel, Users } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -58,45 +58,16 @@ const TeamActivityWidget = () => {
     queryFn: async (): Promise<ActivityItem[]> => {
       if (!user?.id) return [];
 
-      const [sessionsRes, casesRes, clientsRes] = await Promise.all([
-        supabase
-          .from('court_sessions')
-          .select('id, user_id, updated_at, cases(title, case_number)')
-          .order('updated_at', { ascending: false })
-          .limit(5),
-        supabase
-          .from('cases')
-          .select('id, title, case_number, updated_at, clients(full_name)')
-          .order('updated_at', { ascending: false })
-          .limit(5),
-        supabase
-          .from('clients')
-          .select('id, full_name, created_at')
-          .order('created_at', { ascending: false })
-          .limit(3),
-      ]);
-
-      const sessionRows = (sessionsRes.data ?? []) as SessionActivityRow[];
-      const caseRows = (casesRes.data ?? []) as CaseActivityRow[];
-      const clientRows = (clientsRes.data ?? []) as ClientActivityRow[];
-
-      const sessionUserIds = [...new Set(sessionRows.map(s => s.user_id).filter(Boolean))];
-      let profileMap = new Map<string, string>();
-
-      if (sessionUserIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('user_id, full_name')
-          .in('user_id', sessionUserIds);
-        for (const p of (profiles ?? []) as ProfileRow[]) {
-          profileMap.set(p.user_id, p.full_name ?? 'عضو الفريق');
-        }
-      }
+      const result = await apiGet('/api/crud/activity/team');
+      const sessionRows = (result.sessions ?? []) as SessionActivityRow[];
+      const caseRows = (result.cases ?? []) as CaseActivityRow[];
+      const clientRows = (result.clients ?? []) as ClientActivityRow[];
+      const profileMapRaw = (result.profileMap ?? {}) as Record<string, string>;
 
       const items: ActivityItem[] = [];
 
       for (const s of sessionRows) {
-        const actorName = profileMap.get(s.user_id) ?? 'عضو الفريق';
+        const actorName = profileMapRaw[s.user_id] ?? 'عضو الفريق';
         const caseRef = s.cases as { title: string; case_number: string | null } | null;
         items.push({
           id: `session-${s.id}`,

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiPost } from '@/lib/api';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
@@ -105,28 +106,27 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
       const isFirstInstance = selectedCourt.level === 'ابتدائية';
       const caseNumber = caseNumberRaw.trim();
 
-      // ── 1. حفظ الملف في Supabase فوراً ──
-      const { data: caseData, error: caseError } = await supabase
-        .from('cases')
-        .insert({
+      let caseId: string;
+      try {
+        const { data: caseData } = await apiPost('/api/crud/cases', {
           title: `ملف ${caseNumber} - ${selectedCourt.label}`,
           court: selectedCourt.label,
           court_level: isFirstInstance ? 'first_instance' : 'appellate',
           case_number: caseNumber,
           case_type: getCategoryLabel(parts.code),
           status: 'active',
-          assigned_to: user.id,
-        })
-        .select('id')
-        .single();
-
-      if (caseError || !caseData) {
-        setErrorMessage('فشل حفظ الملف: ' + (caseError?.message || 'خطأ غير محدد'));
+        });
+        if (!caseData?.id) {
+          setErrorMessage('فشل حفظ الملف: خطأ غير محدد');
+          setPhase('idle');
+          return;
+        }
+        caseId = caseData.id;
+      } catch (saveErr: any) {
+        setErrorMessage('فشل حفظ الملف: ' + (saveErr.message || 'خطأ غير محدد'));
         setPhase('idle');
         return;
       }
-
-      const caseId = caseData.id;
       setSavedCaseId(caseId);
 
       // ── 2. الحصول على التوكن لإرساله للباكند ──

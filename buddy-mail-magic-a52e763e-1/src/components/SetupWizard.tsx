@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiPut } from '@/lib/api';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -81,11 +81,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
     if (!officeName.trim()) { toast.error('يرجى إدخال اسم المكتب'); return false; }
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('offices')
-        .update({ name: officeName, phone: officePhone, address: officeAddress, email: officeEmail })
-        .eq('id', officeId);
-      if (error) throw error;
+      await apiPut('/api/crud/offices/me', { name: officeName, phone: officePhone, address: officeAddress, email: officeEmail });
       toast.success('تم حفظ بيانات المكتب');
       return true;
     } catch {
@@ -100,11 +96,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
     if (!officeId || !officeLogo.trim()) return true;
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('offices')
-        .update({ logo_url: officeLogo })
-        .eq('id', officeId);
-      if (error) throw error;
+      await apiPut('/api/crud/offices/me', { logo_url: officeLogo });
       toast.success('تم حفظ الشعار');
       return true;
     } catch {

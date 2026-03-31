@@ -342,15 +342,16 @@ router.get("/dashboard-stats", requireAuth, async (req, res) => {
 router.get("/mahakim-sync-jobs", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const { case_id, status } = req.query;
+    const { case_id, status, gte } = req.query;
     const conditions: string[] = [`user_id = $1`];
     const params: any[] = [userId];
     let idx = 2;
     if (case_id) { conditions.push(`case_id = $${idx++}`); params.push(case_id); }
     if (status) { conditions.push(`status = $${idx++}`); params.push(status); }
+    if (gte) { conditions.push(`created_at >= $${idx++}`); params.push(gte); }
     const where = conditions.join(" AND ");
     const rows = await dbSelect(
-      `SELECT * FROM mahakim_sync_jobs WHERE ${where} ORDER BY created_at DESC LIMIT 50`,
+      `SELECT * FROM mahakim_sync_jobs WHERE ${where} ORDER BY created_at DESC LIMIT 500`,
       params
     );
     res.json({ data: rows });
@@ -401,6 +402,147 @@ router.get("/google-calendar-tokens", requireAuth, async (req, res) => {
     );
     res.json({ data: row });
   } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/google-calendar-tokens", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    await dbQuery(`DELETE FROM google_calendar_tokens WHERE user_id = $1`, [userId]);
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/google-calendar-tokens DELETE]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/user-roles", requireAuth, async (req, res) => {
+  try {
+    const { office_id } = req.query;
+    if (!office_id) return res.status(400).json({ error: "office_id required" });
+    const userOfficeId = req.user!.officeId;
+    if (office_id !== userOfficeId) return res.status(403).json({ error: "Forbidden" });
+    const rows = await dbSelect(`SELECT id, user_id, role FROM user_roles WHERE office_id = $1`, [office_id]);
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/user-roles GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/user-roles/:id", requireAuth, async (req, res) => {
+  try {
+    const officeId = req.user!.officeId;
+    if (!officeId) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    delete data.office_id;
+    const rows = await dbUpdate("user_roles", { id: req.params.id, office_id: officeId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/user-roles PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/user-roles/:id", requireAuth, async (req, res) => {
+  try {
+    const officeId = req.user!.officeId;
+    if (!officeId) return res.status(403).json({ error: "Forbidden" });
+    const count = await dbDelete("user_roles", { id: req.params.id, office_id: officeId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/user-roles DELETE]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/profiles", requireAuth, async (req, res) => {
+  try {
+    const userIds = req.query.user_ids;
+    if (!userIds) return res.status(400).json({ error: "user_ids required" });
+    const ids = Array.isArray(userIds) ? userIds as string[] : (userIds as string).split(",");
+    if (ids.length === 0) return res.json({ data: [] });
+    const placeholders = ids.map((_: string, i: number) => `$${i + 1}`).join(",");
+    const rows = await dbSelect(
+      `SELECT user_id, full_name, phone, avatar_url FROM profiles WHERE user_id IN (${placeholders})`,
+      ids
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/profiles GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/legal-deadlines", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { status, gte, lte } = req.query;
+    const conditions: string[] = [`ld.user_id = $1`];
+    const params: any[] = [userId];
+    let idx = 2;
+    if (status) { conditions.push(`ld.status = $${idx++}`); params.push(status); }
+    if (gte) { conditions.push(`ld.deadline_date >= $${idx++}`); params.push(gte); }
+    if (lte) { conditions.push(`ld.deadline_date <= $${idx++}`); params.push(lte); }
+    const where = "WHERE " + conditions.join(" AND ");
+    const rows = await dbSelect(
+      `SELECT ld.id, ld.deadline_type, ld.deadline_date, ld.status, ld.notes,
+        CASE WHEN c.id IS NOT NULL THEN json_build_object('title', c.title, 'case_number', c.case_number) ELSE NULL END as cases
+       FROM legal_deadlines ld
+       LEFT JOIN cases c ON c.id = ld.case_id
+       ${where}
+       ORDER BY ld.deadline_date ASC
+       LIMIT 50`,
+      params
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/legal-deadlines GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/activity/team", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const [sessions, cases, clients] = await Promise.all([
+      dbSelect(
+        `SELECT cs.id, cs.user_id, cs.updated_at,
+          json_build_object('title', ca.title, 'case_number', ca.case_number) as cases
+         FROM court_sessions cs
+         LEFT JOIN cases ca ON ca.id = cs.case_id
+         ORDER BY cs.updated_at DESC LIMIT 5`
+      ),
+      dbSelect(
+        `SELECT c.id, c.title, c.case_number, c.updated_at,
+          CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients
+         FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+         ORDER BY c.updated_at DESC LIMIT 5`
+      ),
+      dbSelect(
+        `SELECT id, full_name, created_at FROM clients ORDER BY created_at DESC LIMIT 3`
+      ),
+    ]);
+    const sessionUserIds = [...new Set((sessions as any[]).map(s => s.user_id).filter(Boolean))];
+    let profileMap: Record<string, string> = {};
+    if (sessionUserIds.length > 0) {
+      const placeholders = sessionUserIds.map((_: string, i: number) => `$${i + 1}`).join(",");
+      const profiles = await dbSelect(
+        `SELECT user_id, full_name FROM profiles WHERE user_id IN (${placeholders})`,
+        sessionUserIds
+      );
+      for (const p of profiles as any[]) {
+        profileMap[p.user_id] = p.full_name ?? 'عضو الفريق';
+      }
+    }
+    res.json({ sessions, cases, clients, profileMap });
+  } catch (err: any) {
+    console.error("[crud/activity/team]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });

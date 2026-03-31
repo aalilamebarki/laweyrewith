@@ -7,6 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Users, CheckCircle2, AlertCircle, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { toast } from 'sonner';
 
 interface Party {
@@ -64,13 +65,12 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
         }
       } catch { /* ignored */ }
 
-      // جلب الأطراف
-      const { data } = await supabase
-        .from('case_opponents')
-        .select('id, name, party_type')
-        .eq('case_id', caseId)
-        .order('sort_order');
-      setParties(data || []);
+      try {
+        const { data } = await apiGet(`/api/crud/case-opponents?case_id=${caseId}`);
+        setParties(data || []);
+      } catch {
+        setParties([]);
+      }
       setLoading(false);
     };
 
@@ -100,16 +100,12 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
       const createdIds: string[] = [];
 
       for (const party of chosenParties) {
-        // إنشاء سجل موكل
-        const { data: clientData, error: clientErr } = await supabase
-          .from('clients')
-          .insert({ full_name: party.name.trim(), user_id: user.id })
-          .select('id')
-          .single();
-
-        if (!clientErr && clientData) {
-          createdIds.push(clientData.id);
-        }
+        try {
+          const { data: clientData } = await apiPost('/api/crud/clients', { full_name: party.name.trim() });
+          if (clientData?.id) {
+            createdIds.push(clientData.id);
+          }
+        } catch { /* skip failed */ }
       }
 
       if (createdIds.length === 0) {
@@ -118,22 +114,14 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
         return;
       }
 
-      // ربط أول موكل بالملف
       const firstClientId = createdIds[0];
       const firstPartyName = chosenParties[0]?.name || '';
 
-      await supabase
-        .from('cases')
-        .update({ client_id: firstClientId })
-        .eq('id', caseId);
+      await apiPut(`/api/crud/cases/${caseId}`, { client_id: firstClientId });
 
-      // تحديث opposing_party بأول طرف من الجهة الأخرى
       const otherParty = parties.find(p => !selected.has(p.id));
       if (otherParty) {
-        await supabase
-          .from('cases')
-          .update({ opposing_party: otherParty.name })
-          .eq('id', caseId);
+        await apiPut(`/api/crud/cases/${caseId}`, { opposing_party: otherParty.name });
       }
 
       toast.success(

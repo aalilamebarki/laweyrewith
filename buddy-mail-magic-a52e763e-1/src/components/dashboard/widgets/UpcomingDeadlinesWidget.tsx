@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { Shield, ChevronLeft, AlertTriangle, Clock } from 'lucide-react';
 import { differenceInDays, format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -43,14 +43,7 @@ const UpcomingDeadlinesWidget = () => {
     queryKey: ['upcoming_deadlines_widget', user?.id],
     queryFn: async (): Promise<DeadlineRow[]> => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('legal_deadlines')
-        .select('id, deadline_type, deadline_date, status, notes, cases(title, case_number)')
-        .eq('status', 'active')
-        .gte('deadline_date', today)
-        .lte('deadline_date', inSevenDays)
-        .order('deadline_date', { ascending: true })
-        .limit(8);
+      const { data } = await apiGet(`/api/crud/legal-deadlines?status=active&gte=${today}&lte=${inSevenDays}`);
       return (data ?? []) as DeadlineRow[];
     },
     staleTime: 2 * 60 * 1000,

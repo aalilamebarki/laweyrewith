@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import {
   Gavel, CalendarDays, FileSignature, ChevronLeft,
   Clock, FolderOpen, Scale, ListTodo, Flag,
@@ -53,13 +53,7 @@ const priorityColors: Record<string, string> = {
 };
 
 async function fetchMyTasks(): Promise<TaskRow[]> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const headers = {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${session?.access_token ?? ''}`,
-  };
-  const res = await fetch('/api/tasks/my', { headers });
-  const body = await res.json();
+  const body = await apiGet('/api/tasks/my');
   return (body.tasks ?? []) as TaskRow[];
 }
 
@@ -72,14 +66,8 @@ const TraineeDashboard = () => {
     queryKey: ['trainee_assigned_cases', user?.id],
     queryFn: async (): Promise<CaseRow[]> => {
       if (!user?.id) return [];
-      const { data } = await supabase
-        .from('cases')
-        .select('id, title, case_number, status, court, case_type, clients(full_name)')
-        .eq('assigned_to', user.id)
-        .eq('status', 'active')
-        .order('updated_at', { ascending: false })
-        .limit(10);
-      return (data ?? []) as CaseRow[];
+      const { data } = await apiGet('/api/crud/cases?status=active');
+      return (data ?? []).slice(0, 10) as CaseRow[];
     },
     enabled: !!user?.id,
   });
@@ -90,14 +78,8 @@ const TraineeDashboard = () => {
     queryKey: ['trainee_sessions', user?.id, assignedCaseIds],
     queryFn: async (): Promise<SessionRow[]> => {
       if (!user?.id || assignedCaseIds.length === 0) return [];
-      const { data } = await supabase
-        .from('court_sessions')
-        .select('id, case_id, session_date, session_time, court_room, cases(title, case_number, court, clients(full_name))')
-        .in('case_id', assignedCaseIds)
-        .gte('session_date', today)
-        .order('session_date', { ascending: true })
-        .limit(6);
-      return (data ?? []) as SessionRow[];
+      const { data } = await apiGet(`/api/crud/court-sessions?case_ids=${assignedCaseIds.join(',')}&from_date=${today}`);
+      return (data ?? []).slice(0, 6) as SessionRow[];
     },
     enabled: !!user?.id && assignedCaseIds.length > 0,
   });

@@ -382,6 +382,23 @@ router.post("/invoice-receipts-audit", async (req, res) => {
   }
 });
 
+router.get("/invoice-receipts-audit", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT * FROM invoice_receipts_audit WHERE issued_by_user_id = $1 ORDER BY issued_at DESC LIMIT 500`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    if (err.code === '42P01') {
+      return res.json({ data: [] });
+    }
+    console.error("[crud/invoice-receipts-audit GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/fee-statements", async (req, res) => {
   try {
     const userId = req.user!.userId;

@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPut, apiDelete } from '@/lib/api';
 import { UserCog, Plus, Shield, Trash2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -43,23 +44,15 @@ const UserManagement = () => {
     queryKey: ['office_members', officeId],
     queryFn: async () => {
       if (!officeId) return [];
-      const { data: roles, error } = await supabase
-        .from('user_roles')
-        .select('id, user_id, role')
-        .eq('office_id', officeId);
-      if (error) throw error;
+      const { data: roles } = await apiGet(`/api/crud/user-roles?office_id=${officeId}`);
+      if (!roles || roles.length === 0) return [];
 
-      const userIds = [...new Set((roles || []).map(r => r.user_id))];
-      if (userIds.length === 0) return [];
+      const userIds = [...new Set((roles as any[]).map((r: any) => r.user_id))];
+      const { data: profiles } = await apiGet(`/api/crud/profiles?user_ids=${userIds.join(',')}`);
 
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name, phone, avatar_url')
-        .in('user_id', userIds);
+      const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
 
-      const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
-
-      return (roles || []).map(r => ({
+      return (roles as any[]).map((r: any) => ({
         roleId: r.id,
         userId: r.user_id,
         role: r.role as AppRole,
@@ -73,11 +66,7 @@ const UserManagement = () => {
 
   const updateRoleMutation = useMutation({
     mutationFn: async ({ roleId, newRole }: { roleId: string; newRole: AppRole }) => {
-      const { error } = await supabase
-        .from('user_roles')
-        .update({ role: newRole })
-        .eq('id', roleId);
-      if (error) throw error;
+      await apiPut(`/api/crud/user-roles/${roleId}`, { role: newRole });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['office_members'] });
@@ -91,11 +80,7 @@ const UserManagement = () => {
 
   const removeUserMutation = useMutation({
     mutationFn: async (roleId: string) => {
-      const { error } = await supabase
-        .from('user_roles')
-        .delete()
-        .eq('id', roleId);
-      if (error) throw error;
+      await apiDelete(`/api/crud/user-roles/${roleId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['office_members'] });
