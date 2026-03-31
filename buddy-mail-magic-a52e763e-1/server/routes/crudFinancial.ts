@@ -96,6 +96,18 @@ router.post("/invoices", async (req, res) => {
 router.put("/invoices/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
+    if (req.body.letterhead_id) {
+      const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
+      if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
@@ -163,9 +175,41 @@ router.get("/fee-statements", async (req, res) => {
   }
 });
 
+router.get("/fee-statements/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT fs.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
+        CASE WHEN ca.id IS NOT NULL THEN json_build_object('title', ca.title, 'case_number', ca.case_number) ELSE NULL END as cases
+      FROM fee_statements fs
+      LEFT JOIN clients cl ON cl.id = fs.client_id
+      LEFT JOIN cases ca ON ca.id = fs.case_id
+      WHERE fs.id = $1 AND fs.user_id = $2`,
+      [req.params.id, userId]
+    );
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.put("/fee-statements/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
+    if (req.body.letterhead_id) {
+      const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
+      if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
@@ -208,6 +252,22 @@ router.get("/accounting-entries", async (req, res) => {
   }
 });
 
+router.get("/accounting-entries/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT ae.*, CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients
+       FROM accounting_entries ae LEFT JOIN clients cl ON cl.id = ae.client_id
+       WHERE ae.id = $1 AND ae.user_id = $2`,
+      [req.params.id, userId]
+    );
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/accounting-entries", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -233,6 +293,17 @@ router.get("/letterheads", async (req, res) => {
       [userId]
     );
     res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/letterheads/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM letterheads WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
   } catch (err: any) {
     res.status(500).json({ error: "Internal error" });
   }
@@ -442,6 +513,10 @@ router.delete("/fee-statement-cases/:id", async (req, res) => {
 router.put("/accounting-entries/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;

@@ -24,6 +24,17 @@ router.get("/generated-documents", async (req, res) => {
   }
 });
 
+router.get("/generated-documents/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM generated_documents WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/generated-documents", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -81,6 +92,17 @@ router.get("/document-templates", async (req, res) => {
   }
 });
 
+router.get("/document-templates/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM document_templates WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/document-templates", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -127,6 +149,17 @@ router.get("/reference-documents", async (req, res) => {
       [userId]
     );
     res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/reference-documents/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM reference_documents WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
   } catch (err: any) {
     res.status(500).json({ error: "Internal error" });
   }
