@@ -560,7 +560,7 @@ router.get("/activity/team", requireAuth, async (req, res) => {
         `SELECT c.id, c.title, c.case_number, c.updated_at,
           CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients
          FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
-         WHERE c.user_id = $1
+         WHERE c.assigned_to = $1
          ORDER BY c.updated_at DESC LIMIT 5`,
         [userId]
       ),
