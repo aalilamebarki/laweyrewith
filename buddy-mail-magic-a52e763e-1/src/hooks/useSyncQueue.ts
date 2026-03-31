@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 const API_BASE = '/api/mahakim';
@@ -69,39 +70,39 @@ export const useSyncQueue = (): SyncQueueState => {
 
     const staleThreshold = new Date(Date.now() - STALE_HOURS * 60 * 60 * 1000).toISOString();
 
-    const { data } = await supabase
-      .from('cases')
-      .select('id, case_number, last_synced_at')
-      .neq('case_number', '')
-      .not('case_number', 'is', null)
-      .eq('status', 'active')
-      .or(`last_synced_at.is.null,last_synced_at.lt.${staleThreshold}`)
-      .order('last_synced_at', { ascending: true, nullsFirst: true })
-      .limit(100);
+    const casesRes = await apiGet<{ data: { id: string; case_number: string; last_synced_at: string | null }[] }>(
+      '/api/crud/cases?status=active&limit=100'
+    );
+    const allCases = casesRes?.data || [];
 
-    if (!data) return [];
-
-    const caseIds = data.map(c => c.id);
+    const staleCases = allCases.filter(c =>
+      c.case_number && c.case_number.trim() !== '' &&
+      (!c.last_synced_at || c.last_synced_at < staleThreshold)
+    );
+    const caseIds = staleCases.map(c => c.id);
     if (caseIds.length === 0) return [];
 
-    const { data: recentJobs } = await supabase
-      .from('mahakim_sync_jobs')
-      .select('case_id, status, created_at')
-      .in('case_id', caseIds)
-      .in('status', ['pending', 'scraping'])
-      .gte('created_at', new Date(Date.now() - 10 * 60 * 1000).toISOString());
+    const recentGte = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const [pendingRes, scrapingRes] = await Promise.all([
+      apiGet<{ data: { case_id: string }[] }>(
+        `/api/crud/mahakim-sync-jobs?status=pending&gte=${encodeURIComponent(recentGte)}`
+      ),
+      apiGet<{ data: { case_id: string }[] }>(
+        `/api/crud/mahakim-sync-jobs?status=scraping&gte=${encodeURIComponent(recentGte)}`
+      ),
+    ]);
 
-    const busyCaseIds = new Set((recentJobs || []).map(j => j.case_id));
+    const busyCaseIds = new Set([
+      ...(pendingRes?.data || []).map(j => j.case_id),
+      ...(scrapingRes?.data || []).map(j => j.case_id),
+    ]);
 
-    const { data: emptyResultJobs } = await supabase
-      .from('mahakim_sync_jobs')
-      .select('case_id, completed_at, result_data')
-      .in('case_id', caseIds)
-      .eq('status', 'completed')
-      .gte('completed_at', new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString());
-
+    const cooldownGte = new Date(Date.now() - 30 * 60 * 60 * 1000).toISOString();
+    const emptyJobsRes = await apiGet<{ data: { case_id: string; result_data: unknown }[] }>(
+      `/api/crud/mahakim-sync-jobs?status=completed&gte=${encodeURIComponent(cooldownGte)}`
+    );
     const cooldownCaseIds = new Set<string>();
-    (emptyResultJobs || []).forEach(j => {
+    (emptyJobsRes?.data || []).forEach(j => {
       const rd = j.result_data as Record<string, unknown> | null;
       const procedures = rd?.procedures;
       if (Array.isArray(procedures) && procedures.length === 0) {
@@ -115,16 +116,20 @@ export const useSyncQueue = (): SyncQueueState => {
   const checkBatchResults = useCallback(async (batchIds: string[]) => {
     if (!mountedRef.current) return;
 
-    const { data: jobs } = await supabase
-      .from('mahakim_sync_jobs')
-      .select('case_id, status, error_message, result_data')
-      .in('case_id', batchIds)
-      .order('created_at', { ascending: false });
+    const allJobs: { case_id: string; status: string; error_message: string | null; result_data: unknown }[] = [];
+    await Promise.allSettled(
+      batchIds.map(async caseId => {
+        const res = await apiGet<{ data: { case_id: string; status: string; error_message: string | null; result_data: unknown }[] }>(
+          `/api/crud/mahakim-sync-jobs?case_id=${caseId}`
+        );
+        allJobs.push(...(res?.data || []));
+      })
+    );
 
-    if (!jobs) return;
+    if (allJobs.length === 0) return;
 
-    const latestByCaseId = new Map<string, typeof jobs[0]>();
-    jobs.forEach(j => {
+    const latestByCaseId = new Map<string, typeof allJobs[0]>();
+    allJobs.forEach(j => {
       if (!latestByCaseId.has(j.case_id)) latestByCaseId.set(j.case_id, j);
     });
 
@@ -133,12 +138,10 @@ export const useSyncQueue = (): SyncQueueState => {
 
     for (const [caseId, job] of latestByCaseId) {
       if (job.status === 'failed') {
-        const { data: caseData } = await supabase
-          .from('cases')
-          .select('title, case_number')
-          .eq('id', caseId)
-          .single();
-
+        const caseRes = await apiGet<{ data: { title: string; case_number: string } | null }>(
+          `/api/crud/cases/${caseId}`
+        ).catch(() => null);
+        const caseData = caseRes?.data;
         newFailures.push({
           caseId,
           caseNumber: caseData?.case_number || '',
@@ -151,12 +154,10 @@ export const useSyncQueue = (): SyncQueueState => {
         const rd = job.result_data as Record<string, unknown> | null;
         const procedures = rd?.procedures;
         if (Array.isArray(procedures) && procedures.length === 0) {
-          const { data: caseData } = await supabase
-            .from('cases')
-            .select('title, case_number')
-            .eq('id', caseId)
-            .single();
-
+          const caseRes = await apiGet<{ data: { title: string; case_number: string } | null }>(
+            `/api/crud/cases/${caseId}`
+          ).catch(() => null);
+          const caseData = caseRes?.data;
           newFailures.push({
             caseId,
             caseNumber: caseData?.case_number || '',

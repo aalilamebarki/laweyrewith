@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Scale, Search, ArrowLeft, FileText, Clock, AlertCircle, Menu, X, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 
 interface CaseResult {
   id: string;
@@ -41,15 +41,17 @@ const CaseTracker = () => {
     setLoading(true);
     setSearched(true);
 
-    const { data, error } = await supabase
-      .from('cases')
-      .select('id, case_number, title, status, court, updated_at')
-      .ilike('case_number', `%${caseNumber}%`)
-      .limit(10);
-
-    if (!error && data) setResults(data as unknown as CaseResult[]);
-    else setResults([]);
-    setLoading(false);
+    try {
+      const res = await apiPublicGet<{ data: CaseResult[] }>(
+        `/api/crud/public-cases?search=${encodeURIComponent(caseNumber)}`
+      );
+      setResults(res?.data || []);
+    } catch (err) {
+      console.error('[CaseTracker] search:', err);
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

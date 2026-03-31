@@ -13,6 +13,7 @@ import {
   Copy, Check, ChevronLeft,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useToast } from '@/hooks/use-toast';
 
@@ -48,14 +49,14 @@ const DocumentDetail = () => {
   useEffect(() => {
     const fetchDoc = async () => {
       if (!id) return;
-      const { data, error } = await supabase
-        .from('legal_documents')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (!error && data) setDoc(data);
-      setLoading(false);
+      try {
+        const res = await apiPublicGet<{ data: unknown }>(`/api/crud/legal-documents/${id}`);
+        if (res?.data) setDoc(res.data);
+      } catch (err) {
+        console.error('[DocumentDetail] fetchDoc:', err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchDoc();
   }, [id]);

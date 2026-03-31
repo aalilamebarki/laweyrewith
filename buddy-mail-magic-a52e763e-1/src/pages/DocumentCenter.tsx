@@ -12,7 +12,7 @@ import {
   ArrowLeft, Filter, Calendar, BookOpen, Gavel, ScrollText, Landmark,
   ChevronDown, CheckCircle, AlertTriangle, XCircle,
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 import ThemeToggle from '@/components/ThemeToggle';
 import { getCleanExcerpt } from '@/lib/sanitize-content';
 
@@ -95,17 +95,16 @@ const DocumentCenter = () => {
 
   useEffect(() => {
     const fetchDocs = async () => {
-      const { data, error } = await supabase
-        .from('legal_documents')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(1000);
-
-      if (!error && data) {
-        setDocuments(dedupeDocuments(data));
+      try {
+        const res = await apiPublicGet<{ data: unknown[] }>('/api/crud/legal-documents?limit=1000');
+        if (res?.data) {
+          setDocuments(dedupeDocuments(res.data));
+        }
+      } catch (err) {
+        console.error('[DocumentCenter] fetchDocs:', err);
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
     fetchDocs();

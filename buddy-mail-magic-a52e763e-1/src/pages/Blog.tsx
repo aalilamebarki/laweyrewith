@@ -12,7 +12,7 @@ import {
   Sparkles, BookOpen, Filter, TrendingUp, Gavel, ScrollText,
   Tag, Eye,
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 
 const CATEGORIES = [
   'الكل', 'قضايا الأسرة', 'قضايا الكراء', 'قضايا الشغل', 'قضايا عقارية',
@@ -54,13 +54,14 @@ const Blog = () => {
 
   useEffect(() => {
     const fetchArticles = async () => {
-      const { data, error } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('status', 'published')
-        .order('created_at', { ascending: false });
-      if (!error && data) setArticles(data);
-      setLoading(false);
+      try {
+        const res = await apiPublicGet<{ data: unknown[] }>('/api/crud/articles?status=published&limit=500');
+        if (res?.data) setArticles(res.data);
+      } catch (err) {
+        console.error('[Blog] fetchArticles:', err);
+      } finally {
+        setLoading(false);
+      }
     };
     fetchArticles();
   }, []);
