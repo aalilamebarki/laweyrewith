@@ -536,6 +536,11 @@ async function saveScraperResult(
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
 
   // ── 2. تحديث بيانات الملف الرئيسية ──
+  // الأعمدة الموجودة فعلاً في قاعدة البيانات (مؤكد من types.ts):
+  // mahakim_department, mahakim_judge, mahakim_status, last_synced_at, last_sync_result
+  // الأعمدة الاختيارية (قد لا توجد في النسخ القديمة):
+  // mahakim_case_type, mahakim_subject, mahakim_registration_date,
+  // mahakim_participation_type, mahakim_national_number
   const supaUpdateData: Record<string, any> = {
     last_synced_at: new Date().toISOString(),
     last_sync_result: scraperResult,
@@ -543,12 +548,29 @@ async function saveScraperResult(
   if (department) supaUpdateData.mahakim_department = department;
   if (lastJudgment) supaUpdateData.mahakim_status = lastJudgment;
   if (judge) supaUpdateData.mahakim_judge = judge;
-  if (nationalNumber) supaUpdateData.mahakim_national_number = nationalNumber;
-  if (caseType) supaUpdateData.mahakim_case_type = caseType;
-  if (subject) supaUpdateData.mahakim_subject = subject;
-  if (registrationDate) supaUpdateData.mahakim_registration_date = registrationDate;
-  if (participationType) supaUpdateData.mahakim_participation_type = participationType;
+  // الأعمدة الموسّعة — مخزّنة في last_sync_result وتُطبَّق فقط إذا كانت موجودة في DB
+  const extendedFields: Record<string, any> = {};
+  if (nationalNumber) extendedFields.mahakim_national_number = nationalNumber;
+  if (caseType) extendedFields.mahakim_case_type = caseType;
+  if (subject) extendedFields.mahakim_subject = subject;
+  if (registrationDate) extendedFields.mahakim_registration_date = registrationDate;
+  if (participationType) extendedFields.mahakim_participation_type = participationType;
+
+  // محاولة PATCH مع الأعمدة الأساسية أولاً — آمن دائماً
   await supabaseAdminUpdate(`cases?id=eq.${caseId}`, supaUpdateData);
+
+  // محاولة إضافة الأعمدة الموسّعة إن وُجدت (تجاهل خطأ 400 إذا لم تكن موجودة)
+  if (Object.keys(extendedFields).length > 0) {
+    const extRes = await supabaseRequest("PATCH", `cases?id=eq.${caseId}`, extendedFields);
+    if (!extRes.ok) {
+      const errText = (extRes as any).errorBody || "";
+      if (!errText.includes("PGRST204") && !errText.includes("42703")) {
+        // خطأ غير متوقع
+        console.warn(`[saveScraperResult] Extended fields PATCH failed: ${errText.slice(0, 100)}`);
+      }
+      // PGRST204/42703 = الأعمدة غير موجودة — يتجاهل بصمت والبيانات محفوظة في last_sync_result
+    }
+  }
 
   // ── 3. حفظ الإجراءات ──
   await supabaseAdminDelete(`case_procedures?case_id=eq.${caseId}&source=eq.mahakim`);
@@ -628,11 +650,17 @@ async function saveScraperResult(
   }
 
   // ── 5. الجلسات ──
+  // نُنشئ كائن req مؤقت يحمل token المستخدم لتجاوز RLS على court_sessions
+  // بدون token (مزامنة تلقائية) → نتخطى حفظ الجلسات بصمت
   let sessionId: string | null = null;
   const today = new Date().toISOString().split("T")[0];
+  const sessionReq = accessToken
+    ? { headers: { authorization: `Bearer ${accessToken}` }, body: {} }
+    : undefined;
 
   const existingSessions: any[] = await supabaseAdminGet(
-    `court_sessions?case_id=eq.${caseId}&select=id,user_id,session_date,status`
+    `court_sessions?case_id=eq.${caseId}&select=id,user_id,session_date,status`,
+    sessionReq
   );
 
   if (!userId && existingSessions.length > 0) {
@@ -646,7 +674,8 @@ async function saveScraperResult(
   if (pastScheduled.length > 0) {
     await supabaseAdminUpdate(
       `court_sessions?case_id=eq.${caseId}&session_date=lt.${today}&status=eq.scheduled`,
-      { status: "held" }
+      { status: "held" },
+      sessionReq
     );
   }
 
@@ -673,14 +702,16 @@ async function saveScraperResult(
       const updateFields: Record<string, any> = { status: "scheduled" };
       if (nextSessionTime) updateFields.session_time = nextSessionTime;
       if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
-      await supabaseAdminUpdate(`court_sessions?id=eq.${existingSession.id}`, updateFields);
+      await supabaseAdminUpdate(`court_sessions?id=eq.${existingSession.id}`, updateFields, sessionReq);
       sessionId = existingSession.id;
       console.log(`[session] ✅ تحديث جلسة موجودة — ${nextSessionDate} (ملف ${caseId})`);
     } else {
-      const newSession = await supabaseAdminInsert("court_sessions", sessionData);
+      const newSession = await supabaseAdminInsert("court_sessions", sessionData, sessionReq);
       sessionId = newSession?.id || null;
       if (sessionId) {
         console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
+      } else if (accessToken) {
+        console.warn(`[session] ⚠️ لم تُحفظ الجلسة — تحقق من RLS على court_sessions`);
       }
     }
   }
