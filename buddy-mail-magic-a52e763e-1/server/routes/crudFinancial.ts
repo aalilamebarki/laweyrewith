@@ -76,6 +76,10 @@ router.post("/invoices", async (req, res) => {
       const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
       if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
     }
+    if (req.body.fee_statement_id) {
+      const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [req.body.fee_statement_id, userId]);
+      if (!fs) return res.status(403).json({ error: "Forbidden — fee statement not owned" });
+    }
     let invoiceNumber = req.body.invoice_number;
     if (!invoiceNumber) {
       const seqResult = await dbSelectOne<{ next_accounting_number: string }>(
@@ -107,6 +111,10 @@ router.put("/invoices/:id", async (req, res) => {
     if (req.body.letterhead_id) {
       const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
       if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
+    }
+    if (req.body.fee_statement_id) {
+      const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [req.body.fee_statement_id, userId]);
+      if (!fs) return res.status(403).json({ error: "Forbidden — fee statement not owned" });
     }
     const data = { ...req.body };
     delete data.id;
@@ -385,6 +393,10 @@ router.post("/fee-statements", async (req, res) => {
       const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
       if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
     }
+    if (req.body.letterhead_id) {
+      const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
+      if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
+    }
     const data = { ...req.body, user_id: userId };
     delete data.id;
     const row = await dbInsert("fee_statements", data);
@@ -473,6 +485,10 @@ router.post("/fee-statement-cases", async (req, res) => {
     const userId = req.user!.userId;
     const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [req.body.fee_statement_id, userId]);
     if (!fs) return res.status(403).json({ error: "Forbidden" });
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     const row = await dbInsert("fee_statement_cases", data);
@@ -487,6 +503,10 @@ router.put("/fee-statement-cases/:id", async (req, res) => {
     const userId = req.user!.userId;
     const own = await dbSelectOne(`SELECT fsc.id FROM fee_statement_cases fsc JOIN fee_statements fs ON fs.id = fsc.fee_statement_id WHERE fsc.id = $1 AND fs.user_id = $2`, [req.params.id, userId]);
     if (!own) return res.status(403).json({ error: "Forbidden" });
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     const rows = await dbUpdate("fee_statement_cases", { id: req.params.id }, data);
