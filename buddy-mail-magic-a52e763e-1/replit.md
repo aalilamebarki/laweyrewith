@@ -197,17 +197,14 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 ```
 
 ## Environment Variables
-- `DATABASE_URL` — Neon PostgreSQL (required)
-- `VITE_SUPABASE_URL` — Supabase project URL (required)
-- `VITE_SUPABASE_PUBLISHABLE_KEY` — Supabase anon key (required)
+- `NEON_DATABASE_URL` — Neon PostgreSQL connection string (required)
+- `JWT_SECRET` — Secret for signing JWT tokens (required)
+- `LOVABLE_API_KEY` — API key for Lovable AI Gateway (optional — AI/RAG features return 503 if absent)
 - `PORT` — Express server port (default: 3001)
 - `SCRAPER_URL` — FastAPI scraper URL (default: http://localhost:8000)
 - `CHROMIUM_PATH` — Override Chrome path (auto-detected if empty)
 - `USE_PROXY` — `false` (set to `true` + WARP for Cloud IP bypass)
 - `WARP_PROXY` — `socks5://127.0.0.1:4000` (Cloudflare WARP address)
-- `SCRAPER_TIMEOUT_MS` — `60000`
-- `SCRAPER_MAX_RETRIES` — `3`
-- `DEPLOY_SECRET` — Secret key for the admin deploy endpoint
 
 ## Chromium Detection (priority order)
 1. `CHROMIUM_PATH` env var (explicit override)
@@ -249,14 +246,19 @@ warp-cli connect
 ```
 
 ## Security Architecture
-- **Auth middleware**: `server/middleware/auth.ts` — `requireAuth` verifies Supabase JWT and attaches `req.user` (userId, officeId, role) to all protected routes
-- **Protected routes**: `/api/html-to-pdf`, `/api/html-to-docx`, `/api/fee-statement-save` — all require valid JWT in `Authorization: Bearer <token>` header
+- **Auth middleware**: `server/middleware/auth.ts` — `requireAuth` verifies JWT (custom, signed with JWT_SECRET) and attaches `req.user` (userId, officeId) to all protected routes
+- **Protected routes**: All `/api/*` routes except public endpoints require `Authorization: Bearer <token>` header
 - **Public PDF routes**: `/api/invoice-pdf/:uuid`, `/api/fee-statement-pdf/:uuid` — intentionally auth-free (UUID-based security) but rate-limited
 - **Rate limiting**: `server/middleware/rateLimits.ts` — global (100 req/15min), PDF generation (10 req/min), save operations (30 req/min)
 - **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` on all responses
-- **Zod validation**: `feeStatementSave.ts` validates all inputs; `user_id`/`statement_number` injection blocked (only `req.user` used server-side)
-- **Frontend token injection**: `dynamic-pdf-downloads.ts`, `CreateInvoiceDialog.tsx`, `CreateFeeStatementDialog.tsx` all call `supabase.auth.getSession()` and attach `Authorization` header before calling protected API routes
-- **Signed URLs**: Public PDF generation routes use Supabase signed URLs instead of service-role key for storage access
+- **JWT system**: 7-day tokens, stored in localStorage as `auth_token` + `auth_user`. Use `getAuthToken()` / `getAuthHeaders()` (sync) from `src/lib/authClient.ts`
+
+## Key Data (Production Neon DB)
+- **Default office**: `dc5a9843-6fd3-4171-985f-bf0d3bf6d3fa` — "مكتب محاماة ذكية"
+- **Admin user**: `admin@admin.com` / `Admin2026!` — UUID `585e61b5-6cdb-485c-bece-e53132e2cb55`, role: director
+- **All users** must have `profiles.office_id` + `user_roles.office_id` set — else they get 403 on most endpoints
+- **Cassation tables**: `cassation_rulings`, `cassation_chunks` (pgvector 768-dim), `cassation_scraping_jobs` — created with `CREATE EXTENSION IF NOT EXISTS vector`
+- **AI features** (RAG consult / doc generation / semantic search): require `LOVABLE_API_KEY` env var; return 503 gracefully when absent
 
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)

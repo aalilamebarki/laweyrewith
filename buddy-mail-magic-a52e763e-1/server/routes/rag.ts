@@ -301,6 +301,9 @@ router.post("/search", requireRagAccess, async (req: Request, res: Response) => 
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[rag] Search error:", msg);
+    if (msg.includes("not configured") || msg.includes("API_KEY")) {
+      return res.status(503).json({ error: "خدمة البحث الدلالي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+    }
     res.status(500).json({ error: msg });
   }
 });
@@ -391,6 +394,9 @@ router.post("/consult", requireRagAccess, async (req: Request, res: Response) =>
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[rag] Consultation error:", msg);
+    if (msg.includes("not configured") || msg.includes("API_KEY")) {
+      return res.status(503).json({ error: "خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+    }
     res.status(500).json({ error: msg });
   }
 });
@@ -540,6 +546,9 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[rag] Doc generation error:", msg);
+    if (msg.includes("not configured") || msg.includes("API_KEY")) {
+      return res.status(503).json({ error: "خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+    }
     res.status(500).json({ error: msg });
   }
 });
