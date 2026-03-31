@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
+import LanguageSwitcher from './LanguageSwitcher';
 import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation, Location } from 'react-router-dom';
 import { useAuth, AppRole } from '@/hooks/useAuth';
@@ -483,7 +484,10 @@ const SidebarContent = ({
             <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">نظام إدارة المكتب</p>
           </div>
         </Link>
-        <NotificationBell />
+        <div className="flex items-center gap-1">
+          <LanguageSwitcher />
+          <NotificationBell />
+        </div>
       </div>
 
       {/* ── User Card ── */}
