@@ -90,6 +90,7 @@ externalPort = 8000
 VITE_SUPABASE_URL = "https://kebtjgedbwqrdqdjoqze.supabase.co"
 VITE_SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtlYnRqZ2VkYndxcmRxZGpvcXplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0NTEwOTAsImV4cCI6MjA4OTAyNzA5MH0.ugsWCQHTjhGW1Re1QUfpCM64u5CT66wnGQ4GfmHi9PU"
 VITE_SUPABASE_PROJECT_ID = "kebtjgedbwqrdqdjoqze"
+NEON_DATABASE_URL = "postgresql://neondb_owner:npg_cfRnjQB12YhP@ep-wandering-dawn-ag6xbyos-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 PLAYWRIGHT_BROWSERS_PATH = "/tmp/playwright"
 USE_PROXY = "false"
 SCRAPER_PORT = "8000"
