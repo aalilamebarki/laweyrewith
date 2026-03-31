@@ -4,18 +4,18 @@
  * Public endpoint — no auth required.
  * Serves the stored fee-statement PDF for a given signature_uuid.
  *
- * Uses a short-lived signed URL from Supabase Storage instead of
- * the service-role key to fetch the file, reducing privilege exposure.
+ * DB lookup uses Neon. Storage uses Supabase signed URLs (60-second TTL).
  */
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import { dbSelectOne } from '../lib/neonDb.js';
 
 const router = express.Router();
 
 const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
-function storageAdminClient() {
+function storageClient() {
   return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
     auth: { persistSession: false },
   });
@@ -30,17 +30,10 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
   }
 
   try {
-    const admin = storageAdminClient();
-
-    // 1. Fetch the fee statement row (read-only metadata lookup)
-    const { data: row, error: dbErr } = await admin
-      .from('fee_statements')
-      .select('statement_number, pdf_path')
-      .eq('signature_uuid', uuid)
-      .limit(1)
-      .maybeSingle();
-
-    if (dbErr) throw dbErr;
+    const row = await dbSelectOne(
+      `SELECT statement_number, pdf_path FROM fee_statements WHERE signature_uuid=$1 LIMIT 1`,
+      [uuid]
+    );
 
     if (!row) {
       res.status(404).send('بيان الأتعاب غير موجود');
@@ -54,7 +47,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
       return;
     }
 
-    // 2. Generate a 60-second signed URL
+    const admin = storageClient();
     const { data: signedData, error: signErr } = await admin
       .storage
       .from('invoices')
@@ -65,7 +58,6 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
       return;
     }
 
-    // 3. Proxy the PDF content to the client
     const storageRes = await fetch(signedData.signedUrl);
     if (!storageRes.ok) {
       res.status(404).send('تعذّر تحميل بيان الأتعاب');

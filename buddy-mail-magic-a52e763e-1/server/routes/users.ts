@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
 import { createClient } from "@supabase/supabase-js";
+import { dbSelectOne, dbUpsert } from "../lib/neonDb.js";
 
 const router = Router();
 
@@ -12,29 +13,21 @@ async function getCallerInfo(authHeader: string | undefined) {
   if (!authHeader?.startsWith("Bearer ")) return null;
   const token = authHeader.slice(7);
 
-  const anonKey = process.env.VITE_SUPABASE_ANON_KEY || "";
-  if (!supabaseUrl || !anonKey) return null;
+  if (!supabaseUrl) return null;
 
-  const userClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { Authorization: `Bearer ${token}`, apikey: process.env.VITE_SUPABASE_ANON_KEY || "" },
   });
+  if (!res.ok) return null;
+  const user = await res.json();
+  if (!user?.id) return null;
 
-  const { data: { user }, error } = await userClient.auth.getUser(token);
-  if (error || !user) return null;
-
-  const { data: profile } = await userClient
-    .from("profiles")
-    .select("office_id")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
-
-  const { data: roleData } = await userClient
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id)
-    .limit(1)
-    .maybeSingle();
+  const profile = await dbSelectOne(
+    `SELECT office_id FROM profiles WHERE user_id=$1 LIMIT 1`, [user.id]
+  );
+  const roleData = await dbSelectOne(
+    `SELECT role FROM user_roles WHERE user_id=$1 LIMIT 1`, [user.id]
+  );
 
   return {
     userId: user.id,
@@ -96,21 +89,17 @@ router.post("/invite", async (req: Request, res: Response) => {
 
     const newUserId = newUser.user.id;
 
-    await adminClient
-      .from("profiles")
-      .upsert({
-        user_id: newUserId,
-        full_name: fullName,
-        office_id: caller.officeId,
-      }, { onConflict: "user_id" });
+    await dbUpsert("profiles", {
+      user_id: newUserId,
+      full_name: fullName,
+      office_id: caller.officeId,
+    }, ["user_id"]);
 
-    await adminClient
-      .from("user_roles")
-      .upsert({
-        user_id: newUserId,
-        role,
-        office_id: caller.officeId,
-      }, { onConflict: "user_id,role" });
+    await dbUpsert("user_roles", {
+      user_id: newUserId,
+      role,
+      office_id: caller.officeId,
+    }, ["user_id", "role"]);
 
     return res.json({
       success: true,
