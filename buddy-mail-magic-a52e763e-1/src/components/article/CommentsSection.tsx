@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { apiPublicGet, apiPost, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import { authClient } from '@/lib/authClient';
 
 interface Comment {
   id: string;
