@@ -11,7 +11,12 @@ router.get("/articles", async (req, res) => {
     const params: any[] = [];
     let idx = 1;
 
-    if (status) { conditions.push(`status = $${idx++}`); params.push(status); }
+    if (status) {
+      conditions.push(`status = $${idx++}`);
+      params.push(status);
+    } else {
+      conditions.push(`status = 'published'`);
+    }
     if (category) { conditions.push(`category = $${idx++}`); params.push(category); }
     if (slug) {
       conditions.push(`slug = $${idx++}`);

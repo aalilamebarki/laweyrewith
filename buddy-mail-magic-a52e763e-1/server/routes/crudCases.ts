@@ -77,6 +77,10 @@ router.get("/cases/:id", async (req, res) => {
 router.post("/cases", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
     const row = await dbInsert("cases", data);
@@ -90,6 +94,10 @@ router.post("/cases", async (req, res) => {
 router.put("/cases/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
     const data = { ...req.body };
     delete data.id;
     delete data.assigned_to;
