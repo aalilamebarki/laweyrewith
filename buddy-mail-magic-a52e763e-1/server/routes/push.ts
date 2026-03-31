@@ -76,7 +76,7 @@ router.post("/unsubscribe", requireAuth, async (req: Request, res: Response) => 
 
 router.get("/preferences", requireAuth, async (req: Request, res: Response) => {
   try {
-    const { userId, officeId: userOfficeId } = req.user!;
+    const { userId } = req.user!;
 
     const row = await dbSelectOne(
       "SELECT * FROM notification_preferences WHERE user_id=$1 LIMIT 1",
@@ -87,13 +87,11 @@ router.get("/preferences", requireAuth, async (req: Request, res: Response) => {
       return res.json(row);
     }
 
-    const officeId = userOfficeId || await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
       push_notifications: true,
       session_reminders: true,
       sync_notifications: true,
-      office_id: officeId,
     };
     const created = await dbInsert("notification_preferences", defaults);
     res.json(created || defaults);
@@ -105,7 +103,7 @@ router.get("/preferences", requireAuth, async (req: Request, res: Response) => {
 
 router.put("/preferences", requireAuth, async (req: Request, res: Response) => {
   try {
-    const { userId, officeId: userOfficeId } = req.user!;
+    const { userId } = req.user!;
 
     const allowedFields = [
       "push_notifications",
@@ -130,13 +128,11 @@ router.put("/preferences", requireAuth, async (req: Request, res: Response) => {
       return res.json(rows[0] || existing);
     }
 
-    const officeId = userOfficeId || await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
       push_notifications: true,
       session_reminders: true,
       sync_notifications: true,
-      office_id: officeId,
       ...updates,
     };
     const created = await dbInsert("notification_preferences", defaults);
