@@ -149,4 +149,49 @@ export async function sbRpc(fnName: string, params: any = {}): Promise<any> {
   return res.json().catch(() => null);
 }
 
+// ─── admin-proxy: بديل عن service_role JWT لبيئات Lovable Cloud ─────────────
+const ADMIN_PROXY_URL = (() => {
+  const base = SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+  return `${base}/functions/v1/admin-proxy`;
+})();
+const INTERNAL_SECRET = process.env.INTERNAL_SECRET || "";
+
+/**
+ * يُرسل طلباً إلى admin-proxy Edge Function بدلاً من Supabase REST API مباشرةً.
+ * يعمل دون الحاجة إلى JWT service_role (يستخدم INTERNAL_SECRET للمصادقة).
+ */
+export async function adminProxyRequest(
+  method: string,
+  path: string,
+  body: any = null,
+  extra: Record<string, string> = {}
+): Promise<{ ok: boolean; status: number; data: any }> {
+  if (!INTERNAL_SECRET) {
+    return { ok: false, status: 500, data: { error: "INTERNAL_SECRET not set" } };
+  }
+  try {
+    const res = await fetch(ADMIN_PROXY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-internal-secret": INTERNAL_SECRET,
+        "apikey": SUPABASE_ANON,
+        "Authorization": `Bearer ${SUPABASE_ANON}`,
+      },
+      body: JSON.stringify({ path, method, body, extra }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await res.text().catch(() => "");
+    let data: any;
+    try { data = JSON.parse(text); } catch { data = text; }
+    if (!res.ok) {
+      console.warn(`[adminProxy] ${method} ${path} → ${res.status}: ${text.slice(0, 200)}`);
+    }
+    return { ok: res.ok, status: res.status, data };
+  } catch (err: any) {
+    console.warn(`[adminProxy] ${method} ${path} → Error: ${err.message}`);
+    return { ok: false, status: 0, data: { error: err.message } };
+  }
+}
+
 export { SUPABASE_URL, SUPABASE_ANON, SUPABASE_SERVICE_KEY };

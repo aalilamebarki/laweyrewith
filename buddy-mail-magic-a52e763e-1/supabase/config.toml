@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.get-service-key]
 verify_jwt = false
+
+[functions.admin-proxy]
+verify_jwt = false
