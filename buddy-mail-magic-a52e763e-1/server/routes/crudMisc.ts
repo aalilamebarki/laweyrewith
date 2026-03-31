@@ -463,16 +463,36 @@ router.delete("/user-roles/:id", requireAuth, async (req, res) => {
 
 router.get("/profiles", requireAuth, async (req, res) => {
   try {
+    const officeId = req.user!.officeId;
+    const userId = req.user!.userId;
     const userIds = req.query.user_ids;
     if (!userIds) return res.status(400).json({ error: "user_ids required" });
     const ids = Array.isArray(userIds) ? userIds as string[] : (userIds as string).split(",");
     if (ids.length === 0) return res.json({ data: [] });
-    const placeholders = ids.map((_: string, i: number) => `$${i + 1}`).join(",");
-    const rows = await dbSelect(
-      `SELECT user_id, full_name, phone, avatar_url FROM profiles WHERE user_id IN (${placeholders})`,
-      ids
-    );
-    res.json({ data: rows });
+
+    if (officeId) {
+      const teamMembers = await dbSelect(
+        `SELECT user_id FROM user_roles WHERE office_id = $1`,
+        [officeId]
+      );
+      const teamSet = new Set((teamMembers as any[]).map((m: any) => m.user_id));
+      teamSet.add(userId);
+      const filteredIds = ids.filter(id => teamSet.has(id));
+      if (filteredIds.length === 0) return res.json({ data: [] });
+
+      const placeholders = filteredIds.map((_: string, i: number) => `$${i + 1}`).join(",");
+      const rows = await dbSelect(
+        `SELECT user_id, full_name, phone, avatar_url FROM profiles WHERE user_id IN (${placeholders})`,
+        filteredIds
+      );
+      res.json({ data: rows });
+    } else {
+      const rows = await dbSelect(
+        `SELECT user_id, full_name, phone, avatar_url FROM profiles WHERE user_id = $1`,
+        [userId]
+      );
+      res.json({ data: rows });
+    }
   } catch (err: any) {
     console.error("[crud/profiles GET]", err.message);
     res.status(500).json({ error: "Internal error" });
@@ -510,22 +530,43 @@ router.get("/legal-deadlines", requireAuth, async (req, res) => {
 router.get("/activity/team", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.userId;
+    const officeId = req.user!.officeId;
+    const teamFilter = officeId
+      ? `SELECT user_id FROM user_roles WHERE office_id = $1`
+      : null;
+    const scopeParam = officeId ? [officeId] : [userId];
+
     const [sessions, cases, clients] = await Promise.all([
-      dbSelect(
-        `SELECT cs.id, cs.user_id, cs.updated_at,
-          json_build_object('title', ca.title, 'case_number', ca.case_number) as cases
-         FROM court_sessions cs
-         LEFT JOIN cases ca ON ca.id = cs.case_id
-         ORDER BY cs.updated_at DESC LIMIT 5`
-      ),
+      officeId
+        ? dbSelect(
+            `SELECT cs.id, cs.user_id, cs.updated_at,
+              json_build_object('title', ca.title, 'case_number', ca.case_number) as cases
+             FROM court_sessions cs
+             LEFT JOIN cases ca ON ca.id = cs.case_id
+             WHERE cs.user_id IN (${teamFilter})
+             ORDER BY cs.updated_at DESC LIMIT 5`,
+            scopeParam
+          )
+        : dbSelect(
+            `SELECT cs.id, cs.user_id, cs.updated_at,
+              json_build_object('title', ca.title, 'case_number', ca.case_number) as cases
+             FROM court_sessions cs
+             LEFT JOIN cases ca ON ca.id = cs.case_id
+             WHERE cs.user_id = $1
+             ORDER BY cs.updated_at DESC LIMIT 5`,
+            [userId]
+          ),
       dbSelect(
         `SELECT c.id, c.title, c.case_number, c.updated_at,
           CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients
          FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
-         ORDER BY c.updated_at DESC LIMIT 5`
+         WHERE c.user_id = $1
+         ORDER BY c.updated_at DESC LIMIT 5`,
+        [userId]
       ),
       dbSelect(
-        `SELECT id, full_name, created_at FROM clients ORDER BY created_at DESC LIMIT 3`
+        `SELECT id, full_name, created_at FROM clients WHERE user_id = $1 ORDER BY created_at DESC LIMIT 3`,
+        [userId]
       ),
     ]);
     const sessionUserIds = [...new Set((sessions as any[]).map(s => s.user_id).filter(Boolean))];
