@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet, apiDelete } from '@/lib/api';
+import { getAuthToken } from '@/lib/authClient';
 import { toast } from 'sonner';
 import { CalendarDays, Link2, Unlink, RefreshCw, CheckCircle2 } from 'lucide-react';
 
@@ -35,20 +35,22 @@ const GoogleCalendarSection = () => {
   const handleConnect = async () => {
     setConnecting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { toast.error('يجب تسجيل الدخول أولاً'); return; }
+      const token = getAuthToken();
+      if (!token) { toast.error('يجب تسجيل الدخول أولاً'); setConnecting(false); return; }
 
-      const res = await supabase.functions.invoke('google-calendar-auth', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const res = await fetch('/api/gcal/auth', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
+      const body = await res.json();
 
-      if (res.error || !res.data?.url) {
-        toast.error('فشل في بدء عملية الربط');
+      if (!res.ok || !body.url) {
+        toast.error(body.error || 'ميزة ربط Google Calendar غير متاحة حالياً — تحتاج إعداداً إضافياً من المطور.');
+        setConnecting(false);
         return;
       }
 
-      // Open OAuth in new window
-      const popup = window.open(res.data.url, 'google-calendar-auth', 'width=600,height=700');
+      const popup = window.open(body.url, 'google-calendar-auth', 'width=600,height=700');
 
       const pollInterval = setInterval(async () => {
         if (popup?.closed) {
@@ -86,18 +88,19 @@ const GoogleCalendarSection = () => {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { toast.error('يجب تسجيل الدخول'); return; }
+      const token = getAuthToken();
+      if (!token) { toast.error('يجب تسجيل الدخول'); setSyncing(false); return; }
 
-      const res = await supabase.functions.invoke('google-calendar-sync', {
-        headers: { Authorization: `Bearer ${session.access_token}` },
+      const res = await fetch('/api/gcal/sync', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
+      const body = await res.json();
 
-      if (res.error) {
-        toast.error(res.error.message || 'فشل في المزامنة');
+      if (!res.ok) {
+        toast.error(body.error || 'فشل في المزامنة');
       } else {
-        const d = res.data;
-        toast.success(`تمت مزامنة ${d.synced} جلسة${d.errors > 0 ? ` (${d.errors} أخطاء)` : ''}`);
+        toast.success(`تمت مزامنة ${body.synced ?? 0} جلسة${(body.errors ?? 0) > 0 ? ` (${body.errors} أخطاء)` : ''}`);
       }
     } catch {
       toast.error('حدث خطأ في المزامنة');

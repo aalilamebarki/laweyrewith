@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { getAuthToken } from '@/lib/authClient';
 
 const Profile = () => {
   const { user, role } = useAuth();
@@ -17,9 +17,15 @@ const Profile = () => {
   const handleUpdateProfile = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        data: { full_name: fullName },
+      const { error } = await (async () => {
+      const r = await fetch('/api/auth/update-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+        body: JSON.stringify({ full_name: fullName }),
       });
+      const d = await r.json();
+      return { error: r.ok ? null : new Error(d.error || 'Failed') };
+    })();
       if (error) throw error;
       toast.success('تم تحديث الملف الشخصي بنجاح');
     } catch (err: any) {

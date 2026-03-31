@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +21,8 @@ import {
 import { saveAs } from 'file-saver';
 import { BUILT_IN_TEMPLATES, TEMPLATE_CATEGORIES, type LegalTemplate } from '@/lib/legal-templates';
 import { autofillTemplate, countFilledFields } from '@/lib/template-autofill';
+import { getAuthToken } from '@/lib/authClient';
+import { storageFrom } from '@/lib/storageClient';
 
 interface ClientInfo {
   id: string;
@@ -203,8 +204,7 @@ const DocumentTemplates = () => {
       let resp: Response | null = null;
 
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
+        const token = getAuthToken();
         if (token) {
           const ragResp = await fetch("/api/rag/generate-doc", {
             method: "POST",
@@ -234,12 +234,12 @@ const DocumentTemplates = () => {
 
       if (!resp) {
         resp = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
+          '/api/rag/generate-doc',
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              Authorization: `Bearer ${getAuthToken() || ''}`,
             },
             body: JSON.stringify({
               messages: [
@@ -332,8 +332,7 @@ const DocumentTemplates = () => {
       const lh = selectedLetterhead;
 
       if (lh?.template_path) {
-        const { data: fileData, error: dlErr } = await supabase.storage
-          .from('letterhead-templates')
+        const { data: fileData, error: dlErr } = await storageFrom('letterhead-templates')
           .download(lh.template_path);
         if (dlErr || !fileData) throw dlErr || new Error('تعذر تحميل القالب');
 

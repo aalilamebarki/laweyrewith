@@ -1,3 +1,4 @@
+import { getAuthToken } from '@/lib/authClient';
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Users, CheckCircle2, AlertCircle, UserPlus } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { toast } from 'sonner';
@@ -54,8 +54,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
     const loadData = async () => {
       // جلب حالة المزامنة
       try {
-        const { data: sess } = await supabase.auth.getSession();
-        const tok = sess?.session?.access_token;
+        const tok = getAuthToken();
         const hdrs: Record<string, string> = {};
         if (tok) hdrs['Authorization'] = `Bearer ${tok}`;
         const jobRes = await fetch(`/api/mahakim/case/${caseId}/latest-job`, { headers: hdrs });

@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +12,7 @@ import { Plus, Trash2, FileText, Loader2, Stamp, Edit2, Save, X, Upload, Eye, Ph
 import { extractLetterheadInfo } from '@/lib/extract-letterhead-info';
 import { parseLetterheadStructure, type LetterheadStructure } from '@/lib/parse-letterhead-structure';
 import DocxPreview, { type DocxPreviewHandle } from '@/components/DocxPreview';
+import { storageFrom } from '@/lib/storageClient';
 
 interface Letterhead {
   id: string;
@@ -186,7 +186,7 @@ const Letterheads = () => {
 
   const cleanupPendingUpload = async (path: string | null) => {
     if (!path) return;
-    await supabase.storage.from('letterhead-templates').remove([path]);
+    await storageFrom('letterhead-templates').remove([path]);
   };
 
   const handleTemplateChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -211,7 +211,7 @@ const Letterheads = () => {
 
     try {
       const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from('letterhead-templates').upload(path, nextFile, { upsert: false });
+      const { error } = await storageFrom('letterhead-templates').upload(path, nextFile, { upsert: false });
       if (error) throw error;
 
       const oldPendingPath = pendingTemplatePath;
@@ -351,7 +351,7 @@ const Letterheads = () => {
     }
     setExtracting(true);
     try {
-      const { data, error } = await supabase.storage.from('letterhead-templates').download(path);
+      const { data, error } = await storageFrom('letterhead-templates').download(path);
       if (error || !data) throw error || new Error('تعذر تحميل القالب');
 
       const [extracted, structure] = await Promise.all([
@@ -393,7 +393,7 @@ const Letterheads = () => {
   const deleteLetterhead = async (lh: Letterhead) => {
     try {
       if (lh.template_path) {
-        await supabase.storage.from('letterhead-templates').remove([lh.template_path]);
+        await storageFrom('letterhead-templates').remove([lh.template_path]);
       }
       await apiDelete(`/api/crud/letterheads/${lh.id}`);
       setLetterheads((prev) => prev.filter((x) => x.id !== lh.id));

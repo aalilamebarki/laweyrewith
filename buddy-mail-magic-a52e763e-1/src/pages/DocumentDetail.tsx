@@ -12,10 +12,10 @@ import {
   BookOpen, ScrollText, Landmark, CheckCircle, AlertTriangle, XCircle,
   Copy, Check, ChevronLeft,
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { apiPublicGet } from '@/lib/api';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useToast } from '@/hooks/use-toast';
+import { storageFrom } from '@/lib/storageClient';
 
 type DocStatus = 'official' | 'modified' | 'repealed';
 
@@ -64,7 +64,7 @@ const DocumentDetail = () => {
   // Build PDF URL from local storage or source
   const getPdfUrl = () => {
     if (doc?.local_pdf_path && doc.local_pdf_path !== 'fetch_failed') {
-      const { data } = supabase.storage.from('legal-pdfs').getPublicUrl(doc.local_pdf_path);
+      const { data } = storageFrom('legal-pdfs').getPublicUrl(doc.local_pdf_path);
       return data?.publicUrl || null;
     }
     return doc?.source || null;

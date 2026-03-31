@@ -10,7 +10,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -21,6 +20,8 @@ import {
 } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
+import { getAuthToken } from '@/lib/authClient';
+import { storageFrom } from '@/lib/storageClient';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -389,7 +390,7 @@ const DocumentGenerator = () => {
       if (data) {
         for (const file of files) {
           const path = `${user.id}/${data.id}/${file.name}`;
-          const { error: upErr } = await supabase.storage.from('document-attachments').upload(path, file);
+          const { error: upErr } = await storageFrom('document-attachments').upload(path, file);
           if (!upErr) {
             await apiPost('/api/crud/document-attachments', {
               document_id: data.id, file_name: file.name, file_path: path, file_type: file.type,
@@ -522,8 +523,7 @@ const DocumentGenerator = () => {
       let resp: Response | null = null;
 
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        const token = sessionData.session?.access_token;
+        const token = getAuthToken();
         if (token) {
           const ragResp = await fetch("/api/rag/generate-doc", {
             method: "POST",
@@ -545,12 +545,12 @@ const DocumentGenerator = () => {
 
       if (!resp) {
         resp = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-legal-doc`,
+          '/api/rag/generate-doc',
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+              Authorization: `Bearer ${getAuthToken() || ''}`,
             },
             body: JSON.stringify({ messages: newMessages, threadContext }),
           }
@@ -649,8 +649,7 @@ const DocumentGenerator = () => {
     try {
       // Strategy 1: Use the original template file if available
       if (lh.template_path) {
-        const { data: fileData, error: dlErr } = await supabase.storage
-          .from('letterhead-templates')
+        const { data: fileData, error: dlErr } = await storageFrom('letterhead-templates')
           .download(lh.template_path);
         if (dlErr || !fileData) throw dlErr || new Error('تعذر تحميل القالب');
 

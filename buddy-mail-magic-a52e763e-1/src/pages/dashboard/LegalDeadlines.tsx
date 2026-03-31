@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,14 +18,14 @@ import {
 } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
 import { ar } from 'date-fns/locale';
+import { getAuthToken } from '@/lib/authClient';
 
 const API_BASE = '/api/tasks';
 
-async function getAuthHeaders() {
-  const { data: { session } } = await supabase.auth.getSession();
+function getAuthHeaders() {
   return {
     'Content-Type': 'application/json',
-    Authorization: `Bearer ${session?.access_token || ''}`,
+    Authorization: `Bearer ${getAuthToken() || ''}`,
   };
 }
 

@@ -1,3 +1,4 @@
+import { getAuthToken } from '@/lib/authClient';
 /**
  * هوك إدارة مزامنة بيانات الملفات من بوابة محاكم
  * Hook for managing Mahakim portal sync jobs
@@ -12,7 +13,6 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 
 /** نوع مهمة المزامنة — مطابق لجدول mahakim_sync_jobs في Neon DB */
@@ -70,7 +70,7 @@ export const useMahakimSync = (
   const fetchLatestJob = useCallback(async (): Promise<SyncJob | null> => {
     if (!caseId) return null;
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const sessionData = { session: { access_token: getAuthToken() } };
       const token = sessionData?.session?.access_token;
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -177,7 +177,7 @@ export const useMahakimSync = (
     });
 
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const sessionData = { session: { access_token: getAuthToken() } };
       const accessToken = sessionData?.session?.access_token;
       const userId = sessionData?.session?.user?.id;
 

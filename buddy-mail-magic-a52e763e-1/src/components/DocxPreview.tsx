@@ -1,9 +1,9 @@
+import { storageFrom } from '@/lib/storageClient';
 import { useRef, useState, useCallback, useImperativeHandle, forwardRef } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Eye, Loader2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 export interface DocxPreviewHandle {
@@ -87,7 +87,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.storage.from(bucket).download(path);
+      const { data, error } = await storageFrom(bucket).download(path);
       if (error || !data) throw error;
 
       await renderBlob(data);

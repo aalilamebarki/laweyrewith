@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import { authClient, AuthSession, AuthUser } from '@/lib/authClient';
-import { supabase } from '@/integrations/supabase/client';
 
 export type AppRole = 'director' | 'partner' | 'clerk' | 'content_writer' | 'client' | 'trainee' | 'procedures_clerk' | 'accountant';
 
@@ -71,11 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = authClient.onAuthStateChange((_event, nextSession) => {
       void applySession(nextSession);
     });
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void authClient.getSession().then(({ data, error }) => {
       if (error) {
         console.error('Error restoring session:', error);
         if (isActive) setLoading(false);
@@ -94,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = useCallback(async (email: string, password: string) => {
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await authClient.signInWithPassword({ email, password });
 
     if (error) {
       setLoading(false);
@@ -105,7 +104,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
+    const { error } = await authClient.signUp({
       email,
       password,
       options: {
@@ -118,7 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = useCallback(async () => {
     setLoading(true);
-    await supabase.auth.signOut();
+    await authClient.signOut();
     setSession(null);
     setUser(null);
     setRole(null);

@@ -14,12 +14,12 @@ interface BookmarkletButtonProps {
 }
 
 function buildBookmarkletCode(caseNumber: string): string {
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  // Minified bookmarklet that scrapes the current mahakim.ma page and POSTs to our edge function
+  const appUrl = window.location.origin;
+  // Minified bookmarklet that scrapes the current mahakim.ma page and POSTs to our backend
   return `javascript:void((function(){
   if(!location.hostname.includes('mahakim.ma')){alert('⚠️ افتح هذا على موقع mahakim.ma أولاً');return;}
   var caseNumber='${caseNumber}';
-  var endpoint='${supabaseUrl}/functions/v1/bookmarklet-receiver';
+  var endpoint='${appUrl}/api/mahakim/bookmarklet';
   var labels={};var rows=document.querySelectorAll('table tr, .detail-row, .info-row, div.row');
   rows.forEach(function(r){
     var cells=r.querySelectorAll('td,th,span,label,div');

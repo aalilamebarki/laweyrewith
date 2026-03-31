@@ -1,11 +1,10 @@
+import { getAuthToken } from '@/lib/authClient';
 import type { FeeStatementItemRecord, FeeStatementRecord } from '@/hooks/useFeeStatements';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 import { formatDateArabic } from '@/lib/formatters';
-import { supabase } from '@/integrations/supabase/client';
 
-async function getAuthHeader(): Promise<Record<string, string>> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+function getAuthHeader(): Record<string, string> {
+  const token = getAuthToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 

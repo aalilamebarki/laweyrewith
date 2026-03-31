@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { getAuthToken } from '@/lib/authClient';
 
-async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
+function getAuthHeaders(): Record<string, string> {
+  const token = getAuthToken();
   if (!token) return { 'Content-Type': 'application/json' };
   return {
     'Content-Type': 'application/json',

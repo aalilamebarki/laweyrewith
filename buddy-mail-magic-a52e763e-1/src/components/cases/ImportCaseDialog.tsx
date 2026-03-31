@@ -1,3 +1,4 @@
+import { getAuthToken } from '@/lib/authClient';
 import { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,6 @@ import {
   ChevronsUpDown, Check, Download, Loader2,
   AlertCircle, Scale, CheckCircle2, Clock,
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { apiPost } from '@/lib/api';
 import { toast } from 'sonner';
@@ -130,8 +130,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
       setSavedCaseId(caseId);
 
       // ── 2. الحصول على التوكن لإرساله للباكند ──
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
+      const accessToken = getAuthToken();
 
       // ── 3. تشغيل الجلب في الخلفية (بدون انتظار) ──
       if (!accessToken) {

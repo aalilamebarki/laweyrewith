@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getAuthToken } from '@/lib/authClient';
 
 interface Stats {
   total: number;
@@ -60,7 +61,7 @@ const CHAMBER_COLORS: Record<string, string> = {
 };
 
 async function authHeaders(): Promise<HeadersInit> {
-  const { data } = await supabase.auth.getSession();
+  const data = { session: { access_token: getAuthToken() } };
   const token = data.session?.access_token;
   return {
     "Content-Type": "application/json",

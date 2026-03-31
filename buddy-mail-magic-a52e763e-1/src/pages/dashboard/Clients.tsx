@@ -13,7 +13,6 @@ import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, Users, Loader2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { formatPhoneMA } from '@/lib/formatters';
@@ -23,6 +22,7 @@ import { useClientsPaginated, type ClientRecord } from '@/hooks/useClients';
 import ClientFinanceSection from '@/components/clients/ClientFinanceSection';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
+import { getAuthToken } from '@/lib/authClient';
 
 const PAGE_SIZE = 20;
 
@@ -94,8 +94,7 @@ const Clients = () => {
       if (!name) return;
       setTranslating(true);
       try {
-        const { data: sess } = await supabase.auth.getSession();
-        const tok = sess?.session?.access_token;
+        const tok = getAuthToken();
         if (!tok) return;
         const res = await fetch('/api/translate-name', {
           method: 'POST',

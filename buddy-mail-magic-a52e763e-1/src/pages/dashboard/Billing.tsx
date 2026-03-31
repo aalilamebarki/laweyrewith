@@ -17,7 +17,6 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
-import { supabase } from '@/integrations/supabase/client';
 import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadOption } from '@/hooks/useInvoices';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
@@ -25,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
+import { storageFrom } from '@/lib/storageClient';
 
 /* ── Error Boundary ──────────────────────────────── */
 class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
@@ -146,8 +146,7 @@ const Billing = () => {
     try {
       if (inv.pdf_path) {
         // استخدام الـPDF المحفوظ مسبقاً في Storage
-        const { data, error } = await supabase.storage
-          .from('invoices')
+        const { data, error } = await storageFrom('invoices')
           .createSignedUrl(inv.pdf_path, 60);
         if (!error && data?.signedUrl) {
           const link = document.createElement('a');

@@ -3,7 +3,6 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, LineChart, Line, Legend,
@@ -13,6 +12,7 @@ import {
   Landmark, Briefcase, ShieldCheck, Gavel,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { getAuthToken } from '@/lib/authClient';
 
 const TYPE_COLORS: Record<string, { color: string; label: string; icon: typeof Landmark }> = {
   civil: { color: '#3b82f6', label: 'مدني / جنائي', icon: Landmark },
@@ -29,7 +29,7 @@ const Analytics = () => {
   const { data, isLoading } = useQuery({
     queryKey: ['court_analytics', user?.id],
     queryFn: async () => {
-      const session = await supabase.auth.getSession();
+      const session = { data: { session: { access_token: getAuthToken() } } };
       const token = session.data.session?.access_token;
       if (!token) return null;
       const res = await fetch('/api/courts/analytics', {

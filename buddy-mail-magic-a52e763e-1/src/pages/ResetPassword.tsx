@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getAuthToken } from '@/lib/authClient';
 import { Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Scale, Eye, EyeOff, CheckCircle, ShieldCheck } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
@@ -23,7 +23,7 @@ const ResetPassword = () => {
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
     const type = hashParams.get('type');
     if (type === 'recovery') { setValidSession(true); return; }
-    supabase.auth.getSession().then(({ data: { session } }) => { setValidSession(!!session); });
+    setValidSession(!!getAuthToken());
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -31,7 +31,15 @@ const ResetPassword = () => {
     if (password !== confirm) { toast.error('كلمتا المرور غير متطابقتين'); return; }
     if (password.length < 6) { toast.error('كلمة المرور يجب أن تكون 6 أحرف على الأقل'); return; }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await (async () => {
+      const r = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAuthToken()}` },
+        body: JSON.stringify({ password }),
+      });
+      const d = await r.json();
+      return { error: r.ok ? null : new Error(d.error || 'Failed to reset password') };
+    })();
     setLoading(false);
     if (error) { toast.error('حدث خطأ: ' + error.message); } else { setSuccess(true); }
   };

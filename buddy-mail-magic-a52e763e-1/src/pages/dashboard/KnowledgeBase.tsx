@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { apiGet } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +14,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { BookOpen, Plus, Upload, Search, FileText, Scale, Database, Globe, Loader2, Gavel, ScrollText, FileCheck, Building2, Eye, Download, Play, Square, Zap, HardDrive, RefreshCw } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+
+async function invokeFunction(name: string, opts?: { body?: any }) {
+  const token = localStorage.getItem('auth_token');
+  try {
+    const res = await fetch(`/api/rag/functions/${name}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: opts?.body ? JSON.stringify(opts.body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { data: null, error: new Error(data.error || 'Function not available') };
+    return { data, error: null };
+  } catch (err: any) {
+    return { data: null, error: err };
+  }
+}
+
 
 interface LegalDocument {
   id: string;
@@ -171,7 +190,7 @@ const KnowledgeBase = () => {
       setFcCurrentPage(currentStart);
       addFcLog(`📄 جلب الصفحات ${currentStart} - ${Math.min(currentStart + fcBatchSize - 1, fcEndPage)}...`);
       try {
-        const { data, error } = await supabase.functions.invoke('firecrawl-legal-scraper', {
+        const { data, error } = await invokeFunction('firecrawl-legal-scraper', {
           body: { action: 'batch_scrape', start_page: currentStart, end_page: fcEndPage, batch_size: fcBatchSize },
         });
         if (error) { addFcLog(`❌ خطأ: ${error.message}`, 'error'); await new Promise(r => setTimeout(r, 5000)); continue; }
@@ -203,7 +222,7 @@ const KnowledgeBase = () => {
   const testFcSinglePage = async () => {
     addFcLog(`🧪 اختبار صفحة ${fcStartPage}...`);
     try {
-      const { data, error } = await supabase.functions.invoke('firecrawl-legal-scraper', {
+      const { data, error } = await invokeFunction('firecrawl-legal-scraper', {
         body: { action: 'scrape_page', page_id: fcStartPage },
       });
       if (error) addFcLog(`❌ خطأ: ${error.message}`, 'error');
@@ -225,7 +244,7 @@ const KnowledgeBase = () => {
     const maxRounds = 20;
     for (let round = 0; round < maxRounds; round++) {
       try {
-        const { data, error } = await supabase.functions.invoke('download-legal-pdfs', { body: { batch_size: 5 } });
+        const { data, error } = await invokeFunction('download-legal-pdfs', { body: { batch_size: 5 } });
         if (error) throw error;
         if (!data || data.downloaded === 0) { setPdfDownloadLog(prev => [...prev, '✅ تم تحميل جميع الوثائق المتاحة']); break; }
         totalDownloaded += data.downloaded;
@@ -294,7 +313,7 @@ const KnowledgeBase = () => {
     if (!form.title.trim() || !form.content.trim()) { toast.error('العنوان والمحتوى مطلوبان'); return; }
     setSubmitting(true);
     try {
-      const { error } = await supabase.functions.invoke('legal-knowledge', {
+      const { error } = await invokeFunction('legal-knowledge', {
         body: {
           action: 'ingest',
           documents: [{
@@ -319,7 +338,7 @@ const KnowledgeBase = () => {
   const handleMapWebsite = async () => {
     setScraping(true); setScrapeStep('mapping'); setScrapeResults([]); setDiscoveredUrls([]);
     try {
-      const { data, error } = await supabase.functions.invoke('scrape-rulings', { body: { action: 'map', url: scrapeUrl, limit: 500 } });
+      const { data, error } = await invokeFunction('scrape-rulings', { body: { action: 'map', url: scrapeUrl, limit: 500 } });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'فشل في اكتشاف الروابط');
       const urls = (data.links || []).filter((u: string) => u.includes('juriscassation') || u.includes('adala') || u.includes('decision') || u.includes('arret'));
@@ -336,7 +355,7 @@ const KnowledgeBase = () => {
     for (let i = 0; i < total; i += batchSize) {
       const batch = discoveredUrls.slice(i, i + batchSize);
       try {
-        const { data, error } = await supabase.functions.invoke('scrape-rulings', { body: { action: 'batch', urls: batch } });
+        const { data, error } = await invokeFunction('scrape-rulings', { body: { action: 'batch', urls: batch } });
         if (!error && data?.results) allResults.push(...data.results);
       } catch (e) { console.error('Batch error:', e); }
       setScrapeProgress(Math.round(((i + batch.length) / total) * 100));
@@ -350,13 +369,13 @@ const KnowledgeBase = () => {
   const handleAutoIngest = async () => {
     setAutoIngesting(true); setAutoIngestLog([]); setAutoIngestDocs(0); setAutoIngestProgress(0);
     const sourceNames: Record<string, string> = { sgg: 'الجريدة الرسمية', cassation: 'محكمة النقض' };
-    const { data: statusData } = await supabase.functions.invoke('auto-ingest', { body: { action: 'status' } });
+    const { data: statusData } = await invokeFunction('auto-ingest', { body: { action: 'status' } });
     const totalSearches = statusData?.sources?.[autoIngestSource]?.total || 20;
     setAutoIngestLog(prev => [...prev, `🔍 بدء الجلب من ${sourceNames[autoIngestSource]}...`]);
     let nextIndex = 0; let remaining = 1; let totalDocsAdded = 0; let completed = 0;
     while (remaining > 0) {
       try {
-        const { data, error } = await supabase.functions.invoke('auto-ingest', { body: { action: 'batch_search', source: autoIngestSource, start_index: nextIndex, count: 2 } });
+        const { data, error } = await invokeFunction('auto-ingest', { body: { action: 'batch_search', source: autoIngestSource, start_index: nextIndex, count: 2 } });
         if (error) { setAutoIngestLog(prev => [...prev, `❌ خطأ: ${error.message}`]); break; }
         if (data?.ingested?.length > 0) {
           for (const doc of data.ingested) {
@@ -381,7 +400,7 @@ const KnowledgeBase = () => {
     setSggLog(['🔍 جاري اكتشاف صفحات القوانين من الأمانة العامة للحكومة...']);
     setSggNewUrls([]); setSggTotalIngested(0);
     try {
-      const { data, error } = await supabase.functions.invoke('scrape-sgg-laws', { body: { action: 'discover', base_url: 'https://www.sgg.gov.ma' } });
+      const { data, error } = await invokeFunction('scrape-sgg-laws', { body: { action: 'discover', base_url: 'https://www.sgg.gov.ma' } });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'فشل الاكتشاف');
       setSggNewUrls(data.urls || []);
@@ -402,7 +421,7 @@ const KnowledgeBase = () => {
     for (let i = 0; i < total; i += batchSize) {
       const batch = sggNewUrls.slice(i, i + batchSize);
       try {
-        const { data, error } = await supabase.functions.invoke('scrape-sgg-laws', { body: { action: 'scrape_batch', urls_to_scrape: batch } });
+        const { data, error } = await invokeFunction('scrape-sgg-laws', { body: { action: 'scrape_batch', urls_to_scrape: batch } });
         if (error) { setSggLog(prev => [...prev, `❌ خطأ في الدفعة: ${error.message}`]); continue; }
         if (data?.results) {
           for (const r of data.results) {
@@ -444,7 +463,7 @@ const KnowledgeBase = () => {
       for (let i = 0; i < urls.length; i += CHUNK) {
         const batchClean = cleanedUrls.slice(i, i + CHUNK);
         const batchOriginal = urls.slice(i, i + CHUNK);
-        const { data, error } = await supabase.functions.invoke('scrape-adala-pdfs', { body: { action: 'check_existing', pdf_urls: batchClean } });
+        const { data, error } = await invokeFunction('scrape-adala-pdfs', { body: { action: 'check_existing', pdf_urls: batchClean } });
         if (error) throw error;
         const existingSet = new Set(batchClean.filter((_, idx) => !data.newUrls.includes(batchClean[idx])));
         for (let j = 0; j < batchClean.length; j++) {
@@ -470,7 +489,7 @@ const KnowledgeBase = () => {
     for (let i = 0; i < total; i += batchSize) {
       const batch = adalaNewUrls.slice(i, i + batchSize);
       try {
-        const { data, error } = await supabase.functions.invoke('scrape-adala-pdfs', { body: { action: 'scrape_batch', pdf_urls: batch, batch_size: batchSize } });
+        const { data, error } = await invokeFunction('scrape-adala-pdfs', { body: { action: 'scrape_batch', pdf_urls: batch, batch_size: batchSize } });
         if (error) { setAdalaLog(prev => [...prev, `❌ خطأ في الدفعة: ${error.message}`]); continue; }
         if (data?.results) {
           for (const r of data.results) {
