@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.apify-mahakim-webhook]
 verify_jwt = false
+
+[functions.get-service-key]
+verify_jwt = false
