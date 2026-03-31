@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS cases (
   mahakim_department        TEXT,
   mahakim_judge             TEXT,
   mahakim_status            TEXT,
+  mahakim_appellate_court   TEXT,
   mahakim_case_type         TEXT,
   mahakim_subject           TEXT,
   mahakim_registration_date TEXT,
