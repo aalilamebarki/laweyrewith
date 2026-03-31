@@ -11,7 +11,7 @@ import {
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, ChevronUp, MapPin, Building2, Brain,
-  ListTodo, Shield, Zap, Search,
+  ListTodo, Shield, Zap, Search, ShieldCheck,
 } from 'lucide-react';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
@@ -217,6 +217,13 @@ const menuGroups: MenuGroup[] = [
         path: '/dashboard/audit-log',
         roles: ['director'],
         iconColor: 'text-neutral-500',
+      },
+      {
+        icon: ShieldCheck,
+        label: 'إدارة التراخيص',
+        path: '/dashboard/licenses',
+        roles: ['director'],
+        iconColor: 'text-emerald-500',
       },
     ],
   },

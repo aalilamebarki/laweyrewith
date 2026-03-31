@@ -28,6 +28,8 @@ import crudDocumentsRouter from "./routes/crudDocuments.js";
 import crudMiscRouter from "./routes/crudMisc.js";
 import uploadsRouter from "./routes/uploads.js";
 import licenseRouter from "./routes/license.js";
+import setupRouter from "./routes/setup.js";
+import licenseAdminRouter from "./routes/licenseAdmin.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -144,6 +146,8 @@ app.use("/api/crud", requireAuth, crudDocumentsRouter);
 
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/license", licenseRouter);
+app.use("/api/setup", setupRouter);
+app.use("/api/admin/licenses", licenseAdminRouter);
 
 app.use("/", sitemapRouter);
 
