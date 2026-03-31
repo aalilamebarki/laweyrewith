@@ -2,24 +2,33 @@ import pg from "pg";
 
 const { Pool } = pg;
 
-if (!process.env.NEON_DATABASE_URL) {
-  throw new Error("NEON_DATABASE_URL غير موجود في متغيرات البيئة");
+const DB_URL = process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL ?? "";
+
+if (!DB_URL) {
+  console.error(
+    "[neon] ⚠️  NEON_DATABASE_URL غير موجود في متغيرات البيئة — " +
+    "مسارات قاعدة البيانات ستُعيد خطأ 503 حتى يُضاف المتغير وإعادة تشغيل الخادم."
+  );
 }
 
-export const neonPool = new Pool({
-  connectionString: process.env.NEON_DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
-  max: 20,
-  min: 2,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
-  statement_timeout: 30000,
-  allowExitOnIdle: true,
-});
+export const neonPool = DB_URL
+  ? new Pool({
+      connectionString: DB_URL,
+      ssl: { rejectUnauthorized: false },
+      max: 20,
+      min: 2,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      statement_timeout: 30_000,
+      allowExitOnIdle: true,
+    })
+  : null;
 
-neonPool.on("error", (err) => {
-  console.error("[neon] خطأ في pool:", err.message);
-});
+if (neonPool) {
+  neonPool.on("error", (err) => {
+    console.error("[neon] خطأ في pool:", err.message);
+  });
+}
 
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 500;
@@ -29,20 +38,33 @@ const RETRYABLE_CODES = new Set([
 ]);
 
 function isRetryable(err: any): boolean {
-  return RETRYABLE_CODES.has(err?.code) ||
-    /connection terminated|Connection terminated|socket hang up/i.test(err?.message ?? "");
+  return (
+    RETRYABLE_CODES.has(err?.code) ||
+    /connection terminated|Connection terminated|socket hang up/i.test(err?.message ?? "")
+  );
+}
+
+function assertPool(): pg.Pool {
+  if (!neonPool) {
+    throw Object.assign(
+      new Error("قاعدة البيانات غير متاحة — NEON_DATABASE_URL مفقود"),
+      { code: "DB_UNAVAILABLE" }
+    );
+  }
+  return neonPool;
 }
 
 async function queryWithRetry(sql: string, params: any[] = []) {
+  const pool = assertPool();
   let lastErr: any;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      return await neonPool.query(sql, params);
+      return await pool.query(sql, params);
     } catch (err: any) {
       lastErr = err;
       if (attempt < MAX_RETRIES && isRetryable(err)) {
         console.warn(`[neon] retry ${attempt + 1}/${MAX_RETRIES}: ${err.message}`);
-        await new Promise(r => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+        await new Promise<void>((r) => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
         continue;
       }
       throw err;
@@ -146,7 +168,8 @@ export async function dbUpsert<T = Record<string, any>>(
 export async function dbTransaction<T>(
   fn: (client: pg.PoolClient) => Promise<T>
 ): Promise<T> {
-  const client = await neonPool.connect();
+  const pool = assertPool();
+  const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const result = await fn(client);
@@ -164,7 +187,12 @@ export async function dbQuery(sql: string, params: any[] = []) {
   return queryWithRetry(sql, params);
 }
 
+export function isDbAvailable(): boolean {
+  return neonPool !== null;
+}
+
 export async function shutdownPool(): Promise<void> {
+  if (!neonPool) return;
   try {
     await neonPool.end();
     console.log("[neon] pool closed gracefully");

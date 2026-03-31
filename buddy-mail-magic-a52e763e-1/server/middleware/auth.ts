@@ -6,16 +6,22 @@
  * DB lookups (profiles, user_roles) use Neon directly.
  */
 
-import type { Request, Response, NextFunction } from 'express';
-import { dbSelectOne } from '../lib/neonDb.js';
+import type { Request, Response, NextFunction } from "express";
+import { dbSelectOne } from "../lib/neonDb.js";
 
-const SUPABASE_URL  = process.env.VITE_SUPABASE_URL  || process.env.SUPABASE_URL  || '';
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL =
+  process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
+const SUPABASE_ANON =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.VITE_SUPABASE_ANON_KEY ||
+  "";
+
+const AUTH_TIMEOUT_MS = 10_000;
 
 export interface AuthUser {
-  userId:   string;
+  userId: string;
   officeId: string | null;
-  role:     string | null;
+  role: string | null;
 }
 
 declare global {
@@ -26,48 +32,72 @@ declare global {
   }
 }
 
-export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
+async function verifySupabaseToken(token: string): Promise<string | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: SUPABASE_ANON,
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const user = await res.json();
+    return user?.id ?? null;
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      console.warn("[auth] Supabase token verification timed out");
+    }
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function requireAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   const authHeader = req.headers.authorization;
 
-  if (!authHeader?.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized' });
+  if (!authHeader?.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Unauthorized" });
     return;
   }
 
   const token = authHeader.slice(7);
 
   try {
-    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: SUPABASE_ANON,
-      },
-    });
-
-    if (!userRes.ok) {
-      res.status(401).json({ error: 'Unauthorized' });
-      return;
-    }
-
-    const user = await userRes.json();
-    if (!user?.id) {
-      res.status(401).json({ error: 'Unauthorized' });
+    const userId = await verifySupabaseToken(token);
+    if (!userId) {
+      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
     const [profile, roleData] = await Promise.all([
-      dbSelectOne(`SELECT office_id FROM profiles WHERE user_id=$1 LIMIT 1`, [user.id]),
-      dbSelectOne(`SELECT role FROM user_roles WHERE user_id=$1 LIMIT 1`, [user.id]),
+      dbSelectOne(
+        `SELECT office_id FROM profiles WHERE user_id=$1 LIMIT 1`,
+        [userId]
+      ),
+      dbSelectOne(
+        `SELECT role FROM user_roles WHERE user_id=$1 LIMIT 1`,
+        [userId]
+      ),
     ]);
 
     req.user = {
-      userId:   user.id,
+      userId,
       officeId: profile?.office_id ?? null,
-      role:     roleData?.role ?? null,
+      role: roleData?.role ?? null,
     };
 
     next();
-  } catch {
-    res.status(401).json({ error: 'Unauthorized' });
+  } catch (err: any) {
+    console.error("[auth] requireAuth error:", err.message);
+    res.status(401).json({ error: "Unauthorized" });
   }
 }

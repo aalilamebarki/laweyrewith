@@ -28,7 +28,8 @@ import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
 import { requireAuth } from "./middleware/auth.js";
-import { shutdownPool } from "./lib/neonDb.js";
+import { securityHeaders } from "./middleware/securityHeaders.js";
+import { shutdownPool, isDbAvailable } from "./lib/neonDb.js";
 import {
   documentConversionLimiter,
   feeStatementSaveLimiter,
@@ -96,16 +97,12 @@ app.get("/api/health", (_req, res) => {
     is_weekend: t.dayOfWeek === 0 || t.dayOfWeek === 6,
     business_hours: isMoroccoBusinessHours(),
     timezone: MOROCCO_TZ,
+    db: isDbAvailable() ? "connected" : "unavailable",
   });
 });
 
 // ── Global security headers ───────────────────────────────────────────────
-app.use((_req, res, next) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  next();
-});
+app.use(securityHeaders);
 
 app.use("/api/mahakim", mahakimRouter);
 app.use("/api/admin", adminRouter);
@@ -146,6 +143,12 @@ app.all("/api/{*path}", (_req, res) => {
 });
 
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err?.code === "DB_UNAVAILABLE") {
+    if (!res.headersSent) {
+      res.status(503).json({ error: "قاعدة البيانات غير متاحة مؤقتاً — حاول لاحقاً" });
+    }
+    return;
+  }
   const status = err.status || err.statusCode || 500;
   const message = status < 500 ? err.message : "Internal server error";
   if (status >= 500) {
@@ -306,5 +309,13 @@ async function gracefulShutdown(signal: string) {
 
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.on("SIGINT",  () => gracefulShutdown("SIGINT"));
+
+process.on("uncaughtException", (err) => {
+  console.error("[uncaughtException]", err.stack || err.message);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("[unhandledRejection]", reason);
+});
 
 export default app;
