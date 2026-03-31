@@ -1,33 +1,54 @@
-import { supabaseRequest, sbUpdate, type SupabaseResponse } from "./supabaseAdmin.js";
+import { adminProxyRequest, supabaseRequest, sbUpdate, type SupabaseResponse } from "./supabaseAdmin.js";
 import { sendPushToUser } from "./pushService.js";
 
 const POLL_INTERVAL_MS = 15_000;
 
 let pushStatusColumnExists = true;
+let useAdminProxy: boolean | null = null; // null = لم يُحدَّد بعد
 
 async function processUnsentNotifications(): Promise<number> {
   if (!pushStatusColumnExists) return 0;
 
   try {
-    const res = await supabaseRequest(
-      "GET",
-      `notifications?select=id,user_id,message,case_id&push_status=eq.pending&limit=50`
-    );
+    let pending: any[] = [];
 
-    if (!res.ok) {
-      const body = res.errorBody || "";
-      if (body.includes("push_status") && body.includes("does not exist")) {
-        console.warn(
-          "[notif-listener] Column 'push_status' missing from notifications table — disabling push polling. " +
-          "Run the SQL migration: supabase/migrations/20260330_add_push_status_columns.sql"
-        );
-        pushStatusColumnExists = false;
+    if (useAdminProxy !== false) {
+      // محاولة عبر admin-proxy أولاً (لبيئات Lovable Cloud)
+      const r = await adminProxyRequest(
+        "GET",
+        `notifications?select=id,user_id,message,case_id&push_status=eq.pending&limit=50`
+      );
+      if (r.ok) {
+        useAdminProxy = true;
+        pending = Array.isArray(r.data) ? r.data : [];
+      } else if (r.status === 404 || r.status === 0) {
+        // admin-proxy غير مُفعَّل — نرجع للطريقة المباشرة
+        if (useAdminProxy === null) {
+          console.log("[notif-listener] admin-proxy غير متاح — يُستخدم supabaseRequest مباشرةً");
+        }
+        useAdminProxy = false;
+      } else {
+        // خطأ مؤقت — نتخطى هذه الدورة
         return 0;
       }
-      return 0;
     }
 
-    const pending: any[] = await res.json().catch(() => []);
+    if (useAdminProxy === false) {
+      const res = await supabaseRequest(
+        "GET",
+        `notifications?select=id,user_id,message,case_id&push_status=eq.pending&limit=50`
+      );
+      if (!res.ok) {
+        const body = (res as any).errorBody || "";
+        if (body.includes("push_status") && body.includes("does not exist")) {
+          console.warn("[notif-listener] Column 'push_status' missing — disabling push polling");
+          pushStatusColumnExists = false;
+        }
+        return 0;
+      }
+      pending = await res.json().catch(() => []);
+    }
+
     if (pending.length === 0) return 0;
 
     let sent = 0;
@@ -40,24 +61,24 @@ async function processUnsentNotifications(): Promise<number> {
           tag: `notif-${notif.id}`,
         });
 
-        if (sentCount > 0) {
-          await sbUpdate(
-            `notifications?id=eq.${notif.id}`,
-            { push_status: "sent", push_sent: new Date().toISOString() }
-          );
-          sent++;
+        const newStatus = sentCount > 0 ? "sent" : "no_subscription";
+        const updateData: any = { push_status: newStatus };
+        if (sentCount > 0) updateData.push_sent = new Date().toISOString();
+
+        if (useAdminProxy) {
+          await adminProxyRequest("PATCH", `notifications?id=eq.${notif.id}`, updateData);
         } else {
-          await sbUpdate(
-            `notifications?id=eq.${notif.id}`,
-            { push_status: "no_subscription" }
-          );
+          await sbUpdate(`notifications?id=eq.${notif.id}`, updateData);
         }
+
+        if (sentCount > 0) sent++;
       } catch (err) {
         console.warn(`[notif-listener] Error processing notification ${notif.id}:`, (err as Error).message);
-        await sbUpdate(
-          `notifications?id=eq.${notif.id}`,
-          { push_status: "failed" }
-        );
+        if (useAdminProxy) {
+          await adminProxyRequest("PATCH", `notifications?id=eq.${notif.id}`, { push_status: "failed" });
+        } else {
+          await sbUpdate(`notifications?id=eq.${notif.id}`, { push_status: "failed" });
+        }
       }
     }
     return sent;
