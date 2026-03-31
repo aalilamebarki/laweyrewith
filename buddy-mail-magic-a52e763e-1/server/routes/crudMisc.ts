@@ -434,7 +434,9 @@ router.get("/user-roles", requireAuth, async (req, res) => {
 router.put("/user-roles/:id", requireAuth, async (req, res) => {
   try {
     const officeId = req.user!.officeId;
+    const callerRole = req.user!.role;
     if (!officeId) return res.status(403).json({ error: "Forbidden" });
+    if (callerRole !== 'director') return res.status(403).json({ error: "Only directors can update roles" });
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
@@ -451,7 +453,18 @@ router.put("/user-roles/:id", requireAuth, async (req, res) => {
 router.delete("/user-roles/:id", requireAuth, async (req, res) => {
   try {
     const officeId = req.user!.officeId;
+    const callerId = req.user!.userId;
+    const callerRole = req.user!.role;
     if (!officeId) return res.status(403).json({ error: "Forbidden" });
+    if (callerRole !== 'director') return res.status(403).json({ error: "Only directors can remove users" });
+    const target = await dbSelectOne(
+      `SELECT user_id, role FROM user_roles WHERE id = $1 AND office_id = $2`,
+      [req.params.id, officeId]
+    );
+    if (!target) return res.status(404).json({ error: "Not found" });
+    if ((target as { user_id: string }).user_id === callerId) {
+      return res.status(400).json({ error: "Cannot remove yourself" });
+    }
     const count = await dbDelete("user_roles", { id: req.params.id, office_id: officeId });
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
