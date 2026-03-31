@@ -16,6 +16,7 @@ import PageTransition from "@/components/PageTransition";
 // Public pages (eager)
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import Setup from "./pages/Setup";
 
 // Dashboard shell (eager — tiny, needed on first auth redirect)
 import Dashboard from "./pages/Dashboard";
@@ -55,6 +56,7 @@ const UserManagement = lazy(() => import("./pages/dashboard/UserManagement"));
 const Newsletter = lazy(() => import("./pages/dashboard/Newsletter"));
 const Reports = lazy(() => import("./pages/dashboard/Reports"));
 const SeoSettings = lazy(() => import("./pages/dashboard/SeoSettings"));
+const LicenseManager = lazy(() => import("./pages/LicenseManager"));
 const AuditLog = lazy(() => import("./pages/dashboard/AuditLog"));
 const ClientDashboard = lazy(() => import("./pages/dashboard/ClientDashboard"));
 const KnowledgeBase = lazy(() => import("./pages/dashboard/KnowledgeBase"));
@@ -103,6 +105,7 @@ const AnimatedRoutes = () => {
           {/* Public routes */}
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/setup" element={<Setup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/blog" element={<Blog />} />
@@ -143,6 +146,7 @@ const AnimatedRoutes = () => {
             <Route path="newsletter" element={<Newsletter />} />
             <Route path="reports" element={<Reports />} />
             <Route path="seo" element={<SeoSettings />} />
+            <Route path="licenses" element={<LicenseManager />} />
             <Route path="audit-log" element={<AuditLog />} />
             <Route path="client-dashboard" element={<ClientDashboard />} />
             <Route path="knowledge-base" element={<KnowledgeBase />} />

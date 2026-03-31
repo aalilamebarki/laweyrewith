@@ -28,6 +28,10 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `server/routes/crudMisc.ts` — articles, comments, notifications, profiles, dashboard-stats, site-settings, notification-preferences, newsletter-subscribers, google-calendar-tokens, user-roles, legal-deadlines, activity/team
 - **Frontend API helper**: `src/lib/api.ts` — `apiGet, apiPost, apiPut, apiDelete, apiPublicGet` (auto-attaches Supabase JWT)
 - **Data migrated**: 11,251 rows from Supabase → Neon (see `scripts/migrate-supabase-to-neon.ts`)
+- **License system**: `server/routes/licenseAdmin.ts` (CRUD), `server/routes/license.ts` (activate/status), `server/routes/setup.ts` (wizard), `server/lib/licenseEngine.ts` (HMAC-SHA256), `server/lib/installFingerprint.ts` (fingerprint)
+- **Setup wizard**: `src/pages/Setup.tsx` — 4-step install wizard; checks `/api/setup/status`, redirects to `/auth` if `setup_complete=true`; for new installs walks DB→License→Admin creation
+- **License admin panel**: `src/pages/LicenseManager.tsx` — director-only at `/dashboard/licenses`; generates/revokes/renews license keys via `/api/admin/licenses`; uses HMAC-SHA256 signed payload with fingerprint binding
+- **DB setup columns**: `site_settings.setup_complete` (bool), `site_settings.install_id` (uuid); `license_keys.fingerprint`, `.domain`, `.grace_until`, `.last_validated_at`, `.validation_failures`
 - **Neon functions**: `next_accounting_number(user_id, type)` — sequential accounting numbers
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
 - **Mahakim sync API**: `server/routes/mahakim.ts`
