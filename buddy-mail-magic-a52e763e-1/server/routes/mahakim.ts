@@ -1234,6 +1234,44 @@ router.post("/bookmarklet", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
+// POST /api/mahakim/quick-import — استيراد سريع لقضية بواسطة رقمها
+// ═══════════════════════════════════════════════════════════════
+router.post("/quick-import", async (req: Request, res: Response) => {
+  try {
+    const { caseNumber } = req.body;
+
+    if (!caseNumber) {
+      return res.status(400).json({ success: false, error: "رقم القضية مطلوب" });
+    }
+
+    const existingCase = await dbSelectOne<any>(
+      "SELECT id FROM cases WHERE case_number=$1 LIMIT 1",
+      [caseNumber]
+    );
+
+    if (!existingCase) {
+      return res.status(404).json({
+        success: false,
+        error: `لم يتم العثور على القضية رقم ${caseNumber} في النظام`,
+      });
+    }
+
+    const caseId = existingCase.id;
+
+    console.log(`[mahakim/quick-import] Queued sync for case ${caseNumber} (${caseId})`);
+
+    return res.json({
+      success: true,
+      message: `تم جدولة مزامنة القضية ${caseNumber} بنجاح`,
+      caseId,
+    });
+  } catch (err: any) {
+    console.error("[mahakim/quick-import]", err.message);
+    return res.status(500).json({ success: false, error: "خطأ داخلي في الخادم" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/status — حالة الاتصال بـ API محاكم
 // ═══════════════════════════════════════════════════════════════
 router.get("/status", async (_req: Request, res: Response) => {

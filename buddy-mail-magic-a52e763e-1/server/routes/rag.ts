@@ -428,6 +428,9 @@ router.post("/rag-context", requireRagAccess, async (req: Request, res: Response
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[rag] RAG context error:", msg);
+    if (msg.includes("not configured") || msg.includes("LOVABLE_API_KEY")) {
+      return res.status(503).json({ error: "خدمة البحث الدلالي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+    }
     res.status(500).json({ error: msg });
   }
 });

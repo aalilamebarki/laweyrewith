@@ -17,6 +17,12 @@ router.get("/status", requireAuth, async (req: Request, res: Response) => {
   }
 });
 
+router.get("/auth", requireAuth, async (_req: Request, res: Response) => {
+  res.status(503).json({
+    error: "ميزة ربط Google Calendar تحتاج إعداداً إضافياً من المطور (Google OAuth credentials).",
+  });
+});
+
 router.post("/auth", requireAuth, async (_req: Request, res: Response) => {
   res.status(503).json({
     error: "ميزة ربط Google Calendar تحتاج إعداداً إضافياً من المطور (Google OAuth credentials).",

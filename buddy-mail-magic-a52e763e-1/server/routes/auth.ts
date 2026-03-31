@@ -205,6 +205,56 @@ router.post("/update-password", async (req: Request, res: Response) => {
   }
 });
 
+// PUT /api/auth/update-profile (alias for POST)
+router.put("/update-profile", async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "غير مصرح" });
+  }
+  const token = authHeader.slice(7);
+  try {
+    const payload = verifyToken(token) as any;
+    if (!payload?.userId) return res.status(401).json({ error: "رمز غير صالح" });
+
+    const { full_name } = req.body;
+    if (!full_name) return res.status(400).json({ error: "الاسم مطلوب" });
+
+    await dbUpdate("auth_users", { id: payload.userId }, { full_name });
+
+    return res.json({ success: true, message: "تم تحديث الملف الشخصي" });
+  } catch (err: any) {
+    console.error("[auth/update-profile]", err.message);
+    return res.status(500).json({ error: "خطأ داخلي" });
+  }
+});
+
+// PUT /api/auth/update-password (alias for POST)
+router.put("/update-password", async (req: Request, res: Response) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "غير مصرح" });
+  }
+
+  const decoded = verifyToken(authHeader.slice(7));
+  if (!decoded) {
+    return res.status(401).json({ error: "غير مصرح" });
+  }
+
+  const { password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: "كلمة المرور مطلوبة" });
+  }
+
+  try {
+    const hashed = await bcrypt.hash(password, SALT_ROUNDS);
+    await dbUpdate("auth_users", { id: decoded.userId }, { hashed_password: hashed });
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("[auth/update-password]", err.message);
+    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+  }
+});
+
 // GET /api/auth/me
 router.get("/me", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;

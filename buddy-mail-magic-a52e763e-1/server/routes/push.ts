@@ -90,12 +90,9 @@ router.get("/preferences", requireAuth, async (req: Request, res: Response) => {
     const officeId = userOfficeId || await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
-      push_enabled: true,
-      session_reminder_24h: true,
-      session_reminder_1h: true,
-      case_status_updates: true,
-      new_procedures: true,
-      gcal_auto_sync: true,
+      push_notifications: true,
+      session_reminders: true,
+      sync_notifications: true,
       office_id: officeId,
     };
     const created = await dbInsert("notification_preferences", defaults);
@@ -111,12 +108,9 @@ router.put("/preferences", requireAuth, async (req: Request, res: Response) => {
     const { userId, officeId: userOfficeId } = req.user!;
 
     const allowedFields = [
-      "push_enabled",
-      "session_reminder_24h",
-      "session_reminder_1h",
-      "case_status_updates",
-      "new_procedures",
-      "gcal_auto_sync",
+      "push_notifications",
+      "session_reminders",
+      "sync_notifications",
     ] as const;
 
     const updates: Record<string, any> = { updated_at: new Date().toISOString() };
@@ -139,12 +133,9 @@ router.put("/preferences", requireAuth, async (req: Request, res: Response) => {
     const officeId = userOfficeId || await resolveOfficeId(userId);
     const defaults = {
       user_id: userId,
-      push_enabled: true,
-      session_reminder_24h: true,
-      session_reminder_1h: true,
-      case_status_updates: true,
-      new_procedures: true,
-      gcal_auto_sync: true,
+      push_notifications: true,
+      session_reminders: true,
+      sync_notifications: true,
       office_id: officeId,
       ...updates,
     };

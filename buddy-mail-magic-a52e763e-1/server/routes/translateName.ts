@@ -7,6 +7,10 @@ router.post("/", async (req, res) => {
   const { name } = req.body as { name?: string };
   if (!name?.trim()) return res.status(400).json({ error: "name required" });
 
+  if (!process.env.LOVABLE_API_KEY) {
+    return res.status(503).json({ error: "خدمة الترجمة غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+  }
+
   try {
     const system = `أنت مساعد للترجمة والتدويل. مهمتك فقط ترجمة أسماء الأشخاص المغاربة من العربية إلى الفرنسية.
 قواعد:
@@ -18,8 +22,11 @@ router.post("/", async (req, res) => {
     const raw = await generateAIResponse(system, name.trim(), "");
     const result = raw.split("\n")[0].trim().replace(/[.\u060c،,;]/g, "").trim();
     return res.json({ nameFr: result });
-  } catch (err) {
+  } catch (err: any) {
     console.error("[translate-name]", err);
+    if (err?.message?.includes("not configured") || err?.message?.includes("LOVABLE_API_KEY")) {
+      return res.status(503).json({ error: "خدمة الترجمة غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.", code: "AI_UNAVAILABLE" });
+    }
     return res.status(500).json({ error: "translation failed" });
   }
 });
