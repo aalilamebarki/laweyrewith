@@ -406,7 +406,9 @@ function isFinalJudgment(text: string | null | undefined): boolean {
 // ── Supabase REST API helper ──
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
+// مفاتيح Lovable (sb_secret_...) ليست JWT — نتحقق من الصيغة قبل الاستخدام
+const _rawKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_SERVICE_KEY = (_rawKey && _rawKey.split(".").length === 3) ? _rawKey : SUPABASE_ANON;
 
 async function supabaseRequest(
   method: string,
@@ -991,48 +993,43 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-// POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة
+// POST /api/mahakim/sync-all — مزامنة جميع الملفات النشطة عبر Edge Function
 // ═══════════════════════════════════════════════════════════════
-router.post("/sync-all", async (req: Request, res: Response) => {
-  const { userId: rawUserId, accessToken } = req.body || {};
-  const isValidUUID = (s: string) =>
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
-  const userId =
-    rawUserId && isValidUUID(rawUserId) ? rawUserId : undefined;
+router.post("/sync-all", async (_req: Request, res: Response) => {
+  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://kebtjgedbwqrdqdjoqze.supabase.co";
+  const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
+  const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/scrape-mahakim`;
+
+  async function callEdge(action: string, extra: Record<string, any> = {}): Promise<any> {
+    const r = await fetch(EDGE_FN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "apikey": SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ action, ...extra }),
+      signal: AbortSignal.timeout(120000),
+    });
+    return r.json();
+  }
 
   try {
-    const allCases = await supabaseAdminGet(
-      `cases?case_number=not.is.null&status=eq.active&select=id,case_number,court,court_level,mahakim_appellate_court`, req
-    );
+    const bulkData = await callEdge("bulkSync");
+    const queueData = await callEdge("processQueue");
 
-    const results: any[] = [];
+    const triggered = bulkData?.triggered ?? bulkData?.refreshed ?? 0;
+    const processed = queueData?.processed ?? 0;
 
-    for (const c of allCases) {
-      const payload = buildSearchPayload(c as any);
-      if (!payload) {
-        results.push({ case_id: c.id, status: "skipped", reason: "بيانات غير مكتملة" });
-        continue;
-      }
-
-      try {
-        const result = await callMahakimAPI(payload);
-        if (result.status === "success") {
-          const saved = await saveScraperResult(c.id, result, userId, accessToken);
-          results.push({ case_id: c.id, case_number: c.case_number, status: "success", ...saved });
-        } else {
-          results.push({ case_id: c.id, case_number: c.case_number, status: result.status, error: result.error });
-        }
-      } catch (err: any) {
-        results.push({ case_id: c.id, case_number: c.case_number, status: "error", error: err.message });
-      }
-    }
+    console.log(`[sync-all] Edge Function: أُدرج ${triggered} ملف، عُولج ${processed} ملف`);
 
     return res.json({
-      total: allCases.length,
-      synced: results.filter((r) => r.status === "success").length,
-      failed: results.filter((r) => r.status === "error").length,
-      skipped: results.filter((r) => r.status === "skipped").length,
-      results,
+      total: triggered,
+      synced: processed,
+      failed: queueData?.failed ?? 0,
+      skipped: 0,
+      bulk: bulkData,
+      queue: queueData,
     });
   } catch (err: any) {
     console.error("[sync-all]", err.message);
