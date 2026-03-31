@@ -118,6 +118,7 @@ async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
   if (!resp.ok) {
     if (resp.status === 429) { onError('تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً.'); return; }
     if (resp.status === 402) { onError('يرجى إضافة رصيد لحساب Lovable AI.'); return; }
+    if (resp.status === 503) { onError('خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح LOVABLE_API_KEY.'); return; }
     onError('حدث خطأ في الاتصال بخدمة الذكاء الاصطناعي'); return;
   }
   if (!resp.body) { onError('لا توجد استجابة'); return; }
