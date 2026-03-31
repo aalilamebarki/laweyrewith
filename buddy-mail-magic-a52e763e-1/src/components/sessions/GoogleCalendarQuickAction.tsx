@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { RefreshCw, CheckCircle2, Unlink } from 'lucide-react';
@@ -41,16 +42,17 @@ const GoogleCalendarQuickAction = () => {
     }
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from('google_calendar_tokens')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    const isConnected = !error && !!data;
-    setConnected(isConnected);
-    setLoading(false);
-    return isConnected;
+    try {
+      const res = await apiGet<{ data: { id: string } | null }>('/api/crud/google-calendar-tokens');
+      const isConnected = !!res?.data;
+      setConnected(isConnected);
+      setLoading(false);
+      return isConnected;
+    } catch {
+      setConnected(false);
+      setLoading(false);
+      return false;
+    }
   };
 
   useEffect(() => {
@@ -171,16 +173,12 @@ const GoogleCalendarQuickAction = () => {
   const handleDisconnect = async () => {
     if (!user) return;
 
-    const { error } = await supabase
-      .from('google_calendar_tokens')
-      .delete()
-      .eq('user_id', user.id);
-
-    if (error) {
-      toast.error('فشل في فصل الربط');
-    } else {
+    try {
+      await apiDelete('/api/crud/google-calendar-tokens');
       setConnected(false);
       toast.success('تم فصل Google Calendar');
+    } catch {
+      toast.error('فشل في فصل الربط');
     }
   };
 

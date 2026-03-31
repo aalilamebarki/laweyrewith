@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -54,13 +55,14 @@ async function fetchTeamMembers() {
 }
 
 async function fetchCases() {
-  const { data } = await supabase
-    .from('cases')
-    .select('id, title, case_number')
-    .eq('status', 'active')
-    .order('updated_at', { ascending: false })
-    .limit(100);
-  return data || [];
+  try {
+    const res = await apiGet<{ data: { id: string; title: string; case_number: string }[] }>(
+      '/api/crud/cases?status=active&limit=100'
+    );
+    return res?.data || [];
+  } catch {
+    return [];
+  }
 }
 
 const priorityConfig: Record<string, { label: string; color: string; icon: typeof Flag }> = {

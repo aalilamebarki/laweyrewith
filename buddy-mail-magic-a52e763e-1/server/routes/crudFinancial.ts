@@ -596,4 +596,29 @@ router.delete("/accounting-entries/:id", async (req, res) => {
   }
 });
 
+router.get("/verify-invoice/:uuid", async (req, res) => {
+  try {
+    const { uuid } = req.params;
+    if (!uuid || !/^[0-9a-f-]{36}$/i.test(uuid)) {
+      return res.status(400).json({ error: "رمز غير صالح" });
+    }
+    const row = await dbSelectOne(
+      `SELECT i.invoice_number, i.amount, i.payment_method, i.created_at, i.status, i.pdf_path,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object('lawyer_name', lh.lawyer_name) ELSE NULL END as letterheads
+       FROM invoices i
+       LEFT JOIN clients cl ON cl.id = i.client_id
+       LEFT JOIN letterheads lh ON lh.id = i.letterhead_id
+       WHERE i.signature_uuid = $1
+       LIMIT 1`,
+      [uuid]
+    );
+    if (!row) return res.status(404).json({ error: "الوصل غير موجود" });
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/verify-invoice]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 export default router;

@@ -633,4 +633,16 @@ router.put("/site-settings", requireAuth, async (req, res) => {
   }
 });
 
+router.get("/me", requireAuth, async (req, res) => {
+  try {
+    res.json({
+      role: req.user!.role ?? null,
+      office_id: req.user!.officeId ?? null,
+    });
+  } catch (err: any) {
+    console.error("[crud/me]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 export default router;

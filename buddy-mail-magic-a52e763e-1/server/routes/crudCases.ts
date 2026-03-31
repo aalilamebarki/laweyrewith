@@ -531,4 +531,25 @@ router.put("/case-procedures/:id", async (req, res) => {
   }
 });
 
+router.get("/public-cases", async (req, res) => {
+  try {
+    const { search } = req.query;
+    if (!search || String(search).trim().length < 2) {
+      return res.json({ data: [] });
+    }
+    const rows = await dbSelect(
+      `SELECT id, case_number, title, status, court, updated_at
+       FROM cases
+       WHERE case_number ILIKE $1
+       ORDER BY updated_at DESC
+       LIMIT 10`,
+      [`%${search}%`]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/public-cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 export default router;

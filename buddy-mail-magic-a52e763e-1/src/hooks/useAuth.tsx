@@ -25,63 +25,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [officeId, setOfficeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUserRole = useCallback(async (userId: string) => {
-    if (!userId) {
-      setRole(null);
-      return null;
-    }
-
+  const fetchUserInfo = useCallback(async (accessToken: string) => {
     try {
-      const { data, error } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching user role:', error);
+      const res = await fetch('/api/crud/me', {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      if (!res.ok) {
         setRole(null);
-        return null;
-      }
-
-      const nextRole = (data?.role as AppRole | undefined) ?? null;
-      setRole(nextRole);
-      return nextRole;
-    } catch (err) {
-      console.error('Error in fetchUserRole:', err);
-      setRole(null);
-      return null;
-    }
-  }, []);
-
-  const fetchOfficeId = useCallback(async (userId: string) => {
-    if (!userId) {
-      setOfficeId(null);
-      return null;
-    }
-
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('office_id')
-        .eq('user_id', userId)
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching office_id:', error);
         setOfficeId(null);
-        return null;
+        return;
       }
-
-      const nextOfficeId = data?.office_id ?? null;
-      setOfficeId(nextOfficeId);
-      return nextOfficeId;
+      const data = await res.json();
+      setRole((data?.role as AppRole | undefined) ?? null);
+      setOfficeId(data?.office_id ?? null);
     } catch (err) {
-      console.error('Error in fetchOfficeId:', err);
+      console.error('Error in fetchUserInfo:', err);
+      setRole(null);
       setOfficeId(null);
-      return null;
     }
   }, []);
 
@@ -96,11 +59,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const nextUser = nextSession?.user ?? null;
       setUser(nextUser);
 
-      if (nextUser) {
-        await Promise.all([
-          fetchUserRole(nextUser.id),
-          fetchOfficeId(nextUser.id),
-        ]);
+      if (nextUser && nextSession?.access_token) {
+        await fetchUserInfo(nextSession.access_token);
       } else {
         setRole(null);
         setOfficeId(null);
@@ -129,7 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isActive = false;
       subscription.unsubscribe();
     };
-  }, [fetchUserRole, fetchOfficeId]);
+  }, [fetchUserInfo]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     setLoading(true);

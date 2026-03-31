@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { Loader2, ArrowRight, Download, Printer, FileText, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDateArabic, numberToArabicWords, fmtMoney } from '@/lib/formatters';
@@ -25,13 +25,13 @@ const InvoicePreview = () => {
 
   useEffect(() => {
     if (!id) return;
-    supabase
-      .from('invoices')
-      .select('*, clients(full_name, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path)')
-      .eq('id', id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setInvoice(data as unknown as InvoiceRecord);
+    apiGet<{ data: InvoiceRecord }>(`/api/crud/invoices/${id}`)
+      .then(res => {
+        setInvoice(res?.data ?? null);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('[InvoicePreview] fetch:', err);
         setLoading(false);
       });
   }, [id]);

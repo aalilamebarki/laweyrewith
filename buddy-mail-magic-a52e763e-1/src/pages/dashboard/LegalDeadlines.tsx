@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -37,12 +38,14 @@ async function fetchDeadlines() {
 }
 
 async function fetchCases() {
-  const { data } = await supabase
-    .from('cases')
-    .select('id, title, case_number, court')
-    .order('updated_at', { ascending: false })
-    .limit(200);
-  return data || [];
+  try {
+    const res = await apiGet<{ data: { id: string; title: string; case_number: string; court: string }[] }>(
+      '/api/crud/cases?limit=200'
+    );
+    return res?.data || [];
+  } catch {
+    return [];
+  }
 }
 
 const deadlineTypes: Record<string, { label: string; days: number; description: string }> = {

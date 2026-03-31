@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet } from '@/lib/api';
 import { Loader2, ShieldCheck, ShieldX } from 'lucide-react';
 import { fmtMoney } from '@/lib/formatters';
 
@@ -22,13 +22,14 @@ const VerifyInvoice = () => {
 
   useEffect(() => {
     if (!uuid) return;
-    supabase
-      .from('invoices')
-      .select('invoice_number, amount, payment_method, created_at, status, pdf_path, clients(full_name), letterheads(lawyer_name)')
-      .eq('signature_uuid', uuid)
-      .maybeSingle()
-      .then(({ data }) => {
-        setInvoice(data as InvoiceData | null);
+    apiPublicGet<{ data: InvoiceData }>(`/api/crud/verify-invoice/${uuid}`)
+      .then(res => {
+        setInvoice(res?.data ?? null);
+        setLoading(false);
+      })
+      .catch(err => {
+        console.error('[VerifyInvoice] fetch:', err);
+        setInvoice(null);
         setLoading(false);
       });
   }, [uuid]);
