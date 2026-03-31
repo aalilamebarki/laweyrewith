@@ -248,16 +248,6 @@ router.get("/legal-documents", async (req, res) => {
   }
 });
 
-router.get("/legal-documents/:id", async (req, res) => {
-  try {
-    const row = await dbSelectOne(`SELECT * FROM legal_documents WHERE id = $1`, [req.params.id]);
-    if (!row) return res.status(404).json({ error: "Not found" });
-    res.json({ data: row });
-  } catch (err: any) {
-    res.status(500).json({ error: "Internal error" });
-  }
-});
-
 router.get("/legal-documents/categories/list", async (req, res) => {
   try {
     const { rows } = await dbQuery(
@@ -275,6 +265,16 @@ router.get("/legal-documents/types/list", async (req, res) => {
       `SELECT DISTINCT doc_type FROM legal_documents WHERE doc_type IS NOT NULL ORDER BY doc_type`
     );
     res.json({ data: rows.map((r: any) => r.doc_type) });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/legal-documents/:id", async (req, res) => {
+  try {
+    const row = await dbSelectOne(`SELECT * FROM legal_documents WHERE id = $1`, [req.params.id]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
   } catch (err: any) {
     res.status(500).json({ error: "Internal error" });
   }

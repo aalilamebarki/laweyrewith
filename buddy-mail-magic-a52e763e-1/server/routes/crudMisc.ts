@@ -46,8 +46,8 @@ router.get("/articles/:id", async (req, res) => {
     const id = req.params.id;
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     const row = isUuid
-      ? await dbSelectOne(`SELECT * FROM articles WHERE id = $1`, [id])
-      : await dbSelectOne(`SELECT * FROM articles WHERE slug = $1`, [id]);
+      ? await dbSelectOne(`SELECT * FROM articles WHERE id = $1 AND status = 'published'`, [id])
+      : await dbSelectOne(`SELECT * FROM articles WHERE slug = $1 AND status = 'published'`, [id]);
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
