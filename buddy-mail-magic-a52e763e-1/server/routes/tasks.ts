@@ -1,32 +1,16 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete } from "../lib/neonDb.js";
 import { resolveOfficeId } from "../lib/resolveOffice.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 
 const router = Router();
+router.use(requireAuth);
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-
-async function verifyUser(authHeader: string | undefined): Promise<{ id: string } | null> {
-  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) return null;
-  const token = authHeader.slice(7);
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    return user?.id ? { id: user.id } : null;
-  } catch { return null; }
-}
 
 router.get("/", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const { status, assigned_to, priority, case_id } = req.query;
@@ -53,12 +37,11 @@ router.get("/", async (req, res) => {
 
 router.get("/my", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId } = req.user!;
 
     const rows = await dbSelect(
       "SELECT * FROM tasks WHERE assigned_to=$1 AND status IN ('new','in_progress','overdue') ORDER BY due_date ASC LIMIT 50",
-      [user.id]
+      [userId]
     );
 
     res.json({ tasks: rows });
@@ -70,10 +53,7 @@ router.get("/my", async (req, res) => {
 
 router.get("/stats", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const allTasks = await dbSelect(
@@ -95,10 +75,7 @@ router.get("/stats", async (req, res) => {
 
 router.get("/team-members", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.json({ members: [] });
 
     const profiles = await dbSelect(
@@ -128,10 +105,7 @@ router.get("/team-members", async (req, res) => {
 
 router.get("/deadlines", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const rows = await dbSelect(
@@ -159,8 +133,7 @@ router.get("/deadlines", async (req, res) => {
 
 router.post("/deadlines", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId } = req.user!;
 
     const { case_id, deadline_type, notification_date, notes } = req.body;
     if (!case_id || !deadline_type || !notification_date) {
@@ -181,7 +154,7 @@ router.post("/deadlines", async (req, res) => {
     deadlineDate.setDate(deadlineDate.getDate() + days);
     const deadlineDateStr = deadlineDate.toISOString().slice(0, 10);
 
-    const officeId = await resolveOfficeId(user.id);
+    const officeId = await resolveOfficeId(userId);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const caseRow = await dbSelectOne(
@@ -197,7 +170,7 @@ router.post("/deadlines", async (req, res) => {
       deadline_date: deadlineDateStr,
       days_total: days,
       notes: notes || null,
-      created_by: user.id,
+      created_by: userId,
       office_id: officeId,
     });
 
@@ -210,10 +183,7 @@ router.post("/deadlines", async (req, res) => {
 
 router.put("/deadlines/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const updates: any = { ...req.body, updated_at: new Date().toISOString() };
@@ -232,10 +202,7 @@ router.put("/deadlines/:id", async (req, res) => {
 
 router.delete("/deadlines/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     await dbDelete("legal_deadlines", { id: req.params.id, office_id: officeId });
@@ -248,10 +215,7 @@ router.delete("/deadlines/:id", async (req, res) => {
 
 router.get("/automation-rules", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const rows = await dbSelect(
@@ -268,15 +232,14 @@ router.get("/automation-rules", async (req, res) => {
 
 router.post("/automation-rules", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId } = req.user!;
 
     const { name, trigger_event, task_title_template, task_description_template, assign_to_role, priority, due_days } = req.body;
     if (!name || !trigger_event || !task_title_template) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const officeId = await resolveOfficeId(user.id);
+    const officeId = await resolveOfficeId(userId);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const created = await dbInsert("task_automation_rules", {
@@ -287,7 +250,7 @@ router.post("/automation-rules", async (req, res) => {
       assign_to_role: assign_to_role || null,
       priority: priority || "medium",
       due_days: due_days || 3,
-      created_by: user.id,
+      created_by: userId,
       office_id: officeId,
     });
 
@@ -300,10 +263,7 @@ router.post("/automation-rules", async (req, res) => {
 
 router.put("/automation-rules/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const updates: any = { ...req.body, updated_at: new Date().toISOString() };
@@ -322,10 +282,7 @@ router.put("/automation-rules/:id", async (req, res) => {
 
 router.delete("/automation-rules/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     await dbDelete("task_automation_rules", { id: req.params.id, office_id: officeId });
@@ -338,13 +295,12 @@ router.delete("/automation-rules/:id", async (req, res) => {
 
 router.post("/", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId } = req.user!;
 
     const { title, description, assigned_to, case_id, due_date, priority } = req.body;
     if (!title) return res.status(400).json({ error: "Title is required" });
 
-    const officeId = await resolveOfficeId(user.id);
+    const officeId = await resolveOfficeId(userId);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     if (case_id) {
@@ -369,11 +325,11 @@ router.post("/", async (req, res) => {
       case_id: case_id || null,
       due_date: due_date || null,
       priority: priority || "medium",
-      created_by: user.id,
+      created_by: userId,
       office_id: officeId,
     });
 
-    if (assigned_to && assigned_to !== user.id && created) {
+    if (assigned_to && assigned_to !== userId && created) {
       const caseInfo = case_id
         ? await dbSelectOne("SELECT title FROM cases WHERE id=$1 LIMIT 1", [case_id])
         : null;
@@ -400,10 +356,7 @@ router.post("/", async (req, res) => {
 
 router.put("/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const { id } = req.params;
@@ -430,10 +383,7 @@ router.put("/:id", async (req, res) => {
 
 router.delete("/:id", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     await dbDelete("tasks", { id: req.params.id, office_id: officeId });
@@ -446,10 +396,7 @@ router.delete("/:id", async (req, res) => {
 
 router.get("/:id/comments", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
-
-    const officeId = await resolveOfficeId(user.id);
+    const { userId, officeId } = req.user!;
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const taskRow = await dbSelectOne(
@@ -472,13 +419,12 @@ router.get("/:id/comments", async (req, res) => {
 
 router.post("/:id/comments", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
+    const { userId } = req.user!;
 
     const { content } = req.body;
     if (!content) return res.status(400).json({ error: "Content is required" });
 
-    const officeId = await resolveOfficeId(user.id);
+    const officeId = await resolveOfficeId(userId);
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const taskRow = await dbSelectOne(
@@ -489,7 +435,7 @@ router.post("/:id/comments", async (req, res) => {
 
     const created = await dbInsert("task_comments", {
       task_id: req.params.id,
-      user_id: user.id,
+      user_id: userId,
       content,
       office_id: officeId,
     });

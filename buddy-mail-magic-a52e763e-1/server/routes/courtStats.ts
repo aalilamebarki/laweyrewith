@@ -1,43 +1,16 @@
 import { Router, Request, Response } from "express";
 import { dbSelect } from "../lib/neonDb.js";
-import { resolveOfficeId } from "../lib/resolveOffice.js";
-
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-
-async function resolveUserId(req: Request): Promise<string | null> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) return null;
-  const token = authHeader.slice(7);
-  if (!SUPABASE_URL || !token) return null;
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        apikey: SUPABASE_ANON,
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    return user?.id || null;
-  } catch {
-    return null;
-  }
-}
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
-router.get("/", async (req: Request, res: Response) => {
-  const userId = await resolveUserId(req);
-  if (!userId) {
-    return res.status(401).json({ error: "غير مصرح" });
+router.get("/", requireAuth, async (req: Request, res: Response) => {
+  const { userId, officeId } = req.user!;
+  if (!officeId) {
+    return res.status(403).json({ error: "لم يتم العثور على المكتب" });
   }
 
   try {
-    const officeId = await resolveOfficeId(userId);
-    if (!officeId) {
-      return res.status(403).json({ error: "لم يتم العثور على المكتب" });
-    }
 
     const todayStr = new Date().toISOString().split("T")[0];
 

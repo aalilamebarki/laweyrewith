@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
-import { Session, User } from '@supabase/supabase-js';
+import { authClient, AuthSession, AuthUser } from '@/lib/authClient';
 import { supabase } from '@/integrations/supabase/client';
 
 export type AppRole = 'director' | 'partner' | 'clerk' | 'content_writer' | 'client' | 'trainee' | 'procedures_clerk' | 'accountant';
 
 interface AuthContextType {
-  session: Session | null;
-  user: User | null;
+  session: AuthSession | null;
+  user: AuthUser | null;
   role: AppRole | null;
   officeId: string | null;
   loading: boolean;
@@ -19,8 +19,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [officeId, setOfficeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     let isActive = true;
 
-    const applySession = async (nextSession: Session | null) => {
+    const applySession = async (nextSession: AuthSession | null) => {
       if (!isActive) return;
 
       setSession(nextSession);

@@ -24,6 +24,7 @@ import crudCasesRouter from "./routes/crudCases.js";
 import crudFinancialRouter from "./routes/crudFinancial.js";
 import crudDocumentsRouter from "./routes/crudDocuments.js";
 import crudMiscRouter from "./routes/crudMisc.js";
+import uploadsRouter from "./routes/uploads.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -136,6 +137,8 @@ app.use("/api/crud", requireAuth, crudCasesRouter);
 app.use("/api/crud", requireAuth, crudFinancialRouter);
 app.use("/api/crud", requireAuth, crudDocumentsRouter);
 
+app.use("/api/uploads", uploadsRouter);
+
 app.use("/", sitemapRouter);
 
 app.all("/api/{*path}", (_req, res) => {
@@ -171,79 +174,6 @@ const server = app.listen(PORT, () => {
 
   startNotificationListener();
   console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
-
-  // ─── إعدادات Supabase Edge Functions ────────────────────────────────────
-  const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-  const SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-  const EDGE_FN_URL = `${SUPABASE_URL}/functions/v1/scrape-mahakim`;
-
-  async function callEdgeFunction(action: string, extra: Record<string, any> = {}): Promise<any> {
-    const res = await fetch(EDGE_FN_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-        "apikey": SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({ action, ...extra }),
-      signal: AbortSignal.timeout(120000),
-    });
-    return res.json();
-  }
-
-  // ─── المزامنة التلقائية الكاملة (كل ساعة) ───────────────────────────────
-  // تستدعي Edge Function التي تملك صلاحيات كاملة لقراءة وتحديث قاعدة البيانات
-  const SYNC_INTERVAL_MS = 60 * 60 * 1000;
-
-  const runAutoSync = async () => {
-    if (!isMoroccoBusinessHours()) return;
-    try {
-      // bulkSync: يُدرج جميع الملفات النشطة في طابور المزامنة
-      const bulkData = await callEdgeFunction("bulkSync");
-      if (bulkData?.triggered > 0 || bulkData?.refreshed > 0) {
-        const t = moroccoNow();
-        const count = bulkData.triggered ?? bulkData.refreshed ?? 0;
-        console.log(`[auto-sync] أُدرج ${count} ملف في الطابور — ${t.timeStr} (المغرب)`);
-      }
-
-      // processQueue: يعالج الطابور ويجلب البيانات من محاكم
-      const queueData = await callEdgeFunction("processQueue");
-      if (queueData?.processed > 0) {
-        const t = moroccoNow();
-        console.log(`[auto-sync] مزامنة تلقائية: ${queueData.processed} ملف — ${t.dateStr} ${t.timeStr} (المغرب)`);
-      }
-    } catch (err: any) {
-      console.warn("[auto-sync] خطأ:", err.message);
-    }
-  };
-
-  // ─── إعادة المحاولة عند فشل الشبكة (كل 30 دقيقة، 8ص–6م فقط) ────────────
-  const RETRY_INTERVAL_MS = 30 * 60 * 1000;
-
-  const runRetryFailed = async () => {
-    if (!isMoroccoBusinessHours()) return;
-    try {
-      const data = await callEdgeFunction("retryFailed");
-      if (data?.retried > 0) {
-        const t = moroccoNow();
-        console.log(`[retry] إعادة محاولة: ${data.retried} ملف — نجح ${data.succeeded ?? 0} — ${t.timeStr} (المغرب)`);
-      }
-    } catch (err: any) {
-      console.warn("[retry] خطأ:", err.message);
-    }
-  };
-
-  // تأخير أولي دقيقتان حتى يستقر الخادم، ثم تشغيل فوري
-  setTimeout(() => {
-    runAutoSync();
-    setInterval(runAutoSync, SYNC_INTERVAL_MS);
-
-    // إعادة المحاولة بعد دقيقتين من أول مزامنة
-    setTimeout(() => {
-      runRetryFailed();
-      setInterval(runRetryFailed, RETRY_INTERVAL_MS);
-    }, 2 * 60 * 1000);
-  }, 2 * 60 * 1000);
 
   // ─── تذكيرات الجلسات الذكية (كل 30 دقيقة) ────────────────────────────────
   const REMINDER_INTERVAL_MS = 30 * 60 * 1000;

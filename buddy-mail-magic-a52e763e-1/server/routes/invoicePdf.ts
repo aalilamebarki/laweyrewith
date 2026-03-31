@@ -4,22 +4,20 @@
  * Public endpoint — no auth required.
  * Serves the stored receipt PDF for a given signature_uuid.
  *
- * DB lookup uses Neon. Storage uses Supabase signed URLs (60-second TTL).
+ * DB lookup uses Neon. File served from local filesystem (uploads/invoices/).
  */
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { dbSelectOne } from '../lib/neonDb.js';
 
 const router = express.Router();
 
-const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const INVOICES_DIR = path.resolve(__dirname, '../../uploads/invoices');
 
-function storageClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
-    auth: { persistSession: false },
-  });
-}
+fs.mkdirSync(INVOICES_DIR, { recursive: true });
 
 router.get('/:uuid', async (req: express.Request, res: express.Response) => {
   const { uuid } = req.params;
@@ -47,24 +45,15 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
       return;
     }
 
-    const admin = storageClient();
-    const { data: signedData, error: signErr } = await admin
-      .storage
-      .from('invoices')
-      .createSignedUrl(pdf_path, 60);
+    const fileName = path.basename(pdf_path);
+    const filePath = path.join(INVOICES_DIR, fileName);
 
-    if (signErr || !signedData?.signedUrl) {
+    if (!fs.existsSync(filePath)) {
       res.status(404).send('تعذّر تحميل الوصل');
       return;
     }
 
-    const storageRes = await fetch(signedData.signedUrl);
-    if (!storageRes.ok) {
-      res.status(404).send('تعذّر تحميل الوصل');
-      return;
-    }
-
-    const pdfBuffer = Buffer.from(await storageRes.arrayBuffer());
+    const pdfBuffer = fs.readFileSync(filePath);
 
     res.set({
       'Content-Type':           'application/pdf',

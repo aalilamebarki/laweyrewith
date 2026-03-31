@@ -1,8 +1,9 @@
-import { supabase } from '@/integrations/supabase/client';
+function getAuthToken(): string | null {
+  return localStorage.getItem('auth_token');
+}
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data: { session } } = await supabase.auth.getSession();
-  const token = session?.access_token;
+  const token = getAuthToken();
   if (!token) throw new Error('Not authenticated');
   return {
     'Authorization': `Bearer ${token}`,

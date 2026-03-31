@@ -1,23 +1,9 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
 import { dbSelect } from "../lib/neonDb.js";
 
 const router = Router();
 
-const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
-const SUPABASE_ANON = process.env.VITE_SUPABASE_ANON_KEY || "";
-
-async function verifyUser(authHeader: string | undefined): Promise<{ id: string } | null> {
-  if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) return null;
-  const token = authHeader.slice(7);
-  try {
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON },
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    return user?.id ? { id: user.id } : null;
-  } catch { return null; }
-}
 
 function classifyCourtName(name: string): string {
   if (!name) return "civil";
@@ -36,12 +22,9 @@ function classifyCaseType(caseType: string | null, courtName: string | null): st
   return "civil";
 }
 
-router.get("/stats", async (req, res) => {
+router.get("/stats", requireAuth, async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.json({ stats: [], authenticated: false });
-
-    const uid = user.id;
+    const uid = req.user!.userId;
     const today = new Date().toISOString().slice(0, 10);
 
     const [cases, sessions] = await Promise.all([
@@ -85,10 +68,8 @@ router.get("/stats", async (req, res) => {
 
 router.get("/analytics", async (req, res) => {
   try {
-    const user = await verifyUser(req.headers.authorization);
-    if (!user) return res.status(401).json({ error: "Unauthorized" });
 
-    const uid = user.id;
+    const uid = req.user!.userId;
 
     const [cases, accounting] = await Promise.all([
       dbSelect(`SELECT court, case_type, status, created_at FROM cases WHERE assigned_to=$1`, [uid]),
