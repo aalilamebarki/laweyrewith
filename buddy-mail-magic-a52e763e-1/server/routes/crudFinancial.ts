@@ -396,7 +396,7 @@ router.get("/invoice-receipts-audit", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const rows = await dbSelect(
-      `SELECT * FROM invoice_receipts_audit WHERE issued_by_user_id = $1 ORDER BY issued_at DESC LIMIT 500`,
+      `SELECT * FROM invoice_receipts_audit WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
       [userId]
     );
     res.json({ data: rows });

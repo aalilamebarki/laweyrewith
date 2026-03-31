@@ -66,7 +66,7 @@ router.get("/stats", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/analytics", async (req, res) => {
+router.get("/analytics", requireAuth, async (req, res) => {
   try {
 
     const uid = req.user!.userId;
@@ -74,11 +74,9 @@ router.get("/analytics", async (req, res) => {
     const [cases, accounting] = await Promise.all([
       dbSelect(`SELECT court, case_type, status, created_at FROM cases WHERE assigned_to=$1`, [uid]),
       dbSelect(
-        `SELECT ae.amount_ht, ae.tax_amount, ae.amount_ttc, ae.entry_type, ae.created_at,
-                ae.case_id, c.court, c.case_type
-         FROM accounting_entries ae
-         LEFT JOIN cases c ON c.id = ae.case_id
-         WHERE ae.user_id = $1`, [uid]
+        `SELECT amount_ht, tax_amount, amount_ttc, entry_type, created_at
+         FROM accounting_entries
+         WHERE user_id = $1`, [uid]
       ),
     ]);
 
@@ -106,7 +104,7 @@ router.get("/analytics", async (req, res) => {
 
     const financialByType: Record<string, { revenue: number; tax: number; total: number; count: number }> = {};
     for (const a of accounting) {
-      const type = classifyCaseType(a.case_type, a.court);
+      const type = classifyCaseType(a.entry_type, null);
       if (!financialByType[type]) financialByType[type] = { revenue: 0, tax: 0, total: 0, count: 0 };
       financialByType[type].revenue += Number(a.amount_ht) || 0;
       financialByType[type].tax += Number(a.tax_amount) || 0;

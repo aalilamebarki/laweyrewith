@@ -213,6 +213,31 @@ router.delete("/reference-documents/:id", async (req, res) => {
   }
 });
 
+router.get("/document-attachments", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { document_id } = req.query;
+    let rows;
+    if (document_id) {
+      const doc = await dbSelectOne(`SELECT id FROM generated_documents WHERE id = $1 AND user_id = $2`, [document_id, userId]);
+      if (!doc) return res.json({ data: [] });
+      rows = await dbSelect(`SELECT * FROM document_attachments WHERE document_id = $1 ORDER BY created_at DESC`, [document_id]);
+    } else {
+      rows = await dbSelect(
+        `SELECT da.* FROM document_attachments da
+         JOIN generated_documents gd ON gd.id = da.document_id
+         WHERE gd.user_id = $1
+         ORDER BY da.created_at DESC LIMIT 100`,
+        [userId]
+      );
+    }
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/document-attachments GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.post("/document-attachments", async (req, res) => {
   try {
     const userId = req.user!.userId;
