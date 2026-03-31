@@ -44,15 +44,18 @@ const UserManagement = () => {
     queryKey: ['office_members', officeId],
     queryFn: async () => {
       if (!officeId) return [];
+      type RoleRow = { id: string; user_id: string; role: string };
+      type ProfileRow = { user_id: string; full_name?: string; phone?: string; avatar_url?: string };
       const { data: roles } = await apiGet(`/api/crud/user-roles?office_id=${officeId}`);
       if (!roles || roles.length === 0) return [];
 
-      const userIds = [...new Set((roles as any[]).map((r: any) => r.user_id))];
+      const typedRoles = roles as RoleRow[];
+      const userIds = [...new Set(typedRoles.map(r => r.user_id))];
       const { data: profiles } = await apiGet(`/api/crud/profiles?user_ids=${userIds.join(',')}`);
 
-      const profileMap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      const profileMap = new Map((profiles as ProfileRow[] || []).map(p => [p.user_id, p]));
 
-      return (roles as any[]).map((r: any) => ({
+      return typedRoles.map(r => ({
         roleId: r.id,
         userId: r.user_id,
         role: r.role as AppRole,
