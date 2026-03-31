@@ -1,13 +1,10 @@
 import { Router } from "express";
+import { dbSelect } from "../lib/neonDb.js";
 
 const router = Router();
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
 const SUPABASE_ANON = process.env.VITE_SUPABASE_ANON_KEY || "";
-
-function getServiceKey() {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON;
-}
 
 async function verifyUser(authHeader: string | undefined): Promise<{ id: string } | null> {
   if (!authHeader?.startsWith("Bearer ") || !SUPABASE_URL) return null;
@@ -20,19 +17,6 @@ async function verifyUser(authHeader: string | undefined): Promise<{ id: string 
     const user = await res.json();
     return user?.id ? { id: user.id } : null;
   } catch { return null; }
-}
-
-async function supabaseQuery(path: string, token?: string) {
-  const key = token || getServiceKey();
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: {
-      apikey: SUPABASE_ANON,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-  });
-  if (!res.ok) return [];
-  return res.json();
 }
 
 function classifyCourtName(name: string): string {
@@ -61,13 +45,12 @@ router.get("/stats", async (req, res) => {
     const today = new Date().toISOString().slice(0, 10);
 
     const [cases, sessions] = await Promise.all([
-      supabaseQuery(
-        `cases?select=court,case_type,status&status=eq.active`,
-        req.headers.authorization?.slice(7)
-      ),
-      supabaseQuery(
-        `court_sessions?select=cases(court,case_type)&session_date=gte.${today}`,
-        req.headers.authorization?.slice(7)
+      dbSelect(`SELECT court, case_type, status FROM cases WHERE status='active' AND assigned_to=$1`, [uid]),
+      dbSelect(
+        `SELECT c.court, c.case_type
+         FROM court_sessions cs
+         JOIN cases c ON c.id = cs.case_id
+         WHERE cs.session_date >= $1 AND cs.user_id = $2`, [today, uid]
       ),
     ]);
 
@@ -80,9 +63,9 @@ router.get("/stats", async (req, res) => {
     }
 
     for (const s of sessions) {
-      const court = s.cases?.court;
+      const court = s.court;
       if (!court) continue;
-      if (!courtStats[court]) courtStats[court] = { cases: 0, sessions: 0, caseType: s.cases?.case_type || "" };
+      if (!courtStats[court]) courtStats[court] = { cases: 0, sessions: 0, caseType: s.case_type || "" };
       courtStats[court].sessions++;
     }
 
@@ -106,16 +89,15 @@ router.get("/analytics", async (req, res) => {
     if (!user) return res.status(401).json({ error: "Unauthorized" });
 
     const uid = user.id;
-    const token = req.headers.authorization?.slice(7);
 
     const [cases, accounting] = await Promise.all([
-      supabaseQuery(
-        `cases?select=court,case_type,status,created_at`,
-        token
-      ),
-      supabaseQuery(
-        `accounting_entries?select=amount_ht,tax_amount,amount_ttc,entry_type,created_at,case_id,cases(court,case_type)`,
-        token
+      dbSelect(`SELECT court, case_type, status, created_at FROM cases WHERE assigned_to=$1`, [uid]),
+      dbSelect(
+        `SELECT ae.amount_ht, ae.tax_amount, ae.amount_ttc, ae.entry_type, ae.created_at,
+                ae.case_id, c.court, c.case_type
+         FROM accounting_entries ae
+         LEFT JOIN cases c ON c.id = ae.case_id
+         WHERE ae.user_id = $1`, [uid]
       ),
     ]);
 
@@ -132,7 +114,7 @@ router.get("/analytics", async (req, res) => {
       }
 
       if (c.created_at) {
-        const month = c.created_at.slice(0, 7);
+        const month = c.created_at.toISOString?.() ? c.created_at.toISOString().slice(0, 7) : String(c.created_at).slice(0, 7);
         if (!byMonth[month]) byMonth[month] = { civil: 0, commercial: 0, administrative: 0 };
         const m = byMonth[month];
         if (type === "civil") m.civil++;
@@ -143,9 +125,7 @@ router.get("/analytics", async (req, res) => {
 
     const financialByType: Record<string, { revenue: number; tax: number; total: number; count: number }> = {};
     for (const a of accounting) {
-      const courtName = a.cases?.court || "";
-      const caseType = a.cases?.case_type || "";
-      const type = classifyCaseType(caseType, courtName);
+      const type = classifyCaseType(a.case_type, a.court);
       if (!financialByType[type]) financialByType[type] = { revenue: 0, tax: 0, total: 0, count: 0 };
       financialByType[type].revenue += Number(a.amount_ht) || 0;
       financialByType[type].tax += Number(a.tax_amount) || 0;

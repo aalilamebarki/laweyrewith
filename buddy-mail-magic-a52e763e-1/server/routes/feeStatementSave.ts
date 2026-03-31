@@ -4,27 +4,14 @@
  * Protected by requireAuth middleware (applied in server/index.ts).
  * req.user is guaranteed to be set when this handler runs.
  *
- * Uses the service-role key to bypass RLS — needed for users without an
- * office assignment (NULL = NULL is false in SQL so office-based RLS blocks
- * INSERT into fee_statement_cases / fee_statement_items for those users).
- *
- * userId is always taken from the verified JWT — never from the request body.
+ * Uses Neon PostgreSQL directly — no Supabase REST API.
  */
 
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from '../lib/neonDb.js';
 
 const router = express.Router();
-
-const SUPABASE_URL         = process.env.VITE_SUPABASE_URL || '';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
-
-function adminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
-    auth: { persistSession: false },
-  });
-}
 
 const nullableUuid = z.string().uuid().nullable().optional();
 const nullableStr  = z.string().max(1000).nullable().optional();
@@ -42,7 +29,6 @@ const feeStatementSchema = z.object({
   subtotal:               positiveNum,
   total_amount:           positiveNum,
   notes:                  nullableStr,
-  // Deny any attempt to override sensitive server-set fields
   user_id:          z.never({ message: 'user_id must not be sent in body' }).optional(),
   statement_number: z.never({ message: 'statement_number is set by the server' }).optional(),
   signature_uuid:   z.never({ message: 'signature_uuid is set by the server' }).optional(),
@@ -70,7 +56,6 @@ const accountingEntrySchema = z.object({
   amount_ht:   positiveNum,
   tax_amount:  positiveNum,
   amount_ttc:  positiveNum,
-  // Deny server-set fields
   user_id:      z.never({ message: 'user_id must not be sent in body' }).optional(),
   entry_number: z.never({ message: 'entry_number is set by the server' }).optional(),
   entry_type:   z.never({ message: 'entry_type is set by the server' }).optional(),
@@ -112,7 +97,6 @@ router.post('/', async (req: express.Request, res: express.Response) => {
   }
 
   const body = parseResult.data;
-  const admin = adminClient();
   let stmtId: string;
   let signatureUuid: string;
   let statementNumber: string;
@@ -123,56 +107,45 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       signatureUuid   = body.signatureUuid;
       statementNumber = body.statementNumber;
 
-      const { error: updErr } = await admin
-        .from('fee_statements')
-        .update(body.feeStatement)
-        .eq('id', stmtId)
-        .eq('user_id', userId);
-      if (updErr) throw updErr;
-
-      await admin.from('fee_statement_cases').delete().eq('fee_statement_id', stmtId);
-      await admin.from('fee_statement_items').delete().eq('fee_statement_id', stmtId);
+      const updated = await dbUpdate("fee_statements", { id: stmtId, user_id: userId }, body.feeStatement as any);
+      if (updated.length === 0) {
+        res.status(403).json({ error: 'غير مصرح بتعديل هذا البيان' });
+        return;
+      }
+      await dbDelete("fee_statement_cases", { fee_statement_id: stmtId });
+      await dbDelete("fee_statement_items", { fee_statement_id: stmtId });
     } else {
-      const { feeStatement } = body;
-      const { data: seqNumber, error: seqError } = await admin
-        .rpc('next_accounting_number', { _user_id: userId, _type: 'fee_statement' });
-      if (seqError) throw seqError;
-      statementNumber = seqNumber as string;
+      const seqResult = await dbSelectOne<{ next_accounting_number: string }>(
+        `SELECT next_accounting_number($1, 'fee_statement')`, [userId]
+      );
+      statementNumber = seqResult?.next_accounting_number || `${new Date().getFullYear()}-0001`;
 
-      const { data: stmt, error: insErr } = await admin
-        .from('fee_statements')
-        .insert({ ...body.feeStatement, user_id: userId, statement_number: statementNumber })
-        .select('id, signature_uuid')
-        .single();
-      if (insErr) throw insErr;
-      stmtId        = (stmt as { id: string; signature_uuid: string }).id;
-      signatureUuid = (stmt as { id: string; signature_uuid: string }).signature_uuid;
+      const stmt = await dbInsert<{ id: string; signature_uuid: string }>(
+        "fee_statements",
+        { ...body.feeStatement, user_id: userId, statement_number: statementNumber }
+      );
+      if (!stmt) throw new Error("Failed to insert fee statement");
+      stmtId        = stmt.id;
+      signatureUuid = stmt.signature_uuid;
     }
 
     const { cases, items, accountingEntry } = body;
 
-    if (cases.length > 0) {
-      const { error: caseErr } = await admin
-        .from('fee_statement_cases')
-        .insert(cases.map(c => ({ ...c, fee_statement_id: stmtId })));
-      if (caseErr) throw caseErr;
+    for (const c of cases) {
+      await dbInsert("fee_statement_cases", { ...c, fee_statement_id: stmtId });
     }
 
-    if (items.length > 0) {
-      const { error: itemErr } = await admin
-        .from('fee_statement_items')
-        .insert(items.map(i => ({ ...i, fee_statement_id: stmtId })));
-      if (itemErr) throw itemErr;
+    for (const item of items) {
+      await dbInsert("fee_statement_items", { ...item, fee_statement_id: stmtId });
     }
 
     if (body.isEdit) {
-      await admin
-        .from('accounting_entries')
-        .update(accountingEntry)
-        .eq('reference_id', stmtId)
-        .eq('entry_type', 'fee_statement');
+      await dbUpdate("accounting_entries",
+        { reference_id: stmtId, entry_type: 'fee_statement', user_id: userId },
+        accountingEntry as any
+      );
     } else {
-      await admin.from('accounting_entries').insert({
+      await dbInsert("accounting_entries", {
         ...accountingEntry,
         user_id:      userId,
         entry_number: statementNumber,

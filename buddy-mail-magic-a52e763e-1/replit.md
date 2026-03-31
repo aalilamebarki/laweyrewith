@@ -17,7 +17,10 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Database**: Neon PostgreSQL (external — `NEON_DATABASE_URL` secret) — direct pg Pool, no RLS
 - **DB helper**: `server/lib/neonDb.ts` — `dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbUpsert, dbQuery`
 - **Schema**: `scripts/neon-schema.sql` — all 30+ tables, applied to Neon, no RLS
-- **Note**: Frontend auth still uses Supabase (JWT); backend verifies via Supabase `/auth/v1/user`
+- **Auth middleware**: `server/middleware/auth.ts` — verifies JWT via Supabase `/auth/v1/user`, then lookups profiles/user_roles from Neon
+- **Supabase SDK (kept)**: Only for Auth admin (`users.ts`) + Storage signed URLs (`feeStatementPdf.ts`, `invoicePdf.ts`) — zero Supabase DB calls
+- **Data migrated**: 11,251 rows from Supabase → Neon (see `scripts/migrate-supabase-to-neon.ts`)
+- **Neon functions**: `next_accounting_number(user_id, type)` — sequential accounting numbers
 - **Scraper proxy**: `/scraper/*` routes forward to FastAPI on port 8000
 - **Mahakim sync API**: `server/routes/mahakim.ts`
   - `POST /api/mahakim/sync/:caseId` — مزامنة ملف واحد

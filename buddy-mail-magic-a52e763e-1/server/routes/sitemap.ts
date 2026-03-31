@@ -1,15 +1,8 @@
 import { Router, Request, Response } from "express";
-import { createClient } from "@supabase/supabase-js";
+import { dbSelect } from "../lib/neonDb.js";
 import { getAllCourtPages } from "../../src/lib/court-mapping";
 
 const router = Router();
-
-const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-
-const supabase = supabaseUrl && supabaseKey
-  ? createClient(supabaseUrl, supabaseKey)
-  : null;
 
 const STATIC_PAGES = [
   { path: "/", priority: "1.0", changefreq: "daily" },
@@ -66,45 +59,34 @@ router.get("/sitemap.xml", async (req: Request, res: Response) => {
       console.error("[sitemap] Error generating court pages:", e);
     }
 
-    if (supabase) {
-      const { data: articles } = await supabase
-        .from("articles")
-        .select("slug, updated_at, created_at")
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
-
-      if (articles) {
-        for (const article of articles) {
-          const lastmod = toW3CDate(article.updated_at || article.created_at);
-          urls.push(
-            `  <url>
+    const articles = await dbSelect(
+      `SELECT slug, updated_at, created_at FROM articles WHERE status='published' ORDER BY created_at DESC`
+    );
+    for (const article of articles) {
+      const lastmod = toW3CDate(article.updated_at || article.created_at);
+      urls.push(
+        `  <url>
     <loc>${escapeXml(origin + "/blog/" + article.slug)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>`
-          );
-        }
-      }
+      );
+    }
 
-      const { data: docs } = await supabase
-        .from("legal_documents")
-        .select("id, updated_at, created_at")
-        .order("created_at", { ascending: false });
-
-      if (docs) {
-        for (const doc of docs) {
-          const lastmod = toW3CDate(doc.updated_at || doc.created_at);
-          urls.push(
-            `  <url>
+    const docs = await dbSelect(
+      `SELECT id, created_at FROM legal_documents ORDER BY created_at DESC`
+    );
+    for (const doc of docs) {
+      const lastmod = toW3CDate(doc.created_at);
+      urls.push(
+        `  <url>
     <loc>${escapeXml(origin + "/documents/" + doc.id)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>`
-          );
-        }
-      }
+      );
     }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>

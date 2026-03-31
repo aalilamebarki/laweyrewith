@@ -22,6 +22,35 @@ RETURNS TRIGGER AS $$
 BEGIN NEW.updated_at = now(); RETURN NEW; END;
 $$ LANGUAGE plpgsql;
 
+-- next_accounting_number(user_id, type) — إنشاء رقم تسلسلي للمحاسبة
+CREATE OR REPLACE FUNCTION next_accounting_number(_user_id UUID, _type TEXT)
+RETURNS TEXT LANGUAGE plpgsql AS $$
+DECLARE
+  _year INT := EXTRACT(YEAR FROM now());
+  _seq  INT;
+BEGIN
+  INSERT INTO accounting_counters (user_id, fiscal_year)
+  VALUES (_user_id, _year)
+  ON CONFLICT (user_id, fiscal_year) DO NOTHING;
+
+  IF _type = 'fee_statement' THEN
+    UPDATE accounting_counters
+       SET last_fee_statement_number = last_fee_statement_number + 1
+     WHERE user_id = _user_id AND fiscal_year = _year
+     RETURNING last_fee_statement_number INTO _seq;
+  ELSIF _type = 'invoice' THEN
+    UPDATE accounting_counters
+       SET last_invoice_number = last_invoice_number + 1
+     WHERE user_id = _user_id AND fiscal_year = _year
+     RETURNING last_invoice_number INTO _seq;
+  ELSE
+    RAISE EXCEPTION 'Unknown type: %', _type;
+  END IF;
+
+  RETURN _year || '-' || LPAD(_seq::TEXT, 4, '0');
+END;
+$$;
+
 -- ── offices ──────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS offices (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
