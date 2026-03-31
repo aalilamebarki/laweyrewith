@@ -64,6 +64,18 @@ router.get("/invoices/:id", async (req, res) => {
 router.post("/invoices", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
+    if (req.body.letterhead_id) {
+      const lh = await dbSelectOne(`SELECT id FROM letterheads WHERE id = $1 AND user_id = $2`, [req.body.letterhead_id, userId]);
+      if (!lh) return res.status(403).json({ error: "Forbidden — letterhead not owned" });
+    }
     let invoiceNumber = req.body.invoice_number;
     if (!invoiceNumber) {
       const seqResult = await dbSelectOne<{ next_accounting_number: string }>(
@@ -199,6 +211,10 @@ router.get("/accounting-entries", async (req, res) => {
 router.post("/accounting-entries", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
     const data = { ...req.body, user_id: userId };
     delete data.id;
     const row = await dbInsert("accounting_entries", data);
@@ -269,15 +285,181 @@ router.delete("/letterheads/:id", async (req, res) => {
 router.post("/invoice-receipts-audit", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const data = { ...req.body, user_id: userId };
-    delete data.id;
-    if (data.metadata && typeof data.metadata === 'object') {
-      data.metadata = JSON.stringify(data.metadata);
+    const { invoice_id, ...rest } = req.body;
+    if (invoice_id) {
+      const inv = await dbSelectOne(`SELECT id FROM invoices WHERE id = $1 AND user_id = $2`, [invoice_id, userId]);
+      if (!inv) return res.status(403).json({ error: "Forbidden" });
     }
-    const row = await dbInsert("invoice_receipts_audit", data);
+    const row = await dbInsert("invoice_receipts_audit", {
+      invoice_id: invoice_id || null,
+      user_id: userId,
+      action: rest.action || 'receipt_generated',
+      metadata: JSON.stringify(rest),
+    });
     res.json({ data: row });
   } catch (err: any) {
     console.error("[crud/invoice-receipts-audit POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/fee-statements", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    if (req.body.client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
+    }
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("fee_statements", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/fee-statements POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/fee-statement-items", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { fee_statement_id } = req.query;
+    if (!fee_statement_id) return res.status(400).json({ error: "fee_statement_id required" });
+    const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [fee_statement_id, userId]);
+    if (!fs) return res.status(403).json({ error: "Forbidden" });
+    const rows = await dbSelect(`SELECT * FROM fee_statement_items WHERE fee_statement_id = $1 ORDER BY sort_order`, [fee_statement_id]);
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/fee-statement-items", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [req.body.fee_statement_id, userId]);
+    if (!fs) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const row = await dbInsert("fee_statement_items", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/fee-statement-items/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const own = await dbSelectOne(`SELECT fsi.id FROM fee_statement_items fsi JOIN fee_statements fs ON fs.id = fsi.fee_statement_id WHERE fsi.id = $1 AND fs.user_id = $2`, [req.params.id, userId]);
+    if (!own) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("fee_statement_items", { id: req.params.id }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/fee-statement-items/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const own = await dbSelectOne(`SELECT fsi.id FROM fee_statement_items fsi JOIN fee_statements fs ON fs.id = fsi.fee_statement_id WHERE fsi.id = $1 AND fs.user_id = $2`, [req.params.id, userId]);
+    if (!own) return res.status(403).json({ error: "Forbidden" });
+    const count = await dbDelete("fee_statement_items", { id: req.params.id });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/fee-statement-cases", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { fee_statement_id } = req.query;
+    if (!fee_statement_id) return res.status(400).json({ error: "fee_statement_id required" });
+    const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [fee_statement_id, userId]);
+    if (!fs) return res.status(403).json({ error: "Forbidden" });
+    const rows = await dbSelect(
+      `SELECT fsc.*, json_build_object('title', ca.title, 'case_number', ca.case_number, 'court', ca.court) as cases
+       FROM fee_statement_cases fsc LEFT JOIN cases ca ON ca.id = fsc.case_id
+       WHERE fsc.fee_statement_id = $1`, [fee_statement_id]);
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/fee-statement-cases", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const fs = await dbSelectOne(`SELECT id FROM fee_statements WHERE id = $1 AND user_id = $2`, [req.body.fee_statement_id, userId]);
+    if (!fs) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const row = await dbInsert("fee_statement_cases", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/fee-statement-cases/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const own = await dbSelectOne(`SELECT fsc.id FROM fee_statement_cases fsc JOIN fee_statements fs ON fs.id = fsc.fee_statement_id WHERE fsc.id = $1 AND fs.user_id = $2`, [req.params.id, userId]);
+    if (!own) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("fee_statement_cases", { id: req.params.id }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/fee-statement-cases/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const own = await dbSelectOne(`SELECT fsc.id FROM fee_statement_cases fsc JOIN fee_statements fs ON fs.id = fsc.fee_statement_id WHERE fsc.id = $1 AND fs.user_id = $2`, [req.params.id, userId]);
+    if (!own) return res.status(403).json({ error: "Forbidden" });
+    const count = await dbDelete("fee_statement_cases", { id: req.params.id });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/accounting-entries/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("accounting_entries", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/accounting-entries/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("accounting_entries", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
     res.status(500).json({ error: "Internal error" });
   }
 });

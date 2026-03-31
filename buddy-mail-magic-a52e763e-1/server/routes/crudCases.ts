@@ -312,6 +312,10 @@ router.get("/court-sessions/:id", async (req, res) => {
 router.post("/court-sessions", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    if (req.body.case_id) {
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
+    }
     const data = { ...req.body, user_id: userId };
     delete data.id;
     const row = await dbInsert("court_sessions", data);

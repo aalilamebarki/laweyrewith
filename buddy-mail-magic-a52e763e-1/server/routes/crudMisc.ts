@@ -103,6 +103,20 @@ router.post("/comments", requireAuth, async (req, res) => {
   }
 });
 
+router.put("/comments/:id", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("comments", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.delete("/comments/:id", requireAuth, async (req, res) => {
   try {
     const userId = req.user!.userId;
