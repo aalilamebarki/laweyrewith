@@ -1,10 +1,5 @@
-/**
- * هوك جلب بيانات الأتعاب مع التخزين المؤقت عبر react-query
- */
-
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface FeeStatementItemRecord {
@@ -66,10 +61,7 @@ export interface FeeStatementRecord {
   fee_statement_cases?: FeeStatementCaseRecord[];
 }
 
-const SELECT_QUERY = '*, clients(full_name, cin, phone), cases(title, case_number, court, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statement_items(*), fee_statement_cases(*, cases(title, case_number, court, case_type))';
-
 export const useFeeStatements = () => {
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?.id;
 
@@ -77,26 +69,11 @@ export const useFeeStatements = () => {
     queryKey: ['fee_statements', userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
-        .from('fee_statements')
-        .select(SELECT_QUERY)
-        .order('created_at', { ascending: false });
-      return (data || []) as unknown as FeeStatementRecord[];
+      const res = await apiGet<{ data: FeeStatementRecord[] }>('/api/crud/fee-statements');
+      return res.data || [];
     },
     enabled: !!userId,
   });
-
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel(`fee_statements_realtime_${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'fee_statements', filter: `user_id=eq.${userId}` }, () => {
-        queryClient.invalidateQueries({ queryKey: ['fee_statements'] });
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, [queryClient, userId]);
 
   return { statements, loading, refetch };
 };

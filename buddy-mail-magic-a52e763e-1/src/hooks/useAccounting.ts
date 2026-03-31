@@ -1,10 +1,6 @@
-/**
- * هوك المحاسبة مع التخزين المؤقت عبر react-query
- */
-
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface AccountingEntry {
@@ -33,12 +29,8 @@ export const useAccountingEntries = (fiscalYear?: number) => {
     queryKey: ['accounting_entries', year, userId],
     queryFn: async () => {
       if (!userId) return [];
-      const { data } = await supabase
-        .from('accounting_entries')
-        .select('*, clients(full_name)')
-        .eq('fiscal_year', year)
-        .order('created_at', { ascending: false });
-      return (data || []) as unknown as AccountingEntry[];
+      const res = await apiGet<{ data: AccountingEntry[] }>(`/api/crud/accounting-entries?year=${year}`);
+      return res.data || [];
     },
     enabled: !!userId,
   });

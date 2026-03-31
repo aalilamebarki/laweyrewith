@@ -19,6 +19,10 @@ import translateNameRouter from "./routes/translateName.js";
 import invoicePdfRouter from "./routes/invoicePdf.js";
 import feeStatementPdfRouter from "./routes/feeStatementPdf.js";
 import feeStatementSaveRouter from "./routes/feeStatementSave.js";
+import crudCasesRouter from "./routes/crudCases.js";
+import crudFinancialRouter from "./routes/crudFinancial.js";
+import crudDocumentsRouter from "./routes/crudDocuments.js";
+import crudMiscRouter from "./routes/crudMisc.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -124,6 +128,14 @@ app.use("/api/fee-statement-pdf",  publicPdfLimiter, feeStatementPdfRouter);
 
 // ── Fee statement save — require auth + stricter rate limit ───────────────
 app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);
+
+// ── CRUD routes — frontend DB access via Neon ─────────────────────────────
+// crudMisc must come first — it handles its own auth per-route (some are public)
+app.use("/api/crud", crudMiscRouter);
+app.use("/api/crud", requireAuth, crudCasesRouter);
+app.use("/api/crud", requireAuth, crudFinancialRouter);
+app.use("/api/crud", requireAuth, crudDocumentsRouter);
+
 app.use("/", sitemapRouter);
 
 app.all("/api/{*path}", (_req, res) => {

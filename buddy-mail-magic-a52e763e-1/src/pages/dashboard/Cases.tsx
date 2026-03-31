@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiDelete } from '@/lib/api';
 import { useCasesPaginated } from '@/hooks/useCases';
 import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
@@ -103,12 +103,12 @@ const Cases = () => {
 
   const handleDelete = async () => {
     if (!deletingCase) return;
-    const { error } = await supabase.from('cases').delete().eq('id', (deletingCase as { id: string }).id);
-    if (error) {
-      toast.error('خطأ في حذف الملف');
-    } else {
+    try {
+      await apiDelete(`/api/crud/cases/${(deletingCase as { id: string }).id}`);
       await refetchCases();
       toast.success('تم حذف الملف وجميع مستنداته ✅');
+    } catch {
+      toast.error('خطأ في حذف الملف');
     }
     setDeleteDialogOpen(false);
     setDeletingCase(null);

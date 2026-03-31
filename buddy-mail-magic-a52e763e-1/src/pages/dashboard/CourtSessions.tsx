@@ -15,6 +15,7 @@ import { PaginationBar } from '@/components/ui/pagination-bar';
 import { CalendarDays, Plus, Search, ChevronsUpDown, Check, FolderOpen, Pencil, Trash2, FileDown, CalendarRange, List } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useSessions, useSessionsPaginated, type SessionRecord } from '@/hooks/useSessions';
 import { useCases } from '@/hooks/useCases';
@@ -92,11 +93,10 @@ const CourtSessions = () => {
 
   // Fetch required actions from DB
   const fetchActions = useCallback(async () => {
-    const { data } = await supabase
-      .from('required_actions')
-      .select('label')
-      .order('label');
-    if (data) setActionOptions(data.map(d => d.label));
+    try {
+      const res = await apiGet<{ data: Array<{ label: string }> }>('/api/crud/required-actions');
+      if (res.data) setActionOptions(res.data.map(d => d.label));
+    } catch { }
   }, []);
 
   useEffect(() => { fetchActions(); }, [fetchActions]);
@@ -156,12 +156,8 @@ const CourtSessions = () => {
 
   const syncToGoogleCalendar = async () => {
     try {
-      const { data: tokenRow } = await supabase
-        .from('google_calendar_tokens')
-        .select('id')
-        .eq('user_id', user!.id)
-        .maybeSingle();
-      if (!tokenRow) return;
+      const tokenRes = await apiGet<{ data: { id: string } | null }>('/api/crud/google-calendar-tokens');
+      if (!tokenRes.data) return;
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -174,7 +170,6 @@ const CourtSessions = () => {
         toast.success('تمت مزامنة الجلسة مع Google Calendar', { icon: '📅' });
       }
     } catch {
-      // Silent fail
     }
   };
 
@@ -202,7 +197,7 @@ const CourtSessions = () => {
     try {
       const s = editingSession as SessionRecord | null;
       if (!editingSession && needsCaseNumber && caseNumber.trim()) {
-        await supabase.from('cases').update({ case_number: caseNumber.trim() }).eq('id', selectedCaseId);
+        await apiPut(`/api/crud/cases/${selectedCaseId}`, { case_number: caseNumber.trim() });
       }
       if (s) {
         const updatedFields = {
@@ -212,8 +207,7 @@ const CourtSessions = () => {
           session_time: sessionTime || null,
           court_room: courtRoom || null,
         };
-        const { error } = await supabase.from('court_sessions').update(updatedFields).eq('id', s.id);
-        if (error) throw error;
+        await apiPut(`/api/crud/court-sessions/${s.id}`, updatedFields);
         setSessions(prev => prev.map(sess =>
           sess.id === s.id ? { ...sess, ...updatedFields } : sess
         ));
@@ -226,21 +220,17 @@ const CourtSessions = () => {
           notes: notes || null,
           session_time: sessionTime || null,
           court_room: courtRoom || null,
-          user_id: user.id,
         };
-        const { data, error } = await supabase.from('court_sessions')
-          .insert(newSession)
-          .select('*, cases(title, case_number, court, opposing_party, clients(full_name))')
-          .single();
-        if (error) throw error;
-        if (data) setSessions(prev => [...prev, data as SessionRecord].sort((a, b) => a.session_date.localeCompare(b.session_date)));
+        const res = await apiPost<{ data: SessionRecord }>('/api/crud/court-sessions', newSession);
+        if (res.data) {
+          await refetchSessions();
+        }
         toast.success('تمت إضافة الجلسة');
       }
-      // Auto-save custom action
       const trimmedAction = requiredAction.trim();
       if (trimmedAction && !actionOptions.includes(trimmedAction) && user) {
         setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, 'ar')));
-        supabase.from('required_actions').insert({ label: trimmedAction, user_id: user.id }).single();
+        apiPost('/api/crud/required-actions', { label: trimmedAction }).catch(() => {});
       }
       setDialogOpen(false);
       setEditingSession(null);
@@ -262,13 +252,13 @@ const CourtSessions = () => {
     e.stopPropagation();
     if (!confirm('هل تريد حذف هذه الجلسة؟')) return;
     setSessions(prev => prev.filter(s => s.id !== sessionId));
-    const { error } = await supabase.from('court_sessions').delete().eq('id', sessionId);
-    if (error) {
+    try {
+      await apiDelete(`/api/crud/court-sessions/${sessionId}`);
+      toast.success('تم حذف الجلسة');
+    } catch {
       toast.error('خطأ في حذف الجلسة');
       refetchSessions();
-      return;
     }
-    toast.success('تم حذف الجلسة');
   };
 
   const getSessionBadge = (date: string) => {

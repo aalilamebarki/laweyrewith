@@ -1,0 +1,494 @@
+import { Router } from "express";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const router = Router();
+
+router.get("/cases", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { status, client_id, search, page, pageSize, count } = req.query;
+    const conditions: string[] = [];
+    const params: any[] = [];
+    let idx = 1;
+
+    if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
+    if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
+    if (search) {
+      conditions.push(`(c.title ILIKE $${idx} OR c.case_number ILIKE $${idx})`);
+      params.push(`%${search}%`);
+      idx++;
+    }
+
+    const where = conditions.length ? "AND " + conditions.join(" AND ") : "";
+
+    if (count === "exact" && page && pageSize) {
+      const pg = parseInt(page as string, 10) || 1;
+      const ps = Math.min(parseInt(pageSize as string, 10) || 20, 200);
+      const offset = (pg - 1) * ps;
+
+      const [{ rows }, countResult] = await Promise.all([
+        dbQuery(
+          `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
+           FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+           WHERE c.assigned_to = $${idx} ${where}
+           ORDER BY c.created_at DESC LIMIT $${idx + 1} OFFSET $${idx + 2}`,
+          [...params, userId, ps, offset]
+        ),
+        dbQuery(
+          `SELECT COUNT(*)::int as total FROM cases c WHERE c.assigned_to = $${idx} ${where}`,
+          [...params, userId]
+        ),
+      ]);
+      res.json({ data: rows, totalCount: countResult.rows[0]?.total ?? 0 });
+    } else {
+      const { rows } = await dbQuery(
+        `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
+         FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+         WHERE c.assigned_to = $${idx} ${where}
+         ORDER BY c.created_at DESC`,
+        [...params, userId]
+      );
+      res.json({ data: rows });
+    }
+  } catch (err: any) {
+    console.error("[crud/cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/cases/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT c.*, json_build_object('full_name', cl.full_name, 'phone', cl.phone, 'email', cl.email, 'cin', cl.cin, 'address', cl.address) as clients
+       FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+       WHERE c.id = $1 AND c.assigned_to = $2`,
+      [req.params.id, userId]
+    );
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/cases/:id]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/cases", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, assigned_to: userId };
+    delete data.id;
+    const row = await dbInsert("cases", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/cases POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/cases/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.assigned_to;
+    const rows = await dbUpdate("cases", { id: req.params.id, assigned_to: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/cases PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/cases/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("cases", { id: req.params.id, assigned_to: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/cases DELETE]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/clients", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { search, page, pageSize, count } = req.query;
+    const conditions: string[] = [`user_id = $1`];
+    const params: any[] = [userId];
+    let idx = 2;
+
+    if (search) {
+      conditions.push(`(full_name ILIKE $${idx} OR phone ILIKE $${idx} OR email ILIKE $${idx})`);
+      params.push(`%${search}%`);
+      idx++;
+    }
+
+    const where = conditions.join(" AND ");
+
+    if (count === "exact" && page && pageSize) {
+      const pg = parseInt(page as string, 10) || 1;
+      const ps = Math.min(parseInt(pageSize as string, 10) || 20, 200);
+      const offset = (pg - 1) * ps;
+
+      const [{ rows }, countResult] = await Promise.all([
+        dbQuery(
+          `SELECT * FROM clients WHERE ${where} ORDER BY created_at DESC LIMIT $${idx} OFFSET $${idx + 1}`,
+          [...params, ps, offset]
+        ),
+        dbQuery(`SELECT COUNT(*)::int as total FROM clients WHERE ${where}`, params),
+      ]);
+      res.json({ data: rows, totalCount: countResult.rows[0]?.total ?? 0 });
+    } else {
+      const rows = await dbSelect(`SELECT * FROM clients WHERE ${where} ORDER BY full_name`, params);
+      res.json({ data: rows });
+    }
+  } catch (err: any) {
+    console.error("[crud/clients]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/clients/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(`SELECT * FROM clients WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/clients", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("clients", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/clients POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/clients/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("clients", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/clients PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/clients/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("clients", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/clients/bulk-assign", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
+    const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
+    await dbQuery(
+      `UPDATE clients SET user_id = $1 WHERE id IN (${placeholders}) AND user_id IS NULL`,
+      [userId, ...ids]
+    );
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/court-sessions", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { date, search, page, pageSize, count, case_id } = req.query;
+    const conditions: string[] = [`cs.user_id = $1`];
+    const params: any[] = [userId];
+    let idx = 2;
+
+    if (case_id) { conditions.push(`cs.case_id = $${idx++}`); params.push(case_id); }
+    if (date) { conditions.push(`cs.session_date = $${idx++}`); params.push(date); }
+    const { from_date } = req.query;
+    if (from_date) { conditions.push(`cs.session_date >= $${idx++}`); params.push(from_date); }
+
+    if (search) {
+      const { rows: matchCases } = await dbQuery(
+        `SELECT id FROM cases WHERE assigned_to = $1 AND (title ILIKE $2 OR court ILIKE $2)`,
+        [userId, `%${search}%`]
+      );
+      const caseIds = matchCases.map((r: any) => r.id);
+      let orParts = `cs.required_action ILIKE $${idx} OR cs.court_room ILIKE $${idx}`;
+      params.push(`%${search}%`);
+      idx++;
+      if (caseIds.length > 0) {
+        const placeholders = caseIds.map((_: any, i: number) => `$${idx + i}`).join(",");
+        orParts += ` OR cs.case_id IN (${placeholders})`;
+        params.push(...caseIds);
+        idx += caseIds.length;
+      }
+      conditions.push(`(${orParts})`);
+    }
+
+    const where = conditions.join(" AND ");
+    const joinSql = `
+      SELECT cs.*,
+        json_build_object(
+          'title', ca.title, 'case_number', ca.case_number, 'court', ca.court,
+          'opposing_party', ca.opposing_party,
+          'clients', CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END
+        ) as cases
+      FROM court_sessions cs
+      LEFT JOIN cases ca ON ca.id = cs.case_id
+      LEFT JOIN clients cl ON cl.id = ca.client_id
+      WHERE ${where}`;
+
+    if (count === "exact" && page && pageSize) {
+      const pg = parseInt(page as string, 10) || 1;
+      const ps = Math.min(parseInt(pageSize as string, 10) || 20, 200);
+      const offset = (pg - 1) * ps;
+
+      const [{ rows }, countResult] = await Promise.all([
+        dbQuery(
+          `${joinSql} ORDER BY cs.session_date ASC, cs.session_time ASC NULLS FIRST LIMIT $${idx} OFFSET $${idx + 1}`,
+          [...params, ps, offset]
+        ),
+        dbQuery(`SELECT COUNT(*)::int as total FROM court_sessions cs WHERE ${where}`, params),
+      ]);
+      res.json({ data: rows, totalCount: countResult.rows[0]?.total ?? 0 });
+    } else {
+      const { rows } = await dbQuery(`${joinSql} ORDER BY cs.session_date ASC`, params);
+      res.json({ data: rows });
+    }
+  } catch (err: any) {
+    console.error("[crud/court-sessions]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/court-sessions/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT cs.*,
+        json_build_object(
+          'title', ca.title, 'case_number', ca.case_number, 'court', ca.court,
+          'opposing_party', ca.opposing_party,
+          'clients', CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END
+        ) as cases
+      FROM court_sessions cs
+      LEFT JOIN cases ca ON ca.id = cs.case_id
+      LEFT JOIN clients cl ON cl.id = ca.client_id
+      WHERE cs.id = $1 AND cs.user_id = $2`,
+      [req.params.id, userId]
+    );
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/court-sessions", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("court_sessions", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/court-sessions POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/court-sessions/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("court_sessions", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/court-sessions/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("court_sessions", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/case-opponents", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { case_id } = req.query;
+    if (!case_id) return res.status(400).json({ error: "case_id required" });
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [case_id, userId]);
+    if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+    const rows = await dbSelect(`SELECT * FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`, [case_id]);
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/case-opponents", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const body = req.body;
+    if (Array.isArray(body)) {
+      if (body.length === 0) return res.json({ data: [] });
+      const caseId = body[0].case_id;
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [caseId, userId]);
+      if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+      const results = [];
+      for (const item of body) {
+        const d = { ...item };
+        delete d.id;
+        results.push(await dbInsert("case_opponents", d));
+      }
+      res.json({ data: results });
+    } else {
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [body.case_id, userId]);
+      if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+      const data = { ...body };
+      delete data.id;
+      const row = await dbInsert("case_opponents", data);
+      res.json({ data: row });
+    }
+  } catch (err: any) {
+    console.error("[crud/case-opponents POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/case-opponents/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    if (!opp) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("case_opponents", { id: req.params.id }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/case-opponents/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    if (!opp) return res.status(403).json({ error: "Forbidden" });
+    const count = await dbDelete("case_opponents", { id: req.params.id });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/case-opponents/by-case/:caseId", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.params.caseId, userId]);
+    if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+    await dbQuery(`DELETE FROM case_opponents WHERE case_id = $1`, [req.params.caseId]);
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/case-procedures", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { case_id, limit: qLimit } = req.query;
+    if (case_id) {
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [case_id, userId]);
+      if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+      const rows = await dbSelect(
+        `SELECT * FROM case_procedures WHERE case_id = $1 ORDER BY action_date DESC NULLS LAST, created_at DESC`,
+        [case_id]
+      );
+      return res.json({ data: rows });
+    }
+    const lim = Math.min(parseInt(qLimit as string, 10) || 20, 200);
+    const rows = await dbSelect(
+      `SELECT cp.*, json_build_object('title', c.title, 'case_number', c.case_number, 'court', c.court) as cases
+       FROM case_procedures cp
+       JOIN cases c ON c.id = cp.case_id
+       WHERE c.assigned_to = $1
+       ORDER BY cp.created_at DESC
+       LIMIT $2`,
+      [userId, lim]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/case-procedures", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const body = req.body;
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [body.case_id, userId]);
+    if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...body };
+    delete data.id;
+    const row = await dbInsert("case_procedures", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/case-procedures POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/case-procedures/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const proc = await dbSelectOne(`SELECT cp.id FROM case_procedures cp JOIN cases c ON c.id = cp.case_id WHERE cp.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    if (!proc) return res.status(403).json({ error: "Forbidden" });
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("case_procedures", { id: req.params.id }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+export default router;

@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -102,7 +102,6 @@ const GreetingHeader = ({ role, userName, summaryData, onNewCase, onNeedsSync }:
 const DashboardHome = () => {
   const { user, role } = useAuth();
   const navigate = useNavigate();
-  const today = format(new Date(), 'yyyy-MM-dd');
 
   const showSummary = role === 'director' || role === 'partner' || role === 'clerk';
 
@@ -110,16 +109,11 @@ const DashboardHome = () => {
     queryKey: ['dashboard_summary', user?.id],
     queryFn: async (): Promise<SessionCountData | null> => {
       if (!user?.id) return null;
-      const [todayRes, casesRes, staleRes] = await Promise.all([
-        supabase.from('court_sessions').select('id', { count: 'exact', head: true }).eq('session_date', today),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('cases').select('id', { count: 'exact', head: true }).eq('status', 'active')
-          .or(`last_synced_at.is.null,last_synced_at.lt.${new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString()}`),
-      ]);
+      const stats = await apiGet<Record<string, number>>('/api/crud/dashboard-stats');
       return {
-        todaySessions: todayRes.count ?? 0,
-        activeCases: casesRes.count ?? 0,
-        needsAttention: staleRes.count ?? 0,
+        todaySessions: stats.todaySessions ?? 0,
+        activeCases: stats.activeCases ?? 0,
+        needsAttention: stats.needsAttention ?? 0,
       };
     },
     enabled: !!user?.id && showSummary,

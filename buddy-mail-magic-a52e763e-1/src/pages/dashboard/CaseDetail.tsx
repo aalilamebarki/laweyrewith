@@ -20,7 +20,7 @@ import {
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
   Gavel, RefreshCw, Phone, Building2, ChevronsUpDown
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { format, differenceInDays, isPast, isToday } from 'date-fns';
@@ -86,11 +86,10 @@ const CaseDetail = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchActions = useCallback(async () => {
-    const { data } = await supabase
-      .from('required_actions')
-      .select('label')
-      .order('label');
-    if (data) setActionOptions(data.map(d => d.label));
+    try {
+      const res = await apiGet<{ data: Array<{ label: string }> }>('/api/crud/required-actions');
+      if (res.data) setActionOptions(res.data.map(d => d.label));
+    } catch { }
   }, []);
 
   useEffect(() => { fetchActions(); }, [fetchActions]);
@@ -116,24 +115,29 @@ const CaseDetail = () => {
 
   const fetchData = async () => {
     if (!id) return;
-    const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes] = await Promise.all([
-      supabase.from('cases').select('*, clients(full_name, phone, email, cin, address)').eq('id', id).single(),
-      supabase.from('generated_documents').select('id, title, doc_type, status, created_at, next_court').eq('case_id', id).order('created_at', { ascending: false }),
-      supabase.from('court_sessions').select('*').eq('case_id', id).order('session_date', { ascending: true }),
-      supabase.from('case_opponents').select('*').eq('case_id', id).order('sort_order'),
-      supabase.from('case_procedures').select('*').eq('case_id', id).order('created_at', { ascending: true }),
-    ]);
-    if (caseRes.error) {
+    try {
+      const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes] = await Promise.all([
+        apiGet<{ data: any }>(`/api/crud/cases/${id}`),
+        apiGet<{ data: any[] }>(`/api/crud/generated-documents?caseId=${id}`),
+        apiGet<{ data: any[] }>(`/api/crud/court-sessions?case_id=${id}`),
+        apiGet<{ data: any[] }>(`/api/crud/case-opponents?case_id=${id}`),
+        apiGet<{ data: any[] }>(`/api/crud/case-procedures?case_id=${id}`),
+      ]);
+      if (!caseRes.data) {
+        toast.error('لم يتم العثور على الملف');
+        navigate('/dashboard/cases');
+        return;
+      }
+      setCaseData(caseRes.data);
+      if (docsRes.data) setDocuments(docsRes.data);
+      if (sessionsRes.data) setSessions(sessionsRes.data);
+      if (opponentsRes.data) setOpponents(opponentsRes.data as Party[]);
+      if (procsRes.data) setProcedures(procsRes.data);
+      setLoading(false);
+    } catch {
       toast.error('لم يتم العثور على الملف');
       navigate('/dashboard/cases');
-      return;
     }
-    setCaseData(caseRes.data);
-    if (docsRes.data) setDocuments(docsRes.data);
-    if (sessionsRes.data) setSessions(sessionsRes.data);
-    if (opponentsRes.data) setOpponents(opponentsRes.data as Party[]);
-    if (procsRes.data) setProcedures(procsRes.data);
-    setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, [id, navigate]);
@@ -220,7 +224,7 @@ const CaseDetail = () => {
     if (!sessionAction.trim()) { toast.error('يرجى تحديد المطلوب في هذه الجلسة'); return; }
     setSaving(true);
     try {
-      const payload: unknown = {
+      const payload: any = {
         session_date: format(sessionDate, 'yyyy-MM-dd'),
         notes: sessionNotes || null,
         required_action: sessionAction.trim(),
@@ -229,19 +233,16 @@ const CaseDetail = () => {
         status: 'scheduled',
       };
       if (editingSession) {
-        const { error } = await supabase.from('court_sessions').update(payload).eq('id', editingSession.id);
-        if (error) throw error;
+        await apiPut(`/api/crud/court-sessions/${(editingSession as any).id}`, payload);
         toast.success('تم تعديل الجلسة');
       } else {
-        const { error } = await supabase.from('court_sessions').insert({ ...payload, case_id: id, user_id: user.id });
-        if (error) throw error;
+        await apiPost('/api/crud/court-sessions', { ...payload, case_id: id });
         toast.success('تمت إضافة الجلسة');
       }
-      // Auto-save custom action if not in options
       const trimmedAction = sessionAction.trim();
       if (trimmedAction && !actionOptions.includes(trimmedAction)) {
         setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, 'ar')));
-        supabase.from('required_actions').insert({ label: trimmedAction, user_id: user.id }).single();
+        apiPost('/api/crud/required-actions', { label: trimmedAction }).catch(() => {});
       }
       setSessionDialogOpen(false);
       setActionSearch('');
@@ -252,10 +253,13 @@ const CaseDetail = () => {
 
   const handleDeleteSession = async (sessionId: string) => {
     if (!confirm('هل تريد حذف هذه الجلسة؟')) return;
-    const { error } = await supabase.from('court_sessions').delete().eq('id', sessionId);
-    if (error) { toast.error('خطأ في حذف الجلسة'); return; }
-    toast.success('تم حذف الجلسة');
-    fetchData();
+    try {
+      await apiDelete(`/api/crud/court-sessions/${sessionId}`);
+      toast.success('تم حذف الجلسة');
+      fetchData();
+    } catch {
+      toast.error('خطأ في حذف الجلسة');
+    }
   };
 
   if (loading) return (
@@ -446,10 +450,12 @@ const CaseDetail = () => {
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
                         if (!caseNumberEdit.trim()) { toast.error('رقم الملف مطلوب'); return; }
-                        await supabase.from('cases').update({ case_number: caseNumberEdit.trim() }).eq('id', id);
-                        toast.success('تم تحديث رقم الملف');
-                        setEditingCaseNumber(false);
-                        fetchData();
+                        try {
+                          await apiPut(`/api/crud/cases/${id}`, { case_number: caseNumberEdit.trim() });
+                          toast.success('تم تحديث رقم الملف');
+                          setEditingCaseNumber(false);
+                          fetchData();
+                        } catch { toast.error('خطأ في تحديث رقم الملف'); }
                       }}>
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       </Button>

@@ -1,0 +1,285 @@
+import { Router } from "express";
+import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const router = Router();
+
+router.get("/invoices", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT i.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
+        CASE WHEN ca.id IS NOT NULL THEN json_build_object('title', ca.title, 'case_number', ca.case_number, 'case_type', ca.case_type) ELSE NULL END as cases,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object(
+          'lawyer_name', lh.lawyer_name, 'name_fr', lh.name_fr, 'title_ar', lh.title_ar, 'title_fr', lh.title_fr,
+          'bar_name_ar', lh.bar_name_ar, 'bar_name_fr', lh.bar_name_fr, 'address', lh.address, 'city', lh.city,
+          'phone', lh.phone, 'email', lh.email, 'header_data', lh.header_data, 'template_path', lh.template_path
+        ) ELSE NULL END as letterheads,
+        CASE WHEN fs.id IS NOT NULL THEN json_build_object('statement_number', fs.statement_number, 'total_amount', fs.total_amount, 'lawyer_fees', fs.lawyer_fees) ELSE NULL END as fee_statements
+      FROM invoices i
+      LEFT JOIN clients cl ON cl.id = i.client_id
+      LEFT JOIN cases ca ON ca.id = i.case_id
+      LEFT JOIN letterheads lh ON lh.id = i.letterhead_id
+      LEFT JOIN fee_statements fs ON fs.id = i.fee_statement_id
+      WHERE i.user_id = $1
+      ORDER BY i.created_at DESC`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/invoices]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/invoices/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const row = await dbSelectOne(
+      `SELECT i.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'full_name_fr', cl.full_name_fr, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
+        CASE WHEN ca.id IS NOT NULL THEN json_build_object('title', ca.title, 'case_number', ca.case_number, 'case_type', ca.case_type) ELSE NULL END as cases,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object(
+          'lawyer_name', lh.lawyer_name, 'name_fr', lh.name_fr, 'title_ar', lh.title_ar, 'title_fr', lh.title_fr,
+          'bar_name_ar', lh.bar_name_ar, 'bar_name_fr', lh.bar_name_fr, 'address', lh.address, 'city', lh.city,
+          'phone', lh.phone, 'email', lh.email, 'header_data', lh.header_data, 'template_path', lh.template_path
+        ) ELSE NULL END as letterheads,
+        CASE WHEN fs.id IS NOT NULL THEN json_build_object('statement_number', fs.statement_number, 'total_amount', fs.total_amount, 'lawyer_fees', fs.lawyer_fees) ELSE NULL END as fee_statements
+      FROM invoices i
+      LEFT JOIN clients cl ON cl.id = i.client_id
+      LEFT JOIN cases ca ON ca.id = i.case_id
+      LEFT JOIN letterheads lh ON lh.id = i.letterhead_id
+      LEFT JOIN fee_statements fs ON fs.id = i.fee_statement_id
+      WHERE i.id = $1 AND i.user_id = $2`,
+      [req.params.id, userId]
+    );
+    if (!row) return res.status(404).json({ error: "Not found" });
+    res.json({ data: row });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/invoices", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    let invoiceNumber = req.body.invoice_number;
+    if (!invoiceNumber) {
+      const seqResult = await dbSelectOne<{ next_accounting_number: string }>(
+        `SELECT next_accounting_number($1, 'invoice')`, [userId]
+      );
+      invoiceNumber = seqResult?.next_accounting_number || `${new Date().getFullYear()}-0001`;
+    }
+    const data = { ...req.body, user_id: userId, invoice_number: invoiceNumber };
+    delete data.id;
+    const row = await dbInsert("invoices", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/invoices POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/invoices/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("invoices", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/invoices/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("invoices", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/fee-statements", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT fs.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
+        CASE WHEN ca.id IS NOT NULL THEN json_build_object('title', ca.title, 'case_number', ca.case_number, 'court', ca.court, 'case_type', ca.case_type) ELSE NULL END as cases,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object(
+          'lawyer_name', lh.lawyer_name, 'name_fr', lh.name_fr, 'title_ar', lh.title_ar, 'title_fr', lh.title_fr,
+          'bar_name_ar', lh.bar_name_ar, 'bar_name_fr', lh.bar_name_fr, 'address', lh.address, 'city', lh.city,
+          'phone', lh.phone, 'email', lh.email, 'header_data', lh.header_data, 'template_path', lh.template_path
+        ) ELSE NULL END as letterheads,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'id', fsi.id, 'fee_statement_id', fsi.fee_statement_id, 'case_id', fsi.case_id,
+            'description', fsi.description, 'amount', fsi.amount, 'sort_order', fsi.sort_order
+          ) ORDER BY fsi.sort_order)
+          FROM fee_statement_items fsi WHERE fsi.fee_statement_id = fs.id
+        ), '[]'::json) as fee_statement_items,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'id', fsc.id, 'fee_statement_id', fsc.fee_statement_id, 'case_id', fsc.case_id,
+            'lawyer_fees', fsc.lawyer_fees, 'tax_rate', fsc.tax_rate, 'tax_amount', fsc.tax_amount,
+            'subtotal', fsc.subtotal, 'total_amount', fsc.total_amount,
+            'cases', CASE WHEN ca2.id IS NOT NULL THEN json_build_object('title', ca2.title, 'case_number', ca2.case_number, 'court', ca2.court, 'case_type', ca2.case_type) ELSE NULL END
+          ))
+          FROM fee_statement_cases fsc
+          LEFT JOIN cases ca2 ON ca2.id = fsc.case_id
+          WHERE fsc.fee_statement_id = fs.id
+        ), '[]'::json) as fee_statement_cases
+      FROM fee_statements fs
+      LEFT JOIN clients cl ON cl.id = fs.client_id
+      LEFT JOIN cases ca ON ca.id = fs.case_id
+      LEFT JOIN letterheads lh ON lh.id = fs.letterhead_id
+      WHERE fs.user_id = $1
+      ORDER BY fs.created_at DESC`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/fee-statements]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/fee-statements/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    const rows = await dbUpdate("fee_statements", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/fee-statements/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("fee_statements", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/accounting-entries", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const year = parseInt((req.query.fiscal_year || req.query.year) as string, 10) || new Date().getFullYear();
+    const rows = await dbSelect(
+      `SELECT ae.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients
+      FROM accounting_entries ae
+      LEFT JOIN clients cl ON cl.id = ae.client_id
+      WHERE ae.user_id = $1 AND ae.fiscal_year = $2
+      ORDER BY ae.created_at DESC`,
+      [userId, year]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/accounting-entries]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/accounting-entries", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    const row = await dbInsert("accounting_entries", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/accounting-entries POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/letterheads", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT * FROM letterheads WHERE user_id = $1 ORDER BY created_at DESC`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/letterheads", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    if (data.header_data && typeof data.header_data === 'object') {
+      data.header_data = JSON.stringify(data.header_data);
+    }
+    const row = await dbInsert("letterheads", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/letterheads POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/letterheads/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body };
+    delete data.id;
+    delete data.user_id;
+    if (data.header_data && typeof data.header_data === 'object') {
+      data.header_data = JSON.stringify(data.header_data);
+    }
+    const rows = await dbUpdate("letterheads", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/letterheads/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("letterheads", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ success: true });
+  } catch (err: any) {
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/invoice-receipts-audit", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, user_id: userId };
+    delete data.id;
+    if (data.metadata && typeof data.metadata === 'object') {
+      data.metadata = JSON.stringify(data.metadata);
+    }
+    const row = await dbInsert("invoice_receipts_audit", data);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/invoice-receipts-audit POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+export default router;

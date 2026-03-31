@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -146,14 +147,17 @@ const KnowledgeBase = () => {
   };
 
   const fetchFcStats = async () => {
-    const { count: total } = await supabase.from('legal_documents').select('*', { count: 'exact', head: true });
-    const { count: withPdf } = await supabase.from('legal_documents').select('*', { count: 'exact', head: true })
-      .not('local_pdf_path', 'is', null).neq('local_pdf_path', 'fetch_failed').neq('local_pdf_path', 'upload_failed');
-    const { data: maxP } = await supabase.from('legal_documents').select('resource_page_id')
-      .not('resource_page_id', 'is', null).order('resource_page_id', { ascending: false }).limit(1);
-    const lastPage = maxP?.[0]?.resource_page_id || 0;
-    setFcStats({ totalDocs: total || 0, withLocalPdf: withPdf || 0, lastPage });
-    if (lastPage > 0) setFcStartPage(lastPage + 1);
+    try {
+      const res = await apiGet<{ data: Record<string, number> }>('/api/crud/legal-documents-stats');
+      const s = res.data;
+      const total = s.total || 0;
+      const withPdf = s.withLocalPdf || 0;
+      const lastPage = s.lastPage || 0;
+      setFcStats({ totalDocs: total, withLocalPdf: withPdf, lastPage });
+      if (lastPage > 0) setFcStartPage(lastPage + 1);
+    } catch (e) {
+      console.error('Failed to fetch FC stats:', e);
+    }
   };
 
   useEffect(() => { fcLogsEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [fcLogs]);
@@ -235,41 +239,45 @@ const KnowledgeBase = () => {
   };
 
   const fetchStats = async () => {
-    const types = ['law', 'dahir', 'decree', 'organic_law', 'circular', 'convention', 'decision', 'ruling', 'doctrine'];
-    const results: Record<string, number> = {};
-    const promises = types.map(async (t) => {
-      const { count } = await supabase.from('legal_documents').select('*', { count: 'exact', head: true }).eq('doc_type', t);
-      results[t] = count || 0;
-    });
-    await Promise.all(promises);
-    const { count: total } = await supabase.from('legal_documents').select('*', { count: 'exact', head: true });
-    results.total = total || 0;
-    setStats(results);
+    try {
+      const res = await apiGet<{ data: Record<string, number> }>('/api/crud/legal-documents-stats');
+      setStats(res.data || {});
+    } catch (e) {
+      console.error('Failed to fetch stats:', e);
+    }
   };
 
   const fetchDocuments = async () => {
     if (activeTab === 'tools') return;
     setLoading(true);
     const isLegislation = activeTab === 'legislation';
-    let query = supabase
-      .from('legal_documents')
-      .select('id, title, content, doc_type, category, source, reference_number, court_chamber, decision_date, created_at, metadata, pdf_url, local_pdf_path, year_issued, official_gazette_number, issuing_authority')
-      .order('created_at', { ascending: false })
-      .limit(100);
+    
+    try {
+      const params = new URLSearchParams();
+      params.set('limit', '100');
+      
+      if (isLegislation) {
+        if (filterSubType !== 'all') params.set('doc_type', filterSubType);
+      } else {
+        params.set('doc_type', RULING_TYPE);
+      }
+      if (filterCategory !== 'all') params.set('category', filterCategory);
+      if (searchQuery.trim()) params.set('search', searchQuery);
 
-    if (isLegislation) {
-      if (filterSubType !== 'all') query = query.eq('doc_type', filterSubType);
-      else query = query.in('doc_type', LEGISLATION_TYPES);
-    } else {
-      query = query.eq('doc_type', RULING_TYPE);
-      if (filterChamber !== 'all') query = query.eq('court_chamber', filterChamber);
+      const res = await apiGet<{ data: LegalDocument[] }>(`/api/crud/legal-documents?${params.toString()}`);
+      let docs = res.data || [];
+      
+      if (isLegislation && filterSubType === 'all') {
+        docs = docs.filter(d => LEGISLATION_TYPES.includes(d.doc_type));
+      }
+      if (!isLegislation && filterChamber !== 'all') {
+        docs = docs.filter(d => d.court_chamber === filterChamber);
+      }
+      
+      setDocuments(docs);
+    } catch {
+      toast.error('خطأ في تحميل المستندات');
     }
-    if (filterCategory !== 'all') query = query.eq('category', filterCategory);
-    if (searchQuery.trim()) query = query.ilike('title', `%${searchQuery}%`);
-
-    const { data, error } = await query;
-    if (error) toast.error('خطأ في تحميل المستندات');
-    else setDocuments((data || []) as LegalDocument[]);
     setLoading(false);
   };
 

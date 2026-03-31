@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Plus, Trash2, FileText, Loader2, Stamp, Edit2, Save, X, Upload, Eye, Phone, Mail, MapPin, Building2, User, RefreshCw, Scan, Type, Image as ImageIcon, Ruler, Palette } from 'lucide-react';
@@ -160,12 +161,12 @@ const Letterheads = () => {
 
   const loadLetterheads = async () => {
     if (!user?.id) return;
-    const { data } = await supabase
-      .from('letterheads')
-      .select('id, lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, template_path, header_data, created_at')
-      .order('created_at', { ascending: false });
-
-    if (data) setLetterheads(data);
+    try {
+      const res = await apiGet<{ data: Letterhead[] }>('/api/crud/letterheads');
+      if (res.data) setLetterheads(res.data);
+    } catch (e) {
+      console.error('Failed to load letterheads:', e);
+    }
     setLoading(false);
   };
 
@@ -292,12 +293,10 @@ const Letterheads = () => {
       };
 
       if (editingId) {
-        const { error } = await supabase.from('letterheads').update(payload).eq('id', editingId);
-        if (error) throw error;
+        await apiPut(`/api/crud/letterheads/${editingId}`, payload);
         toast({ title: 'تم تعديل الترويسة', variant: 'success' });
       } else {
-        const { error } = await supabase.from('letterheads').insert(payload as unknown);
-        if (error) throw error;
+        await apiPost('/api/crud/letterheads', payload);
         toast({ title: 'تم إضافة الترويسة', variant: 'success' });
       }
 
@@ -396,12 +395,11 @@ const Letterheads = () => {
       if (lh.template_path) {
         await supabase.storage.from('letterhead-templates').remove([lh.template_path]);
       }
-      const { error } = await supabase.from('letterheads').delete().eq('id', lh.id);
-      if (error) throw error;
+      await apiDelete(`/api/crud/letterheads/${lh.id}`);
       setLetterheads((prev) => prev.filter((x) => x.id !== lh.id));
       toast({ title: 'تم حذف الترويسة' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
     }
   };
 

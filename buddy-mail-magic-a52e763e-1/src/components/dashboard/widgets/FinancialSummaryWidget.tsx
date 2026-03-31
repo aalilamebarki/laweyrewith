@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet } from '@/lib/api';
 import { AlertCircle, ChevronLeft, Wallet, TrendingUp, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-interface InvoiceAmountRow { amount: string }
+interface InvoiceRow { amount: string; status: string; created_at: string }
 
 interface FinancialData {
   monthlyRevenue: number;
@@ -30,22 +30,19 @@ const FinancialSummaryWidget = () => {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-      const [monthlyInvoices, unpaidInvoices, pendingCount] = await Promise.all([
-        supabase.from('invoices').select('amount').gte('created_at', monthStart),
-        supabase.from('invoices').select('amount').in('status', ['draft', 'sent']),
-        supabase.from('invoices').select('id', { count: 'exact', head: true }).in('status', ['draft', 'sent']),
-      ]);
+      const { data: invoices } = await apiGet<{ data: InvoiceRow[] }>('/api/crud/invoices');
+      const allInvoices = invoices || [];
 
-      const monthlyRevenue = (monthlyInvoices.data as InvoiceAmountRow[] | null ?? []).reduce(
-        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
-      );
-      const unpaidAmount = (unpaidInvoices.data as InvoiceAmountRow[] | null ?? []).reduce(
-        (sum, inv) => sum + parseFloat(inv.amount || '0'), 0,
-      );
+      const monthlyRevenue = allInvoices
+        .filter(inv => inv.created_at >= monthStart)
+        .reduce((sum, inv) => sum + parseFloat(inv.amount || '0'), 0);
+      const unpaidInvoices = allInvoices.filter(inv => inv.status === 'draft' || inv.status === 'sent');
+      const unpaidAmount = unpaidInvoices.reduce((sum, inv) => sum + parseFloat(inv.amount || '0'), 0);
+
       return {
         monthlyRevenue,
         unpaidAmount,
-        pendingCount: pendingCount.count ?? 0,
+        pendingCount: unpaidInvoices.length,
       };
     },
     staleTime: 3 * 60 * 1000,

@@ -95,13 +95,14 @@ CREATE INDEX IF NOT EXISTS idx_user_roles_user_id ON user_roles(user_id);
 -- ── clients ──────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS clients (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  full_name  TEXT NOT NULL,
-  email      TEXT,
-  phone      TEXT,
-  address    TEXT,
-  cin        TEXT,
-  notes      TEXT,
-  user_id    UUID,
+  full_name     TEXT NOT NULL,
+  full_name_fr  TEXT,
+  email         TEXT,
+  phone         TEXT,
+  address       TEXT,
+  cin           TEXT,
+  notes         TEXT,
+  user_id       UUID,
   office_id  UUID REFERENCES offices(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -625,3 +626,44 @@ CREATE TABLE IF NOT EXISTS task_comments (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_task_comments_task_id ON task_comments(task_id);
+
+-- ── document_templates ─────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS document_templates (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL,
+  title      TEXT NOT NULL,
+  content    TEXT,
+  doc_type   TEXT NOT NULL DEFAULT 'template',
+  category   TEXT,
+  office_id  UUID REFERENCES offices(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE TRIGGER trg_document_templates_updated_at
+  BEFORE UPDATE ON document_templates FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ── notification_preferences ───────────────────────────────────
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id             UUID NOT NULL UNIQUE,
+  email_notifications BOOLEAN DEFAULT true,
+  push_notifications  BOOLEAN DEFAULT true,
+  sms_notifications   BOOLEAN DEFAULT false,
+  session_reminders   BOOLEAN DEFAULT true,
+  deadline_reminders  BOOLEAN DEFAULT true,
+  sync_notifications  BOOLEAN DEFAULT true,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE TRIGGER trg_notification_preferences_updated_at
+  BEFORE UPDATE ON notification_preferences FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- ── invoice_receipts_audit ─────────────────────────────────────
+CREATE TABLE IF NOT EXISTS invoice_receipts_audit (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  invoice_id UUID REFERENCES invoices(id) ON DELETE CASCADE,
+  user_id    UUID NOT NULL,
+  action     TEXT NOT NULL,
+  metadata   JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

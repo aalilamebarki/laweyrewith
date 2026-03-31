@@ -13,6 +13,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Receipt, Eye, ArrowRight, Plus, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useClients } from '@/hooks/useClients';
@@ -190,26 +191,18 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
 
       const now = new Date();
 
-      const { data: invoice, error } = await supabase
-        .from('invoices')
-        .insert({
-          user_id: user.id,
-          client_id: form.clientId || null,
-          case_id: form.caseId || null,
-          letterhead_id: form.letterheadId || null,
-          fee_statement_id: form.feeStatementId || null,
-          invoice_number: invoiceNumber,
-          amount,
-          description: form.description || null,
-          payment_method: form.paymentMethod,
-        })
-        .select('id, signature_uuid')
-        .single();
+      const { data: invoice } = await apiPost<{ data: { id: string; signature_uuid: string; invoice_number?: string } }>('/api/crud/invoices', {
+        client_id: form.clientId || null,
+        case_id: form.caseId || null,
+        letterhead_id: form.letterheadId || null,
+        fee_statement_id: form.feeStatementId || null,
+        invoice_number: invoiceNumber,
+        amount,
+        description: form.description || null,
+        payment_method: form.paymentMethod,
+      });
 
-      if (error) throw error;
-
-      await supabase.from('accounting_entries').insert({
-        user_id: user.id,
+      await apiPost('/api/crud/accounting-entries', {
         entry_number: invoiceNumber,
         entry_type: 'invoice',
         reference_id: invoice.id,
@@ -221,12 +214,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         payment_method: form.paymentMethod,
       });
 
-      // جلب الوصل كاملاً مع علاقاته لتوليد HTML الجديد
-      const { data: fullInvoice } = await supabase
-        .from('invoices')
-        .select('*, clients(full_name, full_name_fr, cin, phone), cases(title, case_number, case_type), letterheads(lawyer_name, name_fr, title_ar, title_fr, bar_name_ar, bar_name_fr, address, city, phone, email, header_data, template_path), fee_statements(statement_number, total_amount, lawyer_fees)')
-        .eq('id', invoice.id)
-        .single();
+      const { data: fullInvoice } = await apiGet<{ data: any }>(`/api/crud/invoices/${invoice.id}`);
 
       let savedPdfPath: string | null = null;
 
@@ -252,7 +240,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
               .from('invoices')
               .upload(pdfPath, pdfBlob, { contentType: 'application/pdf', upsert: true });
             if (!uploadError) {
-              await supabase.from('invoices').update({ pdf_path: pdfPath }).eq('id', invoice.id);
+              await apiPut(`/api/crud/invoices/${invoice.id}`, { pdf_path: pdfPath });
               savedPdfPath = pdfPath;
             }
           }
@@ -276,7 +264,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         const caseRel    = fi?.cases   as Record<string, string> | null;
         const lhRel      = fi?.letterheads as Record<string, string> | null;
 
-        await supabase.from('invoice_receipts_audit').insert({
+        await apiPost('/api/crud/invoice-receipts-audit', {
           invoice_id:         invoice.id,
           invoice_number:     invoiceNumber,
           signature_uuid:     invoice.signature_uuid,

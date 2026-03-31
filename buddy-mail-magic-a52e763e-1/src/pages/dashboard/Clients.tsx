@@ -14,6 +14,7 @@ import { Plus, Search, Pencil, Trash2, FolderOpen, DollarSign, Users, Loader2 } 
 import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { formatPhoneMA } from '@/lib/formatters';
 import { useInvoices } from '@/hooks/useInvoices';
@@ -66,14 +67,9 @@ const Clients = () => {
     queryKey: ['case_counts_by_client', user?.id],
     queryFn: async () => {
       if (!user?.id) return {};
-      // Fetch only client_id + assigned_to (the minimal columns needed) so the payload is tiny
-      const { data } = await supabase
-        .from('cases')
-        .select('client_id')
-        .eq('assigned_to', user.id)
-        .not('client_id', 'is', null);
+      const res = await apiGet<{ data: Array<{ client_id: string | null }> }>('/api/crud/cases');
       const counts: Record<string, number> = {};
-      (data || []).forEach((c: { client_id: string | null }) => {
+      (res.data || []).forEach((c) => {
         if (c.client_id) counts[c.client_id] = (counts[c.client_id] || 0) + 1;
       });
       return counts;
@@ -165,30 +161,20 @@ const Clients = () => {
     }
     setSaving(true);
     try {
+      const payload = {
+        full_name: form.full_name.trim(),
+        full_name_fr: form.full_name_fr.trim() || null,
+        email: form.email.trim() || null,
+        phone: formatPhoneMA(form.phone.trim()) || null,
+        cin: form.cin.trim() || null,
+        address: form.address.trim() || null,
+        notes: form.notes.trim() || null,
+      };
       if (editingClient) {
-        const { error } = await supabase.from('clients').update({
-          full_name: form.full_name.trim(),
-          full_name_fr: form.full_name_fr.trim() || null,
-          email: form.email.trim() || null,
-          phone: formatPhoneMA(form.phone.trim()) || null,
-          cin: form.cin.trim() || null,
-          address: form.address.trim() || null,
-          notes: form.notes.trim() || null,
-        }).eq('id', editingClient.id);
-        if (error) throw error;
+        await apiPut(`/api/crud/clients/${editingClient.id}`, payload);
         toast.success('تم تحديث بيانات الموكل');
       } else {
-        const { error } = await supabase.from('clients').insert({
-          full_name: form.full_name.trim(),
-          full_name_fr: form.full_name_fr.trim() || null,
-          email: form.email.trim() || null,
-          phone: formatPhoneMA(form.phone.trim()) || null,
-          cin: form.cin.trim() || null,
-          address: form.address.trim() || null,
-          notes: form.notes.trim() || null,
-          user_id: user!.id,
-        });
-        if (error) throw error;
+        await apiPost('/api/crud/clients', payload);
         toast.success('تمت إضافة الموكل بنجاح');
       }
       setDialogOpen(false);
@@ -203,8 +189,7 @@ const Clients = () => {
   const handleDelete = async () => {
     if (!deletingClient) return;
     try {
-      const { error } = await supabase.from('clients').delete().eq('id', deletingClient.id);
-      if (error) throw error;
+      await apiDelete(`/api/crud/clients/${deletingClient.id}`);
       toast.success('تم حذف الموكل');
       setDeleteDialogOpen(false);
       setDeletingClient(null);

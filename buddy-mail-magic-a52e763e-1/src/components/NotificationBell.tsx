@@ -5,7 +5,7 @@ import {
   ArrowLeft, Inbox, Sparkles, Clock, X,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
-import { supabase } from '@/integrations/supabase/client';
+import { apiGet, apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow, isToday, isYesterday, isThisWeek } from 'date-fns';
@@ -62,12 +62,10 @@ const NotificationBell = () => {
   const loadNotifs = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase
-      .from('notifications').select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(50);
-    if (data) setNotifs(data as Notification[]);
+    try {
+      const { data } = await apiGet<{ data: Notification[] }>('/api/crud/notifications');
+      if (data) setNotifs(data);
+    } catch { /* ignore */ }
     setLoading(false);
   }, [user]);
 
@@ -77,29 +75,18 @@ const NotificationBell = () => {
     return () => clearInterval(iv);
   }, [loadNotifs]);
 
-  useEffect(() => {
-    if (!user) return;
-    const ch = supabase.channel('notifs-rt')
-      .on('postgres_changes', {
-        event: 'INSERT', schema: 'public', table: 'notifications',
-        filter: `user_id=eq.${user.id}`,
-      }, p => setNotifs(prev => [p.new as Notification, ...prev]))
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [user]);
-
   const unread  = notifs.filter(n => !n.is_read).length;
   const groups  = groupNotifs(notifs);
 
   const markOne = async (id: string) => {
-    await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+    await apiPut(`/api/crud/notifications/${id}/read`, {});
     setNotifs(p => p.map(n => n.id === id ? { ...n, is_read: true } : n));
   };
   const markAll = async () => {
     if (!user) return;
     const ids = notifs.filter(n => !n.is_read).map(n => n.id);
     if (!ids.length) return;
-    await supabase.from('notifications').update({ is_read: true }).in('id', ids);
+    await apiPut('/api/crud/notifications/mark-read', { ids });
     setNotifs(p => p.map(n => ({ ...n, is_read: true })));
   };
   const handleClick = (n: Notification) => {

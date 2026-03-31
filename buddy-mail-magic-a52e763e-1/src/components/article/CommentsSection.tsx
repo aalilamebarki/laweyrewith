@@ -4,6 +4,7 @@ import { MessageCircle, ThumbsUp, Reply, Trash2, Send, LogIn, ChevronDown, Badge
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
+import { apiPublicGet, apiPost, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 
@@ -46,78 +47,54 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Fetch comments
   const fetchComments = useCallback(async () => {
-    const { data: commentsData } = await supabase
-      .from('comments')
-      .select('*')
-      .eq('article_id', articleId)
-      .order('created_at', { ascending: false });
+    try {
+      const result = await apiPublicGet<{ data: any[]; reactions: any[] }>(`/api/crud/comments?article_id=${articleId}`);
+      const commentsData = result.data || [];
+      const reactions = result.reactions || [];
 
-    if (!commentsData) { setLoading(false); return; }
+      const profileMap = new Map<string, { full_name: string | null; avatar_url: string | null }>();
+      commentsData.forEach((c: any) => {
+        if (c.profiles) profileMap.set(c.user_id, c.profiles);
+      });
 
-    // Fetch profiles for all unique user_ids
-    const userIds = [...new Set(commentsData.map(c => c.user_id))];
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('user_id, full_name, avatar_url')
-      .in('user_id', userIds);
+      const reactionCounts = new Map<string, number>();
+      const userReactions = new Set<string>();
+      reactions.forEach((r: any) => {
+        reactionCounts.set(r.comment_id, (reactionCounts.get(r.comment_id) || 0) + 1);
+        if (r.user_id === userId) userReactions.add(r.comment_id);
+      });
 
-    // Fetch reactions counts
-    const commentIds = commentsData.map(c => c.id);
-    const { data: reactions } = await supabase
-      .from('comment_reactions')
-      .select('comment_id, user_id')
-      .in('comment_id', commentIds);
+      const enriched: Comment[] = commentsData.map((c: any) => ({
+        ...c,
+        profile: profileMap.get(c.user_id) || c.profiles || { full_name: null, avatar_url: null },
+        reactions_count: reactionCounts.get(c.id) || 0,
+        user_reacted: userReactions.has(c.id),
+      }));
 
-    const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
-    const reactionCounts = new Map<string, number>();
-    const userReactions = new Set<string>();
-    (reactions || []).forEach(r => {
-      reactionCounts.set(r.comment_id, (reactionCounts.get(r.comment_id) || 0) + 1);
-      if (r.user_id === userId) userReactions.add(r.comment_id);
-    });
+      const topLevel: Comment[] = [];
+      const replyMap = new Map<string, Comment[]>();
+      enriched.forEach(c => {
+        if (c.parent_id) {
+          if (!replyMap.has(c.parent_id)) replyMap.set(c.parent_id, []);
+          replyMap.get(c.parent_id)!.push(c);
+        } else {
+          topLevel.push(c);
+        }
+      });
+      topLevel.forEach(c => {
+        c.replies = (replyMap.get(c.id) || []).sort((a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+      });
+      topLevel.reverse();
 
-    const enriched: Comment[] = commentsData.map(c => ({
-      ...c,
-      profile: profileMap.get(c.user_id) || { full_name: null, avatar_url: null },
-      reactions_count: reactionCounts.get(c.id) || 0,
-      user_reacted: userReactions.has(c.id),
-    }));
-
-    // Nest replies
-    const topLevel: Comment[] = [];
-    const replyMap = new Map<string, Comment[]>();
-    enriched.forEach(c => {
-      if (c.parent_id) {
-        if (!replyMap.has(c.parent_id)) replyMap.set(c.parent_id, []);
-        replyMap.get(c.parent_id)!.push(c);
-      } else {
-        topLevel.push(c);
-      }
-    });
-    topLevel.forEach(c => {
-      c.replies = (replyMap.get(c.id) || []).sort((a, b) =>
-        new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      );
-    });
-
-    setComments(topLevel);
+      setComments(topLevel);
+    } catch { /* ignore */ }
     setLoading(false);
   }, [articleId, userId]);
 
   useEffect(() => { fetchComments(); }, [fetchComments]);
-
-  // Realtime subscription
-  useEffect(() => {
-    const channel = supabase
-      .channel('comments-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments', filter: `article_id=eq.${articleId}` }, () => {
-        fetchComments();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [articleId, fetchComments]);
 
   const handleSubmit = async (parentId: string | null = null) => {
     if (!userId) return;
@@ -125,20 +102,18 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
     if (!content.trim()) return;
     setSubmitting(true);
 
-    const { error } = await supabase.from('comments').insert({
-      article_id: articleId,
-      user_id: userId,
-      parent_id: parentId,
-      content: content.trim(),
-    });
-
-    if (error) {
-      toast.error('حدث خطأ أثناء إضافة التعليق');
-    } else {
+    try {
+      await apiPost('/api/crud/comments', {
+        article_id: articleId,
+        parent_id: parentId,
+        content: content.trim(),
+      });
       toast.success('تم إضافة تعليقك');
       if (parentId) { setReplyContent(''); setReplyTo(null); }
       else setNewComment('');
       fetchComments();
+    } catch {
+      toast.error('حدث خطأ أثناء إضافة التعليق');
     }
     setSubmitting(false);
   };
@@ -146,19 +121,21 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
   const handleReaction = async (commentId: string, userReacted: boolean) => {
     if (!userId) { toast.info('سجل دخولك للتفاعل'); return; }
     if (userReacted) {
-      await supabase.from('comment_reactions').delete()
-        .eq('comment_id', commentId).eq('user_id', userId);
+      await apiDelete(`/api/crud/comment-reactions?comment_id=${commentId}`);
     } else {
-      await supabase.from('comment_reactions').insert({
-        comment_id: commentId, user_id: userId, reaction_type: 'like',
+      await apiPost('/api/crud/comment-reactions', {
+        comment_id: commentId, reaction_type: 'like',
       });
     }
     fetchComments();
   };
 
   const handleDelete = async (commentId: string) => {
-    const { error } = await supabase.from('comments').delete().eq('id', commentId);
-    if (!error) { toast.success('تم حذف التعليق'); fetchComments(); }
+    try {
+      await apiDelete(`/api/crud/comments/${commentId}`);
+      toast.success('تم حذف التعليق');
+      fetchComments();
+    } catch { /* ignore */ }
   };
 
   const timeAgo = (dateStr: string) => {
