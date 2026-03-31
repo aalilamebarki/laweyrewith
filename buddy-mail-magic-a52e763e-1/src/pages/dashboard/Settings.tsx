@@ -12,6 +12,8 @@ import { toast } from 'sonner';
 import { Mail, Globe, Shield, Send, AlertTriangle, CheckCircle2, Settings2, GitBranch, Download, RefreshCw, Terminal, Bell, BellOff, Wand2 } from 'lucide-react';
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
 import SyncStatsSection from '@/components/settings/SyncStatsSection';
+import LicenseSection from '@/components/settings/LicenseSection';
+import DatabaseSection from '@/components/settings/DatabaseSection';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { useSetupWizard } from '@/context/SetupWizardContext';
@@ -193,6 +195,14 @@ const SettingsPage = () => {
           </Button>
         )}
       </div>
+
+      {/* License & Database — System */}
+      {role === 'director' && (
+        <>
+          <LicenseSection />
+          <DatabaseSection />
+        </>
+      )}
 
       {/* Office Info */}
       <Card>

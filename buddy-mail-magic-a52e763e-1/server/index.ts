@@ -27,6 +27,7 @@ import crudFinancialRouter from "./routes/crudFinancial.js";
 import crudDocumentsRouter from "./routes/crudDocuments.js";
 import crudMiscRouter from "./routes/crudMisc.js";
 import uploadsRouter from "./routes/uploads.js";
+import licenseRouter from "./routes/license.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -142,6 +143,7 @@ app.use("/api/crud", requireAuth, crudFinancialRouter);
 app.use("/api/crud", requireAuth, crudDocumentsRouter);
 
 app.use("/api/uploads", uploadsRouter);
+app.use("/api/license", licenseRouter);
 
 app.use("/", sitemapRouter);
 
