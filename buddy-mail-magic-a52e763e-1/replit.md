@@ -46,6 +46,8 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Court Map API**: `server/routes/courts.ts`
   - `GET /api/courts/stats` — court case/session stats (auth required)
   - `GET /api/courts/analytics` — court analytics: by type, top courts, monthly trend, financials (auth required)
+- **Adala Portal API**: `server/routes/adala.ts` (public — no auth)
+  - `GET /api/adala/rulings` — cached cassation rulings (1h TTL); tries adala.justice.gov.ma, falls back to static notable rulings; used by CourtNaqd.tsx AdalaSection component
 - **Task Management API**: `server/routes/tasks.ts`
   - `GET /api/tasks` — list tasks (filtered by status, assignee, priority, case)
   - `GET /api/tasks/my` — user's pending/overdue tasks
@@ -234,13 +236,13 @@ Static informational pages at `/court-map/*` — fully SEO-optimized with JSON-L
 | Route | Page | Content |
 |---|---|---|
 | `/court-map` | CourtMap.tsx | Main map — interactive tree/cards/table/map views + الدليل القانوني links |
-| `/court-map/محكمة-النقض` | CourtNaqd.tsx | 8 chambers, conditions, grounds, deadlines, FAQ |
-| `/court-map/درجات-التقاضي` | CourtDegrees.tsx | 3 degrees, deadlines table, suspensive effects table, FAQ |
+| `/court-map/محكمة-النقض` | CourtNaqd.tsx | 7 chambers (corrected), conditions + KAFALA exemptions, DIC note, grounds, deadlines, Adala portal section, FAQ |
+| `/court-map/درجات-التقاضي` | CourtDegrees.tsx | 3 degrees, deadlines table (penal cassation=10d الفصل528, social appeal=15d), suspensive effects, FAQ |
 | `/court-map/الاختصاص-القضائي` | CourtJurisdiction.tsx | Material/local/value jurisdiction, conflict of jurisdiction |
 | `/court-map/المحاكم-التجارية` | CourtCommercial.tsx | 8 cities, jurisdiction, composition, procedure, file codes |
 | `/court-map/المحاكم-الادارية` | CourtAdministrative.tsx | 7 cities, jurisdiction, annulment procedure, file codes |
-| `/court-map/رموز-الملفات-القضائية` | CourtFileCodes.tsx | Interactive searchable/filterable table of all file codes (11xx–85xx) |
-| `/court-map/صعوبات-المقاولة` | CourtDifficulties.tsx | 3 procedures (rescue/settlement/liquidation), actors, deadlines |
+| `/court-map/رموز-الملفات-القضائية` | CourtFileCodes.tsx | Interactive searchable/filterable table: civil+family(51xx/52xx)+penal+commercial+administrative+land; new 'قضاء الأسرة' filter category |
+| `/court-map/صعوبات-المقاولة` | CourtDifficulties.tsx | 3 procedures with distinct codes (83xx/84xx/85xx corrected), legal refs مدونة التجارة, actors, deadlines |
 | `/court-map/:courtSlug` | CourtDetail.tsx | Individual court pages (dynamic, from COURT_HIERARCHY) |
 
 **Shared component**: `src/components/CourtSubpageLayout.tsx` — nav, breadcrumbs, footer with subpage navigation grid.
