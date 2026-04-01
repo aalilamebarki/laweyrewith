@@ -336,7 +336,7 @@ const CaseDetail = () => {
             <div className="flex-1 min-w-0">
               <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
                 الجلسة القادمة — {formatDateFull(nextSession.session_date + 'T00:00:00')}
-                {nextSession.session_time && <span dir="ltr"> — الساعة {nextSession.session_time}</span>}
+                {nextSession.session_time && <> — الساعة <span dir="ltr" className="tabular-nums">{nextSession.session_time}</span></>}
                 {(nextSession as unknown).court_room && <span> — القاعة {(nextSession as unknown).court_room}</span>}
               </p>
               {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5">{nextSession.notes}</p>}

@@ -126,7 +126,12 @@
   body {
     @apply bg-background text-foreground;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
+    direction: rtl;
     text-align: right;
+  }
+
+  #root {
+    direction: rtl;
   }
 
   input,
@@ -134,6 +139,14 @@
   select {
     direction: rtl;
     text-align: right;
+  }
+
+  /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */
+  input[dir="ltr"],
+  textarea[dir="ltr"],
+  select[dir="ltr"] {
+    direction: ltr;
+    text-align: left;
   }
 }
 
