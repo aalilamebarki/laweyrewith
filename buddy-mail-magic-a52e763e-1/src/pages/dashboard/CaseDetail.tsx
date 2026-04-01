@@ -282,10 +282,22 @@ const CaseDetail = () => {
   );
   const clientRole: string | null = clientParty?.party_type || null;
 
-  // الطرف المعاكس: إذا الموكل مدعٍ → نعرض المدعى عليهم، والعكس بالعكس
-  const opposingType = clientRole === 'plaintiff' ? 'defendant'
-    : clientRole === 'defendant' ? 'plaintiff'
-    : 'defendant';
+  // جميع الموكلين: كل الأطراف على نفس جانب الموكل الرئيسي
+  const clientSideType = clientRole || 'plaintiff';
+  const allClientNames = opponents
+    .filter(o => o.party_type === clientSideType)
+    .map(o => o.name.trim())
+    .filter(Boolean);
+
+  // عرض الموكلين كوحدة: "لفائدة فلان ومن معه" إذا كانوا أكثر من واحد
+  const clientDisplayLabel = clientName === '—'
+    ? '—'
+    : allClientNames.length > 1
+      ? `${clientName} ومن معه`
+      : clientName;
+
+  // الطرف المعاكس
+  const opposingType = clientSideType === 'plaintiff' ? 'defendant' : 'plaintiff';
   const opposingNames = opponents
     .filter(o => o.party_type === opposingType)
     .map(o => o.name.trim())
@@ -296,38 +308,97 @@ const CaseDetail = () => {
     ? opposingNames[0]
     : opposingNames[0] + ' ومن معه';
 
+  // نوع الملف من الرمز
+  const parsedCase = parseCaseNumber(caseData.case_number || '');
+  const mappedCaseType = parsedCase?.code ? CASE_CODE_MAP[parsedCase.code] : null;
+  const displayCaseType = mappedCaseType || caseData.case_type;
+
   return (
     <div className="space-y-4 md:space-y-5">
-      {/* ── Header ── */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => navigate('/dashboard/cases')}>
+
+      {/* ══════════════════════════════════════════
+          بطاقة رأس الملف — تصميم احترافي
+      ══════════════════════════════════════════ */}
+      <div dir="rtl" className="rounded-xl border bg-card shadow-sm overflow-hidden">
+
+        {/* ─── شريط التنقل والإجراءات ─── */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b bg-muted/20">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Button
+              variant="ghost" size="icon"
+              className="h-8 w-8 shrink-0 rounded-lg"
+              onClick={() => navigate('/dashboard/cases')}
+            >
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <div className="min-w-0">
-              <h1 className="text-xl md:text-2xl font-bold text-foreground truncate">
-                لفائدة: {clientName}
+            <span className="text-xs text-muted-foreground hidden sm:block truncate">الملفات</span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap justify-end shrink-0">
+            {displayCaseType && (
+              <Badge variant="secondary" className="text-xs">{displayCaseType}</Badge>
+            )}
+            <Badge className={cn(
+              "text-xs",
+              caseData.status === 'active'
+                ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300'
+                : ''
+            )}>
+              {caseData.status === 'active' ? 'نشط' : caseData.status}
+            </Badge>
+            <Button
+              size="sm"
+              onClick={() => navigate(`/dashboard/document-generator?case_id=${id}`)}
+              className="gap-1.5 h-8 text-xs"
+            >
+              <FileText className="h-3.5 w-3.5" /> مستند جديد
+            </Button>
+          </div>
+        </div>
+
+        {/* ─── محتوى البطاقة ─── */}
+        <div className="px-4 py-4 space-y-3">
+
+          {/* رقم الملف + المحكمة */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 bg-primary/5 border border-primary/15 rounded-lg px-2.5 py-1">
+              <Scale className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span
+                dir="ltr"
+                className="text-sm font-mono font-semibold text-primary tracking-wider"
+                style={{ direction: 'ltr', textAlign: 'right', unicodeBidi: 'plaintext' }}
+              >
+                {displayCaseNumber(caseData.case_number) || '—'}
+              </span>
+            </div>
+            {caseData.court && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate max-w-[180px]">{caseData.court}</span>
+              </div>
+            )}
+          </div>
+
+          {/* لفائدة + ضد */}
+          <div className="space-y-1.5">
+            {/* الموكل */}
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded px-1.5 py-0.5">
+                لفائدة
+              </span>
+              <h1 className="text-base md:text-lg font-bold text-foreground leading-tight truncate">
+                {clientDisplayLabel}
               </h1>
-              <p className="text-sm text-muted-foreground mr-0">
-                ضد: {opposingLabel}
+            </div>
+            {/* الطرف الآخر */}
+            <div className="flex items-baseline gap-2">
+              <span className="text-xs font-medium text-rose-600 dark:text-rose-400 shrink-0 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5">
+                ضد
+              </span>
+              <p className="text-sm text-muted-foreground leading-tight truncate">
+                {opposingLabel}
               </p>
             </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {(() => {
-            const parsed = parseCaseNumber(caseData.case_number || '');
-            const mappedType = parsed?.code ? CASE_CODE_MAP[parsed.code] : null;
-            const displayType = mappedType || caseData.case_type;
-            return displayType ? <Badge variant="secondary">{displayType}</Badge> : null;
-          })()}
-          <Badge className={caseData.status === 'active' ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300' : ''}>
-            {caseData.status === 'active' ? 'نشط' : caseData.status}
-          </Badge>
-          <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${id}`)} className="gap-1">
-            <FileText className="h-4 w-4" /> مستند جديد
-          </Button>
         </div>
       </div>
 
