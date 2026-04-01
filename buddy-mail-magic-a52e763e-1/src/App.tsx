@@ -174,6 +174,7 @@ const App = () => {
   }, []);
 
   return (
+  <div dir="rtl" lang="ar" className="min-h-screen">
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
@@ -195,6 +196,7 @@ const App = () => {
       </LanguageProvider>
     </QueryClientProvider>
   </HelmetProvider>
+  </div>
   );
 };
 
