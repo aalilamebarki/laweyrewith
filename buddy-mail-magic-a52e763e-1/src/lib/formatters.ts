@@ -6,27 +6,25 @@
 const LOCALE = 'ar-u-nu-latn';
 
 /**
- * Display a Moroccan court case number so it reads RIGHT-TO-LEFT:
- * 317 ← 1402 ← 2025  (roll on the right, year on the left)
+ * عرض رقم الملف بالصيغة الصحيحة: رقم الملف / الرمز / السنة
+ * مثال: 764/2601/2026 (الرقم على اليمين، السنة على اليسار)
  *
- * Output is always "year/reg/roll" (e.g. 2025/1402/317) displayed with dir="ltr",
- * so the rightmost visible digit group is the roll number (317).
- *
- * Stored as either "317/1402/2025" (roll first) or "2025/1402/317" (year first).
- * Always outputs "year/reg/roll".
+ * التخزين قد يكون "764/2601/2026" أو "2026/2601/764".
+ * الإخراج دائماً: رقم/رمز/سنة (رقم الملف أولاً).
  */
 export const displayCaseNumber = (caseNumber: string | null | undefined): string => {
   if (!caseNumber) return '—';
-  const parts = caseNumber.split('/');
+  const parts = caseNumber.trim().split('/');
   if (parts.length !== 3) return caseNumber;
-  const allNumeric = parts.every(p => /^\d+$/.test(p.trim()));
+  const trimmed = parts.map(p => p.trim());
+  const allNumeric = trimmed.every(p => /^\d+$/.test(p));
   if (!allNumeric) return caseNumber;
-  const yearIdx = parts.findIndex(p => /^\d{4}$/.test(p.trim()) && parseInt(p) >= 2000);
+  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
   if (yearIdx === -1) return caseNumber;
-  // إذا السنة في الأخير (roll/reg/year) → اعكس ليصير year/reg/roll
-  if (yearIdx === 2) return [...parts].reverse().join('/');
-  // السنة في الأول بالفعل → أرجع كما هو
-  return caseNumber;
+  // إذا السنة في البداية (سنة/رمز/رقم) → اعكس إلى (رقم/رمز/سنة)
+  if (yearIdx === 0) return [...trimmed].reverse().join('/');
+  // السنة في الأخير بالفعل (رقم/رمز/سنة) → أرجع كما هو
+  return trimmed.join('/');
 };
 
 /** Format a date string or Date to Arabic weekday + date with Latin numerals */

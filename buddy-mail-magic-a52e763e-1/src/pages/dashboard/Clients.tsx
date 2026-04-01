@@ -15,7 +15,7 @@ import PageHeader from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
-import { formatPhoneMA } from '@/lib/formatters';
+import { formatPhoneMA, formatDateShort } from '@/lib/formatters';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useFeeStatements } from '@/hooks/useFeeStatements';
 import { useClientsPaginated, type ClientRecord } from '@/hooks/useClients';
@@ -325,7 +325,7 @@ const Clients = () => {
                             {caseCounts[c.id] || 0}
                           </Button>
                         </TableCell>
-                        <TableCell>{new Date(c.created_at).toLocaleDateString('ar-MA')}</TableCell>
+                        <TableCell>{formatDateShort(c.created_at)}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
                             <Button

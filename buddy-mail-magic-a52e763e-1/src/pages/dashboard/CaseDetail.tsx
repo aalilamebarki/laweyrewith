@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { displayCaseNumber } from '@/lib/formatters';
+import { displayCaseNumber, formatDateShort, formatDateFull } from '@/lib/formatters';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MahakimSyncStatus } from '@/components/cases/MahakimSyncStatus';
@@ -335,7 +335,7 @@ const CaseDetail = () => {
             <CalendarDays className={cn("h-5 w-5 shrink-0", s.urgent ? "text-orange-600" : "text-emerald-600")} />
             <div className="flex-1 min-w-0">
               <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
-                الجلسة القادمة — {new Date(nextSession.session_date + 'T00:00:00').toLocaleDateString('ar-MA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                الجلسة القادمة — {formatDateFull(nextSession.session_date + 'T00:00:00')}
                 {nextSession.session_time && <span dir="ltr"> — الساعة {nextSession.session_time}</span>}
                 {(nextSession as unknown).court_room && <span> — القاعة {(nextSession as unknown).court_room}</span>}
               </p>
@@ -440,12 +440,14 @@ const CaseDetail = () => {
                 </InfoRow>
                 <InfoRow label="رقم الملف">
                   {editingCaseNumber ? (
-                    <div className="flex items-center gap-1" dir="ltr">
+                    <div className="flex items-center gap-1" dir="rtl">
                       <Input
                         value={caseNumberEdit}
-                        onChange={e => setCaseNumberEdit(e.target.value)}
-                        className="h-7 w-32 text-xs text-center font-mono"
-                        placeholder="317/1402/2025"
+                        onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
+                        className="h-7 w-36 text-sm text-right font-mono"
+                        placeholder="41/1201/2025"
+                        dir="rtl"
+                        style={{ direction: 'rtl', textAlign: 'right' }}
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
@@ -464,8 +466,8 @@ const CaseDetail = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5" dir="ltr">
-                      <span className="font-mono font-semibold text-primary">{displayCaseNumber(caseData.case_number)}</span>
+                    <div className="flex items-center gap-1.5" dir="rtl">
+                      <span className="font-mono font-semibold text-primary" dir="rtl">{displayCaseNumber(caseData.case_number)}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>
@@ -473,7 +475,7 @@ const CaseDetail = () => {
                   )}
                 </InfoRow>
                 <InfoRow label="تاريخ التسجيل">
-                  <span dir="ltr">{new Date(caseData.created_at).toLocaleDateString('ar-MA')}</span>
+                  <span>{formatDateShort(caseData.created_at)}</span>
                 </InfoRow>
                 {caseData.description && (
                   <div className="pt-2 border-t border-border/60 mt-1">
@@ -587,9 +589,7 @@ const CaseDetail = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
                               <p className="font-semibold text-sm">
-                                {new Date(s.session_date + 'T00:00:00').toLocaleDateString('ar-MA', {
-                                  weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-                                })}
+                                {formatDateFull(s.session_date + 'T00:00:00')}
                               </p>
                               {s.session_time && (
                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -746,7 +746,7 @@ const CaseDetail = () => {
                     <TableBody>
                       {documents.map(doc => (
                         <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/document-generator?doc_id=${doc.id}`)}>
-                          <TableCell className="text-sm whitespace-nowrap">{new Date(doc.created_at).toLocaleDateString('ar-MA')}</TableCell>
+                          <TableCell className="text-sm whitespace-nowrap">{formatDateShort(doc.created_at)}</TableCell>
                           <TableCell><Badge variant="outline" className="text-xs">{doc.doc_type}</Badge></TableCell>
                           <TableCell className="text-sm font-medium">{doc.title}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{doc.next_court || '—'}</TableCell>
