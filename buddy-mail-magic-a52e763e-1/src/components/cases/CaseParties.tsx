@@ -62,8 +62,8 @@ export const PARTY_TYPES = [
 
 // تسميات خاصة بأنواع الملفات (رمز الملف → صفة الطرف → تسمية مخصصة)
 const CODE_PARTY_LABELS: Record<string, Partial<Record<string, string>>> = {
-  '1403': { plaintiff: 'متعرض', defendant: 'طالب التحفيظ' },
-  '1453': { plaintiff: 'متعرض', defendant: 'طالب التحفيظ' }, // الاستئنافي
+  '1403': { plaintiff: 'طالب التحفيظ', defendant: 'متعرض' },
+  '1453': { plaintiff: 'طالب التحفيظ', defendant: 'متعرض' }, // الاستئنافي
 };
 
 // استخراج الرمز من رقم الملف (رقم/رمز/سنة)
