@@ -4,6 +4,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation, Location } from 'react-router-dom';
 import { useAuth, AppRole } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { cn } from '@/lib/utils';
 import {
   Scale, LayoutDashboard, Gavel, CalendarDays, Users,
@@ -49,7 +50,7 @@ const menuGroups: MenuGroup[] = [
     items: [
       {
         icon: LayoutDashboard,
-        label: 'الرئيسية',
+        label: 'nav.home',
         path: '/dashboard',
         roles: ['director', 'partner', 'clerk', 'content_writer', 'trainee', 'procedures_clerk', 'accountant'],
         iconColor: 'text-blue-500',
@@ -57,47 +58,47 @@ const menuGroups: MenuGroup[] = [
     ],
   },
   {
-    label: 'إدارة الملفات',
+    label: 'group.caseManagement',
     collapsible: false,
     items: [
       {
         icon: Gavel,
-        label: 'الملفات',
+        label: 'nav.cases',
         path: '/dashboard/cases',
         roles: ['director', 'partner', 'clerk', 'trainee'],
         iconColor: 'text-indigo-500',
       },
       {
         icon: CalendarDays,
-        label: 'يومية الجلسات',
+        label: 'nav.sessions',
         path: '/dashboard/court-sessions',
         roles: ['director', 'partner', 'clerk', 'trainee', 'procedures_clerk'],
         iconColor: 'text-cyan-500',
       },
       {
         icon: Users,
-        label: 'الموكلين',
+        label: 'nav.clients',
         path: '/dashboard/clients',
         roles: ['director', 'partner', 'clerk'],
         iconColor: 'text-emerald-500',
       },
       {
         icon: ListTodo,
-        label: 'المهام',
+        label: 'nav.tasks',
         path: '/dashboard/tasks',
         roles: ['director', 'partner', 'clerk', 'trainee'],
         iconColor: 'text-violet-500',
       },
       {
         icon: Shield,
-        label: 'الآجال القانونية',
+        label: 'nav.deadlines',
         path: '/dashboard/legal-deadlines',
         roles: ['director', 'partner', 'clerk', 'procedures_clerk'],
         iconColor: 'text-red-500',
       },
       {
         icon: MapPin,
-        label: 'خريطة المحاكم',
+        label: 'nav.courtMap',
         path: '/court-map',
         roles: ['director', 'partner', 'clerk', 'trainee', 'procedures_clerk'],
         iconColor: 'text-rose-500',
@@ -105,33 +106,33 @@ const menuGroups: MenuGroup[] = [
     ],
   },
   {
-    label: 'المالية والوثائق',
+    label: 'group.financeAndDocs',
     collapsible: false,
     items: [
       {
         icon: DollarSign,
-        label: 'الفوترة والمالية',
+        label: 'nav.billing',
         path: '/dashboard/billing',
         roles: ['director', 'partner', 'accountant'],
         iconColor: 'text-green-500',
       },
       {
         icon: FileSignature,
-        label: 'مولّد المستندات',
+        label: 'nav.docGenerator',
         path: '/dashboard/document-generator',
         roles: ['director', 'partner', 'clerk', 'trainee'],
         iconColor: 'text-purple-500',
       },
       {
         icon: BookOpen,
-        label: 'قوالب المستندات',
+        label: 'nav.docTemplates',
         path: '/dashboard/document-templates',
         roles: ['director', 'partner', 'clerk'],
         iconColor: 'text-orange-500',
       },
       {
         icon: Stamp,
-        label: 'الترويسات',
+        label: 'nav.letterheads',
         path: '/dashboard/letterheads',
         roles: ['director', 'partner'],
         iconColor: 'text-rose-500',
@@ -139,40 +140,40 @@ const menuGroups: MenuGroup[] = [
     ],
   },
   {
-    label: 'المحتوى',
+    label: 'group.content',
     collapsible: true,
     items: [
       {
         icon: FileText,
-        label: 'المقالات',
+        label: 'nav.articles',
         path: '/dashboard/articles',
         roles: ['director', 'partner', 'content_writer'],
         iconColor: 'text-amber-500',
       },
       {
         icon: BookOpen,
-        label: 'قاعدة المعرفة',
+        label: 'nav.knowledge',
         path: '/dashboard/knowledge-base',
         roles: ['director', 'partner'],
         iconColor: 'text-teal-500',
       },
       {
         icon: Scale,
-        label: 'قرارات النقض',
+        label: 'nav.cassation',
         path: '/dashboard/cassation',
         roles: ['director', 'partner'],
         iconColor: 'text-amber-600',
       },
       {
         icon: Brain,
-        label: 'البحث الدلالي',
+        label: 'nav.semanticSearch',
         path: '/dashboard/ruling-search',
         roles: ['director', 'partner', 'clerk'],
         iconColor: 'text-indigo-600',
       },
       {
         icon: Mail,
-        label: 'النشرة البريدية',
+        label: 'nav.newsletter',
         path: '/dashboard/newsletter',
         roles: ['director', 'content_writer'],
         iconColor: 'text-sky-500',
@@ -180,47 +181,47 @@ const menuGroups: MenuGroup[] = [
     ],
   },
   {
-    label: 'التحليل والإدارة',
+    label: 'group.adminAndAnalysis',
     collapsible: true,
     items: [
       {
         icon: BarChart3,
-        label: 'الإحصائيات',
+        label: 'nav.analytics',
         path: '/dashboard/analytics',
         roles: ['director', 'partner'],
         iconColor: 'text-violet-500',
       },
       {
         icon: FileBarChart,
-        label: 'التقارير',
+        label: 'nav.reports',
         path: '/dashboard/reports',
         roles: ['director'],
         iconColor: 'text-orange-500',
       },
       {
         icon: UserCog,
-        label: 'المستخدمون',
+        label: 'nav.users',
         path: '/dashboard/users',
         roles: ['director'],
         iconColor: 'text-slate-500',
       },
       {
         icon: Globe,
-        label: 'إعدادات SEO',
+        label: 'nav.seo',
         path: '/dashboard/seo',
         roles: ['director', 'content_writer'],
         iconColor: 'text-lime-500',
       },
       {
         icon: ScrollText,
-        label: 'سجل النشاط',
+        label: 'nav.auditLog',
         path: '/dashboard/audit-log',
         roles: ['director'],
         iconColor: 'text-neutral-500',
       },
       {
         icon: ShieldCheck,
-        label: 'إدارة التراخيص',
+        label: 'nav.licenses',
         path: '/dashboard/licenses',
         roles: ['director'],
         iconColor: 'text-emerald-500',
@@ -232,14 +233,14 @@ const menuGroups: MenuGroup[] = [
 const settingsItems: MenuItem[] = [
   {
     icon: Settings,
-    label: 'الإعدادات',
+    label: 'nav.settings',
     path: '/dashboard/settings',
     roles: ['director', 'partner'],
     iconColor: 'text-muted-foreground',
   },
   {
     icon: User,
-    label: 'الملف الشخصي',
+    label: 'nav.profile',
     path: '/dashboard/profile',
     roles: ['director', 'partner', 'clerk', 'content_writer', 'client', 'trainee', 'procedures_clerk', 'accountant'],
     iconColor: 'text-muted-foreground',
@@ -248,42 +249,42 @@ const settingsItems: MenuItem[] = [
 
 const quickActionsMap: Partial<Record<AppRole, QuickAction[]>> = {
   director: [
-    { icon: Gavel, label: 'الملفات', path: '/dashboard/cases' },
-    { icon: CalendarDays, label: 'الجلسات', path: '/dashboard/court-sessions' },
-    { icon: ListTodo, label: 'المهام', path: '/dashboard/tasks' },
-    { icon: DollarSign, label: 'المالية', path: '/dashboard/billing' },
+    { icon: Gavel, label: 'quick.cases', path: '/dashboard/cases' },
+    { icon: CalendarDays, label: 'quick.sessions', path: '/dashboard/court-sessions' },
+    { icon: ListTodo, label: 'quick.tasks', path: '/dashboard/tasks' },
+    { icon: DollarSign, label: 'quick.billing', path: '/dashboard/billing' },
   ],
   partner: [
-    { icon: Gavel, label: 'الملفات', path: '/dashboard/cases' },
-    { icon: CalendarDays, label: 'الجلسات', path: '/dashboard/court-sessions' },
-    { icon: ListTodo, label: 'المهام', path: '/dashboard/tasks' },
-    { icon: DollarSign, label: 'المالية', path: '/dashboard/billing' },
+    { icon: Gavel, label: 'quick.cases', path: '/dashboard/cases' },
+    { icon: CalendarDays, label: 'quick.sessions', path: '/dashboard/court-sessions' },
+    { icon: ListTodo, label: 'quick.tasks', path: '/dashboard/tasks' },
+    { icon: DollarSign, label: 'quick.billing', path: '/dashboard/billing' },
   ],
   clerk: [
-    { icon: Gavel, label: 'الملفات', path: '/dashboard/cases' },
-    { icon: CalendarDays, label: 'الجلسات', path: '/dashboard/court-sessions' },
-    { icon: Shield, label: 'الآجال', path: '/dashboard/legal-deadlines' },
-    { icon: ListTodo, label: 'المهام', path: '/dashboard/tasks' },
+    { icon: Gavel, label: 'quick.cases', path: '/dashboard/cases' },
+    { icon: CalendarDays, label: 'quick.sessions', path: '/dashboard/court-sessions' },
+    { icon: Shield, label: 'nav.deadlines', path: '/dashboard/legal-deadlines' },
+    { icon: ListTodo, label: 'quick.tasks', path: '/dashboard/tasks' },
   ],
   procedures_clerk: [
-    { icon: CalendarDays, label: 'الجلسات', path: '/dashboard/court-sessions' },
-    { icon: Shield, label: 'الآجال', path: '/dashboard/legal-deadlines' },
-    { icon: MapPin, label: 'خريطة المحاكم', path: '/court-map' },
+    { icon: CalendarDays, label: 'quick.sessions', path: '/dashboard/court-sessions' },
+    { icon: Shield, label: 'nav.deadlines', path: '/dashboard/legal-deadlines' },
+    { icon: MapPin, label: 'nav.courtMap', path: '/court-map' },
   ],
   trainee: [
-    { icon: Gavel, label: 'ملفاتي', path: '/dashboard/cases' },
-    { icon: CalendarDays, label: 'الجلسات', path: '/dashboard/court-sessions' },
-    { icon: ListTodo, label: 'مهامي', path: '/dashboard/tasks' },
-    { icon: MapPin, label: 'خريطة المحاكم', path: '/court-map' },
+    { icon: Gavel, label: 'quick.myCases', path: '/dashboard/cases' },
+    { icon: CalendarDays, label: 'quick.sessions', path: '/dashboard/court-sessions' },
+    { icon: ListTodo, label: 'quick.myTasks', path: '/dashboard/tasks' },
+    { icon: MapPin, label: 'nav.courtMap', path: '/court-map' },
   ],
   accountant: [
-    { icon: LayoutDashboard, label: 'لوحة التحكم', path: '/dashboard' },
-    { icon: DollarSign, label: 'الفوترة والمالية', path: '/dashboard/billing' },
+    { icon: LayoutDashboard, label: 'nav.dashboard', path: '/dashboard' },
+    { icon: DollarSign, label: 'nav.billing', path: '/dashboard/billing' },
   ],
   content_writer: [
-    { icon: FileText, label: 'المقالات', path: '/dashboard/articles' },
-    { icon: Mail, label: 'النشرة', path: '/dashboard/newsletter' },
-    { icon: Globe, label: 'SEO', path: '/dashboard/seo' },
+    { icon: FileText, label: 'nav.articles', path: '/dashboard/articles' },
+    { icon: Mail, label: 'nav.newsletter', path: '/dashboard/newsletter' },
+    { icon: Globe, label: 'nav.seo', path: '/dashboard/seo' },
   ],
 };
 
@@ -295,35 +296,38 @@ const NavItem = ({
   item: MenuItem;
   isActive: boolean;
   onClick?: () => void;
-}) => (
-  <Link
-    to={item.path}
-    onClick={onClick}
-    data-testid={`nav-${item.path.replace('/dashboard/', '').replace('/', '-')}`}
-    className={cn(
-      'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 relative',
-      isActive
-        ? 'bg-primary/10 text-primary font-semibold'
-        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-    )}
-  >
-    {isActive && (
-      <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />
-    )}
-    <item.icon
+}) => {
+  const { t } = useLanguage();
+  return (
+    <Link
+      to={item.path}
+      onClick={onClick}
+      data-testid={`nav-${item.path.replace('/dashboard/', '').replace('/', '-')}`}
       className={cn(
-        'h-4 w-4 shrink-0 transition-colors',
-        isActive ? 'text-primary' : (item.iconColor || 'text-muted-foreground')
+        'group flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 relative',
+        isActive
+          ? 'bg-primary/10 text-primary font-semibold'
+          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
       )}
-    />
-    <span className="flex-1 truncate">{item.label}</span>
-    {item.badge && (
-      <Badge variant="secondary" className="h-4 px-1.5 text-[10px] font-semibold shrink-0">
-        {item.badge}
-      </Badge>
-    )}
-  </Link>
-);
+    >
+      {isActive && (
+        <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />
+      )}
+      <item.icon
+        className={cn(
+          'h-4 w-4 shrink-0 transition-colors',
+          isActive ? 'text-primary' : (item.iconColor || 'text-muted-foreground')
+        )}
+      />
+      <span className="flex-1 truncate">{t(item.label)}</span>
+      {item.badge && (
+        <Badge variant="secondary" className="h-4 px-1.5 text-[10px] font-semibold shrink-0">
+          {item.badge}
+        </Badge>
+      )}
+    </Link>
+  );
+};
 
 const NavGroup = ({
   group,
@@ -336,6 +340,7 @@ const NavGroup = ({
   role: AppRole | null;
   onNavigate?: () => void;
 }) => {
+  const { t } = useLanguage();
   const visibleItems = role
     ? group.items.filter(item => item.roles.includes(role))
     : [];
@@ -361,7 +366,7 @@ const NavGroup = ({
             'text-[10px] font-bold uppercase tracking-widest',
             isAnyActive ? 'text-primary/60' : 'text-muted-foreground/50'
           )}>
-            {group.label}
+            {t(group.label)}
           </span>
           {group.collapsible && (
             collapsed
@@ -395,6 +400,7 @@ const QuickActions = ({
   location: Location;
   onNavigate?: () => void;
 }) => {
+  const { t } = useLanguage();
   if (!role) return null;
   const actions = quickActionsMap[role];
   if (!actions || actions.length === 0) return null;
@@ -404,7 +410,7 @@ const QuickActions = ({
       <div className="flex items-center gap-1.5 mb-2 px-0.5">
         <Zap className="h-3 w-3 text-amber-500" />
         <span className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest">
-          إجراءات سريعة
+          {t('dashboard.quickActions')}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
@@ -424,7 +430,7 @@ const QuickActions = ({
             >
               <action.icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary' : '')} />
               <span className="text-[10px] font-medium leading-none truncate w-full text-center">
-                {action.label}
+                {t(action.label)}
               </span>
             </Link>
           );
@@ -443,6 +449,7 @@ const SidebarContent = ({
 }) => {
   const location = useLocation();
   const { signOut, user, role } = useAuth();
+  const { t, lang } = useLanguage();
 
   const initials = (user?.user_metadata?.full_name || user?.email || 'U')
     .split(' ')
@@ -451,15 +458,15 @@ const SidebarContent = ({
     .toUpperCase()
     .slice(0, 2);
 
-  const roleLabel: Partial<Record<AppRole, string>> = {
-    director: 'مدير',
-    partner: 'شريك',
-    clerk: 'كاتب',
-    content_writer: 'محرر',
-    client: 'موكل',
-    trainee: 'متدرب',
-    procedures_clerk: 'كاتب إجراءات',
-    accountant: 'محاسب',
+  const roleLabel: Partial<Record<AppRole, { ar: string; fr: string }>> = {
+    director:          { ar: 'مدير',             fr: 'Directeur' },
+    partner:           { ar: 'شريك',             fr: 'Associé' },
+    clerk:             { ar: 'كاتب',             fr: 'Greffier' },
+    content_writer:    { ar: 'محرر',             fr: 'Rédacteur' },
+    client:            { ar: 'موكل',             fr: 'Client' },
+    trainee:           { ar: 'متدرب',            fr: 'Stagiaire' },
+    procedures_clerk:  { ar: 'كاتب إجراءات',    fr: 'Clerc de procédures' },
+    accountant:        { ar: 'محاسب',            fr: 'Comptable' },
   };
 
   const roleColor: Partial<Record<AppRole, string>> = {
@@ -488,7 +495,7 @@ const SidebarContent = ({
           </div>
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-foreground leading-none">محاماة ذكية</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">نظام إدارة المكتب</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">{t('sidebar.systemTitle')}</p>
           </div>
         </Link>
         <div className="flex items-center gap-1">
@@ -521,7 +528,7 @@ const SidebarContent = ({
             'text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0',
             (role && roleColor[role]) || 'bg-muted text-muted-foreground'
           )}>
-            {(role && roleLabel[role]) || role}
+            {(role && roleLabel[role]?.[lang]) || role}
           </span>
         </Link>
       </div>
@@ -592,11 +599,11 @@ const SidebarContent = ({
                 className="w-full justify-start gap-2.5 text-muted-foreground hover:text-foreground text-xs h-8 rounded-lg"
               >
                 <Home className="h-3.5 w-3.5" />
-                الموقع الرئيسي
+                {t('sidebar.mainSite')}
               </Button>
             </Link>
           </TooltipTrigger>
-          <TooltipContent side="left">العودة للموقع العام</TooltipContent>
+          <TooltipContent side="left">{t('sidebar.backToSite')}</TooltipContent>
         </Tooltip>
 
         <Button
@@ -607,7 +614,7 @@ const SidebarContent = ({
           data-testid="btn-signout"
         >
           <LogOut className="h-3.5 w-3.5" />
-          تسجيل الخروج
+          {t('nav.logout')}
         </Button>
       </div>
     </div>
