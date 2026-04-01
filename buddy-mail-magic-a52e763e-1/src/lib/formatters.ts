@@ -12,6 +12,7 @@ const LOCALE = 'ar-u-nu-latn';
  * التخزين قد يكون "764/2601/2026" أو "2026/2601/764".
  * الإخراج دائماً: رقم/رمز/سنة (رقم الملف أولاً).
  */
+// يعرض رقم الملف بالترتيب سنة/رمز/رقم (مثل بوابة محاكم) بغض النظر عن ترتيب التخزين
 export const displayCaseNumber = (caseNumber: string | null | undefined): string => {
   if (!caseNumber) return '—';
   const parts = caseNumber.trim().split('/');
@@ -21,9 +22,12 @@ export const displayCaseNumber = (caseNumber: string | null | undefined): string
   if (!allNumeric) return caseNumber;
   const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
   if (yearIdx === -1) return caseNumber;
-  // إذا السنة في البداية (سنة/رمز/رقم) → اعكس إلى (رقم/رمز/سنة)
-  if (yearIdx === 0) return [...trimmed].reverse().join('/');
-  // السنة في الأخير بالفعل (رقم/رمز/سنة) → أرجع كما هو
+  // دائماً اعرض بالترتيب: سنة/رمز/رقم (مثل محاكم.ما)
+  if (yearIdx === 2) {
+    // مُخزَّن كـ رقم/رمز/سنة → اعكس للعرض
+    return [...trimmed].reverse().join('/');
+  }
+  // مُخزَّن مسبقاً كـ سنة/رمز/رقم → أرجع كما هو
   return trimmed.join('/');
 };
 

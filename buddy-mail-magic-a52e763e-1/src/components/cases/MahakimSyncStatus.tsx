@@ -85,6 +85,10 @@ export const MahakimSyncStatus = ({
 }: MahakimSyncStatusProps) => {
   const [expanded, setExpanded]           = useState(false);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
+  const [syncForce, setSyncForce]          = useState(false);
+
+  const openForceDialog = () => { setSyncForce(true);  setSyncDialogOpen(true); };
+  const openNormalDialog = () => { setSyncForce(false); setSyncDialogOpen(true); };
 
   const isActive         = syncing || latestJob?.status === 'scraping' || latestJob?.status === ('running' as any);
   const isQueued         = !syncing && latestJob?.status === 'queued';
@@ -134,7 +138,7 @@ export const MahakimSyncStatus = ({
       {isQueued && (
         <QueuedBanner
           scheduledAfter={latestJob?.scheduled_after || scheduledAfter || null}
-          onForceRetry={onForceRetry ? () => setSyncDialogOpen(true) : undefined}
+          onForceRetry={onForceRetry ? openForceDialog : undefined}
         />
       )}
 
@@ -142,7 +146,7 @@ export const MahakimSyncStatus = ({
       {outsideHours && !isQueued && !isActive && (
         <OutsideHoursBanner
           scheduledAfter={scheduledAfter}
-          onForceRetry={onForceRetry ? () => setSyncDialogOpen(true) : undefined}
+          onForceRetry={onForceRetry ? openForceDialog : undefined}
         />
       )}
 
@@ -164,7 +168,7 @@ export const MahakimSyncStatus = ({
           errorType={errorType}
           caseNumber={caseNumber}
           courtName={courtName}
-          onRetry={() => setSyncDialogOpen(true)}
+          onRetry={openNormalDialog}
           onOpenPortal={onOpenPortal}
         />
       )}
@@ -180,7 +184,7 @@ export const MahakimSyncStatus = ({
           <Button
             variant="ghost" size="sm"
             className="h-7 text-[10px] text-muted-foreground hover:text-foreground gap-1"
-            onClick={() => setSyncDialogOpen(true)}
+            onClick={openNormalDialog}
           >
             <RefreshCw className="h-3 w-3" /> إعادة المزامنة
           </Button>
@@ -202,7 +206,13 @@ export const MahakimSyncStatus = ({
         initialCaseNumber={caseNumber}
         courtName={courtName}
         latestJob={latestJob}
-        onConfirm={onSync}
+        onConfirm={(ac, fic) => {
+          if (syncForce && onForceRetry) {
+            onForceRetry(caseNumber, ac, fic);
+          } else {
+            onSync(ac, fic);
+          }
+        }}
       />
     </div>
   );
