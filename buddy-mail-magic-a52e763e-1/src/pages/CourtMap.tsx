@@ -914,19 +914,29 @@ const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selecte
               'border rounded-xl overflow-hidden transition-all',
               isSelected ? 'border-primary/40 bg-primary/[0.03]' : 'border-border/30 bg-card'
             )}>
-            <button
-              onClick={() => toggleExpand(ac._idx)}
-              className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors"
-            >
-              <div className={cn('p-1.5 rounded-lg', categoryBadgeColor[ac.category])}>
+            <div className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
+              {/* الأيقونة — تُوسِّع عند النقر */}
+              <button
+                onClick={() => toggleExpand(ac._idx)}
+                className={cn('p-1.5 rounded-lg shrink-0', categoryBadgeColor[ac.category])}
+              >
                 {ac.category === 'civil' ? <Landmark className="h-4 w-4" /> :
                  ac.category === 'commercial' ? <Briefcase className="h-4 w-4" /> :
                  <ShieldCheck className="h-4 w-4" />}
-              </div>
-              <div className="flex-1 text-right min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{ac.label}</p>
+              </button>
+
+              {/* اسم المحكمة — رابط للصفحة التفصيلية */}
+              <Link
+                to={`/court-map/${generateCourtSlug(ac.label)}`}
+                className="flex-1 text-right min-w-0 group"
+              >
+                <p className="text-sm font-semibold text-foreground truncate group-hover:text-primary group-hover:underline transition-colors">
+                  {ac.label}
+                </p>
                 <p className="text-[10px] text-muted-foreground">{ac.primaryCourts.length} محكمة ابتدائية</p>
-              </div>
+              </Link>
+
+              {/* إحصائيات المستخدم */}
               {isLoggedIn && stat && (stat.cases > 0 || stat.sessions > 0) && (
                 <div className="flex items-center gap-1.5 shrink-0">
                   {stat.cases > 0 && (
@@ -941,16 +951,26 @@ const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selecte
                   )}
                 </div>
               )}
-              <span
-                role="button"
+
+              {/* زر الإحصاء الجانبي */}
+              <button
                 onClick={(e) => { e.stopPropagation(); onSelectCourt('appellate', ac._idx); }}
                 className="p-1 rounded hover:bg-primary/10 transition-colors shrink-0 cursor-pointer"
                 title="تفاصيل"
               >
                 <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
-              </span>
-              {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
-            </button>
+              </button>
+
+              {/* زر التوسيع/الطي */}
+              <button
+                onClick={() => toggleExpand(ac._idx)}
+                className="p-1 rounded hover:bg-accent transition-colors shrink-0"
+              >
+                {expanded
+                  ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+              </button>
+            </div>
 
             <AnimatePresence>
               {expanded && (
