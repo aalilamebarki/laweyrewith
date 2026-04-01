@@ -25,6 +25,7 @@ import { SyncDialog } from './mahakim/SyncDialog';
 import type { MahakimSyncStatusProps } from './mahakim/types';
 import type { SyncJob, ErrorType } from '@/hooks/useMahakimSync';
 import { getFriendlyError } from '@/hooks/useMahakimSync';
+import { CASE_CODE_MAP } from '@/lib/court-mapping';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -40,20 +41,28 @@ function isPenalCaseNumber(caseNumber: string): boolean {
   return !isNaN(code) && code >= 2000 && code <= 4999;
 }
 
-/** تسمية نوع الملف الجزائي */
+/** تسمية نوع الملف الجزائي — يعتمد على الجدول الرسمي لبوابة محاكم */
 function getPenalTypeName(caseNumber: string): string {
   const parts = caseNumber?.split('/');
   if (parts?.length !== 3) return 'زجري';
-  const code = parseInt(parts[1], 10);
-  if (code >= 2100 && code <= 2199) return 'جنحي عادي/تلبسي';
+  const codeStr = parts[1].trim();
+  // ابحث أولاً في الجدول الرسمي الكامل
+  const label = CASE_CODE_MAP[codeStr];
+  if (label) return label;
+  // فولباك: تصنيف حسب المجموعة
+  const code = parseInt(codeStr, 10);
+  if (code >= 2100 && code <= 2199) return 'جنحي';
   if (code >= 2200 && code <= 2299) return 'جنحي أحداث';
   if (code >= 2300 && code <= 2399) return 'تحقيق';
   if (code >= 2400 && code <= 2499) return 'جنح وحوادث السير';
+  if (code >= 2500 && code <= 2599) return 'جنائي متنوع';
+  if (code >= 2600 && code <= 2699) return 'جنحي/جنايات';
+  if (code >= 2700 && code <= 2799) return 'غرفة المشورة الجنائية';
   if (code >= 2800 && code <= 2899) return 'جنحي استئنافي';
   if (code >= 2900 && code <= 2999) return 'شكاية مباشرة';
-  if (code >= 3000 && code <= 3299) return 'شكايات ومحاضر';
-  if (code >= 4000 && code <= 4199) return 'تنفيذ زجري';
-  if (code >= 2000 && code <= 2999) return 'زجري';
+  if (code >= 3100 && code <= 3199) return 'شكايات';
+  if (code >= 3200 && code <= 3299) return 'محاضر';
+  if (code >= 4100 && code <= 4199) return 'تنفيذ زجري';
   return 'زجري';
 }
 
