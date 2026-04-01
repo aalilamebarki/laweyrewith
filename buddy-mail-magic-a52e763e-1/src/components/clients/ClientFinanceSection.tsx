@@ -95,7 +95,7 @@ const ClientFinanceSection = ({ clientId, invoices, statements }: Props) => {
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-medium">{stmt.statement_number}</span>
                     <span className="text-[10px] text-muted-foreground">
-                      {new Date(stmt.created_at).toLocaleDateString('ar-MA')}
+                      {formatDateShort(stmt.created_at)}
                     </span>
                   </div>
                   <div className="flex justify-between text-[10px]">
@@ -124,7 +124,7 @@ const ClientFinanceSection = ({ clientId, invoices, statements }: Props) => {
               <div key={inv.id} className="flex justify-between items-center text-[10px] rounded border px-2 py-1.5">
                 <span className="font-medium">{inv.invoice_number}</span>
                 <span className="text-primary font-bold">{formatAmount(Number(inv.amount))} د</span>
-                <span className="text-muted-foreground">{new Date(inv.created_at).toLocaleDateString('ar-MA')}</span>
+                <span className="text-muted-foreground">{formatDateShort(inv.created_at)}</span>
               </div>
             ))}
             {clientInvoices.length > 5 && (

@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle } from 'lucide-react';
 import { apiDelete } from '@/lib/api';
+import { displayCaseNumber, formatDateShort } from '@/lib/formatters';
 import { useCasesPaginated } from '@/hooks/useCases';
 import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
@@ -294,7 +295,7 @@ const Cases = () => {
                       <TableCell>{getOpposingLabel(c)}</TableCell>
                       <TableCell>{c.case_type || '—'}</TableCell>
                       <TableCell>{c.court || '—'}</TableCell>
-                      <TableCell dir="ltr" className="text-center">{c.case_number || '—'}</TableCell>
+                      <TableCell className="text-right font-mono text-sm" dir="rtl">{displayCaseNumber(c.case_number) || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <StatusBadge status={c.status} />
@@ -310,7 +311,7 @@ const Cases = () => {
                           )}
                         </div>
                       </TableCell>
-                      <TableCell>{new Date(c.created_at).toLocaleDateString('ar-MA')}</TableCell>
+                      <TableCell>{formatDateShort(c.created_at)}</TableCell>
                       <TableCell>
                         <div className="flex gap-1">
                           {needsPartyAssign(c) && (
