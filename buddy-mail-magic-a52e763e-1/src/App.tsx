@@ -38,6 +38,13 @@ const LegalFeeCalculator = lazy(() => import("./pages/LegalFeeCalculator"));
 const CaseTracker = lazy(() => import("./pages/CaseTracker"));
 const CourtMap = lazy(() => import("./pages/CourtMap"));
 const CourtDetail = lazy(() => import("./pages/CourtDetail"));
+const CourtNaqd = lazy(() => import("./pages/court-subpages/CourtNaqd"));
+const CourtDegrees = lazy(() => import("./pages/court-subpages/CourtDegrees"));
+const CourtJurisdiction = lazy(() => import("./pages/court-subpages/CourtJurisdiction"));
+const CourtCommercial = lazy(() => import("./pages/court-subpages/CourtCommercial"));
+const CourtAdministrative = lazy(() => import("./pages/court-subpages/CourtAdministrative"));
+const CourtFileCodes = lazy(() => import("./pages/court-subpages/CourtFileCodes"));
+const CourtDifficulties = lazy(() => import("./pages/court-subpages/CourtDifficulties"));
 const AIConsultation = lazy(() => import("./pages/AIConsultation"));
 const About = lazy(() => import("./pages/About"));
 const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
@@ -113,6 +120,13 @@ const AnimatedRoutes = () => {
           <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
           <Route path="/case-tracker" element={<CaseTracker />} />
           <Route path="/court-map" element={<CourtMap />} />
+          <Route path="/court-map/محكمة-النقض" element={<CourtNaqd />} />
+          <Route path="/court-map/درجات-التقاضي" element={<CourtDegrees />} />
+          <Route path="/court-map/الاختصاص-القضائي" element={<CourtJurisdiction />} />
+          <Route path="/court-map/المحاكم-التجارية" element={<CourtCommercial />} />
+          <Route path="/court-map/المحاكم-الادارية" element={<CourtAdministrative />} />
+          <Route path="/court-map/رموز-الملفات-القضائية" element={<CourtFileCodes />} />
+          <Route path="/court-map/صعوبات-المقاولة" element={<CourtDifficulties />} />
           <Route path="/court-map/:courtSlug" element={<CourtDetail />} />
           <Route path="/ai-consultation" element={<AIConsultation />} />
           <Route path="/about" element={<About />} />

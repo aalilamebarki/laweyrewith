@@ -661,6 +661,46 @@ const CourtMap = () => {
           </div>
         </div>
 
+        {/* LEGAL GUIDE SUBPAGES */}
+        <section className="container mx-auto px-4 py-8 border-b border-border/20">
+          <div className="flex items-center gap-2 mb-5">
+            <BookOpen className="h-5 w-5 text-primary" />
+            <h2 className="text-base font-bold text-foreground">الدليل القانوني التنظيمي — القانون 38.15</h2>
+            <Badge variant="outline" className="text-[10px] mr-auto">7 مواضيع</Badge>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            {[
+              { slug: 'محكمة-النقض', title: 'محكمة النقض', desc: 'الغرف الثماني · شروط الطعن · وسائل النقض', icon: Scale, color: 'rose' },
+              { slug: 'درجات-التقاضي', title: 'درجات التقاضي', desc: 'الابتدائية · الاستئناف · النقض · الأجال', icon: Layers, color: 'blue' },
+              { slug: 'الاختصاص-القضائي', title: 'الاختصاص القضائي', desc: 'النوعي · المحلي · القيمي · تنازع الاختصاص', icon: Scale, color: 'violet' },
+              { slug: 'المحاكم-التجارية', title: 'المحاكم التجارية', desc: 'التوزيع الجغرافي · الاختصاص · المسطرة', icon: Briefcase, color: 'amber' },
+              { slug: 'المحاكم-الادارية', title: 'المحاكم الإدارية', desc: 'الطعن بالإلغاء · التعويض · الوظيفة العمومية', icon: ShieldCheck, color: 'emerald' },
+              { slug: 'رموز-الملفات-القضائية', title: 'رموز الملفات', desc: 'دليل تفاعلي شامل لأكواد الملفات القضائية', icon: Hash, color: 'indigo' },
+              { slug: 'صعوبات-المقاولة', title: 'صعوبات المقاولة', desc: 'الإنقاذ · التسوية · التصفية القضائية', icon: GitBranch, color: 'orange' },
+            ].map(({ slug, title, desc, icon: Icon, color }) => {
+              const colorMap: Record<string, string> = {
+                rose: 'bg-rose-500/8 border-rose-500/20 hover:border-rose-500/40 text-rose-600',
+                blue: 'bg-blue-500/8 border-blue-500/20 hover:border-blue-500/40 text-blue-600',
+                violet: 'bg-violet-500/8 border-violet-500/20 hover:border-violet-500/40 text-violet-600',
+                amber: 'bg-amber-500/8 border-amber-500/20 hover:border-amber-500/40 text-amber-600',
+                emerald: 'bg-emerald-500/8 border-emerald-500/20 hover:border-emerald-500/40 text-emerald-600',
+                indigo: 'bg-indigo-500/8 border-indigo-500/20 hover:border-indigo-500/40 text-indigo-600',
+                orange: 'bg-orange-500/8 border-orange-500/20 hover:border-orange-500/40 text-orange-600',
+              };
+              return (
+                <Link key={slug} to={`/court-map/${slug}`}
+                  className={cn('group flex gap-3 p-4 rounded-xl border transition-all duration-200', colorMap[color])}>
+                  <Icon className="h-5 w-5 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">{title}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">{desc}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         {/* CONTENT */}
         <main className="container mx-auto px-4 py-8">
           <div className="flex flex-col lg:flex-row gap-6">

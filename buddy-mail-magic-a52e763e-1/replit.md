@@ -228,6 +228,25 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - (removed: db:push, db:studio — migrated to Supabase)
 - `npm run build` — Build frontend to `dist/`
 
+## Court Map — Public Legal Guide Pages
+Static informational pages at `/court-map/*` — fully SEO-optimized with JSON-LD structured data (Article + BreadcrumbList + FAQPage), Helmet meta tags, canonical URLs, and OG/Twitter cards. All use `CourtSubpageLayout` shared shell.
+
+| Route | Page | Content |
+|---|---|---|
+| `/court-map` | CourtMap.tsx | Main map — interactive tree/cards/table/map views + الدليل القانوني links |
+| `/court-map/محكمة-النقض` | CourtNaqd.tsx | 8 chambers, conditions, grounds, deadlines, FAQ |
+| `/court-map/درجات-التقاضي` | CourtDegrees.tsx | 3 degrees, deadlines table, suspensive effects table, FAQ |
+| `/court-map/الاختصاص-القضائي` | CourtJurisdiction.tsx | Material/local/value jurisdiction, conflict of jurisdiction |
+| `/court-map/المحاكم-التجارية` | CourtCommercial.tsx | 8 cities, jurisdiction, composition, procedure, file codes |
+| `/court-map/المحاكم-الادارية` | CourtAdministrative.tsx | 7 cities, jurisdiction, annulment procedure, file codes |
+| `/court-map/رموز-الملفات-القضائية` | CourtFileCodes.tsx | Interactive searchable/filterable table of all file codes (11xx–85xx) |
+| `/court-map/صعوبات-المقاولة` | CourtDifficulties.tsx | 3 procedures (rescue/settlement/liquidation), actors, deadlines |
+| `/court-map/:courtSlug` | CourtDetail.tsx | Individual court pages (dynamic, from COURT_HIERARCHY) |
+
+**Shared component**: `src/components/CourtSubpageLayout.tsx` — nav, breadcrumbs, footer with subpage navigation grid.
+**Route priority**: Static Arabic-slug routes are registered BEFORE `:courtSlug` in App.tsx.
+**SITE_URL**: `https://www.mouhami-ma.com` (canonical base for all court pages).
+
 ## Production Deployment (Ubuntu/Debian VPS)
 ```bash
 # First time only:
