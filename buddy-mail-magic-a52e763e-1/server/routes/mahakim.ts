@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { CASE_CODE_MAP } from "../../src/lib/court-mapping.js";
 import {
   getAppealCourts,
   getFirstInstanceCourts,
@@ -563,6 +564,13 @@ export async function saveScraperResult(
   if (subject) extendedFields.mahakim_subject = subject;
   if (registrationDate) extendedFields.mahakim_registration_date = registrationDate;
   if (participationType) extendedFields.mahakim_participation_type = participationType;
+
+  // ── تصحيح case_type من خريطة رموز الملفات ──
+  const cnParsed = parseCaseNumber(scraperResult.case_number || "");
+  if (cnParsed?.code) {
+    const mappedLabel = CASE_CODE_MAP[cnParsed.code];
+    if (mappedLabel) supaUpdateData.case_type = mappedLabel;
+  }
 
   // ── تحديث الملف في Neon (كل الأعمدة متاحة، لا قيود RLS) ──
   const allCaseFields = { ...supaUpdateData, ...extendedFields };
