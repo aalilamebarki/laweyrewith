@@ -18,7 +18,7 @@ interface CaseNumberInputProps {
 }
 
 /**
- * حقل إدخال رقم الملف — يقرأ ويُكتب من اليمين إلى اليسار.
+ * حقل إدخال رقم الملف — يُكتب من اليسار إلى اليمين (رقمي).
  * الترتيب: رقم الملف / الرمز (4 أرقام) / السنة
  * مثال: 764/2601/2026
  */
@@ -72,17 +72,17 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
           value={rawInput}
           onChange={handleChange}
           placeholder={placeholder || ''}
-          className="text-right text-base tracking-wider font-mono"
-          dir="rtl"
-          style={{ direction: 'rtl', textAlign: 'right', unicodeBidi: 'plaintext' }}
+          className="text-left text-base tracking-wider font-mono"
+          dir="ltr"
+          style={{ direction: 'ltr', textAlign: 'left' }}
           autoFocus={autoFocus}
         />
         {!rawInput && (
           <div
-            className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
-            dir="rtl"
+            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
+            dir="ltr"
           >
-            <span>رقم/رمز/سنة — مثال: 41/1201/2025</span>
+            <span>41/1201/2025</span>
           </div>
         )}
       </div>

@@ -483,10 +483,10 @@ const CaseDetail = () => {
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
-                        className="h-7 w-36 text-sm text-right font-mono"
+                        className="h-7 w-36 text-sm text-left font-mono"
                         placeholder="41/1201/2025"
-                        dir="rtl"
-                        style={{ direction: 'rtl', textAlign: 'right' }}
+                        dir="ltr"
+                        style={{ direction: 'ltr', textAlign: 'left' }}
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
@@ -506,7 +506,7 @@ const CaseDetail = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5" dir="rtl">
-                      <span className="font-mono font-semibold text-primary" dir="rtl">{displayCaseNumber(caseData.case_number)}</span>
+                      <span className="font-mono font-semibold text-primary" dir="ltr">{displayCaseNumber(caseData.case_number)}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>
