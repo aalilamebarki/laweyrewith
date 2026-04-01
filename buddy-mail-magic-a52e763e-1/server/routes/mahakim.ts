@@ -832,16 +832,37 @@ router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-// POST /api/mahakim/sync/:caseId — مزامنة ملف واحد مع قاعدة البيانات
+// POST /api/mahakim/sync/:caseId — مزامنة ملف واحد (يدوي أو تلقائي)
+// body: { userId?, accessToken?, appealCourt?, firstInstanceCourt?, caseNumber?, force? }
+// force=true: يتجاوز قيود ساعات العمل (للمستخدم المتقدم)
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync/:caseId", async (req: Request, res: Response) => {
   const { caseId } = req.params;
-  const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber } = req.body || {};
+  const { userId, accessToken, appealCourt, firstInstanceCourt, caseNumber, force } = req.body || {};
+
+  const { isMahakimSyncHours, classifyError, getNextBusinessMorning } = await import("../lib/mahakimScheduler.js");
+  const withinHours = isMahakimSyncHours();
+
+  // ── التحقق من ساعات العمل (ما لم يكن force=true) ──
+  if (!withinHours && !force) {
+    const nextMorning = getNextBusinessMorning();
+    const nextStr = nextMorning.toLocaleDateString("ar-MA", {
+      timeZone: "Africa/Casablanca",
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    return res.status(202).json({
+      queued: true,
+      outside_hours: true,
+      scheduled_after: nextMorning.toISOString(),
+      message: `خارج ساعات عمل محاكم — سيُجدوَل الجلب تلقائياً ${nextStr}`,
+    });
+  }
 
   try {
-    // جلب بيانات الملف من Neon
     const caseRows = await dbSelect(
-      "SELECT case_number, court, court_level, status FROM cases WHERE id=$1",
+      "SELECT case_number, court, court_level, mahakim_appellate_court FROM cases WHERE id=$1",
       [caseId]
     );
     const caseRow = caseRows[0];
@@ -875,10 +896,12 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       }
     }
 
-    if (!payload)
+    if (!payload) {
       return res.status(400).json({
-        error: "لم يتم التعرف على محكمة الاستئناف — تحقق من أن اسم المحكمة مُدرَج بشكل صحيح في بيانات الملف",
+        error: "لم يتم التعرف على محكمة الاستئناف — تحقق من اسم المحكمة ونوعها في بيانات الملف",
+        error_type: "COURT",
       });
+    }
 
     const isValidUUID = (s: string) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -895,9 +918,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       request_payload: JSON.stringify(payload),
     });
 
-    if (!job) {
-      return res.status(500).json({ error: "فشل إنشاء مهمة المزامنة" });
-    }
+    if (!job) return res.status(500).json({ error: "فشل إنشاء مهمة المزامنة" });
 
     res.json({ success: true, jobId: job.id });
 
@@ -907,28 +928,35 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
         const result = await callMahakimAPI(payload!);
 
         if (result.status !== "success") {
+          const errMsg = result.error || "لم يُعثر على الملف في بوابة محاكم";
           await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "failed",
-            error_message: result.error || "لم يُعثر على الملف في بوابة محاكم",
+            error_message: errMsg,
+            error_type: classifyError(errMsg),
             completed_at: now(),
+            updated_at: now(),
           });
           return;
         }
 
         const saved = await saveScraperResult(caseId, result, effectiveUserId, accessToken, payload?.court);
-
         await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
           status: "completed",
           result_data: JSON.stringify(saved),
           next_session_date: saved.next_session_date || null,
           completed_at: now(),
+          updated_at: now(),
+          error_type: null,
         });
       } catch (err: any) {
+        const errType = classifyError(err.message);
         console.error("[sync]", err.message);
         await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
           status: "failed",
           error_message: err.message,
+          error_type: errType,
           completed_at: now(),
+          updated_at: now(),
         });
       }
     })();
