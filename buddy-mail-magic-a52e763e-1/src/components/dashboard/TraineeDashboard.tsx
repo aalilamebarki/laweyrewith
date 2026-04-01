@@ -173,7 +173,7 @@ const TraineeDashboard = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{c.case_number ?? c.court ?? '—'}</p>
+                      <p className="text-[10px] text-muted-foreground truncate" dir="ltr" style={{ direction: 'ltr', textAlign: 'right' }}>{c.case_number ?? c.court ?? '—'}</p>
                     </div>
                     <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
                   </div>

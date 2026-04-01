@@ -381,7 +381,7 @@ const ClerkDashboard = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-[10px] text-muted-foreground truncate">{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-[10px] text-muted-foreground truncate" dir="ltr" style={{ direction: 'ltr', textAlign: 'right' }}>{c.case_number ?? c.court ?? '—'}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Circle className={cn('h-1.5 w-1.5 rounded-full fill-current', s.cls)} />

@@ -483,10 +483,10 @@ const CaseDetail = () => {
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
-                        className="h-7 w-36 text-sm text-left font-mono"
+                        className="h-7 w-36 text-sm text-right font-mono"
                         placeholder="41/1201/2025"
                         dir="ltr"
-                        style={{ direction: 'ltr', textAlign: 'left' }}
+                        style={{ direction: 'ltr', textAlign: 'right' }}
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
