@@ -295,7 +295,8 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     let firstMatch: { party: Party; client: Client } | null = null;
 
     parties.forEach(p => {
-      const matched = userClients.find(c => normalize(c.full_name) === normalize(p.name));
+      // مطابقة مرنة: تقبل اختلاف ترتيب الكلمات وتختلف نسبة ≥ 75%
+      const matched = userClients.find(c => tokenSimilarity(c.full_name, p.name) >= 0.75);
       if (matched) {
         ids.add(p.id);
         if (!firstMatch) firstMatch = { party: p, client: matched };
