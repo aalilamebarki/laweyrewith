@@ -69,8 +69,14 @@ interface SearchCache {
   fetchedAt: number;
 }
 
+const MAX_CACHE_KEYS = 50;
 const searchCache = new Map<string, SearchCache>();
 const CACHE_TTL = 60 * 60 * 1000;
+
+function evictOldestCacheEntry() {
+  const firstKey = searchCache.keys().next().value;
+  if (firstKey !== undefined) searchCache.delete(firstKey);
+}
 
 function extractRulingsFromHtml(html: string, query: string): AdalaRuling[] {
   const $ = cheerio.load(html);
@@ -185,6 +191,7 @@ router.get("/search", async (req: Request, res: Response) => {
   }
 
   const data = await fetchAdalaSearch(query);
+  if (searchCache.size >= MAX_CACHE_KEYS) evictOldestCacheEntry();
   searchCache.set(cacheKey, { data, fetchedAt: now });
   return res.json(data);
 });
