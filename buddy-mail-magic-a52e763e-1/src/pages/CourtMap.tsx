@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import SEOHead from '@/components/SEOHead';
 import AutoBreadcrumb from '@/components/AutoBreadcrumb';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -250,35 +251,152 @@ const CourtMap = () => {
     };
   }, [selectedCourt]);
 
-  const schemaData = {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const courtMapUrl = `${origin}/court-map`;
+
+  const totalCourts = stats.totalPrimary + stats.total;
+
+  const webPageSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: 'خريطة المحاكم المغربية - التسلسل الهرمي الكامل',
-    description: 'خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف، والمحاكم الابتدائية مع التسلسل الهرمي والاختصاص.',
-    url: typeof window !== 'undefined' ? `${window.location.origin}/court-map` : '',
+    name: 'خريطة المحاكم المغربية - التسلسل الهرمي الكامل للقضاء المغربي',
+    description: 'خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف (22 محكمة)، والمحاكم الابتدائية والتجارية والإدارية مع إحداثيات GPS الدقيقة.',
+    url: courtMapUrl,
     inLanguage: 'ar',
+    dateModified: new Date().toISOString().split('T')[0],
     publisher: {
       '@type': 'Organization',
       name: 'محاماة ذكية',
-      url: typeof window !== 'undefined' ? window.location.origin : '',
+      url: origin,
+      logo: { '@type': 'ImageObject', url: `${origin}/logo.png` },
     },
     breadcrumb: {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: typeof window !== 'undefined' ? window.location.origin : '' },
-        { '@type': 'ListItem', position: 2, name: 'خريطة المحاكم', item: typeof window !== 'undefined' ? `${window.location.origin}/court-map` : '' },
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: origin },
+        { '@type': 'ListItem', position: 2, name: 'خريطة المحاكم المغربية', item: courtMapUrl },
       ],
     },
+    about: {
+      '@type': 'Thing',
+      name: 'القضاء المغربي',
+      description: 'المنظومة القضائية في المملكة المغربية تشمل محكمة النقض ومحاكم الاستئناف والمحاكم الابتدائية',
+    },
   };
+
+  const itemListSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'قائمة محاكم الاستئناف في المغرب',
+    description: 'دليل شامل لجميع محاكم الاستئناف في المملكة المغربية مع العناوين وإحداثيات GPS',
+    numberOfItems: COURT_HIERARCHY.length,
+    itemListElement: COURT_HIERARCHY.map((ac, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: ac.label,
+      item: {
+        '@type': 'GovernmentBuilding',
+        name: ac.label,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: ac.address,
+          addressLocality: ac.city,
+          postalCode: ac.postalCode || '',
+          addressCountry: 'MA',
+          addressRegion: ac.city,
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: ac.lat,
+          longitude: ac.lng,
+        },
+        url: `${courtMapUrl}/${encodeURIComponent(ac.label.replace(/\s+/g, '-'))}`,
+      },
+    })),
+  };
+
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'كم عدد محاكم الاستئناف في المغرب؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `يوجد في المغرب ${COURT_HIERARCHY.length} محكمة استئناف موزعة على: ${stats.civil} مدنية، ${stats.commercial} تجارية، و${stats.administrative} إدارية، تشرف على ${stats.totalPrimary} محكمة ابتدائية.`,
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'ما هو التسلسل الهرمي للقضاء المغربي؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'يتكون النظام القضائي المغربي من ثلاثة مستويات: محكمة النقض (أعلى هيئة قضائية) ← محاكم الاستئناف (22 محكمة) ← المحاكم الابتدائية والمتخصصة. المحاكم التجارية والإدارية لها تسلسل خاص بها.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'أين تقع محكمة الاستئناف بالرباط؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'تقع محكمة الاستئناف بالرباط في شارع النخيل، حسان، الرباط، الرمز البريدي 10000. الإحداثيات: 34.0209 شمالاً، -6.8369 غرباً.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'ما الفرق بين المحكمة التجارية والمحكمة المدنية في المغرب؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'المحكمة التجارية تختص بالنزاعات التجارية وصعوبات المقاولة والقضايا الاستعجالية التجارية (رموز 81xx-85xx). المحكمة المدنية تختص بالقضايا المدنية والجنائية والأسرية والعقارية والاجتماعية (رموز 11xx-68xx).',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'كيف أبحث عن قضية في موقع محاكم.ما؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'يمكنك البحث عن قضيتك عبر موقع mahakim.ma باستخدام رقم الملف المكوّن من ثلاثة أجزاء: الرقم/الرمز/السنة. الرمز المكوّن من 4 أرقام يحدد نوع القضية والمحكمة المختصة.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'ما هي المحاكم الإدارية في المغرب؟',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `يوجد في المغرب ${stats.administrative} محاكم استئناف إدارية تشرف على المحاكم الإدارية الابتدائية. تختص بالطعون ضد القرارات الإدارية ومنازعات الوظيفة العمومية والقضايا الضريبية (رموز 71xx-76xx).`,
+        },
+      },
+    ],
+  };
+
+  const seoDescription = `خريطة تفاعلية شاملة للقضاء المغربي: محكمة النقض + ${stats.total} محكمة استئناف (${stats.civil} مدنية، ${stats.commercial} تجارية، ${stats.administrative} إدارية) + ${stats.totalPrimary} محكمة ابتدائية في الرباط، الدار البيضاء، فاس، مراكش، طنجة، أكادير، مكناس، وجدة وجميع مدن المغرب. مع إحداثيات GPS وروابط بوابة محاكم.ما.`;
+
+  const seoKeywords = 'خريطة المحاكم المغربية, محاكم المغرب, محكمة النقض المغرب, محاكم الاستئناف, المحاكم الابتدائية, القضاء المغربي, النظام القضائي المغرب, محكمة الرباط, محكمة الدار البيضاء, محكمة فاس, محكمة مراكش, محكمة طنجة, محكمة أكادير, المحكمة التجارية, المحكمة الإدارية, محاكم.ما, Tribunaux Maroc, Cour d\'appel Maroc, Tribunal de première instance, Justice marocaine';
 
   return (
     <>
       <SEOHead
-        title="خريطة المحاكم المغربية - التسلسل الهرمي الكامل"
-        description="خريطة تفاعلية شاملة للنظام القضائي المغربي: محكمة النقض، محاكم الاستئناف (22 محكمة)، والمحاكم الابتدائية مع التبعية والاختصاص."
+        title="خريطة المحاكم المغربية - التسلسل الهرمي الكامل للقضاء"
+        description={seoDescription}
         path="/court-map"
-        jsonLd={schemaData}
+        jsonLd={[webPageSchema, itemListSchema, faqSchema]}
       />
+      <Helmet>
+        <meta name="keywords" content={seoKeywords} />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <meta name="geo.region" content="MA" />
+        <meta name="geo.country" content="Morocco" />
+        <meta name="geo.placename" content="المملكة المغربية" />
+        <meta name="DC.subject" content="القضاء المغربي، المحاكم، النظام القضائي" />
+        <meta name="DC.language" content="ar" />
+        <meta name="DC.coverage" content="المغرب" />
+        <meta property="og:locale:alternate" content="fr_MA" />
+        <meta name="twitter:label1" content="عدد المحاكم" />
+        <meta name="twitter:data1" content={`${totalCourts + 1} محكمة`} />
+        <meta name="twitter:label2" content="آخر تحديث" />
+        <meta name="twitter:data2" content={new Date().getFullYear().toString()} />
+      </Helmet>
 
       <div className="min-h-screen bg-background" dir="rtl">
         {/* NAV */}
