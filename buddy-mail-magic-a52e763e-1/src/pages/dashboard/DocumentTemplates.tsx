@@ -700,7 +700,7 @@ const DocumentTemplates = () => {
                     {selectedClient.phone && <span>الهاتف: {selectedClient.phone}</span>}
                     {selectedCase?.opposing_party && <span>الخصم: {selectedCase.opposing_party}</span>}
                     {selectedCase?.court && <span>المحكمة: {selectedCase.court}</span>}
-                    {selectedCase?.case_number && <span>رقم الملف: {selectedCase.case_number}</span>}
+                    {selectedCase?.case_number && <span>رقم الملف: <span dir="ltr" className="font-mono">{selectedCase.case_number}</span></span>}
                     {selectedLetterhead && <span>المحامي: {selectedLetterhead.lawyer_name}</span>}
                   </div>
                 </div>

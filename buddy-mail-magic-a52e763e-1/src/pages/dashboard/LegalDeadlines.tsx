@@ -223,7 +223,7 @@ const LegalDeadlines = () => {
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <Scale className="h-4 w-4 text-indigo-500 shrink-0" />
                                     <p className="text-sm font-semibold text-foreground truncate">{row.case_title}</p>
-                                    {row.case_number && <span className="text-[10px] text-muted-foreground">#{row.case_number}</span>}
+                                    {row.case_number && <span className="text-[10px] text-muted-foreground font-mono" dir="ltr">#{row.case_number}</span>}
                                   </div>
                                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                                     <Badge variant="outline" className="text-[10px]">{dType.label}</Badge>

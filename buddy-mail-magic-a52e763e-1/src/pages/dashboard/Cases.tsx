@@ -295,7 +295,7 @@ const Cases = () => {
                       <TableCell>{getOpposingLabel(c)}</TableCell>
                       <TableCell>{c.case_type || '—'}</TableCell>
                       <TableCell>{c.court || '—'}</TableCell>
-                      <TableCell className="text-left font-mono text-sm" dir="ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
+                      <TableCell className="text-right font-mono text-sm" dir="ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <StatusBadge status={c.status} />

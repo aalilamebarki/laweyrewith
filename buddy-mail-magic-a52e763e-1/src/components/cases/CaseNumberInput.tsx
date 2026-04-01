@@ -72,14 +72,14 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
           value={rawInput}
           onChange={handleChange}
           placeholder={placeholder || ''}
-          className="text-left text-base tracking-wider font-mono"
+          className="text-right text-base tracking-wider font-mono"
           dir="ltr"
-          style={{ direction: 'ltr', textAlign: 'left' }}
+          style={{ direction: 'ltr', textAlign: 'right' }}
           autoFocus={autoFocus}
         />
         {!rawInput && (
           <div
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
+            className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
             dir="ltr"
           >
             <span>41/1201/2025</span>
