@@ -17,7 +17,7 @@ import { useClients } from '@/hooks/useClients';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
-import { getCategoryFromCode, COURT_HIERARCHY, filterAppellateByCode, validateHierarchy, findAppellateByPrimary, buildFlatCourtList, type AppellateCourt, type FlatCourtEntry } from '@/lib/court-mapping';
+import { getCategoryFromCode, CASE_CODE_MAP, COURT_HIERARCHY, filterAppellateByCode, validateHierarchy, findAppellateByPrimary, buildFlatCourtList, type AppellateCourt, type FlatCourtEntry } from '@/lib/court-mapping';
 
 /* ─── Types ─── */
 export interface Opponent {
@@ -48,9 +48,12 @@ const NIYABA = 'النيابة العامة';
 const HIDDEN_ADDRESS_PARTIES = [NIYABA, 'قاضي التوثيق', 'قاضي شؤون القاصرين'];
 export const caseTypes = ['مدني', 'جنائي', 'تجاري', 'إداري', 'عقاري', 'أسري', 'شغل', 'آخر'];
 
-/** يحدد نوع الملف المقترح من رمز القضية الرسمي (4 أرقام) */
+/** يحدد نوع الملف الدقيق من رمز القضية الرسمي (4 أرقام) بالاعتماد على لائحة الرموز الرسمية */
 function getCaseTypeFromCode(code: string): string {
-  if (!code || code.length < 2) return '';
+  if (!code || code.length !== 4) return '';
+  // الاسم الرسمي الدقيق من لائحة محاكم أولاً
+  if (CASE_CODE_MAP[code]) return CASE_CODE_MAP[code];
+  // fallback → تصنيف عام
   const cat = getCategoryFromCode(code);
   if (cat === 'commercial') return 'تجاري';
   if (cat === 'administrative') return 'إداري';
@@ -501,15 +504,30 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
             </div>
 
             {/* Case Type */}
-            <div>
-              <Label>نوع الملف *</Label>
-              <Select value={form.case_type} onValueChange={v => updateField('case_type', v)}>
-                <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
-                <SelectContent>
-                  {caseTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
+            {(() => {
+              const specificLabel = parsedCode.length === 4 ? CASE_CODE_MAP[parsedCode] : '';
+              return (
+                <div>
+                  <Label>نوع الملف *</Label>
+                  <Select value={form.case_type} onValueChange={v => updateField('case_type', v)}>
+                    <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
+                    <SelectContent>
+                      {specificLabel && !caseTypes.includes(specificLabel) && (
+                        <SelectItem key={specificLabel} value={specificLabel} className="font-semibold text-primary">
+                          {specificLabel}
+                        </SelectItem>
+                      )}
+                      {caseTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  {specificLabel && (
+                    <p className="text-[10px] text-muted-foreground mt-1 text-right">
+                      النوع المقترح من الرمز {parsedCode}: <span className="font-semibold text-foreground">{specificLabel}</span>
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Opponents */}
             <div className="space-y-3">
