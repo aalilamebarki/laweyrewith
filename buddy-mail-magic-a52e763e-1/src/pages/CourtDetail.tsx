@@ -13,7 +13,7 @@ import {
   Scale, MapPin, Building2, ArrowLeft, ExternalLink, Landmark, Briefcase,
   ShieldCheck, Gavel, ChevronLeft, Share2, Check, Link as LinkIcon,
   Clock, Phone, Hash, ChevronDown, ChevronUp, Navigation2, Menu, X,
-  BookOpen, Users, Globe,
+  BookOpen, Users, Globe, MessageSquare, Sparkles, ChevronRight,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -204,9 +204,24 @@ const CourtDetail = () => {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${court.lat},${court.lng}&travelmode=driving`;
   const wazeUrl = `https://waze.com/ul?ll=${court.lat},${court.lng}&navigate=yes`;
 
-  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات`;
-  const seoDescription = `أين تقع ${court.label}؟ العنوان: ${court.address}، ${court.city}. الرمز البريدي: ${court.postalCode || ''}. ${court.jurisdiction}. احصل على الاتجاهات والموقع الدقيق على الخريطة.`;
-  const seoKeywords = `${court.label}، عنوان ${court.label}، موقع ${court.label}، ${court.city}، محاكم ${court.city}، القضاء المغربي، ${cfg.label}`;
+  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات | محاماة ذكية`;
+  const seoDescription = `أين تقع ${court.label}؟ العنوان الكامل: ${court.address}، ${court.city}، المغرب${court.postalCode ? ` (${court.postalCode})` : ''}. ساعات العمل، الخريطة، الاتجاهات بالسيارة. ${court.jurisdiction}. للاستشارة القانونية المجانية، جرّب مستشارنا الذكي.`;
+  const seoKeywords = [
+    court.label,
+    `عنوان ${court.label}`,
+    `موقع ${court.label}`,
+    `مكان ${court.label}`,
+    `كيف أصل إلى ${court.label}`,
+    `رقم هاتف ${court.label}`,
+    `ساعات عمل ${court.label}`,
+    court.city,
+    `محاكم ${court.city}`,
+    `محكمة ${court.city}`,
+    'القضاء المغربي',
+    'استشارة قانونية مجانية المغرب',
+    cfg.label,
+    'محاماة ذكية',
+  ].join('، ');
 
   const faqItems = [
     {
@@ -236,6 +251,16 @@ const CourtDetail = () => {
   ];
 
   const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'محاماة ذكية — المستشار القانوني الذكي',
+      applicationCategory: 'LegalService',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD', description: 'استشارة أولى مجانية' },
+      url: `${origin}/ai-consultation`,
+      description: 'منصة استشارة قانونية ذكية مجانية مخصصة للقانون المغربي — تحلل وضعك القانوني وتقترح الخطوات المناسبة.',
+    },
     {
       '@context': 'https://schema.org',
       '@type': 'GovernmentOffice',
@@ -750,8 +775,113 @@ const CourtDetail = () => {
           </div>
         </main>
 
+        {/* ═══════════════════ CTA SMART SECTION ═══════════════════ */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-background to-muted/20 py-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto">
+
+              {/* Hook — السؤال الأول غير المباشر */}
+              <div className="text-center mb-10 space-y-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
+                  لأنك تبحث عن {court.label}...
+                </p>
+                <h2 className="text-2xl md:text-3xl font-bold text-foreground leading-snug">
+                  هل لديك نزاع لم تجد له حلاً بعد؟
+                </h2>
+                <p className="text-muted-foreground text-sm max-w-xl mx-auto leading-relaxed">
+                  كثير ممن يبحثون عن عنوان المحكمة يواجهون مشكلة قانونية لا يعرفون كيف يبدؤون.
+                  اعرف حقوقك قبل أن تخطو خطوتك الأولى.
+                </p>
+              </div>
+
+              {/* بطاقة الـ AI Consultation */}
+              <div className="relative rounded-2xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-legal-gold/5 shadow-lg shadow-primary/5">
+                {/* شريط زخرفي علوي */}
+                <div className={cn('h-1 w-full bg-gradient-to-r', cfg.gradient)} />
+
+                <div className="p-8 md:p-10">
+                  <div className="flex flex-col md:flex-row items-start gap-8">
+
+                    {/* الأيقونة */}
+                    <div className="shrink-0">
+                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-legal-navy flex items-center justify-center shadow-xl shadow-primary/30">
+                        <Sparkles className="h-7 w-7 text-primary-foreground" />
+                      </div>
+                    </div>
+
+                    {/* النص الرئيسي */}
+                    <div className="flex-1 space-y-4">
+                      <div>
+                        <h3 className="text-lg md:text-xl font-bold text-foreground mb-1.5">
+                          المستشار القانوني الذكي — مجاناً
+                        </h3>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          لست مضطراً لدفع تعريفة محامٍ لمعرفة موقفك القانوني.
+                          أجب على بضعة أسئلة، وسيحلل نظامنا القانوني وضعك وفق القانون المغربي،
+                          ويقترح عليك الخطوات العملية المناسبة.
+                        </p>
+                      </div>
+
+                      {/* نقاط قوة */}
+                      <ul className="space-y-2">
+                        {[
+                          'يحلل وضعك القانوني حسب التشريعات المغربية',
+                          'يقترح الإجراءات المناسبة لقضيتك',
+                          'يساعدك على تحضير وثائقك قبل لقاء المحامي',
+                        ].map(point => (
+                          <li key={point} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                            <span className={cn('mt-0.5 w-4 h-4 rounded-full shrink-0 flex items-center justify-center', cfg.bg)}>
+                              <Check className={cn('h-2.5 w-2.5', cfg.text)} />
+                            </span>
+                            {point}
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* أزرار الـ CTA */}
+                      <div className="flex flex-wrap items-center gap-3 pt-2">
+                        <Link to="/ai-consultation">
+                          <Button
+                            className="rounded-full gap-2 shadow-md shadow-primary/20 px-6"
+                            size="lg"
+                          >
+                            <MessageSquare className="h-4 w-4" />
+                            ابدأ استشارتك المجانية
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </Link>
+                        <Link to="/auth">
+                          <Button variant="outline" size="lg" className="rounded-full gap-2 px-6">
+                            تسجيل الدخول
+                          </Button>
+                        </Link>
+                      </div>
+
+                      <p className="text-[11px] text-muted-foreground/60 pt-1">
+                        لا يستلزم إنشاء حساب — الاستشارة الأولى مجانية تماماً
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* نقطة ثانوية: ذكر المحكمة المحددة */}
+              <div className="mt-8 text-center">
+                <p className="text-xs text-muted-foreground">
+                  لديك ملف في {court.label}؟{' '}
+                  <Link to="/auth" className={cn('font-semibold hover:underline', cfg.text)}>
+                    سجّل دخولك وتابع ملفاتك تلقائياً
+                  </Link>
+                  {' '}— نربطها مباشرة ببوابة محاكم.ما.
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
         {/* FOOTER */}
-        <footer className="border-t border-border/20 py-10 mt-8">
+        <footer className="border-t border-border/20 py-10">
           <div className="container mx-auto px-4">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-2">
