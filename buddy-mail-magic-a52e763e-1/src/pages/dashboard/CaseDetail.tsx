@@ -589,7 +589,7 @@ const CaseDetail = () => {
             <CalendarDays className={cn("h-5 w-5 shrink-0", s.urgent ? "text-orange-600" : "text-emerald-600")} />
             <div className="flex-1 min-w-0">
               <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
-                الجلسة القادمة — {formatDateFull(nextSession.session_date + 'T00:00:00')}
+                الجلسة القادمة — {formatDateFull(nextSession.session_date)}
                 {nextSession.session_time && <> — الساعة <span dir="ltr" className="tabular-nums">{nextSession.session_time}</span></>}
                 {(nextSession as unknown).court_room && <span> — القاعة {(nextSession as unknown).court_room}</span>}
               </p>
@@ -918,7 +918,7 @@ const CaseDetail = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
                               <p className="font-semibold text-sm">
-                                {formatDateFull(s.session_date + 'T00:00:00')}
+                                {formatDateFull(s.session_date)}
                               </p>
                               {s.session_time && (
                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
