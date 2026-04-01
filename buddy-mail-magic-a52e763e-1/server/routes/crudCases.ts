@@ -81,6 +81,20 @@ router.post("/cases", async (req, res) => {
       const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
       if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
     }
+
+    // ── منع تكرار رقم الملف في نفس المحكمة للمستخدم ──
+    if (req.body.case_number && req.body.court) {
+      const duplicate = await dbSelectOne(
+        `SELECT id FROM cases WHERE assigned_to = $1 AND case_number = $2 AND court = $3`,
+        [userId, req.body.case_number, req.body.court]
+      );
+      if (duplicate) {
+        return res.status(409).json({
+          error: `هذا الملف موجود فعلاً في ${req.body.court} — رقم ${req.body.case_number}`,
+        });
+      }
+    }
+
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
     const row = await dbInsert("cases", data);
@@ -110,6 +124,20 @@ router.put("/cases/:id", async (req, res) => {
       const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
       if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
     }
+
+    // ── منع تكرار رقم الملف في نفس المحكمة (باستثناء الملف الحالي) ──
+    if (req.body.case_number && req.body.court) {
+      const duplicate = await dbSelectOne(
+        `SELECT id FROM cases WHERE assigned_to = $1 AND case_number = $2 AND court = $3 AND id != $4`,
+        [userId, req.body.case_number, req.body.court, req.params.id]
+      );
+      if (duplicate) {
+        return res.status(409).json({
+          error: `هذا الملف موجود فعلاً في ${req.body.court} — رقم ${req.body.case_number}`,
+        });
+      }
+    }
+
     const data = { ...req.body };
     delete data.id;
     delete data.assigned_to;
