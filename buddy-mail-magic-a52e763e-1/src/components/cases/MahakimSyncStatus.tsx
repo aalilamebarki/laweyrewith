@@ -111,8 +111,11 @@ export const MahakimSyncStatus = ({
               ملف {penalTypeName} — الأطراف غير متاحة في البوابة
             </p>
             <p className="text-muted-foreground mt-0.5 leading-relaxed">
-              بوابة محاكم لا تُعرِض أسماء الأطراف للملفات الجزائية والزجرية.
-              يُمكن إدخال الأطراف يدوياً في تبويب &quot;الأطراف&quot;.
+              بوابة محاكم لا تُعرِض أسماء الأطراف للملفات الجزائية والزجرية —
+              يُمكن إدخالها يدوياً في تبويب &quot;الأطراف&quot;.
+            </p>
+            <p className="text-muted-foreground mt-1 leading-relaxed">
+              ✓ الجلسات القادمة والإجراءات تُجلب تلقائياً من البوابة كالمعتاد.
             </p>
           </div>
         </div>
