@@ -15,7 +15,7 @@ router.get("/cases", async (req, res) => {
     if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
     if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
     if (search) {
-      conditions.push(`(c.title ILIKE $${idx} OR c.case_number ILIKE $${idx})`);
+      conditions.push(`(c.title ILIKE $${idx} OR c.case_number ILIKE $${idx} OR cl.full_name ILIKE $${idx})`);
       params.push(`%${search}%`);
       idx++;
     }
@@ -36,7 +36,7 @@ router.get("/cases", async (req, res) => {
           [...params, userId, ps, offset]
         ),
         dbQuery(
-          `SELECT COUNT(*)::int as total FROM cases c WHERE c.assigned_to = $${idx} ${where}`,
+          `SELECT COUNT(*)::int as total FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id WHERE c.assigned_to = $${idx} ${where}`,
           [...params, userId]
         ),
       ]);
