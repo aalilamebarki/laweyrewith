@@ -4,34 +4,145 @@ import { motion } from 'framer-motion';
 import {
   Gavel, Scale, BookOpen, Users, FileText, Hash,
   ChevronLeft, ArrowLeft, CheckCircle, AlertCircle,
-  Layers, GitBranch, Clock, Star, Shield,
+  Layers, GitBranch, Clock, Star, Shield, ExternalLink, Info,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import CourtSubpageLayout, { COURT_MAP_SUBPAGES } from '@/components/CourtSubpageLayout';
+import { useQuery } from '@tanstack/react-query';
 
 const SITE_URL = 'https://www.mouhami-ma.com';
 const PAGE_URL = `${SITE_URL}/court-map/محكمة-النقض`;
 
 const CHAMBERS = [
-  { name: 'الغرفة المدنية الأولى',     desc: 'القضايا المدنية العامة، الحالة المدنية، الأهلية' },
-  { name: 'الغرفة المدنية الثانية',    desc: 'الكراء، الحيازة، الملكية الشائعة' },
-  { name: 'الغرفة التجارية',            desc: 'النزاعات التجارية، صعوبات المقاولة، الإفلاس' },
-  { name: 'الغرفة الاجتماعية',          desc: 'قانون الشغل، الضمان الاجتماعي، حوادث الشغل' },
-  { name: 'الغرفة الجنائية',            desc: 'الطعن في الأحكام الجنائية والجنحية الاستئنافية' },
-  { name: 'الغرفة الإدارية',            desc: 'الطعن في أحكام محاكم الاستئناف الإدارية' },
-  { name: 'الغرفة العقارية',            desc: 'نزاعات التحفيظ العقاري، الرهون، الحجز العقاري' },
-  { name: 'الغرفة الدستورية',           desc: 'الدفع بعدم الدستورية وفق الفصل 133 من الدستور' },
+  { name: 'الغرفة المدنية الأولى',     desc: 'القضايا المدنية العامة، الحالة المدنية، الأهلية، نزاعات الأسرة بعد الطعن' },
+  { name: 'الغرفة المدنية الثانية',    desc: 'الكراء، الحيازة، الملكية الشائعة، التحملات العقارية' },
+  { name: 'الغرفة التجارية',            desc: 'النزاعات التجارية، صعوبات المقاولة، الإفلاس، الأوراق التجارية' },
+  { name: 'الغرفة الاجتماعية',          desc: 'قانون الشغل، الضمان الاجتماعي، حوادث الشغل وحوادث السير' },
+  { name: 'الغرفة الجنائية',            desc: 'الطعن في الأحكام الجنائية والجنحية الاستئنافية، القضايا الأمنية' },
+  { name: 'الغرفة الإدارية',            desc: 'الطعن في قرارات محاكم الاستئناف الإدارية، نزاعات الوظيفة العمومية' },
+  { name: 'الغرفة العقارية',            desc: 'نزاعات التحفيظ العقاري، الرهون، الحجز العقاري، القسمة القضائية' },
 ];
 
 const CONDITIONS = [
-  'تقديم المقال عبر محامٍ مقبول للترافع أمام محكمة النقض',
-  'احترام أجل الطعن: 30 يوماً من تاريخ تبليغ القرار الاستئنافي',
+  'تقديم المقال عبر محامٍ مقبول للترافع أمام محكمة النقض (إلزامي بنص القانون)',
+  'احترام أجل الطعن: 30 يوماً من تاريخ تبليغ القرار الاستئنافي (10 أيام في المادة الجنائية)',
   'وجود وسيلة نقض قانونية صريحة (خرق القانون، انعدام التعليل، تناقض الأحكام...)',
-  'انتهاء مرحلة الاستئناف (إلا في حالات الطعن المباشر بالنقض)',
-  'إيداع الكفالة القانونية المقررة (ما لم يُعفَ منها)',
-  'عدم سبق البت في النزاع بحكم نهائي بات',
+  'انتهاء مرحلة الاستئناف بشكل صحيح (إلا في حالات الطعن المباشر بالنقض)',
+  'إيداع الكفالة القانونية المقررة — مع الإشارة إلى حالات الإعفاء أدناه',
+  'عدم سبق البت في النزاع بحكم نهائي بات (مبدأ قوة الشيء المقضي به)',
 ];
+
+const KAFALA_EXEMPTIONS = [
+  'القضايا الاجتماعية وقانون الشغل (الغرفة الاجتماعية)',
+  'قضايا الأحوال الشخصية والأسرة (النفقة، الحضانة، الطلاق)',
+  'القضايا الجنائية (المادة الزجرية — الكفالة لا تُطلب)',
+  'المساعدة القضائية (المستفيدون من المساعدة القضائية المجانية)',
+  'الإدارات والجماعات الترابية والمؤسسات العمومية',
+  'النيابات العامة في طعونها',
+];
+
+interface AdalaRuling {
+  title: string;
+  chamber: string;
+  date: string;
+  number: string;
+  url: string;
+  summary?: string;
+}
+
+function AdalaSection() {
+  const { data, isLoading, isError } = useQuery<AdalaRuling[]>({
+    queryKey: ['adala-rulings'],
+    queryFn: async () => {
+      const res = await fetch('/api/adala/rulings');
+      if (!res.ok) throw new Error('fetch failed');
+      return res.json();
+    },
+    staleTime: 1000 * 60 * 60,
+    retry: 1,
+  });
+
+  return (
+    <section id="section-adala" className="scroll-mt-20 border-t border-border/20 pt-8">
+      <h2 className="text-xl font-bold text-foreground mb-2 flex items-center gap-2">
+        <ExternalLink className="h-5 w-5 text-primary" /> بوابة عدالة — قرارات محكمة النقض
+      </h2>
+      <p className="text-xs text-muted-foreground mb-4">
+        قرارات رسمية منشورة على{' '}
+        <a href="https://adala.justice.gov.ma" target="_blank" rel="noopener noreferrer"
+          className="text-primary underline underline-offset-2 hover:text-primary/80">
+          adala.justice.gov.ma
+        </a>{' '}— البوابة الرسمية لوزارة العدل المغربية
+      </p>
+
+      {isLoading && (
+        <div className="flex items-center justify-center py-8 text-muted-foreground text-xs gap-2">
+          <Clock className="h-4 w-4 animate-spin" /> جارٍ تحميل القرارات...
+        </div>
+      )}
+
+      {isError && (
+        <div className="rounded-xl border border-border/40 bg-muted/30 p-5 text-center space-y-3">
+          <p className="text-sm text-muted-foreground">تعذّر تحميل القرارات تلقائياً</p>
+          <a
+            href="https://adala.justice.gov.ma/production/html/AR/SearchArret.htm"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            تصفح قرارات النقض على بوابة عدالة
+          </a>
+        </div>
+      )}
+
+      {data && data.length > 0 && (
+        <div className="space-y-2">
+          {data.map((ruling, i) => (
+            <a
+              key={i}
+              href={ruling.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-3 p-3 rounded-xl border border-border/40 bg-card hover:border-primary/30 hover:bg-primary/5 transition-colors group"
+            >
+              <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-primary text-xs font-bold">{i + 1}</div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-foreground leading-snug line-clamp-2">{ruling.title}</p>
+                <div className="flex items-center gap-3 mt-1 flex-wrap">
+                  <span className="text-[10px] text-muted-foreground">{ruling.chamber}</span>
+                  <span className="text-[10px] text-muted-foreground font-mono" dir="ltr">{ruling.date}</span>
+                  {ruling.number && <Badge className="text-[9px] bg-primary/10 text-primary border-0 px-1.5 py-0">رقم {ruling.number}</Badge>}
+                </div>
+                {ruling.summary && <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1">{ruling.summary}</p>}
+              </div>
+              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-1" />
+            </a>
+          ))}
+          <div className="text-center pt-2">
+            <a
+              href="https://adala.justice.gov.ma/production/html/AR/SearchArret.htm"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-xs text-primary hover:underline"
+            >
+              <ExternalLink className="h-3 w-3" />
+              عرض المزيد على بوابة عدالة الرسمية
+            </a>
+          </div>
+        </div>
+      )}
+
+      {data && data.length === 0 && !isLoading && (
+        <div className="text-center py-6 text-muted-foreground text-xs">
+          <a href="https://adala.justice.gov.ma/production/html/AR/SearchArret.htm" target="_blank" rel="noopener noreferrer"
+            className="text-primary underline">تصفح القرارات على بوابة عدالة مباشرةً</a>
+        </div>
+      )}
+    </section>
+  );
+}
 
 const GROUNDS = [
   { title: 'خرق القانون الداخلي',           desc: 'تطبيق نص قانوني خاطئ أو تفسيره تفسيراً غير صحيح وفق المادة 369 من ق.م.م' },
@@ -81,7 +192,7 @@ export default function CourtNaqd() {
           {
             '@type': 'Question',
             name: 'كم عدد غرف محكمة النقض المغربية؟',
-            acceptedAnswer: { '@type': 'Answer', text: 'تضم محكمة النقض ثماني غرف متخصصة: المدنية الأولى، المدنية الثانية، التجارية، الاجتماعية، الجنائية، الإدارية، العقارية، والدستورية.' },
+            acceptedAnswer: { '@type': 'Answer', text: 'تضم محكمة النقض سبع غرف متخصصة: المدنية الأولى، المدنية الثانية، التجارية، الاجتماعية، الجنائية، الإدارية، والعقارية. أما الدفع بعدم الدستورية (الفصل 133) فيُحال إلى المحكمة الدستورية، ولا تختص به محكمة النقض.' },
           },
         ],
       },
@@ -198,7 +309,7 @@ export default function CourtNaqd() {
         {/* SECTION 2 */}
         <section id="section-2" className="scroll-mt-20">
           <h2 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
-            <GitBranch className="h-5 w-5 text-primary" /> الغرف المتخصصة الثماني
+            <GitBranch className="h-5 w-5 text-primary" /> الغرف المتخصصة السبع
           </h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {CHAMBERS.map((ch, i) => (
@@ -253,6 +364,36 @@ export default function CourtNaqd() {
           </div>
         </section>
 
+        {/* KAFALA EXEMPTIONS */}
+        <section className="scroll-mt-20 -mt-2">
+          <div className="rounded-xl border border-amber-200/50 bg-amber-50/30 dark:bg-amber-950/10 dark:border-amber-800/30 p-4 space-y-3">
+            <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400 flex items-center gap-2">
+              <Info className="h-4 w-4" /> حالات الإعفاء من الكفالة القانونية (الفصل 366 ق.م.م)
+            </h3>
+            <ul className="grid sm:grid-cols-2 gap-1.5">
+              {KAFALA_EXEMPTIONS.map((ex, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
+                  <CheckCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />{ex}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* DIC NOTE */}
+        <section className="scroll-mt-20 -mt-2">
+          <div className="rounded-xl border border-blue-200/50 bg-blue-50/30 dark:bg-blue-950/10 dark:border-blue-800/30 p-4 space-y-2">
+            <h3 className="text-sm font-bold text-blue-700 dark:text-blue-400 flex items-center gap-2">
+              <AlertCircle className="h-4 w-4" /> الدفع بعدم الدستورية — الفصل 133 من الدستور
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              يختلف <strong>الدفع بعدم الدستورية</strong> عن طعون النقض العادية. حين يُثيره أحد الأطراف أثناء التقاضي،
+              تتولى محكمة النقض <strong>الإحالة</strong> إلى المحكمة الدستورية للبت فيه — ولا تختص بالفصل فيه مباشرةً.
+              المحكمة الدستورية هي الجهة المختصة حصراً بالرقابة على دستورية القوانين.
+            </p>
+          </div>
+        </section>
+
         {/* SECTION 5 */}
         <section id="section-5" className="scroll-mt-20">
           <h2 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
@@ -286,11 +427,12 @@ export default function CourtNaqd() {
               </thead>
               <tbody className="divide-y divide-border/20">
                 {[
-                  ['إيداع مقال الطعن بالنقض (مدني)', '30 يوماً من التبليغ', 'الفصل 358 ق.م.م'],
-                  ['إيداع مقال الطعن بالنقض (جنائي)', '30 يوماً من النطق', 'الفصل 532 ق.م.ج'],
+                  ['إيداع مقال الطعن بالنقض (مدني / تجاري / إداري)', '30 يوماً من التبليغ', 'الفصل 358 ق.م.م'],
+                  ['إيداع مقال الطعن بالنقض (جنائي — جنايات وجنح)', '10 أيام من النطق', 'الفصل 528 ق.م.ج'],
                   ['إيداع المذكرات الجوابية', '30 يوماً من التبليغ', 'الفصل 374 ق.م.م'],
                   ['تعيين جلسة النظر', 'لا يُحدَّد قانوناً', 'قواعد عمل المحكمة'],
-                  ['إيداع الكفالة', 'مع إيداع المقال', 'الفصل 366 ق.م.م'],
+                  ['إيداع الكفالة (مدني)', 'مع إيداع المقال', 'الفصل 366 ق.م.م'],
+                  ['إيداع الكفالة (جنائي / اجتماعي)', 'معفى — لا تُطلب', 'إعفاء قانوني صريح'],
                 ].map(([action, delay, ref], i) => (
                   <tr key={i} className={i % 2 === 0 ? 'bg-background' : 'bg-muted/20'}>
                     <td className="p-3 text-foreground">{action}</td>
@@ -330,6 +472,9 @@ export default function CourtNaqd() {
             ))}
           </div>
         </section>
+
+        {/* ADALA PORTAL */}
+        <AdalaSection />
 
         {/* RELATED PAGES */}
         <section className="border-t border-border/20 pt-8">

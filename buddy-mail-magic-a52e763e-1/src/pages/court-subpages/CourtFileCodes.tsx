@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Hash, BookOpen, ArrowLeft, ChevronLeft, Landmark, Briefcase, ShieldCheck,
-  Gavel, Scale, FileText, Search, Info,
+  Gavel, Scale, FileText, Search, Info, Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,29 +14,32 @@ import { useState, useMemo } from 'react';
 const SITE_URL = 'https://www.mouhami-ma.com';
 const PAGE_URL = `${SITE_URL}/court-map/رموز-الملفات-القضائية`;
 
-interface CodeEntry { code: string; label: string; category: 'civil' | 'penal' | 'commercial' | 'administrative' | 'land'; details: string }
+interface CodeEntry { code: string; label: string; category: 'civil' | 'penal' | 'commercial' | 'administrative' | 'land' | 'family'; details: string }
 
 const ALL_CODES: CodeEntry[] = [
   // Civil
   { code: '11xx', label: 'رئاسة — استعجالي مدني', category: 'civil', details: 'القضايا الاستعجالية أمام رئيس المحكمة الابتدائية' },
-  { code: '12xx', label: 'كراء — نزاعات الإيجار', category: 'civil', details: 'دعاوى الإخلاء والكراء والأكرية السكنية والمهنية' },
-  { code: '13xx', label: 'مدني — موضوع عام', category: 'civil', details: 'الدعاوى المدنية العامة (عقود، مسؤولية، تعويض...)' },
-  { code: '14xx', label: 'أحوال شخصية — زواج وطلاق', category: 'civil', details: 'الزواج، الطلاق، الخلع، الحضانة، النفقة، الإرث' },
-  { code: '15xx', label: 'اجتماعي — قانون الشغل', category: 'civil', details: 'نزاعات عقود الشغل والطرد والضمان الاجتماعي' },
-  { code: '16xx', label: 'عقار — تحفيظ ورهن', category: 'civil', details: 'نزاعات التحفيظ العقاري، الرهون، الشفعة، القسمة' },
-  { code: '17xx', label: 'قرب — مبالغ صغيرة', category: 'civil', details: 'الدعاوى التي لا تتجاوز 3,000 درهم أمام قاضي القرب' },
+  { code: '12xx', label: 'كراء — نزاعات الإيجار', category: 'civil', details: 'دعاوى الإخلاء والكراء والأكرية السكنية والمهنية والتجارية' },
+  { code: '13xx', label: 'مدني — موضوع عام', category: 'civil', details: 'الدعاوى المدنية العامة (عقود، مسؤولية، تعويض، شركات...)' },
+  { code: '14xx', label: 'أحوال شخصية — رمز قديم (استُعيض عنه بـ 51xx)', category: 'civil', details: 'الزواج، الطلاق، الخلع، الحضانة، النفقة، الإرث — كان يُستخدم قبل إنشاء أقسام قضاء الأسرة. أغلب المحاكم تستخدم الآن رمز 51xx' },
+  { code: '15xx', label: 'اجتماعي — قانون الشغل', category: 'civil', details: 'نزاعات عقود الشغل والطرد التعسفي والضمان الاجتماعي وحوادث الشغل' },
+  { code: '16xx', label: 'عقار — تحفيظ ورهن', category: 'civil', details: 'نزاعات التحفيظ العقاري، الرهون، الشفعة، القسمة العقارية' },
+  { code: '17xx', label: 'قرب — دعاوى المبالغ الصغيرة', category: 'civil', details: 'الدعاوى التي لا تتجاوز 5,000 درهم أمام قاضي القرب (المحاكم الابتدائية الكبرى)' },
   { code: '1403', label: 'عقاري — طالب التحفيظ', category: 'land', details: 'ملفات طلب التحفيظ العقاري — الطرف: طالب التحفيظ (مدعٍ)' },
-  { code: '1453', label: 'عقاري — المتعرض', category: 'land', details: 'ملفات التعرض على التحفيظ — الطرف: المتعرض (مدعى عليه)' },
+  { code: '1453', label: 'عقاري — المتعرض على التحفيظ', category: 'land', details: 'ملفات التعرض على التحفيظ — الطرف: المتعرض (مدعى عليه)' },
+  // Family Court / قضاء الأسرة
+  { code: '51xx', label: 'قضاء الأسرة — أحوال شخصية (الرمز المعتمد)', category: 'family', details: 'الزواج، الطلاق، الخلع، التطليق، الحضانة، النفقة، الإرث، الولاية — أمام قسم قضاء الأسرة وفق مدونة الأسرة (القانون 70.03)' },
+  { code: '52xx', label: 'الأحداث — حماية الطفولة', category: 'family', details: 'الأطفال في وضعية صعبة، التدابير الحمائية، انتزاع الولاية — قسم الأحداث المدني، مستقل عن القسم الجنائي للأحداث (23xx)' },
   // Penal
-  { code: '21xx', label: 'جنحي — موضوع', category: 'penal', details: 'الجرائم الجنحية العادية أمام القسم الجنحي' },
-  { code: '22xx', label: 'جنحي — استئنافي', category: 'penal', details: 'استئناف الأحكام الجنحية أمام غرفة الاستئناف' },
-  { code: '23xx', label: 'أحداث — قضاء الأحداث', category: 'penal', details: 'الجرائم المنسوبة للقاصرين دون سن المسؤولية الجنائية' },
-  { code: '24xx', label: 'تحقيق — قاضي التحقيق', category: 'penal', details: 'ملفات التحقيق الجنائي لدى قاضي التحقيق' },
-  { code: '25xx', label: 'سير — حوادث السير', category: 'penal', details: 'حوادث الشغل وحوادث السير ذات الطابع الجنائي' },
-  { code: '26xx', label: 'جنح بسيطة — سلوك', category: 'penal', details: 'المخالفات والجنح البسيطة والجرائم الأخلاقية' },
-  { code: '31xx', label: 'شكاية مدنية', category: 'penal', details: 'الشكايات المودعة من طرف الأطراف المتضررة' },
-  { code: '32xx', label: 'محاضر الضابطة القضائية', category: 'penal', details: 'المحاضر المحالة من الشرطة والدرك الملكي والنيابة' },
-  { code: '41xx', label: 'تنفيذ زجري', category: 'penal', details: 'تنفيذ الأحكام الجنائية — تنفيذ العقوبات السجنية' },
+  { code: '21xx', label: 'جنحي — موضوع', category: 'penal', details: 'الجرائم الجنحية العادية أمام القسم الجنحي (سجن شهر إلى 5 سنوات)' },
+  { code: '22xx', label: 'جنحي — استئنافي', category: 'penal', details: 'استئناف الأحكام الجنحية أمام غرفة الاستئناف الجنائية' },
+  { code: '23xx', label: 'أحداث — قضاء الأحداث الجنائي', category: 'penal', details: 'الجرائم المنسوبة للقاصرين — قسم الأحداث الزجري (مستقل عن 52xx المدني)' },
+  { code: '24xx', label: 'تحقيق — قاضي التحقيق', category: 'penal', details: 'ملفات التحقيق الجنائي لدى قاضي التحقيق في الجنايات والجنح الخطيرة' },
+  { code: '25xx', label: 'حوادث السير والشغل', category: 'penal', details: 'حوادث السير وحوادث الشغل ذات الطابع الجنائي (الغرامة + التعويض)' },
+  { code: '26xx', label: 'جنح بسيطة — مخالفات', category: 'penal', details: 'المخالفات والجنح البسيطة التي لا تستوجب التحقيق' },
+  { code: '31xx', label: 'شكايات مدنية', category: 'penal', details: 'الشكايات المودعة من طرف الأطراف المتضررة لدى النيابة العامة' },
+  { code: '32xx', label: 'محاضر الضابطة القضائية', category: 'penal', details: 'المحاضر المحالة من الشرطة القضائية والدرك الملكي' },
+  { code: '41xx', label: 'تنفيذ زجري', category: 'penal', details: 'تنفيذ الأحكام الجنائية — تنفيذ العقوبات السالبة للحرية' },
   { code: '61xx', label: 'تنفيذ مدني — حجز', category: 'civil', details: 'الحجز على المنقولات والمطلوبات لدى الغير' },
   { code: '62xx', label: 'تنفيذ مدني — بيع عقاري', category: 'civil', details: 'بيع العقار بالمزاد العلني في إطار تنفيذ الأحكام' },
   { code: '63xx', label: 'تبليغات مدنية', category: 'civil', details: 'تبليغ الإجراءات والوثائق القضائية للأطراف' },
@@ -57,6 +60,7 @@ const ALL_CODES: CodeEntry[] = [
 
 const CATEGORY_CONFIG = {
   civil: { label: 'مدني', icon: Landmark, color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', border: 'border-blue-200/50' },
+  family: { label: 'قضاء الأسرة', icon: Users, color: 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300', border: 'border-pink-200/50' },
   penal: { label: 'زجري / جنائي', icon: Gavel, color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300', border: 'border-rose-200/50' },
   commercial: { label: 'تجاري', icon: Briefcase, color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300', border: 'border-amber-200/50' },
   administrative: { label: 'إداري', icon: ShieldCheck, color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300', border: 'border-emerald-200/50' },
@@ -102,8 +106,18 @@ export default function CourtFileCodes() {
         mainEntity: [
           {
             '@type': 'Question',
+            name: 'ما معنى الرمز 51xx في الملفات القضائية؟',
+            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 51xx هو الرمز المعتمد حالياً لملفات قضاء الأسرة في المحاكم الابتدائية المغربية: الزواج والطلاق والخلع والحضانة والنفقة والإرث، وفق مدونة الأسرة (القانون 70.03). وقد حل محل الرمز القديم 14xx في أغلب المحاكم.' },
+          },
+          {
+            '@type': 'Question',
+            name: 'ما معنى الرمز 52xx في الملفات القضائية؟',
+            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 52xx خاص بملفات حماية الطفولة في القسم المدني للأحداث: الأطفال في وضعية صعبة والتدابير الحمائية وانتزاع الولاية. يختلف عن الرمز 23xx الخاص بقضاء الأحداث في الجانب الزجري (الجرائم).' },
+          },
+          {
+            '@type': 'Question',
             name: 'ما معنى الرمز 14xx في الملفات القضائية؟',
-            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 14xx يشير إلى ملفات الأحوال الشخصية: الزواج والطلاق والحضانة والنفقة والإرث أمام المحاكم الابتدائية المغربية.' },
+            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 14xx كان يُستخدم تاريخياً لملفات الأحوال الشخصية (الزواج والطلاق والحضانة والنفقة والإرث). أغلب المحاكم الابتدائية المغربية انتقلت الآن إلى استخدام الرمز 51xx الخاص بقضاء الأسرة وفق مدونة الأسرة الحديثة.' },
           },
           {
             '@type': 'Question',
@@ -125,8 +139,8 @@ export default function CourtFileCodes() {
     >
       <Helmet>
         <title>رموز الملفات القضائية في المغرب — الدليل الشامل 2025 | محاماة ذكية</title>
-        <meta name="description" content="دليل متكامل ومحدّث لجميع رموز الملفات القضائية المغربية: المدنية (11xx-68xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx). ابحث بسهولة عن رمز ملفك." />
-        <meta name="keywords" content="رموز الملفات القضائية المغرب, رمز الملف القضائي, 1403 تحفيظ, 14xx أحوال شخصية, 82xx تجاري, 71xx إداري, أنواع الملفات القضائية, كتابة الضبط" />
+        <meta name="description" content="دليل متكامل ومحدّث لجميع رموز الملفات القضائية المغربية: المدنية (11xx-17xx)، قضاء الأسرة (51xx-52xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx)، العقاري (1403/1453). ابحث بسهولة عن رمز ملفك." />
+        <meta name="keywords" content="رموز الملفات القضائية المغرب, رمز الملف القضائي, 1403 تحفيظ, 51xx قضاء الأسرة, 52xx الأحداث, 14xx أحوال شخصية, 82xx تجاري, 71xx إداري, أنواع الملفات القضائية, كتابة الضبط" />
         <link rel="canonical" href={PAGE_URL} />
         <meta property="og:type" content="article" />
         <meta property="og:title" content="رموز الملفات القضائية في المغرب — الدليل الشامل" />
