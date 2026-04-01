@@ -582,6 +582,7 @@ const CaseDetail = () => {
         <TabsContent value="parties" className="mt-4">
           <CaseParties
             caseId={id!}
+            caseNumber={caseData.case_number || undefined}
             parties={opponents}
             onRefresh={fetchData}
             clientName={clientName}
