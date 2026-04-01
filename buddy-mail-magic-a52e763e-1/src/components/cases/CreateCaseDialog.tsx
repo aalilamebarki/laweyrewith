@@ -351,7 +351,16 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         triggerAutoSync(caseId, caseNum, selectedCourtEntry);
       }
     } catch (err: unknown) {
-      toast.error(err.message || 'حدث خطأ');
+      const msg = err instanceof Error ? err.message : 'حدث خطأ غير متوقع';
+      // رسالة خاصة لتكرار رقم الملف (409)
+      if (msg.includes('موجود فعلاً')) {
+        toast.error(msg, {
+          duration: 7000,
+          description: 'لا يمكن إضافة نفس رقم الملف مرتين في المحكمة ذاتها.',
+        });
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setSaving(false);
     }
