@@ -164,6 +164,22 @@ function mapRoleToType(role: string): string {
   return "other";
 }
 
+/**
+ * هل الرمز من نوع جزائي/زجري؟
+ * بوابة محاكم لا تُعيد أسماء الأطراف لهذه الرموز.
+ *
+ * نطاق 2000–4999 يشمل:
+ *   21xx-29xx  جنحي (عادي، أحداث، تحقيق، سير، استئنافي، شكاية مباشرة)
+ *   31xx-32xx  شكايات ومحاضر
+ *   41xx       تنفيذ زجري
+ * الجنائية (الملفات الجنائية في دور الاستئناف) مدرجة أيضاً ضمن هذا المنطق.
+ */
+export function isPenalCode(code: string | number): boolean {
+  const n = typeof code === "string" ? parseInt(code, 10) : code;
+  if (isNaN(n)) return false;
+  return n >= 2000 && n <= 4999;
+}
+
 // ── الاستدعاء المباشر لـ API محاكم (middleware مشفر بـ AES) ──
 export async function callMahakimAPI(payload: {
   numero: string;
@@ -252,14 +268,26 @@ export async function callMahakimAPI(payload: {
   }
   console.log(`[mahakim] ✅ nextSessionDate="${nextSessionDate}" nextSessionTime="${nextSessionTime}" (from ${decisions.length} decisions)`);
 
-  // الخطوة 5: تحويل الأطراف
-  const structuredParties = parties
-    .map((p: any, i: number) => ({
-      name: p.nomPrenomPartie || "",
-      party_type: mapRoleToType(p.rolePartie || ""),
-      sort_order: i,
-    }))
-    .filter((p: any) => p.name.trim());
+  // ── هل البوابة تُعيد أسماء الأطراف لهذا الرمز؟ ──
+  // الرموز 2000-4999 (جنحي/جنائي/زجري/شكايات/تنفيذ زجري): لا أسماء في البوابة
+  const partiesAvailable = !isPenalCode(code);
+
+  // الخطوة 5: تحويل الأطراف (فقط إذا كان الرمز يدعم الأطراف)
+  const structuredParties = partiesAvailable
+    ? parties
+        .map((p: any, i: number) => ({
+          name: p.nomPrenomPartie || "",
+          party_type: mapRoleToType(p.rolePartie || ""),
+          sort_order: i,
+        }))
+        .filter((p: any) => p.name.trim())
+    : [];
+
+  if (!partiesAvailable) {
+    console.log(
+      `[mahakim] ℹ️ رمز ${code} (زجري/جنائي) — الأطراف غير متاحة في بوابة محاكم، لن تُحذف البيانات المحلية`
+    );
+  }
 
   // الخطوة 6: تحويل القرارات إلى مفاتيح عربية (متوافق مع saveScraperResult)
   const procedures = decisions.map((d: any) => ({
@@ -274,6 +302,7 @@ export async function callMahakimAPI(payload: {
     status: "success",
     source: "mahakim_middleware_api",
     case_number: `${numero}/${code}/${annee}`,
+    parties_available: partiesAvailable,
     case_card: {
       judge: card.jugeRapporteur || "",
       department: card.libEntite || "",
@@ -287,7 +316,9 @@ export async function callMahakimAPI(payload: {
       raw_api: card,
     },
     procedures,
-    parties: parties.map((p: any) => p.nomPrenomPartie || "").filter(Boolean),
+    parties: partiesAvailable
+      ? parties.map((p: any) => p.nomPrenomPartie || "").filter(Boolean)
+      : [],
     structured_parties: structuredParties,
     next_session_date: nextSessionDate,
     next_session_time: nextSessionTime,
@@ -532,40 +563,48 @@ export async function saveScraperResult(
   }
 
   // ── 4. حفظ الأطراف ──
-  const structuredParties: any[] = scraperResult.structured_parties || [];
-  const allPartiesToSave =
-    structuredParties.length > 0
-      ? structuredParties
-      : partiesRaw.map((p: string, i: number) => ({
-          name: p,
-          party_type: "defendant",
+  // إذا كان parties_available === false (رمز زجري/جنائي): البوابة لا تُعيد أسماء الأطراف
+  // → لا نحذف الأطراف المحلية المُدخَلة يدوياً ولا نُحدِّث opposing_party
+  const partiesAvailable = scraperResult.parties_available !== false;
+
+  if (!partiesAvailable) {
+    console.log(`[neon] ℹ️ رمز زجري/جنائي — الأطراف لن تُمسَّ (البوابة لا تُوفّرها)`);
+  } else {
+    const structuredParties: any[] = scraperResult.structured_parties || [];
+    const allPartiesToSave =
+      structuredParties.length > 0
+        ? structuredParties
+        : partiesRaw.map((p: string, i: number) => ({
+            name: p,
+            party_type: "defendant",
+            sort_order: i,
+          }));
+
+    if (allPartiesToSave.length > 0) {
+      const newOpponents = allPartiesToSave
+        .filter((p: any) => p.name && p.name.trim())
+        .map((p: any, i: number) => ({
+          case_id: caseId,
+          name: p.name.trim(),
+          party_type: p.party_type || "defendant",
           sort_order: i,
         }));
 
-  if (allPartiesToSave.length > 0) {
-    const newOpponents = allPartiesToSave
-      .filter((p: any) => p.name && p.name.trim())
-      .map((p: any, i: number) => ({
-        case_id: caseId,
-        name: p.name.trim(),
-        party_type: p.party_type || "defendant",
-        sort_order: i,
-      }));
+      const firstDefendant =
+        newOpponents.find((o: any) => o.party_type === "defendant") ||
+        newOpponents[0];
 
-    const firstDefendant =
-      newOpponents.find((o: any) => o.party_type === "defendant") ||
-      newOpponents[0];
-
-    if (newOpponents.length > 0) {
-      await dbQuery("DELETE FROM case_opponents WHERE case_id=$1", [caseId]);
-      for (const opp of newOpponents) {
-        await dbInsert("case_opponents", opp).catch((e: any) =>
-          console.warn("[neon] case_opponents insert:", e.message)
-        );
-      }
-      console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
-      if (firstDefendant) {
-        await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
+      if (newOpponents.length > 0) {
+        await dbQuery("DELETE FROM case_opponents WHERE case_id=$1", [caseId]);
+        for (const opp of newOpponents) {
+          await dbInsert("case_opponents", opp).catch((e: any) =>
+            console.warn("[neon] case_opponents insert:", e.message)
+          );
+        }
+        console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
+        if (firstDefendant) {
+          await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
+        }
       }
     }
   }
