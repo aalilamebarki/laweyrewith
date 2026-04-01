@@ -189,7 +189,7 @@ const Invoices = () => {
                       <Separator orientation="vertical" className="h-8 hidden sm:block" />
 
                       {/* المبلغ */}
-                      <div className="text-right sm:text-left min-w-[100px]">
+                      <div className="text-right min-w-[100px]">
                         <p className="text-[10px] text-muted-foreground">المبلغ</p>
                         <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
                           {fmtMoney(Number(inv.amount))}

@@ -71,8 +71,8 @@ const VerifyInvoice = () => {
             {invoice.invoice_number}
           </p>
         </div>
-        <div className="text-left shrink-0">
-          <p className="text-base font-bold text-primary">{fmtMoney(Number(invoice.amount))} <span className="text-xs font-normal">د.م</span></p>
+        <div className="shrink-0 text-right">
+          <p className="text-base font-bold text-primary" dir="ltr">{fmtMoney(Number(invoice.amount))} <span className="text-xs font-normal">د.م</span></p>
         </div>
       </div>
 
