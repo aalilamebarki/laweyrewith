@@ -955,7 +955,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
 
       {/* ══ حوار تعيين الموكل ══ */}
       <Dialog open={clientDialogOpen} onOpenChange={setClientDialogOpen}>
-        <DialogContent className="sm:max-w-md" dir="rtl">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserCheck className="h-5 w-5 text-yellow-500" />
@@ -1011,7 +1011,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               )}
               <div className="space-y-1.5">
                 <Label>الاسم الكامل *</Label>
-                <div ref={clientNameInputRef} className="relative">
+                <div ref={clientNameInputRef}>
                   <Input
                     value={clientFormName}
                     autoFocus
@@ -1022,38 +1022,39 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                     }}
                     onFocus={() => { if (clientFormName.length >= 2) setShowClientDropdown(true); }}
                   />
-                  {/* ── تشخيص مؤقت ── */}
-                  {clientFormName.trim().length >= 2 && (
-                    <div className={cn(
-                      'mt-1 rounded px-2 py-1.5 text-xs border',
-                      userClients.length === 0
-                        ? 'bg-red-50 border-red-200 text-red-700'
+                </div>
+                {/* ── تشخيص ── */}
+                {clientFormName.trim().length >= 2 && (
+                  <div className={cn(
+                    'rounded px-2 py-1.5 text-xs border',
+                    userClients.length === 0
+                      ? 'bg-red-50 border-red-200 text-red-700'
+                      : clientSearchMatches.length > 0
+                        ? 'bg-green-50 border-green-200 text-green-700'
+                        : 'bg-orange-50 border-orange-200 text-orange-700'
+                  )}>
+                    <span className="font-bold">
+                      {userClients.length === 0
+                        ? `⚠ 0 موكل محمَّل — تعذَّر جلب القائمة`
                         : clientSearchMatches.length > 0
-                          ? 'bg-green-50 border-green-200 text-green-700'
-                          : 'bg-orange-50 border-orange-200 text-orange-700'
-                    )}>
-                      <span className="font-bold">
-                        {userClients.length === 0
-                          ? `⚠ 0 موكل محمَّل — تعذَّر جلب القائمة`
-                          : clientSearchMatches.length > 0
-                            ? `✓ ${userClients.length} موكل | ${clientSearchMatches.length} نتيجة — اختر من القائمة`
-                            : `${userClients.length} موكل محمَّل | 0 نتيجة — الاسم غير مطابق`
-                        }
-                      </span>
+                          ? `✓ ${userClients.length} موكل | ${clientSearchMatches.length} نتيجة — اختر من القائمة`
+                          : `${userClients.length} موكل محمَّل | 0 نتيجة — الاسم غير مطابق`
+                      }
+                    </span>
+                  </div>
+                )}
+                {clientSearchMatches.length > 0 && (
+                  <div className="border rounded-lg overflow-hidden">
+                    <div className="px-3 py-1.5 bg-muted/50 border-b flex items-center gap-1.5">
+                      {savingClient
+                        ? <div className="h-3 w-3 rounded-full border border-primary border-t-transparent animate-spin" />
+                        : <Search className="h-3 w-3 text-muted-foreground" />
+                      }
+                      <p className="text-[11px] text-muted-foreground font-medium">
+                        {savingClient ? 'جاري التعيين...' : `موكلون موجودون في قاعدة البيانات (${clientSearchMatches.length})`}
+                      </p>
                     </div>
-                  )}
-                  {showClientDropdown && clientSearchMatches.length > 0 && (
-                    <div className="absolute right-0 left-0 top-full mt-1 z-50 bg-background border rounded-lg shadow-lg overflow-hidden">
-                      <div className="px-3 py-1.5 bg-muted/50 border-b flex items-center gap-1.5">
-                        {savingClient
-                          ? <div className="h-3 w-3 rounded-full border border-primary border-t-transparent animate-spin" />
-                          : <Search className="h-3 w-3 text-muted-foreground" />
-                        }
-                        <p className="text-[11px] text-muted-foreground font-medium">
-                          {savingClient ? 'جاري التعيين...' : `موكلون موجودون في قاعدة البيانات (${clientSearchMatches.length})`}
-                        </p>
-                      </div>
-                      <div className="max-h-52 overflow-y-auto">
+                    <div className="max-h-44 overflow-y-auto">
                         {clientSearchMatches.map(c => {
                           // تمييز الكلمات المطابقة (تامة أو جزئية)
                           const queryTokens = normalize(clientFormName).split(' ').filter(t => t.length > 1);
@@ -1111,7 +1112,6 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                       </div>
                     </div>
                   )}
-                </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
