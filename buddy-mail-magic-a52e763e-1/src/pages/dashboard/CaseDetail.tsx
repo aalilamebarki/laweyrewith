@@ -14,11 +14,12 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
-  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown
+  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search
 } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -116,6 +117,85 @@ const CaseDetail = () => {
   const [activeTab, setActiveTab] = useState('info');
   // IDs الموكلين الحقيقيين كما حددهم المحامي في تبويب الأطراف
   const [clientPartyIds, setClientPartyIds] = useState<Set<string>>(new Set());
+
+  // ── إدارة الموكل (تعديل / تغيير / فصل) ──────────────────────────
+  const [clientEditOpen, setClientEditOpen] = useState(false);
+  const [clientEditForm, setClientEditForm] = useState({
+    full_name: '', full_name_fr: '', phone: '', email: '', cin: '', address: '', notes: '',
+  });
+  const [clientEditSaving, setClientEditSaving] = useState(false);
+
+  const [unlinkClientOpen, setUnlinkClientOpen] = useState(false);
+
+  const [changeClientOpen, setChangeClientOpen] = useState(false);
+  const [allClients, setAllClients] = useState<{ id: string; full_name: string; phone?: string; cin?: string }[]>([]);
+  const [clientSearch, setClientSearch] = useState('');
+  const [changeClientSaving, setChangeClientSaving] = useState(false);
+
+  // فتح dialog تعديل الموكل مع ملء البيانات الحالية
+  const openClientEdit = () => {
+    if (!caseData?.clients) return;
+    const c = caseData.clients;
+    setClientEditForm({
+      full_name:    c.full_name    || '',
+      full_name_fr: c.full_name_fr || '',
+      phone:        c.phone        || '',
+      email:        c.email        || '',
+      cin:          c.cin          || '',
+      address:      c.address      || '',
+      notes:        c.notes        || '',
+    });
+    setClientEditOpen(true);
+  };
+
+  const saveClientEdit = async () => {
+    if (!clientEditForm.full_name.trim()) { toast.error('الاسم الكامل مطلوب'); return; }
+    setClientEditSaving(true);
+    try {
+      await apiPut(`/api/crud/clients/${caseData.client_id}`, clientEditForm);
+      toast.success('تم تحديث بيانات الموكل');
+      setClientEditOpen(false);
+      fetchData();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'خطأ في تحديث بيانات الموكل');
+    } finally {
+      setClientEditSaving(false);
+    }
+  };
+
+  const unlinkClient = async () => {
+    try {
+      await apiPut(`/api/crud/cases/${id}`, { client_id: null });
+      toast.success('تم فصل الموكل من الملف');
+      setUnlinkClientOpen(false);
+      fetchData();
+    } catch {
+      toast.error('خطأ في فصل الموكل');
+    }
+  };
+
+  const openChangeClient = async () => {
+    setClientSearch('');
+    try {
+      const res = await apiGet<{ data: any[] }>('/api/crud/clients?limit=500');
+      setAllClients(res.data || []);
+    } catch { toast.error('خطأ في جلب قائمة الموكلين'); }
+    setChangeClientOpen(true);
+  };
+
+  const linkNewClient = async (clientId: string) => {
+    setChangeClientSaving(true);
+    try {
+      await apiPut(`/api/crud/cases/${id}`, { client_id: clientId });
+      toast.success('تم تغيير الموكل بنجاح');
+      setChangeClientOpen(false);
+      fetchData();
+    } catch {
+      toast.error('خطأ في تغيير الموكل');
+    } finally {
+      setChangeClientSaving(false);
+    }
+  };
 
   const fetchData = async () => {
     if (!id) return;
@@ -480,15 +560,48 @@ const CaseDetail = () => {
             {caseData.client_id && caseData.clients?.full_name ? (
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    بيانات الموكل
-                  </CardTitle>
+                  <div className="flex items-center justify-between" dir="rtl">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      بيانات الموكل
+                    </CardTitle>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost" size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-primary"
+                        title="تعديل بيانات الموكل"
+                        onClick={openClientEdit}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost" size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-blue-600"
+                        title="تغيير الموكل"
+                        onClick={openChangeClient}
+                      >
+                        <ArrowLeftRight className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost" size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        title="فصل الموكل من الملف"
+                        onClick={() => setUnlinkClientOpen(true)}
+                      >
+                        <UserX className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-2.5 text-sm">
                   <InfoRow label="الاسم">
                     <span className="font-medium">{clientName}</span>
                   </InfoRow>
+                  {caseData.clients?.full_name_fr && (
+                    <InfoRow label="بالفرنسية">
+                      <span className="text-xs text-muted-foreground" dir="ltr">{caseData.clients.full_name_fr}</span>
+                    </InfoRow>
+                  )}
                   {caseData.clients?.phone && (
                     <InfoRow label="الهاتف">
                       <a href={`tel:${caseData.clients.phone}`} className="text-primary font-mono" dir="ltr">{caseData.clients.phone}</a>
@@ -509,15 +622,23 @@ const CaseDetail = () => {
                       <span className="text-xs">{caseData.clients.address}</span>
                     </InfoRow>
                   )}
+                  {caseData.clients?.notes && (
+                    <InfoRow label="ملاحظات" align="start">
+                      <span className="text-xs text-muted-foreground">{caseData.clients.notes}</span>
+                    </InfoRow>
+                  )}
                 </CardContent>
               </Card>
             ) : (
-              /* بطاقة موكل فارغة — عرض رسالة لطيفة */
+              /* بطاقة موكل فارغة — عرض رسالة مع زر الربط */
               <Card className="border-dashed">
-                <CardContent className="pt-6 pb-6 flex flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+                <CardContent className="pt-6 pb-6 flex flex-col items-center justify-center gap-3 text-center text-muted-foreground">
                   <User className="h-8 w-8 opacity-30" />
                   <p className="text-sm">لم يُحدَّد موكل لهذا الملف بعد</p>
-                  <p className="text-xs opacity-70">يمكنك ربط الموكل من قائمة الموكلين</p>
+                  <Button variant="outline" size="sm" onClick={openChangeClient} className="gap-1.5">
+                    <Plus className="h-3.5 w-3.5" />
+                    ربط موكل
+                  </Button>
                 </CardContent>
               </Card>
             )}
@@ -1020,6 +1141,213 @@ const CaseDetail = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ══════════════════════════════════════════════════════
+          Dialog: تعديل بيانات الموكل
+          ══════════════════════════════════════════════════════ */}
+      <Dialog open={clientEditOpen} onOpenChange={setClientEditOpen}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="h-4 w-4" />
+              تعديل بيانات الموكل
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* الاسم بالعربية */}
+            <div className="space-y-1.5">
+              <Label>الاسم الكامل <span className="text-destructive">*</span></Label>
+              <Input
+                value={clientEditForm.full_name}
+                onChange={e => setClientEditForm(f => ({ ...f, full_name: e.target.value }))}
+                placeholder="محمد بن أحمد..."
+                dir="rtl"
+              />
+            </div>
+            {/* الاسم بالفرنسية */}
+            <div className="space-y-1.5">
+              <Label>الاسم بالفرنسية</Label>
+              <Input
+                value={clientEditForm.full_name_fr}
+                onChange={e => setClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
+                placeholder="Mohammed Ben Ahmed..."
+                dir="ltr"
+                className="text-left"
+              />
+            </div>
+            {/* هاتف + بريد */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>الهاتف</Label>
+                <Input
+                  value={clientEditForm.phone}
+                  onChange={e => setClientEditForm(f => ({ ...f, phone: e.target.value }))}
+                  placeholder="0600000000"
+                  dir="ltr"
+                  className="text-left font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>رقم البطاقة (CIN)</Label>
+                <Input
+                  value={clientEditForm.cin}
+                  onChange={e => setClientEditForm(f => ({ ...f, cin: e.target.value }))}
+                  placeholder="AB123456"
+                  dir="ltr"
+                  className="text-left font-mono"
+                />
+              </div>
+            </div>
+            {/* بريد إلكتروني */}
+            <div className="space-y-1.5">
+              <Label>البريد الإلكتروني</Label>
+              <Input
+                value={clientEditForm.email}
+                onChange={e => setClientEditForm(f => ({ ...f, email: e.target.value }))}
+                placeholder="example@mail.com"
+                type="email"
+                dir="ltr"
+                className="text-left font-mono text-sm"
+              />
+            </div>
+            {/* عنوان */}
+            <div className="space-y-1.5">
+              <Label>العنوان</Label>
+              <Input
+                value={clientEditForm.address}
+                onChange={e => setClientEditForm(f => ({ ...f, address: e.target.value }))}
+                placeholder="حي..., مدينة..."
+                dir="rtl"
+              />
+            </div>
+            {/* ملاحظات */}
+            <div className="space-y-1.5">
+              <Label>ملاحظات</Label>
+              <Textarea
+                value={clientEditForm.notes}
+                onChange={e => setClientEditForm(f => ({ ...f, notes: e.target.value }))}
+                placeholder="ملاحظات إضافية..."
+                rows={2}
+                dir="rtl"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setClientEditOpen(false)} disabled={clientEditSaving}>
+              إلغاء
+            </Button>
+            <Button onClick={saveClientEdit} disabled={clientEditSaving}>
+              {clientEditSaving ? <><Loader2 className="h-3.5 w-3.5 ml-1.5 animate-spin" />جاري الحفظ...</> : 'حفظ التعديلات'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ══════════════════════════════════════════════════════
+          Dialog: تغيير الموكل (اختيار موكل آخر)
+          ══════════════════════════════════════════════════════ */}
+      <Dialog open={changeClientOpen} onOpenChange={setChangeClientOpen}>
+        <DialogContent className="max-w-md" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowLeftRight className="h-4 w-4" />
+              {caseData?.client_id ? 'تغيير الموكل' : 'ربط موكل بالملف'}
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* بحث */}
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              value={clientSearch}
+              onChange={e => setClientSearch(e.target.value)}
+              placeholder="ابحث باسم الموكل أو رقم البطاقة..."
+              className="pr-9"
+              dir="rtl"
+              autoFocus
+            />
+          </div>
+
+          {/* قائمة الموكلين */}
+          <div className="max-h-72 overflow-y-auto space-y-1 mt-1">
+            {allClients
+              .filter(c => {
+                if (!clientSearch.trim()) return true;
+                const q = clientSearch.toLowerCase();
+                return (
+                  c.full_name.toLowerCase().includes(q) ||
+                  (c.cin || '').toLowerCase().includes(q) ||
+                  (c.phone || '').includes(q)
+                );
+              })
+              .map(c => (
+                <button
+                  key={c.id}
+                  disabled={changeClientSaving}
+                  onClick={() => linkNewClient(c.id)}
+                  className={cn(
+                    'w-full text-right px-3 py-2.5 rounded-md hover:bg-accent transition-colors',
+                    'flex items-center justify-between gap-2',
+                    caseData?.client_id === c.id && 'bg-primary/10 border border-primary/30',
+                    changeClientSaving && 'opacity-50 cursor-not-allowed'
+                  )}
+                >
+                  <div className="flex flex-col items-start gap-0.5 min-w-0">
+                    <span className="font-medium text-sm truncate">{c.full_name}</span>
+                    {(c.phone || c.cin) && (
+                      <span className="text-xs text-muted-foreground font-mono" dir="ltr">
+                        {[c.phone, c.cin].filter(Boolean).join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                  {caseData?.client_id === c.id && (
+                    <Badge variant="secondary" className="shrink-0 text-xs">الحالي</Badge>
+                  )}
+                </button>
+              ))}
+            {allClients.length === 0 && (
+              <p className="text-center text-sm text-muted-foreground py-8">لا يوجد موكلون في القائمة</p>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setChangeClientOpen(false)}>إغلاق</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ══════════════════════════════════════════════════════
+          AlertDialog: تأكيد فصل الموكل من الملف
+          ══════════════════════════════════════════════════════ */}
+      <AlertDialog open={unlinkClientOpen} onOpenChange={setUnlinkClientOpen}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <UserX className="h-5 w-5 text-destructive" />
+              فصل الموكل من الملف
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد فصل <strong>{clientName}</strong> من هذا الملف؟
+              <br />
+              <span className="text-xs text-muted-foreground">
+                لن تُحذف بيانات الموكل، بل ستُزال الرابطة بينه وبين هذا الملف فقط.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={unlinkClient}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              نعم، فصل الموكل
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </div>
   );
 };
