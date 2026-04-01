@@ -547,11 +547,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         client_id: matchedClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
       });
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && matchedClient.phone || !selectedPartyForClient.address && matchedClient.address) {
-        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
+        apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || matchedClient.phone || null,
           address: selectedPartyForClient.address || matchedClient.address || null,
-        });
+        }).catch(() => { /* ID منتهي الصلاحية — لا بأس */ });
       }
       toast.success(`تم ربط "${matchedClient.full_name}" بالملف كموكل`);
       setClientDialogOpen(false);
@@ -572,11 +573,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         client_id: client.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
       });
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if ((!selectedPartyForClient.phone && client.phone) || (!selectedPartyForClient.address && client.address)) {
-        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
+        apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || client.phone || null,
           address: selectedPartyForClient.address || client.address || null,
-        });
+        }).catch(() => { /* ID منتهي الصلاحية — لا بأس */ });
       }
       toast.success(`✓ تم تعيين "${client.full_name}" كموكل للملف`);
       setClientDialogOpen(false);
@@ -618,11 +620,12 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
         client_id: newClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
       });
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && clientFormPhone.trim() || !selectedPartyForClient.address && clientFormAddress.trim()) {
-        await apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
+        apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: clientFormPhone.trim() || selectedPartyForClient.phone || null,
           address: clientFormAddress.trim() || selectedPartyForClient.address || null,
-        });
+        }).catch(() => { /* ID منتهي الصلاحية — لا بأس */ });
       }
       toast.success(`تم حفظ "${clientFormName.trim()}" كموكل بنجاح`);
       setClientDialogOpen(false);
