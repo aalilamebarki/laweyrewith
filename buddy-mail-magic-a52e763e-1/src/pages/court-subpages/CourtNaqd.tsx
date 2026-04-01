@@ -53,9 +53,9 @@ interface AdalaRuling {
 
 function AdalaSection() {
   const { data, isLoading, isError } = useQuery<AdalaRuling[]>({
-    queryKey: ['adala-rulings'],
+    queryKey: ['adala-search', 'النقض'],
     queryFn: async () => {
-      const res = await fetch('/api/adala/rulings');
+      const res = await fetch('/api/adala/search?q=' + encodeURIComponent('النقض'));
       if (!res.ok) throw new Error('fetch failed');
       return res.json();
     },
