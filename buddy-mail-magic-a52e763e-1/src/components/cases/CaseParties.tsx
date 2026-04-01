@@ -39,6 +39,7 @@ type Preset = {
 
 interface Props {
   caseId: string;
+  caseNumber?: string;
   parties: Party[];
   onRefresh: () => void;
   clientName?: string;
@@ -57,6 +58,27 @@ export const PARTY_TYPES = [
   { value: 'lawyer',      label: 'محامي الطرف الآخر',          icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
   { value: 'other',       label: 'طرف آخر',                    icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
 ];
+
+// تسميات خاصة بأنواع الملفات (رمز الملف → صفة الطرف → تسمية مخصصة)
+const CODE_PARTY_LABELS: Record<string, Partial<Record<string, string>>> = {
+  '1403': { plaintiff: 'متعرض', defendant: 'طالب التحفيظ' },
+  '1453': { plaintiff: 'متعرض', defendant: 'طالب التحفيظ' }, // الاستئنافي
+};
+
+// استخراج الرمز من رقم الملف (رقم/رمز/سنة)
+function extractCode(caseNumber?: string): string {
+  if (!caseNumber) return '';
+  const parts = caseNumber.trim().split('/');
+  return parts.length === 3 ? parts[1] : '';
+}
+
+// صفة الطرف مع مراعاة التسميات الخاصة بالملف
+function getPartyTypeLabel(type: string, caseCode?: string): string {
+  if (caseCode && CODE_PARTY_LABELS[caseCode]?.[type]) {
+    return CODE_PARTY_LABELS[caseCode][type]!;
+  }
+  return PARTY_TYPES.find(t => t.value === type)?.label || type;
+}
 
 const getPartyType = (type: string) => PARTY_TYPES.find(t => t.value === type) || PARTY_TYPES[5];
 
@@ -198,7 +220,8 @@ const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة ع�
 // ═══════════════════════════════════════════════════════
 // مكوّن CaseParties
 // ═══════════════════════════════════════════════════════
-const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, currentClientId }: Props) => {
+const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clientRole, currentClientId }: Props) => {
+  const caseCode = extractCode(caseNumber);
   const { user } = useAuth();
 
   const [userClients, setUserClients] = useState<Client[]>([]);
@@ -735,8 +758,8 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               {assignedClients.map(p => (
                 <div key={p.id} className="flex items-center gap-2 flex-wrap">
                   <Badge className="text-xs bg-primary text-primary-foreground">
-                    {p.party_type === 'plaintiff' ? '🔵 موكلي — مدعٍ / طالب' :
-                     p.party_type === 'defendant' ? '🔴 موكلي — مدعى عليه' : '⭐ الموكل'}
+                    {p.party_type === 'plaintiff' ? `🔵 موكلي — ${getPartyTypeLabel('plaintiff', caseCode)}` :
+                     p.party_type === 'defendant' ? `🔴 موكلي — ${getPartyTypeLabel('defendant', caseCode)}` : '⭐ الموكل'}
                   </Badge>
                   <p className="font-semibold text-sm text-foreground">{p.name}</p>
                 </div>
@@ -766,7 +789,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
               {grouped.map(({ type, members }) => (
                 <div key={type.value}>
                   <p className="text-xs font-medium text-muted-foreground mb-2 flex items-center gap-1">
-                    <span>{type.icon}</span> {type.label} ({members.length})
+                    <span>{type.icon}</span> {getPartyTypeLabel(type.value, caseCode)} ({members.length})
                   </p>
                   <div className="space-y-2">
                     {members.map(p => {
@@ -794,7 +817,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                             <div className="flex items-center gap-2 flex-wrap">
                               {isPartyClient && <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />}
                               <p className="font-medium text-sm">{highlightName(p.name)}</p>
-                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{type.label}</Badge>
+                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{getPartyTypeLabel(type.value, caseCode)}</Badge>
                               {isPartyClient && (
                                 <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">موكلي</Badge>
                               )}
@@ -901,7 +924,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                             "text-[10px] px-1.5 py-0.5 rounded border shrink-0 mt-0.5",
                             getPartyType(preset.type).color
                           )}>
-                            {getPartyType(preset.type).label}
+                            {getPartyTypeLabel(preset.type, caseCode)}
                           </span>
                         </button>
                       ))
@@ -920,7 +943,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {PARTY_TYPES.map(t => (
-                    <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>
+                    <SelectItem key={t.value} value={t.value}>{t.icon} {getPartyTypeLabel(t.value, caseCode)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -966,7 +989,7 @@ const CaseParties = ({ caseId, parties, onRefresh, clientName, clientRole, curre
           {selectedPartyForClient && (
             <div className="mb-2 p-2 rounded bg-muted/40 text-xs text-muted-foreground">
               <span className="font-medium">{selectedPartyForClient.name}</span>
-              {' — '}{getPartyType(selectedPartyForClient.party_type).label}
+              {' — '}{getPartyTypeLabel(selectedPartyForClient.party_type, caseCode)}
               {' ← ضد: '}
               <span className="font-medium text-foreground">
                 {buildOpposingLabel(parties, new Set([...clientPartyIds, selectedPartyForClient.id])) || '(غير محدد)'}
