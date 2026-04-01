@@ -829,20 +829,6 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
             </div>
           )}
 
-          {assignedClients.length > 0 && !searchQuery && (
-            <div className="mb-3 p-3 rounded-lg border-2 border-primary/20 bg-primary/5 space-y-1">
-              {assignedClients.map(p => (
-                <div key={p.id} className="flex items-center gap-2 flex-wrap">
-                  <Badge className="text-xs bg-primary text-primary-foreground">
-                    {p.party_type === 'plaintiff' ? `🔵 موكلي — ${getPartyTypeLabel('plaintiff', caseCode)}` :
-                     p.party_type === 'defendant' ? `🔴 موكلي — ${getPartyTypeLabel('defendant', caseCode)}` : '⭐ الموكل'}
-                  </Badge>
-                  <p className="font-semibold text-sm text-foreground">{p.name}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
           {parties.length === 0 ? (
             <div className="text-center py-8 space-y-2">
               <Scale className="h-8 w-8 text-muted-foreground/30 mx-auto" />
