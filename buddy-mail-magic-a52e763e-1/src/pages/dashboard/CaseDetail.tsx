@@ -114,16 +114,19 @@ const CaseDetail = () => {
   const [courtEdit, setCourtEdit] = useState('');
   const [expandedProc, setExpandedProc] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('info');
+  // IDs الموكلين الحقيقيين كما حددهم المحامي في تبويب الأطراف
+  const [clientPartyIds, setClientPartyIds] = useState<Set<string>>(new Set());
 
   const fetchData = async () => {
     if (!id) return;
     try {
-      const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes] = await Promise.all([
+      const [caseRes, docsRes, sessionsRes, opponentsRes, procsRes, clientsRes] = await Promise.all([
         apiGet<{ data: any }>(`/api/crud/cases/${id}`),
         apiGet<{ data: any[] }>(`/api/crud/generated-documents?caseId=${id}`),
         apiGet<{ data: any[] }>(`/api/crud/court-sessions?case_id=${id}`),
         apiGet<{ data: any[] }>(`/api/crud/case-opponents?case_id=${id}`),
         apiGet<{ data: any[] }>(`/api/crud/case-procedures?case_id=${id}`),
+        apiGet<{ data: any[] }>('/api/crud/clients'),
       ]);
       if (!caseRes.data) {
         toast.error('لم يتم العثور على الملف');
@@ -133,8 +136,25 @@ const CaseDetail = () => {
       setCaseData(caseRes.data);
       if (docsRes.data) setDocuments(docsRes.data);
       if (sessionsRes.data) setSessions(sessionsRes.data);
-      if (opponentsRes.data) setOpponents(opponentsRes.data as Party[]);
+      const loadedOpponents = (opponentsRes.data || []) as Party[];
+      setOpponents(loadedOpponents);
       if (procsRes.data) setProcedures(procsRes.data);
+
+      // حساب clientPartyIds فور التحميل (بدون انتظار زيارة تبويب الأطراف)
+      if (clientsRes.data && loadedOpponents.length > 0) {
+        const normalize = (s: string) =>
+          s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
+           .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+           .toLowerCase().trim();
+        const ids = new Set<string>();
+        loadedOpponents.forEach(p => {
+          const matched = (clientsRes.data as any[]).find(
+            (c: any) => normalize(c.full_name) === normalize(p.name)
+          );
+          if (matched) ids.add(p.id);
+        });
+        setClientPartyIds(ids);
+      }
       setLoading(false);
     } catch {
       toast.error('لم يتم العثور على الملف');
@@ -284,24 +304,32 @@ const CaseDetail = () => {
   const clientSideType = clientRole || 'plaintiff';
 
   // ─── عرض "لفائدة" ───────────────────────────────────────────────
-  // نعرض فقط الموكل المُحدَّد صراحةً (client_id).
-  // "ومن معه" لا تُضاف تلقائياً بناءً على الصفة؛
-  // لأن أطرافاً أخرى قد تحمل نفس الصفة دون أن يكون المحامي ينوب عنها.
-  const clientDisplayLabel = clientName;
+  // clientPartyIds يصلنا من CaseParties (يطابق أسماء الأطراف مع قاعدة الموكلين).
+  // إذا وُجد أكثر من موكل حقيقي واحد → أضف "ومن معه/ها"
+  const clientCountInCase = clientPartyIds.size > 0
+    ? opponents.filter(o => clientPartyIds.has(o.id)).length
+    : 0;
+  const clientDisplayLabel = clientName === '—'
+    ? '—'
+    : clientCountInCase > 1
+      ? `${clientName} ومن معه`
+      : clientName;
 
   // ─── عرض "ضد" ────────────────────────────────────────────────────
-  // نأخذ الأطراف التي تحمل الصفة المقابلة لصفة الموكل.
-  // لا يُدرج أطراف من نفس صفة الموكل حتى لو لم يكونوا موكَّلين.
-  const opposingType = clientSideType === 'plaintiff' ? 'defendant' : 'plaintiff';
-  const opposingNames = opponents
-    .filter(o => o.party_type === opposingType)
-    .map(o => o.name.trim())
-    .filter(Boolean);
-  const opposingLabel = opposingNames.length === 0
-    ? (caseData.opposing_party || '—')
-    : opposingNames.length === 1
-    ? opposingNames[0]
-    : opposingNames[0] + ' ومن معه';
+  // نستخدم opposing_party المحفوظ في قاعدة البيانات لأنه يُحسَب بدقة
+  // في CaseParties عند تعيين الموكلين (buildOpposingLabel).
+  // احتياطياً: إذا لم يُخزَّن، نشتق من الأطراف حسب الصفة المقابلة.
+  const opposingLabel = (() => {
+    if (caseData.opposing_party) return caseData.opposing_party;
+    const opposingType = clientSideType === 'plaintiff' ? 'defendant' : 'plaintiff';
+    const names = opponents
+      .filter(o => o.party_type === opposingType)
+      .map(o => o.name.trim())
+      .filter(Boolean);
+    if (names.length === 0) return '—';
+    if (names.length === 1) return names[0];
+    return names[0] + ' ومن معه';
+  })();
 
   // نوع الملف من الرمز
   const parsedCase = parseCaseNumber(caseData.case_number || '');
@@ -654,6 +682,7 @@ const CaseDetail = () => {
             clientName={clientName}
             clientRole={clientRole}
             currentClientId={caseData.client_id || undefined}
+            onClientPartyIdsChange={(ids) => setClientPartyIds(ids)}
           />
         </TabsContent>
 
