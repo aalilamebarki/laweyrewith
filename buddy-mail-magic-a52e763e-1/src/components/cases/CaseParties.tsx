@@ -46,6 +46,7 @@ interface Props {
   clientName?: string;
   clientRole?: string;
   currentClientId?: string;
+  onClientPartyIdsChange?: (ids: Set<string>, allParties: Party[]) => void;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -221,7 +222,7 @@ const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة ع�
 // ═══════════════════════════════════════════════════════
 // مكوّن CaseParties
 // ═══════════════════════════════════════════════════════
-const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clientRole, currentClientId }: Props) => {
+const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clientRole, currentClientId, onClientPartyIdsChange }: Props) => {
   const caseCode = extractCode(caseNumber);
   const { user } = useAuth();
 
@@ -288,6 +289,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     });
 
     setClientPartyIds(ids);
+    onClientPartyIdsChange?.(ids, parties);
 
     // اقتراح: إذا وُجد موكل مطابق ولم يُعيَّن بعد → اعرض تنبيهاً للمستخدم
     if (firstMatch && !currentClientId) {
