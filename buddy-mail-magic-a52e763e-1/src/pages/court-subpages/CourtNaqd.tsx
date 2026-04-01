@@ -161,7 +161,7 @@ export default function CourtNaqd() {
         '@type': 'Article',
         '@id': PAGE_URL,
         headline: 'محكمة النقض المغربية — التشكيل والاختصاصات وإجراءات الطعن',
-        description: 'دليل قانوني شامل عن محكمة النقض المغربية: هيكلها، غرفها الثماني، شروط قبول الطعن، وسائل النقض وفق القانون التنظيمي 38.15',
+        description: 'دليل قانوني شامل عن محكمة النقض المغربية: هيكلها، غرفها السبع المتخصصة، شروط قبول الطعن، وسائل النقض وفق القانون التنظيمي 38.15',
         author: { '@type': 'Organization', name: 'محاماة ذكية' },
         publisher: { '@type': 'Organization', name: 'محاماة ذكية', logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },
         url: PAGE_URL,
@@ -209,12 +209,12 @@ export default function CourtNaqd() {
     >
       <Helmet>
         <title>محكمة النقض المغربية — التشكيل والغرف والطعن بالنقض | محاماة ذكية</title>
-        <meta name="description" content="دليل قانوني شامل ومحدّث عن محكمة النقض في المغرب: هيكلها التنظيمي، غرفها الثماني، شروط قبول الطعن، وسائل النقض، وأجال الإيداع وفق القانون التنظيمي 38.15." />
-        <meta name="keywords" content="محكمة النقض المغرب, الطعن بالنقض, وسائل النقض, غرف محكمة النقض, محامي النقض, قانون المسطرة المدنية, القانون التنظيمي 38.15, أجل الطعن بالنقض" />
+        <meta name="description" content="دليل قانوني شامل ومحدّث عن محكمة النقض في المغرب: هيكلها التنظيمي، غرفها السبع المتخصصة، شروط قبول الطعن، وسائل النقض، وأجال الإيداع وفق القانون التنظيمي 38.15." />
+        <meta name="keywords" content="محكمة النقض المغرب, الطعن بالنقض, وسائل النقض, غرف محكمة النقض السبع, محامي النقض, قانون المسطرة المدنية, القانون التنظيمي 38.15, أجل الطعن بالنقض" />
         <link rel="canonical" href={PAGE_URL} />
         <meta property="og:type" content="article" />
         <meta property="og:title" content="محكمة النقض المغربية — التشكيل والغرف والطعن بالنقض" />
-        <meta property="og:description" content="دليل قانوني شامل ومحدّث عن محكمة النقض في المغرب: غرفها الثماني، شروط الطعن، ووسائل النقض." />
+        <meta property="og:description" content="دليل قانوني شامل ومحدّث عن محكمة النقض في المغرب: غرفها السبع المتخصصة، شروط الطعن، ووسائل النقض." />
         <meta property="og:url" content={PAGE_URL} />
         <meta property="og:locale" content="ar_MA" />
         <meta name="twitter:card" content="summary_large_image" />
