@@ -131,6 +131,29 @@ const CaseDetail = () => {
   const [allClients, setAllClients] = useState<{ id: string; full_name: string; phone?: string; cin?: string }[]>([]);
   const [clientSearch, setClientSearch] = useState('');
   const [changeClientSaving, setChangeClientSaving] = useState(false);
+  // تحذير عند اختيار موكل غير موجود في أطراف الملف
+  const [mismatchPending, setMismatchPending] = useState<{ id: string; full_name: string } | null>(null);
+
+  // دالة مطابقة مرنة لأسماء الأطراف (تقبل اختلاف الترتيب)
+  const bagMatchName = (a: string, b: string): boolean => {
+    const norm = (s: string) =>
+      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
+       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+       .toLowerCase().trim();
+    const na = norm(a); const nb = norm(b);
+    if (!na || !nb) return false;
+    if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+    const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من']);
+    const ta = na.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+    const tb = nb.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+    if (ta.join(' ') === tb.join(' ')) return true;
+    const shared = ta.filter(w => tb.some(v => v.includes(w) || w.includes(v))).length;
+    return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.75;
+  };
+
+  // هل الموكل موجود بين أطراف الملف؟
+  const clientIsInParties = (clientName: string): boolean =>
+    opponents.some(op => bagMatchName(op.name, clientName));
 
   // فتح dialog تعديل الموكل مع ملء البيانات الحالية
   const openClientEdit = () => {
@@ -183,7 +206,15 @@ const CaseDetail = () => {
     setChangeClientOpen(true);
   };
 
-  const linkNewClient = async (clientId: string) => {
+  const linkNewClient = async (clientId: string, force = false) => {
+    // البحث عن الموكل في القائمة
+    const client = allClients.find(c => c.id === clientId);
+    // تحقق: هل هو ضمن أطراف الملف؟
+    if (client && !force && !clientIsInParties(client.full_name)) {
+      setMismatchPending(client);
+      return; // أوقف ووضع التحذير
+    }
+    setMismatchPending(null);
     setChangeClientSaving(true);
     try {
       await apiPut(`/api/crud/cases/${id}`, { client_id: clientId });
@@ -222,14 +253,28 @@ const CaseDetail = () => {
 
       // حساب clientPartyIds فور التحميل (بدون انتظار زيارة تبويب الأطراف)
       if (clientsRes.data && loadedOpponents.length > 0) {
-        const normalize = (s: string) =>
+        // مطابقة مرنة — تقبل اختلاف ترتيب الكلمات (محمد الغالي = الغالي محمد)
+        const normName = (s: string) =>
           s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
            .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
            .toLowerCase().trim();
+        const bagMatch = (a: string, b: string) => {
+          const na = normName(a); const nb = normName(b);
+          if (na === nb) return true;
+          if (na.includes(nb) || nb.includes(na)) return true;
+          // مطابقة الكلمات بغض النظر عن الترتيب
+          const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من']);
+          const ta = na.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+          const tb = nb.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+          if (ta.join(' ') === tb.join(' ')) return true;
+          // مطابقة جزئية: على الأقل 75% من الكلمات مشتركة
+          const shared = ta.filter(w => tb.some(v => v.includes(w) || w.includes(v))).length;
+          return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.75;
+        };
         const ids = new Set<string>();
         loadedOpponents.forEach(p => {
           const matched = (clientsRes.data as any[]).find(
-            (c: any) => normalize(c.full_name) === normalize(p.name)
+            (c: any) => bagMatch(c.full_name, p.name)
           );
           if (matched) ids.add(p.id);
         });
@@ -1248,7 +1293,7 @@ const CaseDetail = () => {
       {/* ══════════════════════════════════════════════════════
           Dialog: تغيير الموكل (اختيار موكل آخر)
           ══════════════════════════════════════════════════════ */}
-      <Dialog open={changeClientOpen} onOpenChange={setChangeClientOpen}>
+      <Dialog open={changeClientOpen} onOpenChange={v => { setChangeClientOpen(v); if (!v) setMismatchPending(null); }}>
         <DialogContent className="max-w-md" dir="rtl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -1257,60 +1302,116 @@ const CaseDetail = () => {
             </DialogTitle>
           </DialogHeader>
 
+          {/* ── تحذير عدم التطابق مع أطراف الملف ── */}
+          {mismatchPending && (
+            <div className="rounded-lg border-2 border-orange-400 bg-orange-50 dark:bg-orange-950/40 p-3 space-y-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-orange-500 shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-semibold text-orange-800 dark:text-orange-300">
+                    تحذير — الموكل غير موجود في أطراف الملف
+                  </p>
+                  <p className="text-orange-700 dark:text-orange-400 text-xs mt-0.5">
+                    <strong>{mismatchPending.full_name}</strong> ليس ضمن المدعين أو المدعى عليهم المدرجين في هذا الملف. هل تريد المتابعة على أي حال؟
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setMismatchPending(null)}>
+                  إلغاء
+                </Button>
+                <Button
+                  size="sm"
+                  className="h-7 text-xs bg-orange-600 hover:bg-orange-700 text-white gap-1"
+                  disabled={changeClientSaving}
+                  onClick={() => linkNewClient(mismatchPending.id, true)}
+                >
+                  {changeClientSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                  متابعة على أي حال
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* بحث */}
-          <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <Input
-              value={clientSearch}
-              onChange={e => setClientSearch(e.target.value)}
-              placeholder="ابحث باسم الموكل أو رقم البطاقة..."
-              className="pr-9"
-              dir="rtl"
-              autoFocus
-            />
-          </div>
+          {!mismatchPending && (
+            <div className="relative">
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                value={clientSearch}
+                onChange={e => setClientSearch(e.target.value)}
+                placeholder="ابحث باسم الموكل أو رقم البطاقة..."
+                className="pr-9"
+                dir="rtl"
+                autoFocus
+              />
+            </div>
+          )}
+
+          {/* ── أيقونة توضيحية ── */}
+          {!mismatchPending && opponents.length > 0 && (
+            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <Check className="h-3 w-3 text-emerald-500" /> موجود في أطراف الملف
+              <span className="mr-2 text-orange-400">⚠</span> غير موجود في الأطراف
+            </p>
+          )}
 
           {/* قائمة الموكلين */}
-          <div className="max-h-72 overflow-y-auto space-y-1 mt-1">
-            {allClients
-              .filter(c => {
-                if (!clientSearch.trim()) return true;
-                const q = clientSearch.toLowerCase();
-                return (
-                  c.full_name.toLowerCase().includes(q) ||
-                  (c.cin || '').toLowerCase().includes(q) ||
-                  (c.phone || '').includes(q)
-                );
-              })
-              .map(c => (
-                <button
-                  key={c.id}
-                  disabled={changeClientSaving}
-                  onClick={() => linkNewClient(c.id)}
-                  className={cn(
-                    'w-full text-right px-3 py-2.5 rounded-md hover:bg-accent transition-colors',
-                    'flex items-center justify-between gap-2',
-                    caseData?.client_id === c.id && 'bg-primary/10 border border-primary/30',
-                    changeClientSaving && 'opacity-50 cursor-not-allowed'
-                  )}
-                >
-                  <div className="flex flex-col items-start gap-0.5 min-w-0">
-                    <span className="font-medium text-sm truncate">{c.full_name}</span>
-                    {(c.phone || c.cin) && (
-                      <span className="text-xs text-muted-foreground font-mono" dir="ltr">
-                        {[c.phone, c.cin].filter(Boolean).join(' · ')}
-                      </span>
-                    )}
-                  </div>
-                  {caseData?.client_id === c.id && (
-                    <Badge variant="secondary" className="shrink-0 text-xs">الحالي</Badge>
-                  )}
-                </button>
-              ))}
-            {allClients.length === 0 && (
-              <p className="text-center text-sm text-muted-foreground py-8">لا يوجد موكلون في القائمة</p>
-            )}
-          </div>
+          {!mismatchPending && (
+            <div className="max-h-64 overflow-y-auto space-y-1 mt-1">
+              {allClients
+                .filter(c => {
+                  if (!clientSearch.trim()) return true;
+                  const q = clientSearch.toLowerCase();
+                  return (
+                    c.full_name.toLowerCase().includes(q) ||
+                    (c.cin || '').toLowerCase().includes(q) ||
+                    (c.phone || '').includes(q)
+                  );
+                })
+                .map(c => {
+                  const inParties = clientIsInParties(c.full_name);
+                  const isCurrent = caseData?.client_id === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      disabled={changeClientSaving}
+                      onClick={() => linkNewClient(c.id)}
+                      className={cn(
+                        'w-full text-right px-3 py-2.5 rounded-md transition-colors',
+                        'flex items-center justify-between gap-2',
+                        isCurrent
+                          ? 'bg-primary/10 border border-primary/30'
+                          : inParties
+                            ? 'hover:bg-emerald-50 dark:hover:bg-emerald-900/20 border border-transparent hover:border-emerald-200'
+                            : 'hover:bg-orange-50 dark:hover:bg-orange-900/10 border border-transparent',
+                        changeClientSaving && 'opacity-50 cursor-not-allowed'
+                      )}
+                    >
+                      <div className="flex flex-col items-start gap-0.5 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          {inParties
+                            ? <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            : <span className="text-orange-400 text-sm leading-none shrink-0">⚠</span>}
+                          <span className="font-medium text-sm truncate">{c.full_name}</span>
+                        </div>
+                        {(c.phone || c.cin) && (
+                          <span className="text-xs text-muted-foreground font-mono pr-5" dir="ltr">
+                            {[c.phone, c.cin].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </div>
+                      {isCurrent && (
+                        <Badge variant="secondary" className="shrink-0 text-xs">الحالي</Badge>
+                      )}
+                    </button>
+                  );
+                })}
+              {allClients.length === 0 && (
+                <p className="text-center text-sm text-muted-foreground py-8">لا يوجد موكلون في القائمة</p>
+              )}
+            </div>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setChangeClientOpen(false)}>إغلاق</Button>
