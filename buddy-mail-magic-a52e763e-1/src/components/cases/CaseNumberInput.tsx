@@ -10,7 +10,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 interface CaseNumberInputProps {
-  value: string; // composite "numero/code/annee"
+  value: string; // composite "numero/code/annee" (صيغة التخزين)
   onChange: (composite: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
@@ -18,15 +18,48 @@ interface CaseNumberInputProps {
 }
 
 /**
- * حقل إدخال رقم الملف — يُكتب من اليسار إلى اليمين (رقمي).
- * الترتيب: رقم الملف / الرمز (4 أرقام) / السنة
- * مثال: 764/2601/2026
+ * حقل إدخال رقم الملف — يُكتب من اليمين إلى اليسار (سنة/رمز/رقم).
+ * الترتيب المرئي: السنة / الرمز (4 أرقام) / رقم الملف
+ * مثال يُكتب: 2026/1403/48
+ * مثال يُخزَّن: 48/1403/2026
  */
+
+/** تحويل من صيغة التخزين (رقم/رمز/سنة) إلى صيغة الإدخال (سنة/رمز/رقم) */
+function toDisplayFormat(stored: string): string {
+  if (!stored) return '';
+  const parts = stored.trim().split('/');
+  if (parts.length !== 3) return stored;
+  const trimmed = parts.map(p => p.trim());
+  const allNumeric = trimmed.every(p => /^\d+$/.test(p) || p === '');
+  if (!allNumeric) return stored;
+  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
+  if (yearIdx === 2) return [trimmed[2], trimmed[1], trimmed[0]].join('/'); // عكس رقم/رمز/سنة → سنة/رمز/رقم
+  return stored; // مُخزَّن مسبقاً بالشكل الصحيح
+}
+
+/** تحويل من صيغة الإدخال (سنة/رمز/رقم) إلى صيغة التخزين (رقم/رمز/سنة) */
+function toStorageFormat(display: string): string {
+  if (!display) return '';
+  const parts = display.trim().split('/');
+  if (parts.length !== 3) return display;
+  const trimmed = parts.map(p => p.trim());
+  const allNumeric = trimmed.every(p => /^\d*$/.test(p));
+  if (!allNumeric) return display;
+  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
+  if (yearIdx === 0) return [trimmed[2], trimmed[1], trimmed[0]].join('/'); // عكس سنة/رمز/رقم → رقم/رمز/سنة
+  return display;
+}
+
 export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showCategory = true }: CaseNumberInputProps) {
-  const [rawInput, setRawInput] = useState(value || '');
+  const [rawInput, setRawInput] = useState(() => toDisplayFormat(value || ''));
 
   useEffect(() => {
-    setRawInput(value || '');
+    const displayVal = toDisplayFormat(value || '');
+    setRawInput(prev => {
+      // لا نُحدِّث إذا القيمة الحالية تُكافئ نفس القيمة (منع إعادة الكتابة أثناء الإدخال)
+      if (toStorageFormat(prev) === (value || '')) return prev;
+      return displayVal;
+    });
   }, [value]);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -43,6 +76,15 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
       input = parts.join('/');
     }
 
+    // إدراج "/" تلقائياً بعد السنة (4 أرقام في الجزء الأول)
+    if (parts.length === 1 && parts[0].length === 4) {
+      const prevParts = rawInput.split('/');
+      if (prevParts.length === 1 && prevParts[0].length === 3) {
+        input = input + '/';
+        parts.push('');
+      }
+    }
+
     // إدراج "/" تلقائياً بعد الرمز (4 أرقام في الجزء الثاني)
     if (parts.length === 2 && parts[1].length === 4 && !input.endsWith('/')) {
       const prevParts = rawInput.split('/');
@@ -51,17 +93,17 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
       }
     }
 
-    // الرمز: 4 أرقام كحد أقصى — السنة: 4 أرقام كحد أقصى
+    // السنة: 4 أرقام كحد أقصى — الرمز: 4 أرقام كحد أقصى
+    if (parts.length >= 1) parts[0] = parts[0].slice(0, 4);
     if (parts.length >= 2) parts[1] = parts[1].slice(0, 4);
-    if (parts.length >= 3) parts[2] = parts[2].slice(0, 4);
 
     const reconstructed = parts.join('/');
     setRawInput(reconstructed);
-    onChange(reconstructed);
+    onChange(toStorageFormat(reconstructed));
   }, [onChange, rawInput]);
 
   const parts = rawInput.split('/');
-  const code = parts[1] || '';
+  const code = parts[1] || ''; // الجزء الثاني هو الرمز في كلا الترتيبين
   const category = code.length === 4 ? getCategoryFromCode(code) : null;
   const subCategory = code.length === 4 ? getCodeSubCategory(code) : '';
 
@@ -82,7 +124,7 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
             className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
             dir="ltr"
           >
-            <span>41/1201/2025</span>
+            <span>2026/1403/48</span>
           </div>
         )}
       </div>
@@ -91,6 +133,11 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
           <Badge variant="outline" className="text-[10px] px-1.5 py-0">{categoryLabels[category]}</Badge>
           {subCategory && <span className="text-muted-foreground">— {subCategory}</span>}
         </div>
+      )}
+      {showCategory && (
+        <p className="text-[10px] text-muted-foreground" dir="rtl">
+          اكتب السنة ثم / ثم الرمز (4 أرقام) ثم / ثم رقم الملف
+        </p>
       )}
     </div>
   );
