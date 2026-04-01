@@ -475,78 +475,97 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     setClientDialogOpen(true);
   };
 
-  function normalize(s: string): string {
-    return s
-      // 1) توحيد Unicode (يحوّل أشكال العرض العربية للأحرف الأساسية)
+  /**
+   * تطبيع الاسم العربي:
+   * 1. حذف التشكيل وتوحيد أشكال الحروف
+   * 2. فصل الجسيمات المتصلة: بنمحمد→بن محمد، ابنعلي→ابن علي، بنشريف→بن شريف
+   */
+  function normalizeAr(s: string): string {
+    let t = s
       .normalize('NFKC')
-      .trim()
-      // 2) حذف التشكيل والحركات كاملاً (U+064B → U+065F) + shadda + tatweel
       // eslint-disable-next-line no-misleading-character-class
       .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/gu, '')
-      // 3) توحيد أشكال الألف (أ إ آ ا ى أ ألف مع همزة فوق/تحت)
-      .replace(/[\u0621\u0622\u0623\u0625\u0671]/g, '\u0627')  // همزات → ا
-      // 4) توحيد الياء وأشكالها
-      .replace(/[\u0649\u0620\u06CC]/g, '\u064A')  // ى → ي
-      // 5) توحيد التاء المربوطة مع الهاء
-      .replace(/\u0629/g, '\u0647')  // ة → ه
-      // 6) توحيد الواو مع همزة
-      .replace(/\u0624/g, '\u0648')  // ؤ → و
-      // 7) توحيد الياء مع همزة
-      .replace(/\u0626/g, '\u064A')  // ئ → ي
-      // 8) حذف الهمزة المستقلة
-      .replace(/\u0621/g, '')
-      // 9) تطبيع المسافات
-      .replace(/\s+/g, ' ')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')   // أإآ → ا
+      .replace(/[\u0649\u0620\u06CC]/g, '\u064A')          // ى   → ي
+      .replace(/\u0629/g, '\u0647')                         // ة   → ه
+      .replace(/[\u0624\u0626]/g, '')                       // ؤئ  → حذف
+      .replace(/\u0621/g, '')                               // ء   → حذف
       .trim()
       .toLowerCase();
+
+    // فصل الجسيمات المتصلة بالكلمة التالية مباشرةً
+    // مثال: بنمحمد → بن محمد ، ابنشريف → ابن شريف
+    const ATTACHED = ['بنت', 'بن', 'ابن', 'ابو', 'ابي', 'ام'];
+    for (const p of ATTACHED) {
+      // الجسيم متبوعاً بحرف عربي (بدون مسافة)
+      t = t.replace(new RegExp(`${p}(?=[\\u0600-\\u06FF])`, 'g'), `${p} `);
+    }
+
+    return t.replace(/\s+/g, ' ').trim();
   }
 
   /**
-   * حساب درجة التشابه بين اسمين — مقاوم للترتيب والاختلافات الإملائية.
-   * يجمع بين: مطابقة الاحتواء الكاملة، المطابقة بالكلمات، والمطابقة الجزئية.
+   * استخراج الكلمات الجوهرية من الاسم (بعد حذف الجسيمات والكلمات القصيرة)
+   */
+  function nameTokens(s: string): string[] {
+    const STOP = new Set([
+      'بن', 'بنت', 'ابن', 'ابو', 'ابي', 'ام',
+      'و', 'من', 'في', 'على', 'عن', 'ال', 'ال',
+    ]);
+    return normalizeAr(s)
+      .split(/\s+/)
+      .filter(w => w.length > 1 && !STOP.has(w));
+  }
+
+  /**
+   * مطابقة ذكية بين اسمين — مقاومة لـ:
+   * - اختلاف الترتيب (محمد الغالي = الغالي محمد)
+   * - الجسيمات المتصلة (بنمحمد = بن محمد)
+   * - الاسم المختصر (علي بن محمد ⊂ علي بن محمد بن شريف)
+   *
+   * يعيد نسبة تشابه بين 0 و1.
    */
   function tokenSimilarity(a: string, b: string): number {
-    const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من', 'ابو', 'ام', 'ابي']);
-    const normA = normalize(a);
-    const normB = normalize(b);
-
-    // 1) احتواء كامل: النص الأقصر موجود بالكامل داخل الأطول
-    if (normA && normB && (normA.includes(normB) || normB.includes(normA))) return 1.0;
-
-    const tokA = normA.split(' ').filter(t => t.length > 1 && !STOP.has(t));
-    const tokB = normB.split(' ').filter(t => t.length > 1 && !STOP.has(t));
+    const tokA = nameTokens(a);
+    const tokB = nameTokens(b);
     if (tokA.length === 0 || tokB.length === 0) return 0;
 
-    // 2) حساب الكلمات المشتركة مع دعم المطابقة الجزئية
-    let shared = 0;
-    const usedB = new Set<number>();
-    for (const tA of tokA) {
-      // مطابقة تامة أولاً
-      let matched = false;
-      for (let i = 0; i < tokB.length; i++) {
-        if (!usedB.has(i) && tokB[i] === tA) {
-          shared += 1;
-          usedB.add(i);
-          matched = true;
-          break;
+    // الاسم الأقصر يجب أن تكون معظم كلماته موجودة في الأطول
+    const shorter = tokA.length <= tokB.length ? tokA : tokB;
+    const longer  = tokA.length <= tokB.length ? tokB : tokA;
+
+    let matched = 0;
+    const usedLonger = new Set<number>();
+
+    for (const sw of shorter) {
+      // بحث عن أفضل مطابقة في الأطول
+      let bestScore = 0;
+      let bestIdx   = -1;
+      for (let i = 0; i < longer.length; i++) {
+        if (usedLonger.has(i)) continue;
+        const lw = longer[i];
+        let score = 0;
+        if (sw === lw) {
+          score = 1.0;                                         // مطابقة تامة
+        } else if (sw.length >= 3 && lw.length >= 3 &&
+                   (lw.includes(sw) || sw.includes(lw))) {
+          // احتواء جزئي: الكلمة الأقصر داخل الأطول (مثل: شريف ⊂ الشريف)
+          score = Math.min(sw.length, lw.length) / Math.max(sw.length, lw.length);
+          score *= 0.85;
         }
+        if (score > bestScore) { bestScore = score; bestIdx = i; }
       }
-      if (matched) continue;
-      // مطابقة جزئية: كلمة تحتوي الأخرى (بشرط طول ≥ 3)
-      if (tA.length >= 3) {
-        for (let i = 0; i < tokB.length; i++) {
-          if (!usedB.has(i) && tokB[i].length >= 3 &&
-              (tokB[i].includes(tA) || tA.includes(tokB[i]))) {
-            shared += 0.75;
-            usedB.add(i);
-            break;
-          }
-        }
+      if (bestIdx >= 0 && bestScore >= 0.7) {
+        matched += bestScore;
+        usedLonger.add(bestIdx);
       }
     }
 
-    return shared / Math.min(tokA.length, tokB.length);
+    return matched / shorter.length;
   }
+
+  // normalize مبسّطة للتوافق مع الاستدعاءات الأخرى
+  function normalize(s: string): string { return normalizeAr(s); }
 
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
     // الصفة القانونية للموكل المعيَّن
