@@ -220,6 +220,7 @@ export async function callMahakimAPI(payload: {
       throw new Error(`لم يتم العثور على المحكمة الابتدائية: "${primary_court}"`);
     }
     courtId = String(primaryCourtObj.idJuridiction);
+    console.log(`[mahakim] بحث ابتدائي → ${primaryCourtObj.nomJuridiction} (id=${courtId})`);
   } else {
     // ملف استئنافي: نستخدم ID محكمة الاستئناف مباشرة
     const appealCourt = findCourtByName(appealCourts, court);
@@ -227,19 +228,25 @@ export async function callMahakimAPI(payload: {
       throw new Error(`لم يتم العثور على محكمة الاستئناف: "${court}"`);
     }
     courtId = String(appealCourt.idJuridiction);
+    console.log(`[mahakim] بحث استئنافي → ${appealCourt.nomJuridiction} (id=${courtId})`);
   }
 
   // الخطوة 2: البحث عن الملف
+  const fullNum = annee + code + numero;
+  console.log(`[mahakim] searchCase → fullNum="${fullNum}" courtId="${courtId}"`);
   const card = await searchCase(code, annee, numero, courtId);
-  if (!card || !card.idDossierCivil) {
+  // الـ API يُرجع أحياناً "id" وأحياناً "idDossierCivil" بحسب نوع الملف
+  const rawDossierId = card?.idDossierCivil ?? card?.id ?? null;
+  if (!card) console.log(`[mahakim] searchCase → null (الملف غير موجود في البوابة)`);
+  if (!card || !rawDossierId) {
     return {
       status: "no_results",
       error: "لم يتم العثور على الملف في بوابة محاكم",
     };
   }
 
-  const dossierId = String(card.idDossierCivil);
-  const affaire = card.affaire || "DC";
+  const dossierId = String(rawDossierId);
+  const affaire = card.affaire || card.typeAffaire || card.type || "DC";
 
   // الخطوة 3: جلب الأطراف والقرارات بالتوازي
   const [parties, decisions] = await Promise.all([
@@ -252,12 +259,14 @@ export async function callMahakimAPI(payload: {
   const today = new Date().toISOString().split("T")[0];
   let nextSessionDate: string | null = null;
   let nextSessionTime: string | null = null;
+
+  // محاولة 1: من قائمة الإجراءات (decisions) → الحقل dateTimeNextAudience أو dateProchaineAudienceString
   for (const d of decisions) {
-    if (d.dateTimeNextAudience) {
-      const dt = safeParseDate(d.dateTimeNextAudience);
+    const rawDate = d.dateTimeNextAudience || d.dateProchaineAudienceString || null;
+    if (rawDate) {
+      const dt = safeParseDate(rawDate);
       const dateStr = dt ? dt.toISOString().split("T")[0] : null;
-      const timeStr = safeTimeStr(d.dateTimeNextAudience);
-      console.log(`[mahakim] dateTimeNextAudience raw="${d.dateTimeNextAudience}" → date="${dateStr}" time="${timeStr}" included=${!!(dateStr && dateStr >= today)}`);
+      const timeStr = d.heureProchaineAudience || safeTimeStr(rawDate);
       if (dt && dateStr && dateStr >= today) {
         if (!nextSessionDate || dateStr < nextSessionDate) {
           nextSessionDate = dateStr;
@@ -266,7 +275,21 @@ export async function callMahakimAPI(payload: {
       }
     }
   }
-  console.log(`[mahakim] ✅ nextSessionDate="${nextSessionDate}" nextSessionTime="${nextSessionTime}" (from ${decisions.length} decisions)`);
+
+  // محاولة 2: من card.lastJugement مباشرة (بعض الملفات الجنائية لا تُوفّر decisions منفصلة)
+  if (!nextSessionDate && card.lastJugement?.dateProchaineAudienceString) {
+    const rawDate = card.lastJugement.dateProchaineAudienceString;
+    const dt = safeParseDate(rawDate);
+    const dateStr = dt ? dt.toISOString().split("T")[0] : null;
+    const timeStr = card.lastJugement.heureProchaineAudience || null;
+    if (dt && dateStr && dateStr >= today) {
+      nextSessionDate = dateStr;
+      nextSessionTime = timeStr;
+      console.log(`[mahakim] تاريخ الجلسة من lastJugement: ${dateStr} ${timeStr || ""}`);
+    }
+  }
+
+  console.log(`[mahakim] ✅ nextSessionDate="${nextSessionDate}" nextSessionTime="${nextSessionTime}"`);
 
   // ── هل البوابة تُعيد أسماء الأطراف لهذا الرمز؟ ──
   // الرموز 2000-4999 (جنحي/جنائي/زجري/شكايات/تنفيذ زجري): لا أسماء في البوابة
@@ -304,15 +327,20 @@ export async function callMahakimAPI(payload: {
     case_number: `${numero}/${code}/${annee}`,
     parties_available: partiesAvailable,
     case_card: {
+      // يدعم كلا صيغتَي الـ API: القديمة والجديدة (الجنائية)
       judge: card.jugeRapporteur || "",
-      department: card.libEntite || "",
-      case_type: card.affaire || "",
+      department: card.libEntite || card.entite || "",
+      case_type: card.affaire || card.natureAffaire || "",
       subject: card.objetDossier || "",
       registration_date: card.dateEnregistrementDossierDansRegistre || "",
-      last_judgment: card.libelleDernierJugement || "",
+      last_judgment:
+        card.libelleDernierJugement ||
+        card.lastJugement?.contenu ||
+        "",
       national_number: dossierId,
       session_time: nextSessionTime || "",
-      court_room: "",
+      court_room:
+        card.lastJugement?.roomNumberProchaineAudience || "",
       raw_api: card,
     },
     procedures,
@@ -322,7 +350,7 @@ export async function callMahakimAPI(payload: {
     structured_parties: structuredParties,
     next_session_date: nextSessionDate,
     next_session_time: nextSessionTime,
-    next_session_room: null,
+    next_session_room: card.lastJugement?.roomNumberProchaineAudience || null,
   };
 }
 
