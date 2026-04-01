@@ -33,6 +33,11 @@ import licenseAdminRouter from "./routes/licenseAdmin.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
+import {
+  syncNeverSyncedCases,
+  syncDailyAll,
+  retryFailedCases,
+} from "./lib/mahakimScheduler.js";
 import { requireAuth } from "./middleware/auth.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
 import { shutdownPool, isDbAvailable } from "./lib/neonDb.js";
@@ -225,12 +230,64 @@ const server = app.listen(PORT, () => {
     setInterval(runTaskRemindersCycle, TASK_REMINDER_INTERVAL_MS);
   }, 4 * 60 * 1000);
 
+  // ─── جلب الملفات التي لم تُزامَن قط عند الإقلاع (بعد 3 دقائق) ──────────────
+  setTimeout(async () => {
+    try {
+      const result = await syncNeverSyncedCases();
+      if (result.total > 0) {
+        console.log(
+          `[scheduler/never-synced] إقلاع: ${result.synced}/${result.total} ملف جُلب للمرة الأولى`
+        );
+      } else {
+        console.log("[scheduler/never-synced] لا توجد ملفات بدون مزامنة أولية");
+      }
+    } catch (err: any) {
+      console.warn("[scheduler/never-synced] خطأ:", err.message);
+    }
+    // بعد الجلب الأول، نكرر كل 6 ساعات لمزامنة أي ملفات جديدة لم تُزامَن
+    setInterval(async () => {
+      try { await syncNeverSyncedCases(); } catch (e: any) { console.warn("[scheduler/never-synced]", e.message); }
+    }, 6 * 60 * 60 * 1000);
+  }, 3 * 60 * 1000);
+
+  // ─── المزامنة اليومية الكاملة (كل 24 ساعة، تبدأ بعد 10 دقائق من الإقلاع) ──
+  const DAILY_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  setTimeout(async () => {
+    const runDaily = async () => {
+      if (!isMoroccoBusinessHours()) return; // فقط خلال ساعات العمل
+      try {
+        const result = await syncDailyAll();
+        if (result.total > 0) {
+          const rt = moroccoNow();
+          console.log(
+            `[scheduler/daily] ${result.synced}/${result.total} مُزامَن — ${rt.timeStr} (المغرب)`
+          );
+        }
+      } catch (err: any) {
+        console.warn("[scheduler/daily] خطأ:", err.message);
+      }
+    };
+    await runDaily();
+    setInterval(runDaily, DAILY_SYNC_INTERVAL_MS);
+  }, 10 * 60 * 1000);
+
+  // ─── إعادة محاولة الملفات الفاشلة (كل 30 دقيقة خلال ساعات العمل) ──────────
+  const RETRY_INTERVAL_MS = 30 * 60 * 1000;
+  setTimeout(async () => {
+    const runRetry = async () => {
+      if (!isMoroccoBusinessHours()) return;
+      try { await retryFailedCases(); } catch (e: any) { console.warn("[scheduler/retry]", e.message); }
+    };
+    await runRetry();
+    setInterval(runRetry, RETRY_INTERVAL_MS);
+  }, 7 * 60 * 1000);
+
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMoroccoBusinessHours();
   console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
   console.log(`ساعات عمل محاكم: ${BUSINESS_HOUR_START}:00 – ${BUSINESS_HOUR_END}:00`);
-  console.log(`الجدولة: مزامنة كل ساعة + إعادة محاولة كل 30 دقيقة + تذكيرات كل 30 دقيقة`);
+  console.log(`الجدولة: جلب أول مرة بعد 3د | يومي بعد 10د | إعادة محاولة كل 30د | تذكيرات كل 30د`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل — في انتظار الساعة " + BUSINESS_HOUR_START + ":00"}`);
 });
 

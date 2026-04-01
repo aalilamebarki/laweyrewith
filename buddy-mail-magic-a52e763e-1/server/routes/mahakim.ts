@@ -20,7 +20,7 @@ import {
 const router = Router();
 
 // ── تحليل رقم الملف "1/1101/2024" → { numero, code, annee } ──
-function parseCaseNumber(caseNumber: string) {
+export function parseCaseNumber(caseNumber: string) {
   const parts = caseNumber.trim().split("/");
   if (parts.length === 3) {
     return { numero: parts[0].trim(), code: parts[1].trim(), annee: parts[2].trim() };
@@ -165,7 +165,7 @@ function mapRoleToType(role: string): string {
 }
 
 // ── الاستدعاء المباشر لـ API محاكم (middleware مشفر بـ AES) ──
-async function callMahakimAPI(payload: {
+export async function callMahakimAPI(payload: {
   numero: string;
   code: string;
   annee: string;
@@ -357,7 +357,7 @@ const COURT_TO_APPEAL_MAP: Array<{ keywords: string[]; appealLabel: string; prim
 ];
 
 /** حساب محكمة الاستئناف المختصة من اسم المحكمة الابتدائية */
-function resolveAppealCourtFromName(courtName: string | null | undefined): string | null {
+export function resolveAppealCourtFromName(courtName: string | null | undefined): string | null {
   if (!courtName) return null;
   const name = courtName.trim();
   for (const entry of COURT_TO_APPEAL_MAP) {
@@ -369,7 +369,7 @@ function resolveAppealCourtFromName(courtName: string | null | undefined): strin
 }
 
 // ── بناء بيانات الطلب من بيانات الملف ──
-function buildSearchPayload(c: any) {
+export function buildSearchPayload(c: any) {
   if (!c.case_number) return null;
   const parsed = parseCaseNumber(c.case_number);
   if (!parsed) return null;
@@ -412,7 +412,7 @@ function isFinalJudgment(text: string | null | undefined): boolean {
 }
 
 // ── حفظ نتائج المزامنة في قاعدة البيانات (Neon) ──
-async function saveScraperResult(
+export async function saveScraperResult(
   caseId: string,
   scraperResult: any,
   userId?: string,
@@ -943,14 +943,10 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-all", async (_req: Request, res: Response) => {
   try {
-    console.log("[sync-all] تنفيذ المزامنة المحلية للملفات النشطة");
-    return res.json({
-      total: 0,
-      synced: 0,
-      failed: 0,
-      skipped: 0,
-      message: "المزامنة التلقائية تعمل عبر الجدولة المحلية",
-    });
+    const { syncDailyAll } = await import("../lib/mahakimScheduler.js");
+    console.log("[sync-all] بدء مزامنة الملفات غير المحدّثة");
+    res.json({ message: "بدأت المزامنة — تحقق من السجلات لمتابعة التقدم" });
+    syncDailyAll().catch((e: any) => console.error("[sync-all]", e.message));
   } catch (err: any) {
     console.error("[sync-all]", err.message);
     return res.status(500).json({ error: err.message });
