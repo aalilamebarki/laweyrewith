@@ -302,6 +302,7 @@ export async function callMahakimAPI(payload: {
         .map((p: any, i: number) => ({
           name: p.nomPrenomPartie || "",
           party_type: mapRoleToType(p.rolePartie || ""),
+          role_label: (p.rolePartie || "").trim() || null,
           sort_order: i,
         }))
         .filter((p: any) => p.name.trim())
@@ -651,6 +652,7 @@ export async function saveScraperResult(
           case_id: caseId,
           name: p.name.trim(),
           party_type: p.party_type || "defendant",
+          role_label: p.role_label || null,
           sort_order: i,
         }));
 

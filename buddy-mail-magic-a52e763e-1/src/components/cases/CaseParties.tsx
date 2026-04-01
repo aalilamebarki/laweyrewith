@@ -17,6 +17,7 @@ export type Party = {
   case_id: string;
   name: string;
   party_type: 'plaintiff' | 'defendant' | 'lawyer' | 'intervener' | 'joined_party' | 'other';
+  role_label?: string | null;
   phone?: string | null;
   address?: string | null;
   sort_order: number;
@@ -817,7 +818,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                             <div className="flex items-center gap-2 flex-wrap">
                               {isPartyClient && <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />}
                               <p className="font-medium text-sm">{highlightName(p.name)}</p>
-                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{getPartyTypeLabel(type.value, caseCode)}</Badge>
+                              <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{p.role_label || getPartyTypeLabel(type.value, caseCode)}</Badge>
                               {isPartyClient && (
                                 <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">موكلي</Badge>
                               )}
