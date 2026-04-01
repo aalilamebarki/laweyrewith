@@ -567,11 +567,14 @@ export async function saveScraperResult(
   // → لا نحذف الأطراف المحلية المُدخَلة يدوياً ولا نُحدِّث opposing_party
   const partiesAvailable = scraperResult.parties_available !== false;
 
+  // نُعرِّف المتغير في النطاق الخارجي لاستخدامه لاحقاً في الإحصاءات
+  let allPartiesToSave: any[] = [];
+
   if (!partiesAvailable) {
     console.log(`[neon] ℹ️ رمز زجري/جنائي — الأطراف لن تُمسَّ (البوابة لا تُوفّرها)`);
   } else {
     const structuredParties: any[] = scraperResult.structured_parties || [];
-    const allPartiesToSave =
+    allPartiesToSave =
       structuredParties.length > 0
         ? structuredParties
         : partiesRaw.map((p: string, i: number) => ({
