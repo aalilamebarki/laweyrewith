@@ -15,7 +15,7 @@ import { apiPost } from '@/lib/api';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
-import { getCategoryFromCode, buildFlatCourtList, COURT_HIERARCHY, type FlatCourtEntry } from '@/lib/court-mapping';
+import { getCategoryFromCode, CASE_CODE_MAP, buildFlatCourtList, COURT_HIERARCHY, type FlatCourtEntry } from '@/lib/court-mapping';
 
 interface Props {
   open: boolean;
@@ -114,7 +114,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
           court: selectedCourt.label,
           court_level: isFirstInstance ? 'first_instance' : 'appellate',
           case_number: caseNumber,
-          case_type: getCategoryLabel(parts.code),
+          case_type: CASE_CODE_MAP[parts.code] || getCategoryLabel(parts.code),
           status: 'active',
         });
         if (!caseData?.id) {
