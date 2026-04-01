@@ -9,7 +9,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { PaginationBar } from '@/components/ui/pagination-bar';
-import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle } from 'lucide-react';
+import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle, Scale, MapPin, ChevronLeft } from 'lucide-react';
 import { apiDelete } from '@/lib/api';
 import { displayCaseNumber, formatDateShort } from '@/lib/formatters';
 import { useCasesPaginated } from '@/hooks/useCases';
@@ -19,6 +19,7 @@ import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
 import ImportCaseDialog from '@/components/cases/ImportCaseDialog';
 import AssignPartiesDialog from '@/components/cases/AssignPartiesDialog';
 import PageHeader from '@/components/PageHeader';
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
 
@@ -198,61 +199,119 @@ const Cases = () => {
           </div>
         ) : (
           <>
-            {cases.map((c) => (
-              <div
-                key={c.id}
-                className="group flex items-start gap-3 p-3.5 rounded-xl border border-border/60 bg-card hover:bg-accent/30 hover:border-border cursor-pointer transition-all"
-                onClick={() => navigate(`/dashboard/cases/${c.id}`)}
-                data-testid={`case-card-${c.id}`}
-              >
-                <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center shrink-0 border border-indigo-100/60 dark:border-indigo-900/40">
-                  <Gavel className="h-4 w-4 text-indigo-500" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-foreground text-sm truncate">{getClientName(c)}</p>
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">ضد: {getOpposingLabel(c)}</p>
+            {cases.map((c) => {
+              const statusAccent: Record<string, string> = {
+                active:   'border-r-emerald-500',
+                pending:  'border-r-amber-500',
+                closed:   'border-r-slate-400',
+                appealed: 'border-r-blue-500',
+                archived: 'border-r-neutral-400',
+              };
+              const accentClass = statusAccent[c.status] || 'border-r-slate-300';
+              const caseNum = displayCaseNumber((c as {case_number?:string}).case_number);
+              const clientName = getClientName(c);
+              const opposing = getOpposingLabel(c);
+
+              return (
+                <div
+                  key={c.id}
+                  dir="rtl"
+                  className={cn(
+                    "group relative rounded-xl border bg-card shadow-sm overflow-hidden cursor-pointer",
+                    "border-r-4 transition-all duration-200",
+                    "hover:shadow-md hover:-translate-y-[1px] active:translate-y-0",
+                    accentClass
+                  )}
+                  onClick={() => navigate(`/dashboard/cases/${c.id}`)}
+                  data-testid={`case-card-${c.id}`}
+                >
+                  {/* ── رأس البطاقة: رقم الملف + أزرار ── */}
+                  <div className="flex items-center justify-between px-3 pt-2.5 pb-2 border-b border-border/40 bg-muted/20">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Scale className="h-3 w-3 text-muted-foreground shrink-0" />
+                      {caseNum ? (
+                        <span
+                          dir="ltr"
+                          className="text-xs font-mono font-semibold text-foreground tracking-wider"
+                          style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}
+                        >
+                          {caseNum}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground italic">بدون رقم</span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg" onClick={(e) => { e.stopPropagation(); openEdit(c); }} data-testid={`btn-edit-case-${c.id}`}>
+                    <div className="flex items-center gap-0.5 shrink-0" onClick={e => e.stopPropagation()}>
+                      {needsPartyAssign(c) && (
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-primary hover:bg-primary/10" onClick={(e) => openAssignParties(e, c)}>
+                          <UserPlus className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg hover:bg-muted" onClick={(e) => { e.stopPropagation(); openEdit(c); }} data-testid={`btn-edit-case-${c.id}`}>
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }} data-testid={`btn-delete-case-${c.id}`}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
+                      <ChevronLeft className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors mr-0.5" />
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+
+                  {/* ── جسم البطاقة: لفائدة / ضد ── */}
+                  <div className="px-3 py-2.5 space-y-1.5">
+                    {/* الموكل */}
+                    <div className="flex items-start gap-1.5">
+                      <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded px-1 py-0.5 shrink-0 mt-0.5 leading-tight">
+                        لفائدة
+                      </span>
+                      <p className="text-sm font-bold text-foreground leading-snug">
+                        {clientName}
+                      </p>
+                    </div>
+
+                    {/* فاصل "ضد" */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-px bg-border/60" />
+                      <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5 leading-tight shrink-0">
+                        ضد
+                      </span>
+                      <div className="flex-1 h-px bg-border/60" />
+                    </div>
+
+                    {/* الخصم */}
+                    <p className="text-xs text-muted-foreground leading-snug truncate pr-1">
+                      {opposing}
+                    </p>
+                  </div>
+
+                  {/* ── تذييل البطاقة: حالة + نوع + محكمة ── */}
+                  <div className="flex items-center gap-2 px-3 pb-2.5 flex-wrap">
                     <StatusBadge status={c.status} />
-                    {c.case_type && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{c.case_type}</Badge>}
-                    {c.court && <span className="text-[10px] text-muted-foreground">{c.court}</span>}
+                    {(c as {case_type?:string}).case_type && (
+                      <Badge variant="secondary" className="text-[10px] h-5 px-1.5">
+                        {(c as {case_type:string}).case_type}
+                      </Badge>
+                    )}
                     {isPendingScrape(c) && (
-                      <Badge variant="outline" className="text-[10px] h-4 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
+                      <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
                         <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
                       </Badge>
                     )}
                     {isSyncFailed(c) && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}
-                        className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-                        title="فشل جلب البيانات — انقر لمعرفة السبب وإعادة المحاولة"
-                      >
+                      <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-1 border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20">
                         <AlertCircle className="h-2.5 w-2.5" /> فشل الجلب
-                      </button>
+                      </Badge>
                     )}
-                    {needsPartyAssign(c) && (
-                      <button
-                        onClick={(e) => openAssignParties(e, c)}
-                        className="inline-flex items-center gap-1 text-[10px] px-1.5 h-4 rounded border border-primary/40 text-primary bg-primary/5 hover:bg-primary/10 transition-colors"
-                      >
-                        <UserPlus className="h-2.5 w-2.5" /> حدد الأطراف
-                      </button>
+                    {(c as {court?:string}).court && (
+                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground mr-auto">
+                        <MapPin className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate max-w-[130px]">{(c as {court:string}).court}</span>
+                      </div>
                     )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <PaginationBar page={page} pageCount={pageCount} totalCount={totalCount} pageSize={PAGE_SIZE} onPageChange={setPage} />
           </>
         )}
