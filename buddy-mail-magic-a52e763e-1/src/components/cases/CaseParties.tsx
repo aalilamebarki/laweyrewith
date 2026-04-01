@@ -534,7 +534,12 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   }
 
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
-    const opponents = allParties.filter(p => !clientIds.has(p.id) && p.name.trim());
+    // الصفة القانونية للموكل المعيَّن
+    const clientParty = allParties.find(p => clientIds.has(p.id));
+    const clientType = clientParty?.party_type;
+    // الصفة المقابلة: إذا كان الموكل مدعى عليه → الخصم مدعٍ، والعكس
+    const opposingType: Party['party_type'] = clientType === 'plaintiff' ? 'defendant' : 'plaintiff';
+    const opponents = allParties.filter(p => p.party_type === opposingType && p.name.trim());
     if (opponents.length === 0) return '';
     if (opponents.length === 1) return opponents[0].name.trim();
     return opponents[0].name.trim().split(' ').slice(0, 2).join(' ') + ' ومن معه';
