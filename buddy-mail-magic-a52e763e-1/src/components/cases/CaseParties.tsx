@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2, UserX, Loader2, ShieldCheck } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -261,6 +263,17 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   const [suggestedMatch, setSuggestedMatch] = useState<{ party: Party; client: Client } | null>(null);
   const [suggestionDismissed, setSuggestionDismissed] = useState(false);
   const [assigningSuggestion, setAssigningSuggestion] = useState(false);
+
+  // ── تعديل بيانات الموكل مباشرة من تبويب الأطراف ──
+  const [inlineClientEditOpen, setInlineClientEditOpen] = useState(false);
+  const [inlineClientEditForm, setInlineClientEditForm] = useState({
+    full_name: '', full_name_fr: '', phone: '', email: '', cin: '', address: '', notes: '',
+  });
+  const [inlineClientEditSaving, setInlineClientEditSaving] = useState(false);
+
+  // ── إلغاء تعيين طرف كموكل ──
+  const [unlinkClientConfirm, setUnlinkClientConfirm] = useState(false);
+  const [partyToUnlink, setPartyToUnlink] = useState<Party | null>(null);
 
   // ── بحث داخل الأطراف المجلوبة ──
   const [partiesSearch, setPartiesSearch] = useState('');
@@ -570,6 +583,58 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     setAssigningSuggestion(false);
   };
 
+  // ── فتح نافذة تعديل بيانات الموكل من تبويب الأطراف ──
+  const openInlineClientEdit = async () => {
+    if (!currentClientId) return;
+    try {
+      const res = await apiGet<{ data: any }>(`/api/crud/clients/${currentClientId}`);
+      const c = res.data || {};
+      setInlineClientEditForm({
+        full_name:    c.full_name    || '',
+        full_name_fr: c.full_name_fr || '',
+        phone:        c.phone        || '',
+        email:        c.email        || '',
+        cin:          c.cin          || '',
+        address:      c.address      || '',
+        notes:        c.notes        || '',
+      });
+      setInlineClientEditOpen(true);
+    } catch { toast.error('خطأ في جلب بيانات الموكل'); }
+  };
+
+  const saveInlineClientEdit = async () => {
+    if (!inlineClientEditForm.full_name.trim()) { toast.error('الاسم مطلوب'); return; }
+    setInlineClientEditSaving(true);
+    try {
+      await apiPut(`/api/crud/clients/${currentClientId}`, inlineClientEditForm);
+      toast.success('تم تحديث بيانات الموكل');
+      setInlineClientEditOpen(false);
+      await loadClients();
+      onRefresh();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'خطأ في التحديث');
+    } finally {
+      setInlineClientEditSaving(false);
+    }
+  };
+
+  // ── إلغاء تعيين طرف كموكل (client_id → null) ──
+  const confirmUnlinkClient = (p: Party) => {
+    setPartyToUnlink(p);
+    setUnlinkClientConfirm(true);
+  };
+
+  const doUnlinkClient = async () => {
+    try {
+      await apiPut(`/api/crud/cases/${caseId}`, { client_id: null });
+      toast.success(`تم إلغاء تعيين "${partyToUnlink?.name}" كموكل للملف`);
+      setUnlinkClientConfirm(false);
+      setPartyToUnlink(null);
+      await loadClients();
+      onRefresh();
+    } catch { toast.error('خطأ في إلغاء الموكل'); }
+  };
+
   const handleLinkExistingClient = async () => {
     if (!matchedClient || !selectedPartyForClient) return;
     setSavingClient(true);
@@ -817,37 +882,85 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                           </span>
                         );
                       };
-                      return (
-                        <div key={p.id} className={cn(
-                          "flex items-start justify-between p-3 rounded-lg border gap-2",
-                          "hover:bg-muted/30 transition-colors",
-                          isPartyClient && "border-primary/40 bg-primary/5"
-                        )}>
+                      return isPartyClient ? (
+                        /* ══════════════════════════════════════════
+                           بطاقة الموكل — تمييز بصري قوي
+                           ══════════════════════════════════════════ */
+                        <div key={p.id} className="rounded-lg border-2 border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/40 overflow-hidden">
+                          {/* شريط العنوان */}
+                          <div className="flex items-center justify-between px-3 py-1.5 bg-amber-100 dark:bg-amber-900/50 border-b border-amber-300 dark:border-amber-700">
+                            <div className="flex items-center gap-1.5">
+                              <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">موكلي في هذا الملف</span>
+                            </div>
+                            <div className="flex items-center gap-0.5">
+                              <Button
+                                variant="ghost" size="sm"
+                                className="h-6 px-1.5 text-[10px] gap-1 text-amber-700 hover:text-amber-900 hover:bg-amber-200 dark:text-amber-300 dark:hover:bg-amber-800"
+                                title="تعديل بيانات الموكل"
+                                onClick={openInlineClientEdit}
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>تعديل</span>
+                              </Button>
+                              <Button
+                                variant="ghost" size="sm"
+                                className="h-6 px-1.5 text-[10px] gap-1 text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
+                                title="إلغاء تعيينه كموكل"
+                                onClick={() => confirmUnlinkClient(p)}
+                              >
+                                <UserX className="h-3 w-3" />
+                                <span>إلغاء</span>
+                              </Button>
+                            </div>
+                          </div>
+                          {/* محتوى البطاقة */}
+                          <div className="flex items-start justify-between p-3 gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Star className="h-4 w-4 text-amber-500 fill-amber-400 shrink-0" />
+                                <p className="font-semibold text-sm text-amber-900 dark:text-amber-100">{highlightName(p.name)}</p>
+                                <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>
+                                  {p.role_label || getPartyTypeLabel(type.value, caseCode)}
+                                </Badge>
+                              </div>
+                              {(p.phone || p.address) && (
+                                <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-amber-700 dark:text-amber-400">
+                                  {p.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /><span dir="ltr">{p.phone}</span></span>}
+                                  {p.address && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.address}</span>}
+                                </div>
+                              )}
+                            </div>
+                            {/* تعديل سجل الطرف (ليس بيانات الموكل) */}
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-600 hover:text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-800" title="تعديل سجل الطرف" onClick={() => openEdit(p)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* ══════════════════════════════════════════
+                           بطاقة طرف عادي
+                           ══════════════════════════════════════════ */
+                        <div key={p.id} className="flex items-start justify-between p-3 rounded-lg border gap-2 hover:bg-muted/30 transition-colors">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              {isPartyClient && <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-400 shrink-0" />}
                               <p className="font-medium text-sm">{highlightName(p.name)}</p>
                               <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{p.role_label || getPartyTypeLabel(type.value, caseCode)}</Badge>
-                              {isPartyClient && (
-                                <Badge className="text-[10px] px-1.5 py-0 bg-primary/10 text-primary border-primary/20">موكلي</Badge>
-                              )}
                             </div>
                             {(p.phone || p.address) && (
                               <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                                {p.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /> {p.phone}</span>}
+                                {p.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" /><span dir="ltr">{p.phone}</span></span>}
                                 {p.address && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {p.address}</span>}
                               </div>
                             )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            {!isPartyClient && (
-                              <Button variant="ghost" size="sm"
-                                className="h-7 px-2 text-[10px] gap-1 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
-                                onClick={() => openClientDialog(p)} title="تعيين كموكل">
-                                <UserCheck className="h-3.5 w-3.5" />
-                                <span className="hidden sm:inline">موكل</span>
-                              </Button>
-                            )}
+                            <Button variant="ghost" size="sm"
+                              className="h-7 px-2 text-[10px] gap-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                              onClick={() => openClientDialog(p)} title="تعيين كموكل">
+                              <UserCheck className="h-3.5 w-3.5" />
+                              <span className="hidden sm:inline">موكل</span>
+                            </Button>
                             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -1181,6 +1294,123 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
           )}
         </DialogContent>
       </Dialog>
+
+      {/* ══════════════════════════════════════════════════════
+          Dialog: تعديل بيانات الموكل من تبويب الأطراف
+          ══════════════════════════════════════════════════════ */}
+      <Dialog open={inlineClientEditOpen} onOpenChange={setInlineClientEditOpen}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-amber-500" />
+              تعديل بيانات الموكل
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <Label>الاسم الكامل <span className="text-destructive">*</span></Label>
+              <Input
+                value={inlineClientEditForm.full_name}
+                onChange={e => setInlineClientEditForm(f => ({ ...f, full_name: e.target.value }))}
+                placeholder="محمد بن أحمد..." dir="rtl"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>الاسم بالفرنسية</Label>
+              <Input
+                value={inlineClientEditForm.full_name_fr}
+                onChange={e => setInlineClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
+                placeholder="Mohammed Ben Ahmed..." dir="ltr" className="text-left"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>الهاتف</Label>
+                <Input
+                  value={inlineClientEditForm.phone}
+                  onChange={e => setInlineClientEditForm(f => ({ ...f, phone: e.target.value }))}
+                  placeholder="0600000000" dir="ltr" className="text-left font-mono"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>رقم البطاقة (CIN)</Label>
+                <Input
+                  value={inlineClientEditForm.cin}
+                  onChange={e => setInlineClientEditForm(f => ({ ...f, cin: e.target.value }))}
+                  placeholder="AB123456" dir="ltr" className="text-left font-mono"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>البريد الإلكتروني</Label>
+              <Input
+                value={inlineClientEditForm.email}
+                onChange={e => setInlineClientEditForm(f => ({ ...f, email: e.target.value }))}
+                placeholder="example@mail.com" type="email" dir="ltr" className="text-left font-mono text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>العنوان</Label>
+              <Input
+                value={inlineClientEditForm.address}
+                onChange={e => setInlineClientEditForm(f => ({ ...f, address: e.target.value }))}
+                placeholder="حي..., مدينة..." dir="rtl"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>ملاحظات</Label>
+              <Textarea
+                value={inlineClientEditForm.notes}
+                onChange={e => setInlineClientEditForm(f => ({ ...f, notes: e.target.value }))}
+                placeholder="ملاحظات إضافية..." rows={2} dir="rtl"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setInlineClientEditOpen(false)} disabled={inlineClientEditSaving}>
+              إلغاء
+            </Button>
+            <Button onClick={saveInlineClientEdit} disabled={inlineClientEditSaving} className="gap-1.5">
+              {inlineClientEditSaving
+                ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />جاري الحفظ...</>
+                : 'حفظ التعديلات'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ══════════════════════════════════════════════════════
+          AlertDialog: تأكيد إلغاء تعيين الطرف كموكل
+          ══════════════════════════════════════════════════════ */}
+      <AlertDialog open={unlinkClientConfirm} onOpenChange={setUnlinkClientConfirm}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <UserX className="h-5 w-5 text-destructive" />
+              إلغاء تعيين الموكل
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد إلغاء تعيين <strong>{partyToUnlink?.name}</strong> كموكل لهذا الملف؟
+              <br />
+              <span className="text-xs text-muted-foreground">
+                لن تُحذف بياناته من قائمة الموكلين — ستُزال الرابطة بينه وبين هذا الملف فقط.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={doUnlinkClient}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              نعم، إلغاء التعيين
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
     </>
   );
 };
