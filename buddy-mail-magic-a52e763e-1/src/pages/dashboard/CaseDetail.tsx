@@ -276,27 +276,22 @@ const CaseDetail = () => {
 
   const clientName = caseData.clients?.full_name || '—';
 
-  // تحديد صفة الموكل من قائمة الأطراف
+  // صفة الموكل الرئيسي في الأطراف
   const clientParty = opponents.find(o =>
     clientName !== '—' && o.name.trim() === clientName.trim()
   );
   const clientRole: string | null = clientParty?.party_type || null;
-
-  // جميع الموكلين: كل الأطراف على نفس جانب الموكل الرئيسي
   const clientSideType = clientRole || 'plaintiff';
-  const allClientNames = opponents
-    .filter(o => o.party_type === clientSideType)
-    .map(o => o.name.trim())
-    .filter(Boolean);
 
-  // عرض الموكلين كوحدة: "لفائدة فلان ومن معه" إذا كانوا أكثر من واحد
-  const clientDisplayLabel = clientName === '—'
-    ? '—'
-    : allClientNames.length > 1
-      ? `${clientName} ومن معه`
-      : clientName;
+  // ─── عرض "لفائدة" ───────────────────────────────────────────────
+  // نعرض فقط الموكل المُحدَّد صراحةً (client_id).
+  // "ومن معه" لا تُضاف تلقائياً بناءً على الصفة؛
+  // لأن أطرافاً أخرى قد تحمل نفس الصفة دون أن يكون المحامي ينوب عنها.
+  const clientDisplayLabel = clientName;
 
-  // الطرف المعاكس
+  // ─── عرض "ضد" ────────────────────────────────────────────────────
+  // نأخذ الأطراف التي تحمل الصفة المقابلة لصفة الموكل.
+  // لا يُدرج أطراف من نفس صفة الموكل حتى لو لم يكونوا موكَّلين.
   const opposingType = clientSideType === 'plaintiff' ? 'defendant' : 'plaintiff';
   const opposingNames = opponents
     .filter(o => o.party_type === opposingType)
