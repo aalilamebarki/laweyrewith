@@ -238,9 +238,9 @@ Static informational pages at `/court-map/*` — fully SEO-optimized with JSON-L
 | `/court-map` | CourtMap.tsx | Main map — interactive tree/cards/table/map views + الدليل القانوني links |
 | `/court-map/محكمة-النقض` | CourtNaqd.tsx | 7 chambers (corrected), conditions + KAFALA exemptions, DIC note, grounds, deadlines, Adala portal section, FAQ |
 | `/court-map/درجات-التقاضي` | CourtDegrees.tsx | 3 degrees, deadlines table (penal cassation=10d الفصل528, social appeal=15d), suspensive effects, FAQ |
-| `/court-map/الاختصاص-القضائي` | CourtJurisdiction.tsx | Material/local/value jurisdiction, conflict of jurisdiction |
+| `/court-map/الاختصاص-القضائي` | CourtJurisdiction.tsx | Material/local/value jurisdiction; commercial court threshold corrected (طبيعة التجارية لا القيمة — م.5 ق.53-95) |
 | `/court-map/المحاكم-التجارية` | CourtCommercial.tsx | 8 cities, jurisdiction, composition, procedure, file codes |
-| `/court-map/المحاكم-الادارية` | CourtAdministrative.tsx | 7 cities, jurisdiction, annulment procedure, file codes |
+| `/court-map/المحاكم-الادارية` | CourtAdministrative.tsx | 7 cities, jurisdiction, annulment procedure, deadlines table enhanced (وقف التنفيذ الاستعجالي م.24), file codes |
 | `/court-map/رموز-الملفات-القضائية` | CourtFileCodes.tsx | Interactive searchable/filterable table: civil+family(51xx/52xx)+penal+commercial+administrative+land; new 'قضاء الأسرة' filter category |
 | `/court-map/صعوبات-المقاولة` | CourtDifficulties.tsx | 3 procedures with distinct codes (83xx/84xx/85xx corrected), legal refs مدونة التجارة, actors, deadlines |
 | `/court-map/:courtSlug` | CourtDetail.tsx | Individual court pages (dynamic, from COURT_HIERARCHY) |
