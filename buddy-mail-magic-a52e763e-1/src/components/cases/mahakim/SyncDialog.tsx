@@ -73,11 +73,8 @@ export const SyncDialog = ({
               value={caseNumRaw}
               onChange={setCaseNumRaw}
               autoFocus
-              placeholder="رقم/رمز/سنة — مثال: 1/1401/2025"
+              showCategory={false}
             />
-            <p className="text-[10px] text-muted-foreground">
-              اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة
-            </p>
           </div>
 
           {/* ── حالة تحديد المحكمة ── */}
