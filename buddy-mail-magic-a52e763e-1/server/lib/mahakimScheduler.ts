@@ -1,18 +1,18 @@
 /**
- * mahakimScheduler.ts
- * جدولة مزامنة الملفات مع بوابة محاكم.ما
+ * mahakimScheduler.ts — نظام الجدولة الذكية لمزامنة الملفات مع محاكم.ما
  *
- * الوظائف:
- *  - syncNeverSyncedCases()  → يجلب الملفات التي لم تُزامَن قط (last_synced_at IS NULL)
- *  - syncDailyAll()          → يزامن جميع الملفات النشطة التي لم تُحدَّث منذ 24 ساعة
- *  - retryFailedCases()      → يعيد محاولة الملفات الفاشلة بسبب أخطاء شبكة
+ * قواعد ساعات العمل (بتوقيت المغرب UTC+1):
+ *  - الأيام: الاثنين → الجمعة فقط (لا جلب السبت أو الأحد)
+ *  - الساعات: 06:00 → 19:00
+ *
+ * أنواع الأخطاء:
+ *  NETWORK   → فشل شبكة/انتهاء مهلة   → إعادة محاولة تلقائية (حد 3 مرات)
+ *  NOT_FOUND → الملف غير موجود        → لا إعادة محاولة، تنبيه المستخدم
+ *  COURT     → محكمة غير معروفة       → لا إعادة محاولة، تنبيه المستخدم
+ *  UNKNOWN   → خطأ غير محدد           → إعادة محاولة واحدة
  */
 
-import {
-  dbSelect,
-  dbInsert,
-  dbUpdate,
-} from "./neonDb.js";
+import { dbSelect, dbInsert, dbUpdate } from "./neonDb.js";
 import { getAppealCourts } from "./mahakim.js";
 import {
   callMahakimAPI,
@@ -20,10 +20,109 @@ import {
   saveScraperResult,
 } from "../routes/mahakim.js";
 
-const INTER_CASE_DELAY_MS = 3500;  // تأخير بين كل ملف وآخر لتجنب الحمل الزائد على API
-const BATCH_LIMIT        = 20;    // حد أقصى لعدد الملفات في الدفعة الواحدة
+// ─── ثوابت ────────────────────────────────────────────────────────────────────
+const MOROCCO_TZ          = "Africa/Casablanca";
+const SYNC_HOUR_START     = 6;    // 06:00 صباحاً
+const SYNC_HOUR_END       = 19;   // 07:00 مساءً
+const INTER_CASE_DELAY_MS = 3500; // تأخير بين الملفات لحماية API
+const QUEUE_BATCH_SIZE    = 5;    // أقصى عدد في الدفعة الواحدة
+const MAX_NETWORK_RETRIES = 3;    // أقصى إعادة محاولات الشبكة
 
-// ── التحقق من توفر API محاكم ──────────────────────────────────────────────────
+// ─── ساعات العمل ──────────────────────────────────────────────────────────────
+export function isMahakimSyncHours(): boolean {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: MOROCCO_TZ,
+    hour: "numeric",
+    hour12: false,
+    weekday: "short",
+  }).formatToParts(now);
+
+  const hour    = parseInt(parts.find(p => p.type === "hour")?.value   || "0", 10);
+  const weekday = parts.find(p => p.type === "weekday")?.value || "";
+
+  const isWeekend = weekday === "Sat" || weekday === "Sun";
+  const inHours   = hour >= SYNC_HOUR_START && hour < SYNC_HOUR_END;
+
+  return !isWeekend && inHours;
+}
+
+/** حساب أول وقت عمل في اليوم التالي (08:00 صباحاً بتوقيت المغرب) */
+export function getNextBusinessMorning(): Date {
+  const now     = new Date();
+  const parts   = new Intl.DateTimeFormat("en-US", {
+    timeZone: MOROCCO_TZ,
+    weekday: "short",
+    hour: "numeric",
+    hour12: false,
+  }).formatToParts(now);
+
+  const hour    = parseInt(parts.find(p => p.type === "hour")?.value   || "0", 10);
+  const weekday = parts.find(p => p.type === "weekday")?.value || "";
+
+  // إذا كنا أمام نهاية الأسبوع أو بعد الساعة 7 مساءً → الاثنين/غداً الصباح
+  let daysToAdd = 1;
+  if (weekday === "Fri" && hour >= SYNC_HOUR_END) daysToAdd = 3; // الجمعة بعد 7م → الاثنين
+  if (weekday === "Sat") daysToAdd = 2; // السبت → الاثنين
+  if (weekday === "Sun") daysToAdd = 1; // الأحد → الاثنين
+
+  const next = new Date(now.getTime() + daysToAdd * 24 * 60 * 60 * 1000);
+  // ضبط على 08:00 بتوقيت المغرب (UTC+1) = 07:00 UTC
+  next.setUTCHours(7, 0, 0, 0);
+  return next;
+}
+
+// ─── تصنيف الخطأ ──────────────────────────────────────────────────────────────
+export type ErrorType = "NETWORK" | "NOT_FOUND" | "COURT" | "UNKNOWN";
+
+export function classifyError(msg: string | null | undefined): ErrorType {
+  if (!msg) return "UNKNOWN";
+  const m = msg.toLowerCase();
+  if (
+    m.includes("timeout") ||
+    m.includes("timed out") ||
+    m.includes("econnrefused") ||
+    m.includes("econnreset") ||
+    m.includes("enetunreach") ||
+    m.includes("socket") ||
+    m.includes("تعذّر الاتصال") ||
+    m.includes("الاتصال بموقع") ||
+    m.includes("الخادم")
+  ) return "NETWORK";
+
+  if (
+    m.includes("لم يتم العثور على الملف") ||
+    m.includes("no data found") ||
+    m.includes("لم يعثر") ||
+    m.includes("لا نتائج")
+  ) return "NOT_FOUND";
+
+  if (
+    m.includes("محكمة الاستئناف") ||
+    m.includes("محكمة الابتدائية") ||
+    m.includes("لم يتم العثور على محكمة") ||
+    m.includes("بيانات المحكمة ناقصة") ||
+    m.includes("court")
+  ) return "COURT";
+
+  return "UNKNOWN";
+}
+
+/** هل يجب إعادة المحاولة تلقائياً بناءً على نوع الخطأ وعدد المحاولات؟ */
+function shouldAutoRetry(errorType: ErrorType, retryCount: number): boolean {
+  if (errorType === "NOT_FOUND" || errorType === "COURT") return false;
+  if (errorType === "NETWORK") return retryCount < MAX_NETWORK_RETRIES;
+  if (errorType === "UNKNOWN") return retryCount < 1;
+  return false;
+}
+
+/** حساب وقت إعادة المحاولة بالانسحاب التدريجي */
+function retryDelay(retryCount: number): number {
+  // 15 دقيقة، 30 دقيقة، 60 دقيقة
+  return [15, 30, 60][Math.min(retryCount, 2)] * 60 * 1000;
+}
+
+// ─── ping التحقق من إتاحة API ─────────────────────────────────────────────────
 async function pingMahakim(): Promise<boolean> {
   try {
     const courts = await getAppealCourts("1101");
@@ -33,199 +132,173 @@ async function pingMahakim(): Promise<boolean> {
   }
 }
 
-// ── مزامنة ملف واحد ───────────────────────────────────────────────────────────
-async function syncSingleCase(c: any): Promise<"success" | "failed" | "skipped"> {
+// ─── إنشاء مهمة مزامنة جديدة (auto-queue) ────────────────────────────────────
+export async function enqueueCaseSync(
+  caseId: string,
+  userId: string,
+  caseNumber: string,
+  requestPayload?: Record<string, any>
+): Promise<string | null> {
+  try {
+    const scheduledAfter = isMahakimSyncHours() ? null : getNextBusinessMorning();
+    const existing = await dbSelect(
+      "SELECT id FROM mahakim_sync_jobs WHERE case_id=$1 AND status IN ('queued','running') LIMIT 1",
+      [caseId]
+    );
+    if (existing.length > 0) return existing[0].id;
+
+    const job = await dbInsert("mahakim_sync_jobs", {
+      case_id: caseId,
+      user_id: userId,
+      case_number: caseNumber,
+      status: "queued",
+      scheduled_after: scheduledAfter,
+      request_payload: requestPayload ? JSON.stringify(requestPayload) : null,
+    });
+    return job?.id ?? null;
+  } catch (e: any) {
+    console.error("[scheduler/enqueue]", e.message);
+    return null;
+  }
+}
+
+// ─── معالجة ملف واحد ──────────────────────────────────────────────────────────
+async function processSingleCase(c: any): Promise<"success" | "failed" | "skipped"> {
   const payload = buildSearchPayload(c);
   if (!payload) {
-    console.warn(`[scheduler] ⏭ ${c.case_number} — محكمة غير معروفة، تخطى`);
+    const nowTs = new Date().toISOString();
+    await dbUpdate("mahakim_sync_jobs", { case_id: c.id }, {
+      status: "failed",
+      error_message: "بيانات المحكمة ناقصة — تحقق من اسم المحكمة ونوعها",
+      error_type: "COURT",
+      completed_at: nowTs,
+      updated_at: nowTs,
+    });
+    console.warn(`[scheduler] ⏭ ${c.case_number} — محكمة غير معروفة`);
     return "skipped";
   }
 
-  const job = await dbInsert("mahakim_sync_jobs", {
-    case_id: c.id,
-    user_id: "00000000-0000-0000-0000-000000000000",
-    case_number: c.case_number || "",
-    status: "running",
-    request_payload: JSON.stringify(payload),
-  });
+  // إنشاء أو تحديث المهمة إلى وضع running
+  let job = await dbSelect(
+    "SELECT id, retry_count FROM mahakim_sync_jobs WHERE case_id=$1 AND status='queued' ORDER BY created_at ASC LIMIT 1",
+    [c.id]
+  ).then(r => r[0] || null);
+
+  if (!job) {
+    job = await dbInsert("mahakim_sync_jobs", {
+      case_id: c.id,
+      user_id: "00000000-0000-0000-0000-000000000000",
+      case_number: c.case_number || "",
+      status: "running",
+      request_payload: JSON.stringify(payload),
+    });
+  } else {
+    await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
+      status: "running",
+      updated_at: new Date().toISOString(),
+    });
+  }
+
+  if (!job) return "skipped";
 
   const nowTs = () => new Date().toISOString();
+  const retryCount = job.retry_count ?? 0;
 
   try {
     const result = await callMahakimAPI(payload);
 
     if (result.status === "success") {
       const saved = await saveScraperResult(c.id, result);
-      if (job) {
-        await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
-          status: "completed",
-          result_data: JSON.stringify(saved),
-          next_session_date: saved.next_session_date || null,
-          completed_at: nowTs(),
-        });
-      }
+      await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
+        status: "completed",
+        result_data: JSON.stringify(saved),
+        next_session_date: saved.next_session_date || null,
+        completed_at: nowTs(),
+        updated_at: nowTs(),
+        error_type: null,
+      });
       console.log(`[scheduler] ✅ ${c.case_number} — نجح الجلب`);
       return "success";
     } else {
-      if (job) {
-        await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
-          status: "failed",
-          error_message: result.error || "لا نتائج من محاكم",
-          completed_at: nowTs(),
-        });
-      }
-      console.warn(`[scheduler] ⚠️ ${c.case_number} — ${result.error || "لا نتائج"}`);
+      const errMsg = result.error || "لا نتائج من محاكم";
+      const errType = classifyError(errMsg);
+      const canRetry = shouldAutoRetry(errType, retryCount);
+      const scheduledAfter = canRetry
+        ? new Date(Date.now() + retryDelay(retryCount)).toISOString()
+        : null;
+
+      await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
+        status: "failed",
+        error_message: errMsg,
+        error_type: errType,
+        retry_count: retryCount + 1,
+        scheduled_after: canRetry ? scheduledAfter : null,
+        completed_at: nowTs(),
+        updated_at: nowTs(),
+      });
+      console.warn(`[scheduler] ⚠️ ${c.case_number} — ${errType}: ${errMsg}`);
       return "failed";
     }
   } catch (err: any) {
-    if (job) {
-      await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
-        status: "failed",
-        error_message: err.message,
-        completed_at: nowTs(),
-      });
-    }
-    console.warn(`[scheduler] ❌ ${c.case_number} — ${err.message}`);
+    const errType = classifyError(err.message);
+    const canRetry = shouldAutoRetry(errType, retryCount);
+    const scheduledAfter = canRetry
+      ? new Date(Date.now() + retryDelay(retryCount)).toISOString()
+      : null;
+
+    await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
+      status: "failed",
+      error_message: err.message,
+      error_type: errType,
+      retry_count: retryCount + 1,
+      scheduled_after: canRetry ? scheduledAfter : null,
+      completed_at: nowTs(),
+      updated_at: nowTs(),
+    });
+    console.warn(`[scheduler] ❌ ${c.case_number} — ${errType}: ${err.message}`);
     return "failed";
   }
 }
 
-// ── تأخير مساعد ───────────────────────────────────────────────────────────────
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 1. جلب الملفات التي لم تُزامَن قط (last_synced_at IS NULL)
+// معالج قائمة الانتظار الرئيسي
+// يُستدعى كل 5 دقائق خلال ساعات العمل
 // ═══════════════════════════════════════════════════════════════════════════════
-export async function syncNeverSyncedCases(): Promise<{
-  total: number; synced: number; failed: number; skipped: number;
+export async function processQueue(): Promise<{
+  processed: number; succeeded: number; failed: number; skipped: number;
 }> {
+  if (!isMahakimSyncHours()) return { processed: 0, succeeded: 0, failed: 0, skipped: 0 };
+
   const alive = await pingMahakim();
   if (!alive) {
-    console.warn("[scheduler/never-synced] ⛔ mahakim.ma غير متاح، تأجيل الجلب");
-    return { total: 0, synced: 0, failed: 0, skipped: 0 };
+    console.warn("[scheduler/queue] ⛔ mahakim.ma غير متاح");
+    return { processed: 0, succeeded: 0, failed: 0, skipped: 0 };
   }
 
-  const cases = await dbSelect(
-    `SELECT id, case_number, court, court_level, mahakim_appellate_court
-     FROM cases
-     WHERE last_synced_at IS NULL
-       AND status = 'active'
-       AND case_number IS NOT NULL
-     ORDER BY created_at ASC
-     LIMIT $1`,
-    [BATCH_LIMIT]
+  const now = new Date().toISOString();
+
+  // 1. ملفات في طابور الانتظار (queued) — صالحة للمعالجة الآن
+  // 2. ملفات فاشلة قابلة لإعادة المحاولة (failed مع scheduled_after < now)
+  const pendingCaseIds = await dbSelect(
+    `SELECT DISTINCT case_id FROM mahakim_sync_jobs
+     WHERE (
+       status = 'queued' AND (scheduled_after IS NULL OR scheduled_after <= $1)
+     ) OR (
+       status = 'failed'
+       AND error_type = 'NETWORK'
+       AND retry_count < $2
+       AND (scheduled_after IS NULL OR scheduled_after <= $1)
+     )
+     ORDER BY case_id
+     LIMIT $3`,
+    [now, MAX_NETWORK_RETRIES, QUEUE_BATCH_SIZE]
   );
 
-  if (cases.length === 0) {
-    return { total: 0, synced: 0, failed: 0, skipped: 0 };
-  }
+  if (pendingCaseIds.length === 0) return { processed: 0, succeeded: 0, failed: 0, skipped: 0 };
 
-  console.log(`[scheduler/never-synced] 🔄 بدء الجلب الأول لـ ${cases.length} ملف`);
-  let synced = 0, failed = 0, skipped = 0;
-
-  for (let i = 0; i < cases.length; i++) {
-    const r = await syncSingleCase(cases[i]);
-    if (r === "success") synced++;
-    else if (r === "failed") failed++;
-    else skipped++;
-
-    if (i < cases.length - 1) await delay(INTER_CASE_DELAY_MS);
-  }
-
-  console.log(
-    `[scheduler/never-synced] ✅ اكتمل: ${synced} نجح | ${failed} فشل | ${skipped} تخطى (من ${cases.length})`
-  );
-  return { total: cases.length, synced, failed, skipped };
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 2. المزامنة اليومية الكاملة (لم تُحدَّث منذ 24 ساعة)
-// ═══════════════════════════════════════════════════════════════════════════════
-export async function syncDailyAll(): Promise<{
-  total: number; synced: number; failed: number; skipped: number;
-}> {
-  const alive = await pingMahakim();
-  if (!alive) {
-    console.warn("[scheduler/daily] ⛔ mahakim.ma غير متاح، تأجيل المزامنة");
-    return { total: 0, synced: 0, failed: 0, skipped: 0 };
-  }
-
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-  const cases = await dbSelect(
-    `SELECT id, case_number, court, court_level, mahakim_appellate_court
-     FROM cases
-     WHERE status = 'active'
-       AND case_number IS NOT NULL
-       AND (last_synced_at IS NULL OR last_synced_at < $1)
-     ORDER BY last_synced_at ASC NULLS FIRST
-     LIMIT $2`,
-    [cutoff, BATCH_LIMIT]
-  );
-
-  if (cases.length === 0) {
-    console.log("[scheduler/daily] ✅ جميع الملفات محدّثة");
-    return { total: 0, synced: 0, failed: 0, skipped: 0 };
-  }
-
-  console.log(`[scheduler/daily] 🔄 مزامنة ${cases.length} ملف غير محدّث`);
-  let synced = 0, failed = 0, skipped = 0;
-
-  for (let i = 0; i < cases.length; i++) {
-    const r = await syncSingleCase(cases[i]);
-    if (r === "success") synced++;
-    else if (r === "failed") failed++;
-    else skipped++;
-
-    if (i < cases.length - 1) await delay(INTER_CASE_DELAY_MS);
-  }
-
-  console.log(
-    `[scheduler/daily] ✅ يومي: ${synced} نجح | ${failed} فشل | ${skipped} تخطى (من ${cases.length})`
-  );
-  return { total: cases.length, synced, failed, skipped };
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 3. إعادة محاولة الملفات الفاشلة بسبب أخطاء شبكة
-// ═══════════════════════════════════════════════════════════════════════════════
-export async function retryFailedCases(): Promise<{
-  retried: number; succeeded: number;
-}> {
-  const alive = await pingMahakim();
-  if (!alive) return { retried: 0, succeeded: 0 };
-
-  // الملفات التي فشلت منذ أكثر من 20 دقيقة
-  const cutoff = new Date(Date.now() - 20 * 60 * 1000).toISOString();
-
-  const failedJobs = await dbSelect(
-    `SELECT DISTINCT ON (case_id) case_id, error_message
-     FROM mahakim_sync_jobs
-     WHERE status = 'failed'
-       AND updated_at < $1
-     ORDER BY case_id, updated_at DESC`,
-    [cutoff]
-  );
-
-  // فقط أخطاء شبكة (لا الملفات غير الموجودة في محاكم)
-  const networkFailed = failedJobs.filter((j: any) => {
-    const msg = (j.error_message || "").toLowerCase();
-    return (
-      !msg ||
-      msg.includes("تعذّر") ||
-      msg.includes("timeout") ||
-      msg.includes("timed out") ||
-      msg.includes("econnrefused") ||
-      msg.includes("econnreset") ||
-      msg.includes("socket") ||
-      msg.includes("الاتصال") ||
-      msg.includes("بوابة محاكم")
-    );
-  });
-
-  if (networkFailed.length === 0) return { retried: 0, succeeded: 0 };
-
-  const ids = networkFailed.slice(0, 5).map((j: any) => j.case_id);
+  const ids = pendingCaseIds.map((r: any) => r.case_id);
   const cases = await dbSelect(
     `SELECT id, case_number, court, court_level, mahakim_appellate_court
      FROM cases
@@ -235,17 +308,59 @@ export async function retryFailedCases(): Promise<{
     [ids]
   );
 
-  if (cases.length === 0) return { retried: 0, succeeded: 0 };
-
-  let succeeded = 0;
+  let succeeded = 0, failed = 0, skipped = 0;
   for (let i = 0; i < cases.length; i++) {
-    const r = await syncSingleCase(cases[i]);
+    const r = await processSingleCase(cases[i]);
     if (r === "success") succeeded++;
-    if (i < cases.length - 1) await delay(2000);
+    else if (r === "failed") failed++;
+    else skipped++;
+    if (i < cases.length - 1) await delay(INTER_CASE_DELAY_MS);
   }
 
-  if (cases.length > 0) {
-    console.log(`[scheduler/retry] 🔁 ${succeeded}/${cases.length} نجح في إعادة المحاولة`);
+  const total = succeeded + failed + skipped;
+  if (total > 0) {
+    console.log(`[scheduler/queue] ✅ ${succeeded} نجح | ${failed} فشل | ${skipped} تخطى`);
   }
-  return { retried: cases.length, succeeded };
+  return { processed: total, succeeded, failed, skipped };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// الجلب الأولي: ملفات لم تُزامَن قط — يُضاف إلى الطابور فقط
+// ═══════════════════════════════════════════════════════════════════════════════
+export async function queueNeverSyncedCases(): Promise<number> {
+  const cases = await dbSelect(
+    `SELECT c.id, c.case_number, c.assigned_to
+     FROM cases c
+     WHERE c.status = 'active'
+       AND c.case_number IS NOT NULL
+       AND c.last_synced_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM mahakim_sync_jobs j
+         WHERE j.case_id = c.id
+           AND j.status IN ('queued','running')
+       )
+     ORDER BY c.created_at ASC
+     LIMIT 50`,
+    []
+  );
+
+  if (cases.length === 0) return 0;
+
+  let queued = 0;
+  for (const c of cases) {
+    const scheduledAfter = isMahakimSyncHours() ? null : getNextBusinessMorning();
+    await dbInsert("mahakim_sync_jobs", {
+      case_id: c.id,
+      user_id: c.assigned_to || "00000000-0000-0000-0000-000000000000",
+      case_number: c.case_number,
+      status: "queued",
+      scheduled_after: scheduledAfter,
+    });
+    queued++;
+  }
+
+  if (queued > 0) {
+    console.log(`[scheduler/queue-new] ➕ ${queued} ملف جديد أُضيف إلى الطابور`);
+  }
+  return queued;
 }

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
+import { enqueueCaseSync, isMahakimSyncHours, getNextBusinessMorning } from "../lib/mahakimScheduler.js";
 
 const router = Router();
 
@@ -83,6 +84,18 @@ router.post("/cases", async (req, res) => {
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
     const row = await dbInsert("cases", data);
+
+    // ── جلب تلقائي عند تسجيل الملف (إذا كان رقم الملف موجوداً) ──
+    if (row?.id && row?.case_number) {
+      const withinHours = isMahakimSyncHours();
+      const scheduledAfter = withinHours ? null : getNextBusinessMorning();
+      enqueueCaseSync(row.id, userId, row.case_number).catch(() => {});
+      console.log(
+        `[cases/create] ملف جديد ${row.case_number} — ` +
+        (withinHours ? "جُدول للمزامنة فوراً" : `مُجدَّل للمزامنة ${scheduledAfter?.toISOString()}`)
+      );
+    }
+
     res.json({ data: row });
   } catch (err: any) {
     console.error("[crud/cases POST]", err.message);

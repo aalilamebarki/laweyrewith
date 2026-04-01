@@ -143,7 +143,7 @@ const CaseDetail = () => {
   useEffect(() => { fetchData(); }, [id, navigate]);
 
   // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
-  const { latestJob, syncing, startSync, openPortal } = useMahakimSync(id, fetchData);
+  const { latestJob, syncing, outsideHours, scheduledAfter, startSync, forceRetry, openPortal } = useMahakimSync(id, fetchData);
 
   // حساب محكمة الاستئناف تلقائياً من اسم المحكمة المُخزَّن
   const resolvedCourts = caseData
@@ -526,7 +526,10 @@ const CaseDetail = () => {
                   courtLevel={caseData.court_level}
                   latestJob={latestJob}
                   syncing={syncing}
+                  outsideHours={outsideHours}
+                  scheduledAfter={scheduledAfter}
                   onSync={(appealCourt, firstInstanceCourt) => startSync(caseData.case_number, appealCourt, firstInstanceCourt)}
+                  onForceRetry={(cn, ac, fic) => forceRetry(cn, ac, fic)}
                   onOpenPortal={() => openPortal(caseData.case_number)}
                 />
               </CardContent>
