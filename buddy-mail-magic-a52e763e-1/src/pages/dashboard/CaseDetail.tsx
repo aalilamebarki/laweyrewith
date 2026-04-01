@@ -134,26 +134,54 @@ const CaseDetail = () => {
   // تحذير عند اختيار موكل غير موجود في أطراف الملف
   const [mismatchPending, setMismatchPending] = useState<{ id: string; full_name: string } | null>(null);
 
-  // دالة مطابقة مرنة لأسماء الأطراف (تقبل اختلاف الترتيب)
-  const bagMatchName = (a: string, b: string): boolean => {
-    const norm = (s: string) =>
-      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
-       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-       .toLowerCase().trim();
-    const na = norm(a); const nb = norm(b);
-    if (!na || !nb) return false;
-    if (na === nb || na.includes(nb) || nb.includes(na)) return true;
-    const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من']);
-    const ta = na.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
-    const tb = nb.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
-    if (ta.join(' ') === tb.join(' ')) return true;
-    const shared = ta.filter(w => tb.some(v => v.includes(w) || w.includes(v))).length;
-    return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.75;
-  };
+  // ── مطابقة ذكية للأسماء العربية ──────────────────────────────────
+  // تتعامل مع: اختلاف الترتيب، الجسيمات المتصلة (بنمحمد = بن محمد)،
+  // والاسم المختصر (علي بن محمد ⊂ علي بن محمد بن شريف)
+  const smartNameMatch = (() => {
+    const STOP = new Set(['بن','بنت','ابن','ابو','ابي','ام','و','من','في','على','عن']);
+    const ATTACHED = ['بنت','بن','ابن','ابو','ابي','ام'];
+
+    function normAr(s: string): string {
+      let t = s
+        .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/gu, '')
+        .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+        .replace(/[\u0649\u0620\u06CC]/g, '\u064A')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/[\u0624\u0626\u0621]/g, '')
+        .toLowerCase().trim();
+      for (const p of ATTACHED)
+        t = t.replace(new RegExp(`${p}(?=[\\u0600-\\u06FF])`, 'g'), `${p} `);
+      return t.replace(/\s+/g, ' ').trim();
+    }
+
+    function tokens(s: string): string[] {
+      return normAr(s).split(/\s+/).filter(w => w.length > 1 && !STOP.has(w));
+    }
+
+    return (a: string, b: string): boolean => {
+      const ta = tokens(a); const tb = tokens(b);
+      if (!ta.length || !tb.length) return false;
+      const shorter = ta.length <= tb.length ? ta : tb;
+      const longer  = ta.length <= tb.length ? tb : ta;
+      const used = new Set<number>();
+      let matched = 0;
+      for (const sw of shorter) {
+        for (let i = 0; i < longer.length; i++) {
+          if (used.has(i)) continue;
+          const lw = longer[i];
+          if (sw === lw || (sw.length >= 3 && lw.length >= 3 &&
+              (lw.includes(sw) || sw.includes(lw)))) {
+            matched++; used.add(i); break;
+          }
+        }
+      }
+      return matched / shorter.length >= 0.75;
+    };
+  })();
 
   // هل الموكل موجود بين أطراف الملف؟
   const clientIsInParties = (clientName: string): boolean =>
-    opponents.some(op => bagMatchName(op.name, clientName));
+    opponents.some(op => smartNameMatch(op.name, clientName));
 
   // فتح dialog تعديل الموكل مع ملء البيانات الحالية
   const openClientEdit = () => {
