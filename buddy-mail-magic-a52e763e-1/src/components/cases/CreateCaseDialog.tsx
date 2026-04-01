@@ -1,4 +1,5 @@
 import { getAuthToken } from '@/lib/authClient';
+import { arabicAndThoseWith } from '@/lib/formatters';
 import { useState, useEffect, useMemo } from 'react';
 import { useFormPersist } from '@/hooks/useFormPersist';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -299,7 +300,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       if (againstAllInterested) {
         opposingSummary = ALL_INTERESTED;
       } else if (validOpponents.length > 0) {
-        opposingSummary = validOpponents.length > 1 ? `${validOpponents[0].name.trim()} ومن معه` : validOpponents[0].name.trim();
+        opposingSummary = validOpponents.length > 1 ? `${validOpponents[0].name.trim()} ${arabicAndThoseWith(validOpponents[0].name.trim())}` : validOpponents[0].name.trim();
         oppAddress = validOpponents[0].address.trim() || null;
         oppPhone = validOpponents[0].phone.trim() || null;
       } else if (hasNiyabaPresence) {

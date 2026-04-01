@@ -161,3 +161,24 @@ export const numberToArabicWords = (num: number): string => {
   }
   return `فقط ${parts.join(' و')} درهم مغربي لا غير.`;
 };
+
+/**
+ * يكتشف جنس الاسم العربي بناءً على نهايته، ويُرجع
+ * "ومن معها" للأسماء الأنثوية أو "ومن معه" للأسماء المذكرة.
+ *
+ * مؤشرات الأنوثة في اللغة العربية:
+ *  - التاء المربوطة (ة): عائشة، فاطمة، خديجة، زهرة
+ *  - الألف المقصورة (ى): سلمى، ليلى، منى
+ *  - المد المنتهي بهمزة (اء): أسماء، سماء، وفاء
+ */
+export function arabicAndThoseWith(name: string): string {
+  if (!name || !name.trim()) return 'ومن معه';
+  const clean = name.trim();
+  const lastChar = clean[clean.length - 1];
+  const lastTwo = clean.length >= 2 ? clean.slice(-2) : '';
+  const isFeminine =
+    lastChar === 'ة' ||
+    lastChar === 'ى' ||
+    lastTwo === 'اء';
+  return isFeminine ? 'ومن معها' : 'ومن معه';
+}

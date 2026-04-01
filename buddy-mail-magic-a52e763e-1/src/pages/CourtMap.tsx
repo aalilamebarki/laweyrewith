@@ -10,6 +10,8 @@ import {
   ExternalLink, Filter, LayoutGrid, List, TreePine, X, Menu,
   Landmark, Briefcase, ShieldCheck, Hash, FolderOpen, CalendarDays,
   BarChart3, ArrowLeft, Gavel, Map as MapIcon, Navigation, Clock,
+  BookOpen, Users, FileText, Trophy, Layers, GitBranch, Activity,
+  CheckCircle, AlertCircle, Info, Star, Zap, Globe,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { COURT_HIERARCHY, type AppellateCourt, type CourtCategory, generateCourtSlug } from '@/lib/court-mapping';
+import { COURT_HIERARCHY, CASE_CODE_MAP, type AppellateCourt, type CourtCategory, generateCourtSlug } from '@/lib/court-mapping';
 import ThemeToggle from '@/components/ThemeToggle';
 import DirectionsButton from '@/components/DirectionsButton';
 import { getAuthToken } from '@/lib/authClient';
@@ -133,6 +135,9 @@ const CourtMap = () => {
   const [expandedCourts, setExpandedCourts] = useState<Set<number>>(new Set());
   const [selectedCourt, setSelectedCourt] = useState<{ type: 'appellate' | 'primary'; acIdx: number; pcIdx?: number } | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
+  const [expandedOrganic, setExpandedOrganic] = useState<Set<number>>(new Set([0]));
+  const [caseCodeTab, setCaseCodeTab] = useState<'civil' | 'commercial' | 'administrative' | 'penal'>('civil');
+  const [codeSearch, setCodeSearch] = useState('');
 
   const cities = useMemo(() => getAllCities(), []);
 
@@ -471,8 +476,25 @@ const CourtMap = () => {
               </h1>
 
               <p className="text-muted-foreground max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-                التسلسل الهرمي الكامل للقضاء المغربي — من محكمة النقض إلى المحاكم الابتدائية — مع الاختصاص القانوني والموقع الجغرافي لكل محكمة
+                التسلسل الهرمي الكامل للقضاء المغربي — من محكمة النقض إلى المحاكم الابتدائية — وفق القانون التنظيمي رقم 38.15
               </p>
+
+              {/* شارات إحصائية glassmorphism */}
+              <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, duration: 0.45 }}
+                className="flex flex-wrap items-center justify-center gap-2.5">
+                {[
+                  { icon: Scale, label: 'محكمة النقض', value: '1', color: 'text-rose-500', bg: 'bg-rose-500/10 border-rose-500/20' },
+                  { icon: Landmark, label: 'محكمة استئناف', value: String(stats.total), color: 'text-blue-500', bg: 'bg-blue-500/10 border-blue-500/20' },
+                  { icon: Building2, label: 'محكمة ابتدائية', value: String(stats.totalPrimary), color: 'text-violet-500', bg: 'bg-violet-500/10 border-violet-500/20' },
+                  { icon: FileText, label: 'نوع من الملفات', value: String(Object.keys(CASE_CODE_MAP).length), color: 'text-legal-gold', bg: 'bg-legal-gold/10 border-legal-gold/20' },
+                ].map((s, i) => (
+                  <div key={i} className={cn('flex items-center gap-2 px-3.5 py-2 rounded-full border backdrop-blur-sm', s.bg)}>
+                    <s.icon className={cn('h-3.5 w-3.5 shrink-0', s.color)} />
+                    <span className="text-xs font-bold text-foreground">{s.value}</span>
+                    <span className="text-[10px] text-muted-foreground">{s.label}</span>
+                  </div>
+                ))}
+              </motion.div>
 
               {/* هرم القضاء التصويري */}
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.5 }}
@@ -1055,6 +1077,595 @@ const CourtMap = () => {
                 </div>
               </div>
 
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            قسم الإطار الدستوري للقضاء
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-background to-card/30" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Scale className="h-3 w-3 ml-1.5" />
+                  دستور المملكة المغربية 2011
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">الإطار الدستوري للقضاء</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+                  يُرسي دستور 2011 مبادئ استقلال السلطة القضائية وضمانات المتقاضين في الفصول 107 إلى 128
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  { num: '107', title: 'استقلالية القضاء', text: 'السلطة القضائية مستقلة عن السلطة التشريعية والتنفيذية. الملك هو الضامن لاستقلال القضاء.', color: 'border-red-500/25 bg-red-500/[0.03]', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+                  { num: '108', title: 'حظر الضغط على القضاء', text: 'لا يتلقى القضاة في ممارسة مهامهم أوامر أو تعليمات، ولا يخضعون إلا لسلطة القانون.', color: 'border-orange-500/25 bg-orange-500/[0.03]', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
+                  { num: '109', title: 'عدم التأثير في القرار القضائي', text: 'يُحظر على كل طرف في قضية ما أن يتدخل في سير إجراءات القضية أو في صدور الحكم.', color: 'border-amber-500/25 bg-amber-500/[0.03]', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+                  { num: '110', title: 'مبادئ التأديب والمسؤولية', text: 'يجب على القضاة الامتناع عن كل ما من شأنه المساس بنزاهة وظيفتهم أو إخلال باستقلاليتهم.', color: 'border-yellow-500/25 bg-yellow-500/[0.03]', badge: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300' },
+                  { num: '113', title: 'المجلس الأعلى للسلطة القضائية', text: 'يسهر المجلس الأعلى للسلطة القضائية على تطبيق الضمانات الممنوحة للقضاة، وعلى استقلال السلطة القضائية.', color: 'border-lime-500/25 bg-lime-500/[0.03]', badge: 'bg-lime-100 text-lime-700 dark:bg-lime-900/40 dark:text-lime-300' },
+                  { num: '116', title: 'تركيبة المجلس الأعلى', text: 'يتألف المجلس الأعلى للسلطة القضائية من قضاة منتخبين وشخصيات معينة وممثلين للمجتمع المدني.', color: 'border-green-500/25 bg-green-500/[0.03]', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
+                  { num: '117', title: 'مهام القاضي', text: 'يتولى القاضي حماية حقوق الأشخاص والجماعات وحرياتهم وأمنهم القضائي، وتطبيق القانون.', color: 'border-teal-500/25 bg-teal-500/[0.03]', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
+                  { num: '118', title: 'حق التقاضي', text: 'حق التقاضي مضمون لكل شخص، والقانون يحدد شروط وإجراءات التقاضي وفق مبدأ المساواة أمام القضاء.', color: 'border-cyan-500/25 bg-cyan-500/[0.03]', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' },
+                  { num: '120', title: 'حق المحاكمة العادلة', text: 'لكل شخص الحق في محاكمة عادلة وفي آجال معقولة، مع ضمان حق الدفاع أمام القضاء.', color: 'border-blue-500/25 bg-blue-500/[0.03]', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
+                  { num: '122', title: 'التعويض عن الخطأ القضائي', text: 'الضرر الناجم عن خطأ قضائي يخوّل الحق في التعويض على نفقة الدولة وفق أحكام القانون.', color: 'border-indigo-500/25 bg-indigo-500/[0.03]', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
+                  { num: '124', title: 'علنية الأحكام', text: 'تُصدر الأحكام ويتم تنفيذها باسم الملك وطبقاً للقانون، ويجب تعليل الأحكام.', color: 'border-violet-500/25 bg-violet-500/[0.03]', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+                  { num: '128', title: 'تنفيذ الأحكام', text: 'السلطات العمومية ملزمة بتنفيذ الأحكام القضائية، ويعاقب القانون على كل تعطيل لتنفيذها.', color: 'border-purple-500/25 bg-purple-500/[0.03]', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' },
+                ].map((art, i) => (
+                  <motion.div key={art.num} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
+                    className={`rounded-xl border p-4 space-y-2.5 ${art.color}`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${art.badge}`}>الفصل {art.num}</span>
+                      <Scale className="h-3.5 w-3.5 text-muted-foreground/40" />
+                    </div>
+                    <h3 className="text-sm font-bold text-foreground">{art.title}</h3>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed border-r-2 border-border/60 pr-2.5 italic">
+                      "{art.text}"
+                    </p>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            قسم القانون التنظيمي 38.15 — أبواب وأحكام
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-card/40" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Gavel className="h-3 w-3 ml-1.5" />
+                  الظهير الشريف 1.21.95
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">القانون التنظيمي رقم 38.15</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  المتعلق بالتنظيم القضائي — يُحدد هيكل المنظومة القضائية واختصاصات كل درجة ومرفق قضائي
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    num: 'الباب الأول',
+                    title: 'أحكام عامة',
+                    color: 'border-primary/30',
+                    headerBg: 'from-primary/10 to-primary/5',
+                    icon: BookOpen,
+                    articles: [
+                      { ref: 'المادة 1', text: 'تتشكل المحاكم من محكمة النقض ومحاكم الاستئناف والمحاكم الابتدائية.' },
+                      { ref: 'المادة 2', text: 'تتمتع المحاكم باختصاص قضائي كامل في دائرة نفوذها الترابي.' },
+                      { ref: 'المادة 3', text: 'التقاضي مجاني أمام المحاكم وفق الشروط المقررة في القانون.' },
+                      { ref: 'المادة 4', text: 'يجوز إنشاء غرف متخصصة داخل المحاكم بمقتضى نص تنظيمي.' },
+                    ],
+                  },
+                  {
+                    num: 'الباب الثاني',
+                    title: 'المحاكم الابتدائية',
+                    color: 'border-violet-500/30',
+                    headerBg: 'from-violet-500/10 to-violet-500/5',
+                    icon: Building2,
+                    articles: [
+                      { ref: 'المادة 17', text: 'تُحدث المحاكم الابتدائية بمرسوم ويُعيَّن دائرة نفوذها وعدد قضاتها.' },
+                      { ref: 'المادة 18', text: 'تختص المحاكم الابتدائية بالنظر ابتدائياً في جميع القضايا المدنية والجنائية والأسرية.' },
+                      { ref: 'المادة 19', text: 'تشتمل المحاكم الابتدائية على غرفة مدنية وغرفة جنائية وغرفة الأسرة وغرف متخصصة.' },
+                      { ref: 'المادة 20', text: 'تُحدث داخل المحاكم الابتدائية أقسام لقضاء القرب للنظر في القضايا البسيطة.' },
+                    ],
+                  },
+                  {
+                    num: 'الباب الثالث',
+                    title: 'محاكم الاستئناف',
+                    color: 'border-blue-500/30',
+                    headerBg: 'from-blue-500/10 to-blue-500/5',
+                    icon: Layers,
+                    articles: [
+                      { ref: 'المادة 24', text: 'تختص محاكم الاستئناف بالنظر في الاستئنافات المرفوعة ضد أحكام المحاكم الابتدائية.' },
+                      { ref: 'المادة 25', text: 'تشتمل محاكم الاستئناف على غرف متخصصة حسب طبيعة القضايا.' },
+                      { ref: 'المادة 26', text: 'يرأس محكمة الاستئناف رئيس أول يُعيَّن بمرسوم بناءً على مقرر للمجلس الأعلى للسلطة القضائية.' },
+                      { ref: 'المادة 27', text: 'تنعقد محاكم الاستئناف بثلاثة قضاة في الغالب مع النيابة العامة والكتابة.' },
+                    ],
+                  },
+                  {
+                    num: 'الباب الرابع',
+                    title: 'محكمة النقض',
+                    color: 'border-red-500/30',
+                    headerBg: 'from-red-500/10 to-red-500/5',
+                    icon: Scale,
+                    articles: [
+                      { ref: 'المادة 32', text: 'محكمة النقض هي أعلى هيئة قضائية في المملكة وتوجد بالرباط وتمتد صلاحياتها لكامل التراب الوطني.' },
+                      { ref: 'المادة 33', text: 'تسهر محكمة النقض على صحة تطبيق القانون وتوحيد تفسير النصوص القانونية وتوحيد الاجتهاد القضائي.' },
+                      { ref: 'المادة 34', text: 'تشتمل محكمة النقض على غرف متخصصة وتنعقد في هيئات عادية أو بهيئة مجتمعة.' },
+                      { ref: 'المادة 35', text: 'لا تنظر محكمة النقض في أصل النزاع بل في مدى احترام محاكم الجهة للقانون في أحكامها.' },
+                    ],
+                  },
+                ].map((chapter, i) => {
+                  const isOpen = expandedOrganic.has(i);
+                  return (
+                    <div key={i} className={`border rounded-xl overflow-hidden ${chapter.color}`}>
+                      <button
+                        className={`w-full flex items-center gap-3 px-5 py-4 bg-gradient-to-l ${chapter.headerBg} hover:brightness-95 transition-all text-right`}
+                        onClick={() => setExpandedOrganic(prev => {
+                          const next = new Set(prev);
+                          if (next.has(i)) next.delete(i); else next.add(i);
+                          return next;
+                        })}
+                      >
+                        <chapter.icon className="h-5 w-5 text-primary shrink-0" />
+                        <div className="flex-1 min-w-0 text-right">
+                          <p className="text-[11px] text-muted-foreground">{chapter.num}</p>
+                          <p className="text-sm font-bold text-foreground">{chapter.title}</p>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] shrink-0">{chapter.articles.length} مواد</Badge>
+                        {isOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
+                      </button>
+                      <AnimatePresence>
+                        {isOpen && (
+                          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25 }} className="overflow-hidden">
+                            <div className="border-t border-border/20 px-5 py-4 space-y-3">
+                              {chapter.articles.map(art => (
+                                <div key={art.ref} className="flex gap-3 text-sm">
+                                  <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-1 rounded shrink-0 h-fit mt-0.5 whitespace-nowrap">{art.ref}</span>
+                                  <p className="text-muted-foreground leading-relaxed">{art.text}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            قسم الغرف القضائية
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-background to-card/20" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/25 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Layers className="h-3 w-3 ml-1.5" />
+                  تنظيم داخلي
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">الغرف القضائية</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  تتوزع القضايا داخل المحاكم على غرف متخصصة وفق طبيعة النزاع ونوع الملف
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  { icon: '⚖️', title: 'الغرفة المدنية', color: 'border-blue-500/25 bg-blue-500/[0.03]', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', codes: '12xx، 13xx، 14xx', items: ['المسؤولية التقصيرية', 'العقود المدنية والتجارية', 'الأكرية والإيجار', 'العقار المحفظ وغير المحفظ', 'الأوامر بالأداء والاستعجالي'] },
+                  { icon: '🔴', title: 'الغرفة الجنائية', color: 'border-red-500/25 bg-red-500/[0.03]', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300', codes: '21xx-29xx', items: ['الجنح والجنايات', 'حوادث السير الجنائية', 'قضايا الأحداث الزجرية', 'التحقيق القضائي', 'الشكايات والمحاضر'] },
+                  { icon: '👨‍👩‍👧', title: 'غرفة الأسرة', color: 'border-emerald-500/25 bg-emerald-500/[0.03]', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', codes: '16xx', items: ['الزواج والطلاق والتطليق', 'النفقة والحضانة', 'النسب والميراث', 'كفالة الأطفال المهملين', 'الإذن بالتعدد'] },
+                  { icon: '🏢', title: 'الغرفة التجارية', color: 'border-amber-500/25 bg-amber-500/[0.03]', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', codes: '81xx-85xx', items: ['النزاعات بين التجار', 'صعوبات المقاولة والإفلاس', 'الاستعجالي التجاري', 'النزاعات البنكية والأوراق التجارية', 'تنفيذ العقود التجارية'] },
+                  { icon: '👷', title: 'الغرفة الاجتماعية', color: 'border-violet-500/25 bg-violet-500/[0.03]', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300', codes: '15xx', items: ['نزاعات الشغل', 'حوادث الشغل والأمراض المهنية', 'الضمان الاجتماعي', 'فصل الأجراء والتعويضات', 'عقود الشغل الجماعية'] },
+                  { icon: '🏛️', title: 'الغرفة الإدارية', color: 'border-teal-500/25 bg-teal-500/[0.03]', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300', codes: '71xx-76xx', items: ['الطعون في القرارات الإدارية', 'الوظيفة العمومية والتأديب', 'القضايا الضريبية والجمركية', 'نزع الملكية للمنفعة العامة', 'عقود الصفقات العمومية'] },
+                ].map((ch, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+                    className={`rounded-xl border p-4 space-y-3 ${ch.color}`}>
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-2xl">{ch.icon}</span>
+                      <div>
+                        <p className="text-sm font-bold text-foreground">{ch.title}</p>
+                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${ch.badge}`}>{ch.codes}</span>
+                      </div>
+                    </div>
+                    <ul className="space-y-1.5">
+                      {ch.items.map(item => (
+                        <li key={item} className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+                          <CheckCircle className="h-3 w-3 text-primary/50 shrink-0 mt-0.5" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            قسم المحاكم المتخصصة
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-card/50" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Briefcase className="h-3 w-3 ml-1.5" />
+                  محاكم ذات اختصاص خاص
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">المحاكم المتخصصة</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  إلى جانب المحاكم العادية، أنشأ المشرع المغربي محاكم ذات اختصاص نوعي ومكاني محدد
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* المحاكم التجارية */}
+                <div className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.03] overflow-hidden">
+                  <div className="px-5 py-4 bg-gradient-to-l from-amber-500/15 to-amber-500/5 flex items-center gap-3 border-b border-amber-500/15">
+                    <Briefcase className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                    <div>
+                      <p className="text-sm font-bold text-foreground">المحاكم التجارية الابتدائية</p>
+                      <p className="text-[10px] text-muted-foreground">8 محاكم — رموز الملفات: 81xx-85xx</p>
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="grid grid-cols-2 gap-2">
+                      {['الدار البيضاء', 'الرباط', 'فاس', 'مراكش', 'طنجة', 'أكادير', 'مكناس', 'وجدة'].map(city => (
+                        <div key={city} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="h-3 w-3 text-amber-500 shrink-0" />
+                          {city}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-border/20">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        تختص بالنزاعات بين التجار والشركات، وصعوبات المقاولة، والأوامر بالأداء التجارية والنزاعات البنكية
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* محاكم الاستئناف التجارية */}
+                <div className="rounded-2xl border border-orange-500/25 bg-orange-500/[0.03] overflow-hidden">
+                  <div className="px-5 py-4 bg-gradient-to-l from-orange-500/15 to-orange-500/5 flex items-center gap-3 border-b border-orange-500/15">
+                    <Layers className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                    <div>
+                      <p className="text-sm font-bold text-foreground">محاكم الاستئناف التجارية</p>
+                      <p className="text-[10px] text-muted-foreground">3 محاكم — الدرجة الثانية التجارية</p>
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="space-y-2">
+                      {[
+                        { city: 'الدار البيضاء', jurisdiction: 'تشمل: الدار البيضاء، مراكش، أكادير' },
+                        { city: 'فاس', jurisdiction: 'تشمل: فاس، مكناس، وجدة' },
+                        { city: 'الرباط', jurisdiction: 'تشمل: الرباط، طنجة' },
+                      ].map(c => (
+                        <div key={c.city} className="flex items-start gap-2">
+                          <MapPin className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">{c.city}</p>
+                            <p className="text-[10px] text-muted-foreground">{c.jurisdiction}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* المحاكم الإدارية */}
+                <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.03] overflow-hidden">
+                  <div className="px-5 py-4 bg-gradient-to-l from-emerald-500/15 to-emerald-500/5 flex items-center gap-3 border-b border-emerald-500/15">
+                    <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <div>
+                      <p className="text-sm font-bold text-foreground">المحاكم الإدارية الابتدائية</p>
+                      <p className="text-[10px] text-muted-foreground">7 محاكم — رموز الملفات: 71xx</p>
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="grid grid-cols-2 gap-2">
+                      {['الرباط', 'الدار البيضاء', 'فاس', 'مراكش', 'مكناس', 'أكادير', 'وجدة'].map(city => (
+                        <div key={city} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
+                          {city}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-3 pt-3 border-t border-border/20">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        تختص بالطعون ضد قرارات الإدارة، والوظيفة العمومية، والضرائب، وعقود الصفقات العمومية ونزع الملكية
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* محاكم الاستئناف الإدارية */}
+                <div className="rounded-2xl border border-teal-500/25 bg-teal-500/[0.03] overflow-hidden">
+                  <div className="px-5 py-4 bg-gradient-to-l from-teal-500/15 to-teal-500/5 flex items-center gap-3 border-b border-teal-500/15">
+                    <GitBranch className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                    <div>
+                      <p className="text-sm font-bold text-foreground">محاكم الاستئناف الإدارية</p>
+                      <p className="text-[10px] text-muted-foreground">4 محاكم — رموز الملفات: 72xx</p>
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="space-y-2">
+                      {[
+                        { city: 'الرباط', jurisdiction: 'تشمل: الرباط، مكناس' },
+                        { city: 'الدار البيضاء', jurisdiction: 'المحكمة الإدارية بالدار البيضاء' },
+                        { city: 'مراكش', jurisdiction: 'تشمل: مراكش، أكادير' },
+                        { city: 'فاس', jurisdiction: 'تشمل: فاس، وجدة' },
+                      ].map(c => (
+                        <div key={c.city} className="flex items-start gap-2">
+                          <MapPin className="h-3.5 w-3.5 text-teal-500 shrink-0 mt-0.5" />
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">{c.city}</p>
+                            <p className="text-[10px] text-muted-foreground">{c.jurisdiction}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            الخط الزمني لتطور القضاء المغربي
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-card/30 to-background" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-legal-navy/10 text-legal-navy dark:text-primary border-legal-navy/20 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Clock className="h-3 w-3 ml-1.5" />
+                  المسار التاريخي
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">تطور المنظومة القضائية المغربية</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  من ظهير 1913 إلى القانون التنظيمي 38.15 — مسيرة قرن من بناء دولة القانون
+                </p>
+              </div>
+
+              <div className="relative">
+                <div className="absolute right-[22px] top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary via-legal-gold to-legal-emerald opacity-30" />
+                <div className="space-y-6">
+                  {[
+                    { year: '1913', title: 'ظهير التنظيم القضائي', desc: 'أول تقنين حديث للمنظومة القضائية المغربية في عهد الحماية.', color: 'bg-slate-500', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', icon: '📜' },
+                    { year: '1956', title: 'الاستقلال وإعادة الهيكلة', desc: 'إعادة هيكلة الجهاز القضائي بعد الاستقلال وإحداث أول وزارة عدل مغربية.', color: 'bg-green-600', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300', icon: '🇲🇦' },
+                    { year: '1974', title: 'ظهير التنظيم القضائي الموحد', desc: 'إصدار ظهير التنظيم القضائي الذي وحّد المحاكم وأرسى هيكلاً واضحاً للقضاء المغربي.', color: 'bg-blue-600', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', icon: '⚖️' },
+                    { year: '1993', title: 'إحداث المحاكم الإدارية', desc: 'إنشاء المحاكم الإدارية المتخصصة بمقتضى القانون رقم 41.90 لضمان مراقبة أعمال الإدارة.', color: 'bg-emerald-600', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', icon: '🏛️' },
+                    { year: '1997', title: 'إحداث المحاكم التجارية', desc: 'إنشاء المحاكم التجارية المتخصصة بمقتضى القانون رقم 53.95 لتيسير الفصل في النزاعات التجارية.', color: 'bg-amber-600', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', icon: '🏢' },
+                    { year: '2011', title: 'دستور المملكة الجديد', desc: 'دسترة استقلالية القضاء في الفصول 107-128 وإحداث المجلس الأعلى للسلطة القضائية.', color: 'bg-red-600', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300', icon: '📖' },
+                    { year: '2021', title: 'القانون التنظيمي 38.15', desc: 'دخول القانون التنظيمي رقم 38.15 (الظهير الشريف 1.21.95) حيز التنفيذ — إصلاح شامل للمنظومة القضائية.', color: 'bg-primary', badge: 'bg-primary/10 text-primary', icon: '🔏' },
+                  ].map((ev, i) => (
+                    <motion.div key={ev.year} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}
+                      className="flex gap-4 relative">
+                      <div className={`w-11 h-11 rounded-full ${ev.color} flex items-center justify-center text-white text-lg shrink-0 z-10 shadow-lg`}>
+                        {ev.icon}
+                      </div>
+                      <div className="flex-1 pb-2">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ev.badge}`}>{ev.year}</span>
+                          <h3 className="text-sm font-bold text-foreground">{ev.title}</h3>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">{ev.desc}</p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            مسار التقاضي التوضيحي
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-card/40" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-10">
+                <Badge className="bg-legal-emerald/10 text-legal-emerald border-legal-emerald/25 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Navigation className="h-3 w-3 ml-1.5" />
+                  الدليل الإجرائي
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">مسار التقاضي في المغرب</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  من رفع الدعوى إلى النقض — درجات التقاضي الثلاث ومدد الطعن المقررة قانوناً
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-8">
+                {[
+                  { degree: 'الدرجة الأولى', court: 'المحكمة الابتدائية', icon: Building2, color: 'from-violet-500 to-purple-700', shadow: 'shadow-violet-500/20', desc: 'النظر الأول في القضية — الإثبات وسماع الشهود — صدور الحكم الابتدائي', deadline: 'أجل الطعن: 30 يوم', tip: 'يبدأ الأجل من تاريخ التبليغ الصحيح للحكم' },
+                  { degree: 'الدرجة الثانية', court: 'محكمة الاستئناف', icon: Layers, color: 'from-blue-500 to-blue-700', shadow: 'shadow-blue-500/20', desc: 'مراجعة الحكم الابتدائي من حيث الوقائع والقانون — يمكن إلغاء الحكم أو تعديله', deadline: 'أجل الطعن: 30 يوم', tip: 'الاستئناف يوقف تنفيذ الحكم إلا في حالات المقررات المشمولة بالنفاذ المعجل' },
+                  { degree: 'الدرجة الثالثة', court: 'محكمة النقض', icon: Scale, color: 'from-red-500 to-rose-700', shadow: 'shadow-red-500/20', desc: 'مراقبة تطبيق القانون فقط — لا تعيد النظر في الوقائع — قد تنقض الحكم وتحيل', deadline: 'أجل النقض: 30 يوم', tip: 'النقض لا يوقف التنفيذ إلا استثناءً بأمر رئيس محكمة النقض' },
+                ].map((deg, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.12 }}
+                    className={`rounded-2xl border border-border/30 bg-card overflow-hidden shadow-md ${deg.shadow}`}>
+                    <div className={`p-4 bg-gradient-to-l ${deg.color} text-white`}>
+                      <div className="flex items-center gap-2.5 mb-1">
+                        <deg.icon className="h-5 w-5" />
+                        <p className="text-[10px] font-medium opacity-80">{deg.degree}</p>
+                      </div>
+                      <p className="text-sm font-bold">{deg.court}</p>
+                    </div>
+                    <div className="p-4 space-y-3">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">{deg.desc}</p>
+                      <div className="bg-muted/40 rounded-lg p-2.5">
+                        <p className="text-[10px] font-bold text-foreground">{deg.deadline}</p>
+                        <p className="text-[9px] text-muted-foreground mt-0.5">{deg.tip}</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-primary" />
+                    قواعد الاختصاص المكاني
+                  </h3>
+                  <ol className="space-y-2.5">
+                    {[
+                      'موطن المدعى عليه هو الأصل في تحديد الاختصاص المكاني',
+                      'في العقود: مكان إبرام العقد أو مكان تنفيذه',
+                      'في العقار: مكان وجود العقار يحدد المحكمة المختصة',
+                      'في حوادث السير: مكان وقوع الحادثة أو موطن المطلوب',
+                      'في قضايا الشغل: مكان العمل أو موطن الأجير (أيهما أصلح)',
+                    ].map((rule, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-xs text-muted-foreground">
+                        <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                        {rule}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                    <Users className="h-4 w-4 text-primary" />
+                    متطلبات الأهلية الإجرائية
+                  </h3>
+                  <div className="space-y-2">
+                    {[
+                      { label: 'الشخص الطبيعي', value: 'أهلية قانونية كاملة (18 سنة) أو تمثيل قانوني' },
+                      { label: 'الشخص المعنوي', value: 'تمثيل قانوني بموجب وكالة أو قانون أساسي' },
+                      { label: 'المساعدة القضائية', value: 'يستفيد منها العاجزون عن تحمل مصاريف التقاضي' },
+                      { label: 'الوكالة القضائية', value: 'إلزامية أمام محكمة النقض وفي قضايا محددة' },
+                    ].map(row => (
+                      <div key={row.label} className="flex gap-2 py-1.5 border-b border-border/20 last:border-0">
+                        <span className="text-[10px] font-semibold text-primary bg-primary/5 px-2 py-0.5 rounded shrink-0 h-fit">{row.label}</span>
+                        <span className="text-[11px] text-muted-foreground">{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            جدول رموز الملفات القضائية — قابل للبحث والتصفية
+        ═══════════════════════════════════════════════════════════════ */}
+        <section className="border-t border-border/15 bg-gradient-to-b from-background to-card/30" dir="rtl">
+          <div className="container mx-auto px-4 py-14">
+            <div className="max-w-5xl mx-auto">
+              <div className="text-center mb-8">
+                <Badge className="bg-primary/10 text-primary border-primary/20 px-4 py-1.5 text-xs rounded-full mb-4">
+                  <Hash className="h-3 w-3 ml-1.5" />
+                  بوابة محاكم.ما — الترميز الرسمي
+                </Badge>
+                <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">رموز الملفات القضائية</h2>
+                <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                  دليل كامل لأكواد الملفات المستخدمة في بوابة mahakim.ma — ابحث برقم الكود أو اسم نوع القضية
+                </p>
+              </div>
+
+              {/* شريط البحث */}
+              <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                <div className="relative flex-1">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="ابحث برقم الكود (مثلاً: 1601) أو باسم نوع القضية..."
+                    value={codeSearch}
+                    onChange={e => setCodeSearch(e.target.value)}
+                    className="pr-9 h-10 text-sm"
+                  />
+                  {codeSearch && (
+                    <button onClick={() => setCodeSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* تبويبات الفئات */}
+              <div className="flex gap-1.5 flex-wrap mb-4">
+                {([
+                  { key: 'civil', label: 'مدني وأسرة', color: 'bg-blue-500/10 text-blue-600 data-[active=true]:bg-blue-500 data-[active=true]:text-white', range: '11xx–68xx' },
+                  { key: 'penal', label: 'زجري وجنائي', color: 'bg-red-500/10 text-red-600 data-[active=true]:bg-red-500 data-[active=true]:text-white', range: '21xx–32xx' },
+                  { key: 'commercial', label: 'تجاري', color: 'bg-amber-500/10 text-amber-600 data-[active=true]:bg-amber-500 data-[active=true]:text-white', range: '81xx–85xx' },
+                  { key: 'administrative', label: 'إداري', color: 'bg-emerald-500/10 text-emerald-600 data-[active=true]:bg-emerald-500 data-[active=true]:text-white', range: '71xx–76xx' },
+                ] as const).map(tab => (
+                  <button
+                    key={tab.key}
+                    data-active={caseCodeTab === tab.key}
+                    onClick={() => setCaseCodeTab(tab.key)}
+                    className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 border border-transparent', tab.color,
+                      caseCodeTab === tab.key ? 'shadow-sm' : 'hover:border-border'
+                    )}
+                  >
+                    {tab.label}
+                    <span className="text-[9px] opacity-70 font-mono">{tab.range}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* جدول الأكواد */}
+              {(() => {
+                const prefixMap: Record<typeof caseCodeTab, string[]> = {
+                  civil: ['11', '12', '13', '14', '15', '16', '17', '61', '62', '63', '65', '66', '67', '68'],
+                  penal: ['21', '22', '23', '24', '25', '26', '27', '28', '29', '31', '32', '41'],
+                  commercial: ['81', '82', '83', '84', '85'],
+                  administrative: ['71', '72', '73', '74', '75', '76'],
+                };
+                const prefixes = prefixMap[caseCodeTab];
+                const q = codeSearch.trim().toLowerCase();
+                const filtered = Object.entries(CASE_CODE_MAP).filter(([code, label]) => {
+                  const matchesTab = prefixes.some(p => code.startsWith(p));
+                  if (!q) return matchesTab;
+                  return matchesTab && (code.includes(q) || label.includes(q));
+                });
+
+                return (
+                  <div className="rounded-xl border border-border/30 overflow-hidden">
+                    <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+                      <table className="w-full text-sm">
+                        <thead className="sticky top-0 bg-muted/80 backdrop-blur-sm">
+                          <tr>
+                            <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground w-24">الرمز</th>
+                            <th className="text-right px-4 py-3 text-xs font-semibold text-muted-foreground">نوع القضية</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filtered.length === 0 ? (
+                            <tr><td colSpan={2} className="text-center py-10 text-muted-foreground text-xs">لا توجد نتائج</td></tr>
+                          ) : filtered.map(([code, label], i) => (
+                            <tr key={code} className={cn('border-b border-border/20 last:border-0 hover:bg-muted/40 transition-colors', i % 2 === 0 ? 'bg-background' : 'bg-card/40')}>
+                              <td className="px-4 py-2.5">
+                                <span className="font-mono text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded">{code}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-xs text-foreground">{label}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {filtered.length > 0 && (
+                      <div className="px-4 py-2 border-t border-border/20 bg-muted/20 text-[10px] text-muted-foreground">
+                        {filtered.length} نوع من الملفات في هذه الفئة
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </section>
