@@ -43,7 +43,8 @@ function getCategoryLabel(code: string): string {
   if (cat === 'commercial') return 'تجاري';
   if (cat === 'administrative') return 'إداري';
   const prefix = code.substring(0, 2);
-  if (['21', '22', '23', '24', '28', '29'].includes(prefix)) return 'جنائي';
+  // جنائي: جنحي / جنايات / تحقيق / سير / استئنافي جنائي / شكايات / محاضر / تنفيذ زجري
+  if (['21', '22', '23', '24', '25', '26', '27', '28', '29', '31', '32', '41'].includes(prefix)) return 'جنائي';
   if (['16'].includes(prefix)) return 'أسري';
   if (['15'].includes(prefix)) return 'شغل';
   if (['14'].includes(prefix)) return 'عقاري';

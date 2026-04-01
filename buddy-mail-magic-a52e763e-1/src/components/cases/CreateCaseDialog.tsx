@@ -48,6 +48,20 @@ const NIYABA = 'النيابة العامة';
 const HIDDEN_ADDRESS_PARTIES = [NIYABA, 'قاضي التوثيق', 'قاضي شؤون القاصرين'];
 export const caseTypes = ['مدني', 'جنائي', 'تجاري', 'إداري', 'عقاري', 'أسري', 'شغل', 'آخر'];
 
+/** يحدد نوع الملف المقترح من رمز القضية الرسمي (4 أرقام) */
+function getCaseTypeFromCode(code: string): string {
+  if (!code || code.length < 2) return '';
+  const cat = getCategoryFromCode(code);
+  if (cat === 'commercial') return 'تجاري';
+  if (cat === 'administrative') return 'إداري';
+  const prefix = code.substring(0, 2);
+  if (['21','22','23','24','25','26','27','28','29','31','32','41'].includes(prefix)) return 'جنائي';
+  if (prefix === '16') return 'أسري';
+  if (prefix === '15') return 'شغل';
+  if (prefix === '14') return 'عقاري';
+  return 'مدني';
+}
+
 const isNiyaba = (name: string) => HIDDEN_ADDRESS_PARTIES.includes(name.trim());
 
 const categoryLabels: Record<string, string> = {
@@ -163,6 +177,22 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   }, [form, opponents, presenceParties, againstAllInterested, open]);
 
   const updateField = (field: keyof CaseForm, value: string) => setForm(prev => ({ ...prev, [field]: value }));
+
+  /* ─── اقتراح نوع الملف تلقائياً من رمز القضية (لملفات جديدة فقط) ─── */
+  const parsedCodeForAutoType = useMemo(() => {
+    const parts = form.case_number_raw.split('/');
+    return parts[1]?.trim() || '';
+  }, [form.case_number_raw]);
+
+  useEffect(() => {
+    if (editingCase) return;
+    if (parsedCodeForAutoType.length === 4) {
+      const suggested = getCaseTypeFromCode(parsedCodeForAutoType);
+      if (suggested && !form.case_type) {
+        setForm(prev => ({ ...prev, case_type: suggested }));
+      }
+    }
+  }, [parsedCodeForAutoType, editingCase]);
 
   /* ─── Derived: case code and category ─── */
   const parsedCode = useMemo(() => {
