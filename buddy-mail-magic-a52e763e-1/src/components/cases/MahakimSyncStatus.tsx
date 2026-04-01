@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import {
   Loader2, CheckCircle2, XCircle, RefreshCw,
   ExternalLink, ChevronDown, ChevronUp, Clock, AlertTriangle,
-  Building2, FileSearch,
+  Building2, FileSearch, ShieldAlert,
 } from 'lucide-react';
 import { SyncDialog } from './mahakim/SyncDialog';
 import type { MahakimSyncStatusProps } from './mahakim/types';
@@ -28,6 +28,34 @@ import { getFriendlyError } from '@/hooks/useMahakimSync';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+
+/**
+ * هل رمز الملف من نوع جزائي/زجري (2000-4999)؟
+ * بوابة محاكم لا تُعيد أسماء الأطراف لهذه الرموز.
+ */
+function isPenalCaseNumber(caseNumber: string): boolean {
+  const parts = caseNumber?.split('/');
+  if (parts?.length !== 3) return false;
+  const code = parseInt(parts[1], 10);
+  return !isNaN(code) && code >= 2000 && code <= 4999;
+}
+
+/** تسمية نوع الملف الجزائي */
+function getPenalTypeName(caseNumber: string): string {
+  const parts = caseNumber?.split('/');
+  if (parts?.length !== 3) return 'زجري';
+  const code = parseInt(parts[1], 10);
+  if (code >= 2100 && code <= 2199) return 'جنحي عادي/تلبسي';
+  if (code >= 2200 && code <= 2299) return 'جنحي أحداث';
+  if (code >= 2300 && code <= 2399) return 'تحقيق';
+  if (code >= 2400 && code <= 2499) return 'جنح وحوادث السير';
+  if (code >= 2800 && code <= 2899) return 'جنحي استئنافي';
+  if (code >= 2900 && code <= 2999) return 'شكاية مباشرة';
+  if (code >= 3000 && code <= 3299) return 'شكايات ومحاضر';
+  if (code >= 4000 && code <= 4199) return 'تنفيذ زجري';
+  if (code >= 2000 && code <= 2999) return 'زجري';
+  return 'زجري';
+}
 
 export type { MahakimSyncStatusProps } from './mahakim/types';
 
@@ -56,6 +84,10 @@ export const MahakimSyncStatus = ({
   const showRecentSuccess = isCompleted && isRecent(latestJob?.completed_at ?? null);
   const errorType         = latestJob?.error_type as ErrorType | null;
 
+  // هل الملف من النوع الجزائي/الزجري؟ (رمز 2000-4999)
+  const isPenal          = isPenalCaseNumber(caseNumber);
+  const penalTypeName    = isPenal ? getPenalTypeName(caseNumber) : null;
+
   return (
     <div className="space-y-2">
 
@@ -66,6 +98,22 @@ export const MahakimSyncStatus = ({
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-primary">جارٍ جلب بيانات الملف من بوابة محاكم...</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">يمكنك متابعة عملك — ستظهر النتائج تلقائياً</p>
+          </div>
+        </div>
+      )}
+
+      {/* ── تنبيه: ملف جزائي/زجري — الأطراف غير متاحة في البوابة ── */}
+      {isPenal && (
+        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700">
+          <ShieldAlert className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />
+          <div className="text-xs">
+            <p className="font-medium text-slate-700 dark:text-slate-300">
+              ملف {penalTypeName} — الأطراف غير متاحة في البوابة
+            </p>
+            <p className="text-muted-foreground mt-0.5 leading-relaxed">
+              بوابة محاكم لا تُعرِض أسماء الأطراف للملفات الجزائية والزجرية.
+              يُمكن إدخال الأطراف يدوياً في تبويب &quot;الأطراف&quot;.
+            </p>
           </div>
         </div>
       )}
