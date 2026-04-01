@@ -971,17 +971,21 @@ const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selecte
                       if (searchQuery && !matchesSearch && !ac.label.toLowerCase().includes(searchQuery.toLowerCase())) return null;
 
                       return (
-                        <button
+                        <div
                           key={pcIdx}
-                          onClick={() => onSelectCourt('primary', ac._idx, pcIdx)}
                           className={cn(
-                            'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-right transition-all text-sm',
+                            'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all',
                             pcSelected
                               ? 'bg-primary/10 text-primary font-medium'
                               : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                           )}>
-                          <span className="w-1 h-1 rounded-full bg-current shrink-0" />
-                          <span className="flex-1 truncate text-right">{pc.label}</span>
+                          <span className="w-1 h-1 rounded-full bg-current shrink-0 mt-0.5" />
+                          <Link
+                            to={`/court-map/${generateCourtSlug(pc.label)}`}
+                            className="flex-1 truncate text-right text-sm hover:text-primary hover:underline transition-colors leading-snug"
+                          >
+                            {pc.label}
+                          </Link>
                           {isLoggedIn && pcStat && (pcStat.cases > 0 || pcStat.sessions > 0) && (
                             <div className="flex items-center gap-1 shrink-0">
                               {pcStat.cases > 0 && (
@@ -992,8 +996,14 @@ const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selecte
                               )}
                             </div>
                           )}
-                          <MapPin className="h-3 w-3 shrink-0 opacity-40" />
-                        </button>
+                          <button
+                            onClick={() => onSelectCourt('primary', ac._idx, pcIdx)}
+                            className="shrink-0 p-0.5 rounded hover:bg-primary/10 transition-colors"
+                            title="عرض في الشريط الجانبي"
+                          >
+                            <MapPin className="h-3 w-3 opacity-40 hover:opacity-80 transition-opacity" />
+                          </button>
+                        </div>
                       );
                     })}
                   </div>
