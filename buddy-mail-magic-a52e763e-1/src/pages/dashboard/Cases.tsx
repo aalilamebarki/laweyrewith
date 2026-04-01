@@ -303,9 +303,9 @@ const Cases = () => {
                       </Badge>
                     )}
                     {(c as {court?:string}).court && (
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground mr-auto">
-                        <MapPin className="h-2.5 w-2.5 shrink-0" />
+                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground ms-auto">
                         <span className="truncate max-w-[130px]">{(c as {court:string}).court}</span>
+                        <MapPin className="h-2.5 w-2.5 shrink-0" />
                       </div>
                     )}
                   </div>

@@ -768,7 +768,7 @@ const Billing = () => {
                   <p className="text-[10px] text-muted-foreground">وصولات الأداء</p>
                   <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmtMoney(stats.totalInvoices)}</p>
                 </div>
-                <div className="mr-auto text-left">
+                <div className="ms-auto text-right">
                   <p className="text-[10px] text-muted-foreground">النسبة</p>
                   <p className="text-sm font-semibold">
                     {stats.totalTTC > 0 ? Math.round((stats.totalInvoices / stats.totalTTC) * 100) : 0}%
@@ -785,7 +785,7 @@ const Billing = () => {
                   <p className="text-[10px] text-muted-foreground">بيانات الأتعاب</p>
                   <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmtMoney(stats.totalFeeStatements)}</p>
                 </div>
-                <div className="mr-auto text-left">
+                <div className="ms-auto text-right">
                   <p className="text-[10px] text-muted-foreground">النسبة</p>
                   <p className="text-sm font-semibold">
                     {stats.totalTTC > 0 ? Math.round((stats.totalFeeStatements / stats.totalTTC) * 100) : 0}%

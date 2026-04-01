@@ -56,8 +56,8 @@ const InfoRow = ({
   >
     {/* الوسم (يمين) */}
     <span className="text-muted-foreground shrink-0">{label}:</span>
-    {/* القيمة (يسار) */}
-    <div className="flex-1 min-w-0 text-left">{children}</div>
+    {/* القيمة */}
+    <div className="flex-1 min-w-0 text-right">{children}</div>
   </div>
 );
 
