@@ -28,7 +28,7 @@ import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
-import { resolvePortalCourts, parseCaseNumber } from '@/lib/court-mapping';
+import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP } from '@/lib/court-mapping';
 
 const getSessionStatus = (dateStr: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -314,7 +314,12 @@ const CaseDetail = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {caseData.case_type && <Badge variant="secondary">{caseData.case_type}</Badge>}
+          {(() => {
+            const parsed = parseCaseNumber(caseData.case_number || '');
+            const mappedType = parsed?.code ? CASE_CODE_MAP[parsed.code] : null;
+            const displayType = mappedType || caseData.case_type;
+            return displayType ? <Badge variant="secondary">{displayType}</Badge> : null;
+          })()}
           <Badge className={caseData.status === 'active' ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300' : ''}>
             {caseData.status === 'active' ? 'نشط' : caseData.status}
           </Badge>
