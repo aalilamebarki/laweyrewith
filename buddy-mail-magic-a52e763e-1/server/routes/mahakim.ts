@@ -399,13 +399,37 @@ export function resolveAppealCourtFromName(courtName: string | null | undefined)
   return null;
 }
 
+/**
+ * هل اسم المحكمة يشير إلى محكمة استئناف؟
+ * إذا احتوى الاسم على "الاستئناف" أو "استئناف" فهو استئنافي بصرف النظر عن court_level.
+ */
+export function isAppellateCourtByName(courtName: string | null | undefined): boolean {
+  if (!courtName) return false;
+  return courtName.includes("الاستئناف") || courtName.includes("استئناف");
+}
+
 // ── بناء بيانات الطلب من بيانات الملف ──
 export function buildSearchPayload(c: any) {
   if (!c.case_number) return null;
   const parsed = parseCaseNumber(c.case_number);
   if (!parsed) return null;
 
-  const isFirstInstance = c.court_level === "first_instance";
+  // اسم المحكمة يُحدد النوع أولاً: إذا احتوى "الاستئناف" → نبحث في الاستئناف مباشرة
+  const courtNameIsAppellate = isAppellateCourtByName(c.court);
+
+  if (courtNameIsAppellate) {
+    // محكمة استئناف: ابحث فيها مباشرة بصرف النظر عن court_level
+    return {
+      ...parsed,
+      court: c.court || "",
+      search_primary: false,
+    };
+  }
+
+  // اسم المحكمة لا يحتوي "الاستئناف":
+  // ابتدائي: إذا كان court_level = "first_instance" أو لم يُحدَّد (default: ابتدائي)
+  // استئنافي: فقط إذا كان court_level = "appellate" صريحاً
+  const isFirstInstance = c.court_level !== "appellate";
 
   if (isFirstInstance) {
     // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو نحسبها تلقائياً من اسم المحكمة
@@ -418,6 +442,7 @@ export function buildSearchPayload(c: any) {
       primary_court: c.court || "",
     };
   } else {
+    // court_level = "appellate" صريحاً لكن اسم المحكمة لا يحتوي "الاستئناف"
     return {
       ...parsed,
       court: c.court || "",
@@ -925,15 +950,30 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
     } else if (caseRow && effectiveCaseNumber) {
       const parsed = parseCaseNumber(effectiveCaseNumber);
       if (parsed) {
-        const isFirstInstance = (caseRow.court_level || "first_instance") === "first_instance";
-        const resolvedAppeal = caseRow.mahakim_appellate_court || resolveAppealCourtFromName(caseRow.court);
-        if (resolvedAppeal) {
+        // اسم المحكمة يكسب: إذا احتوى "الاستئناف" → نبحث فيها مباشرة بصرف النظر عن court_level
+        const courtNameIsAppellate = isAppellateCourtByName(caseRow.court);
+        const isFirstInstance = !courtNameIsAppellate && caseRow.court_level === "first_instance";
+
+        if (courtNameIsAppellate) {
+          // محكمة استئناف مُسجَّلة → ابحث فيها مباشرة
           payload = {
             ...parsed,
-            court: resolvedAppeal,
-            search_primary: isFirstInstance,
-            primary_court: isFirstInstance ? (caseRow.court || "") : "",
+            court: caseRow.court || "",
+            search_primary: false,
           };
+        } else {
+          // محكمة ابتدائية أو غير محددة → احسب محكمة الاستئناف المختصة
+          const resolvedAppeal = caseRow.mahakim_appellate_court || resolveAppealCourtFromName(caseRow.court);
+          if (resolvedAppeal) {
+            // إذا كان court_level ابتدائياً أو غير محدد → ابحث بالمحكمة الابتدائية (search_primary: true)
+            const searchPrimary = caseRow.court_level !== "appellate";
+            payload = {
+              ...parsed,
+              court: resolvedAppeal,
+              search_primary: searchPrimary,
+              primary_court: searchPrimary ? (caseRow.court || "") : "",
+            };
+          }
         }
       }
     }
