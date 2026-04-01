@@ -11,6 +11,7 @@ import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { arabicAndThoseWith } from '@/lib/formatters';
 
 export type Party = {
   id: string;
@@ -542,7 +543,8 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     const opponents = allParties.filter(p => p.party_type === opposingType && p.name.trim());
     if (opponents.length === 0) return '';
     if (opponents.length === 1) return opponents[0].name.trim();
-    return opponents[0].name.trim().split(' ').slice(0, 2).join(' ') + ' ومن معه';
+    const firstName = opponents[0].name.trim().split(' ').slice(0, 2).join(' ');
+    return firstName + ' ' + arabicAndThoseWith(firstName);
   }
 
   // ── تعيين الموكل المقترح من قاعدة البيانات عند موافقة المستخدم ──

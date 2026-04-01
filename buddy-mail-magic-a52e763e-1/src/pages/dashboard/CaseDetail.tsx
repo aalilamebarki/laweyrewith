@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { displayCaseNumber, formatDateShort, formatDateFull } from '@/lib/formatters';
+import { displayCaseNumber, formatDateShort, formatDateFull, arabicAndThoseWith } from '@/lib/formatters';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MahakimSyncStatus } from '@/components/cases/MahakimSyncStatus';
@@ -385,14 +385,14 @@ const CaseDetail = () => {
 
   // ─── عرض "لفائدة" ───────────────────────────────────────────────
   // clientPartyIds يصلنا من CaseParties (يطابق أسماء الأطراف مع قاعدة الموكلين).
-  // إذا وُجد أكثر من موكل حقيقي واحد → أضف "ومن معه/ها"
+  // إذا وُجد أكثر من موكل حقيقي واحد → أضف "ومن معه/ها" حسب جنس الاسم
   const clientCountInCase = clientPartyIds.size > 0
     ? opponents.filter(o => clientPartyIds.has(o.id)).length
     : 0;
   const clientDisplayLabel = clientName === '—'
     ? '—'
     : clientCountInCase > 1
-      ? `${clientName} ومن معه`
+      ? `${clientName} ${arabicAndThoseWith(clientName)}`
       : clientName;
 
   // ─── عرض "ضد" ────────────────────────────────────────────────────
@@ -408,7 +408,7 @@ const CaseDetail = () => {
       .filter(Boolean);
     if (names.length === 0) return '—';
     if (names.length === 1) return names[0];
-    return names[0] + ' ومن معه';
+    return names[0] + ' ' + arabicAndThoseWith(names[0]);
   })();
 
   // نوع الملف من الرمز
