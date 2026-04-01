@@ -110,6 +110,8 @@ const CaseDetail = () => {
 
   const [editingCaseNumber, setEditingCaseNumber] = useState(false);
   const [caseNumberEdit, setCaseNumberEdit] = useState('');
+  const [editingCourt, setEditingCourt] = useState(false);
+  const [courtEdit, setCourtEdit] = useState('');
   const [expandedProc, setExpandedProc] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('info');
 
@@ -441,7 +443,39 @@ const CaseDetail = () => {
                   </InfoRow>
                 )}
                 <InfoRow label="المحكمة">
-                  <span className="font-medium text-right">{caseData.court || '—'}</span>
+                  {editingCourt ? (
+                    <div className="flex items-center gap-1 flex-wrap" dir="rtl">
+                      <Input
+                        value={courtEdit}
+                        onChange={e => setCourtEdit(e.target.value)}
+                        className="h-7 text-sm text-right flex-1 min-w-0"
+                        placeholder="المحكمة الابتدائية بـ..."
+                        dir="rtl"
+                        autoFocus
+                      />
+                      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={async () => {
+                        if (!courtEdit.trim()) { toast.error('اسم المحكمة مطلوب'); return; }
+                        try {
+                          await apiPut(`/api/crud/cases/${id}`, { court: courtEdit.trim() });
+                          toast.success('تم تحديث المحكمة');
+                          setEditingCourt(false);
+                          fetchData();
+                        } catch { toast.error('خطأ في تحديث المحكمة'); }
+                      }}>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setEditingCourt(false)}>
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5" dir="rtl">
+                      <span className="font-medium text-right">{caseData.court || '—'}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCourtEdit(caseData.court || ''); setEditingCourt(true); }}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  )}
                 </InfoRow>
                 <InfoRow label="رقم الملف">
                   {editingCaseNumber ? (
