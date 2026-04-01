@@ -2,7 +2,6 @@ import { useParams, Link } from 'react-router-dom';
 import { useMemo, useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import SEOHead from '@/components/SEOHead';
-import DirectionsButton from '@/components/DirectionsButton';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -13,7 +12,8 @@ import {
   Scale, MapPin, Building2, ArrowLeft, ExternalLink, Landmark, Briefcase,
   ShieldCheck, Gavel, ChevronLeft, Share2, Check, Link as LinkIcon,
   Clock, Phone, Hash, ChevronDown, ChevronUp, Navigation2, Menu, X,
-  BookOpen, Users, Globe, MessageSquare, Sparkles, ChevronRight,
+  BookOpen, Globe, MessageSquare, Sparkles, ChevronRight,
+  Users, Star, ArrowRight, Network,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,28 +25,35 @@ import { motion, AnimatePresence } from 'framer-motion';
 const categoryConfig: Record<CourtCategory, {
   label: string; icon: typeof Landmark;
   gradient: string; badge: string; mapColor: string;
-  bg: string; text: string;
+  bg: string; text: string; border: string;
+  lightGradient: string;
 }> = {
   civil: {
     label: 'مدني', icon: Landmark,
-    gradient: 'from-blue-600 via-blue-700 to-indigo-800',
+    gradient: 'from-blue-600 via-blue-700 to-indigo-900',
+    lightGradient: 'from-blue-500/10 via-indigo-500/5 to-background',
     badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+    border: 'border-blue-500/30',
     mapColor: '#3b82f6',
     bg: 'bg-blue-50 dark:bg-blue-950/20',
     text: 'text-blue-600 dark:text-blue-400',
   },
   commercial: {
     label: 'تجاري', icon: Briefcase,
-    gradient: 'from-amber-500 via-amber-600 to-orange-700',
+    gradient: 'from-amber-500 via-amber-600 to-orange-800',
+    lightGradient: 'from-amber-500/10 via-orange-500/5 to-background',
     badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+    border: 'border-amber-500/30',
     mapColor: '#f59e0b',
     bg: 'bg-amber-50 dark:bg-amber-950/20',
     text: 'text-amber-600 dark:text-amber-400',
   },
   administrative: {
     label: 'إداري', icon: ShieldCheck,
-    gradient: 'from-emerald-600 via-emerald-700 to-teal-800',
+    gradient: 'from-emerald-600 via-emerald-700 to-teal-900',
+    lightGradient: 'from-emerald-500/10 via-teal-500/5 to-background',
     badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+    border: 'border-emerald-500/30',
     mapColor: '#10b981',
     bg: 'bg-emerald-50 dark:bg-emerald-950/20',
     text: 'text-emerald-600 dark:text-emerald-400',
@@ -81,19 +88,19 @@ function createMarkerIcon(color: string): L.DivIcon {
   return L.divIcon({
     className: 'custom-court-marker',
     html: `<div style="
-      width:28px;height:28px;
+      width:32px;height:32px;
       background:${color};
       border:3px solid white;
       border-radius:50%;
-      box-shadow:0 3px 12px rgba(0,0,0,0.4);
+      box-shadow:0 4px 16px rgba(0,0,0,0.35);
       display:flex;align-items:center;justify-content:center;
     ">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="white">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="white">
         <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5"/>
       </svg>
     </div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
   });
 }
 
@@ -147,12 +154,15 @@ const FaqItem = ({ question, answer }: { question: string; answer: string }) => 
     <div className="border-b border-border/20 last:border-0">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between py-3.5 text-right hover:text-primary transition-colors"
+        className="w-full flex items-center justify-between py-4 text-right hover:text-primary transition-colors"
       >
         <span className="text-sm font-semibold pr-1">{question}</span>
-        {open
-          ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0 mr-2" />
-          : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mr-2" />}
+        <div className={cn(
+          'w-6 h-6 rounded-full flex items-center justify-center shrink-0 mr-2 transition-colors',
+          open ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+        )}>
+          {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </div>
       </button>
       <AnimatePresence>
         {open && (
@@ -163,7 +173,7 @@ const FaqItem = ({ question, answer }: { question: string; answer: string }) => 
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <p className="text-sm text-muted-foreground leading-relaxed pb-4 pr-1">{answer}</p>
+            <p className="text-sm text-muted-foreground leading-relaxed pb-4 pr-1 border-r-2 border-primary/30 mr-1">{answer}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -274,11 +284,7 @@ const CourtDetail = () => {
         addressCountry: 'MA',
         addressRegion: court.city,
       },
-      geo: {
-        '@type': 'GeoCoordinates',
-        latitude: court.lat,
-        longitude: court.lng,
-      },
+      geo: { '@type': 'GeoCoordinates', latitude: court.lat, longitude: court.lng },
       url: fullUrl,
       hasMap: googleMapsUrl,
       ...(court.phone ? { telephone: court.phone } : {}),
@@ -319,19 +325,12 @@ const CourtDetail = () => {
     if (court.level !== 'ابتدائية' || !court.parentCourt) return [];
     const ac = COURT_HIERARCHY.find(a => a.label === court.parentCourt?.label);
     if (!ac) return [];
-    return ac.primaryCourts
-      .filter(pc => pc.label !== court.label)
-      .slice(0, 6);
+    return ac.primaryCourts.filter(pc => pc.label !== court.label).slice(0, 6);
   }, [court]);
 
   return (
     <>
-      <SEOHead
-        title={seoTitle}
-        description={seoDescription}
-        path={courtUrl}
-        jsonLd={jsonLd}
-      />
+      <SEOHead title={seoTitle} description={seoDescription} path={courtUrl} jsonLd={jsonLd} />
       <Helmet>
         <meta name="keywords" content={seoKeywords} />
         <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -342,7 +341,8 @@ const CourtDetail = () => {
       </Helmet>
 
       <div className="min-h-screen bg-background" dir="rtl">
-        {/* NAV */}
+
+        {/* ═══ NAV ═══ */}
         <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
           <div className="container mx-auto px-4 flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-2.5">
@@ -374,7 +374,7 @@ const CourtDetail = () => {
           )}
         </nav>
 
-        {/* BREADCRUMB */}
+        {/* ═══ BREADCRUMB ═══ */}
         <div className="container mx-auto px-4 pt-4 pb-2">
           <nav className="flex items-center gap-1.5 text-xs text-muted-foreground flex-wrap">
             <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
@@ -387,350 +387,457 @@ const CourtDetail = () => {
           </nav>
         </div>
 
-        {/* HERO */}
-        <div className={`bg-gradient-to-br ${cfg.gradient} text-white`}>
-          <div className="container mx-auto px-4 py-10 md:py-14">
-            <div className="flex flex-col md:flex-row md:items-start gap-6">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-4 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-white/20 backdrop-blur-sm rounded-full px-3 py-1 font-medium">
+        {/* ═══════════════════════════════════════════
+            HERO — تصميم درامي جديد كلياً
+        ══════════════════════════════════════════════ */}
+        <section className="relative overflow-hidden">
+          {/* خلفية متدرجة مزدوجة */}
+          <div className={cn('absolute inset-0 bg-gradient-to-br', cfg.gradient)} />
+          {/* نقش هندسي شفاف */}
+          <div className="absolute inset-0 opacity-[0.07]"
+            style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")" }} />
+          {/* ضوء خلفي */}
+          <div className="absolute top-0 left-1/4 w-96 h-96 rounded-full bg-white/[0.06] blur-[80px]" />
+
+          <div className="relative z-10 container mx-auto px-4 py-10 md:py-14">
+            <div className="flex flex-col lg:flex-row lg:items-start gap-8">
+
+              {/* الجانب الأيسر — المعلومات الرئيسية */}
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}
+                className="flex-1">
+
+                {/* الشارات العلوية */}
+                <div className="flex items-center gap-2 mb-5 flex-wrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 font-semibold border border-white/20">
                     <Icon className="h-3.5 w-3.5" /> {cfg.label}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs bg-white/20 backdrop-blur-sm rounded-full px-3 py-1 font-medium">
+                  <span className="inline-flex items-center gap-1.5 text-xs bg-white/15 backdrop-blur-sm rounded-full px-3 py-1.5 border border-white/15">
                     <Building2 className="h-3.5 w-3.5" /> {court.level}
                   </span>
                   {court.parentCourt && (
-                    <span className="inline-flex items-center gap-1.5 text-xs bg-white/15 backdrop-blur-sm rounded-full px-3 py-1">
-                      <ArrowLeft className="h-3 w-3" />
+                    <Link
+                      to={`/court-map/${court.parentCourt.slug}`}
+                      className="inline-flex items-center gap-1.5 text-xs bg-white/10 backdrop-blur-sm rounded-full px-3 py-1.5 border border-white/15 hover:bg-white/20 transition-colors"
+                    >
+                      <ArrowRight className="h-3 w-3" />
                       تابعة لـ {court.parentCourt.label}
-                    </span>
+                    </Link>
                   )}
                 </div>
-                <h1 className="text-3xl sm:text-4xl font-bold leading-tight mb-4">{court.label}</h1>
-                <div className="flex items-center gap-2 text-white/80 text-sm mb-6">
-                  <MapPin className="h-4 w-4 shrink-0" />
-                  <span>{court.address}، {court.city}، المغرب</span>
-                  {court.postalCode && (
-                    <span className="bg-white/15 rounded-full px-2 py-0.5 text-xs">{court.postalCode}</span>
-                  )}
+
+                {/* الاسم الرئيسي */}
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white leading-[1.1] mb-3 tracking-tight">
+                  {court.label}
+                </h1>
+
+                {/* العنوان */}
+                <div className="flex items-start gap-2 text-white/80 text-sm mb-8">
+                  <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{court.address}، {court.city}، المغرب{court.postalCode && ` — ${court.postalCode}`}</span>
                 </div>
+
+                {/* أزرار الإجراءات */}
                 <div className="flex flex-wrap gap-3">
-                  <a
-                    href={googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white text-gray-900 hover:bg-white/90 transition-colors rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg"
-                  >
+                  <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-white text-gray-900 hover:bg-white/90 transition-all rounded-full px-5 py-2.5 text-sm font-bold shadow-xl shadow-black/20 hover:shadow-black/30">
                     <Navigation2 className="h-4 w-4" />
                     Google Maps
                   </a>
-                  <a
-                    href={wazeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors rounded-full px-5 py-2.5 text-sm font-medium border border-white/30"
-                  >
+                  <a href={wazeUrl} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors rounded-full px-5 py-2.5 text-sm font-medium border border-white/30 backdrop-blur-sm text-white">
                     <Navigation2 className="h-4 w-4" />
                     Waze
                   </a>
-                  <a
-                    href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors rounded-full px-5 py-2.5 text-sm font-medium border border-white/30"
-                  >
+                  <a href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
+                    target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 transition-colors rounded-full px-5 py-2.5 text-sm font-medium border border-white/30 backdrop-blur-sm text-white">
                     <Globe className="h-4 w-4" />
-                    بوابة محاكم.ما
+                    محاكم.ما
                   </a>
                 </div>
-              </div>
+              </motion.div>
 
-              {/* Stats strip */}
-              <div className="flex md:flex-col gap-3 flex-wrap md:flex-nowrap">
+              {/* الجانب الأيمن — بطاقات الإحصاء */}
+              <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15, duration: 0.45 }}
+                className="flex lg:flex-col gap-3 flex-wrap lg:flex-nowrap lg:min-w-[160px]">
                 {court.childCourts.length > 0 && (
-                  <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center min-w-[100px]">
-                    <div className="text-2xl font-bold">{court.childCourts.length}</div>
-                    <div className="text-xs text-white/80 mt-0.5">محكمة تابعة</div>
+                  <div className="bg-white/15 backdrop-blur-md rounded-2xl p-4 text-center border border-white/20 flex-1 lg:flex-none">
+                    <div className="text-3xl font-extrabold text-white tabular-nums">{court.childCourts.length}</div>
+                    <div className="text-xs text-white/75 mt-1 flex items-center gap-1 justify-center">
+                      <Network className="h-3 w-3" /> محكمة تابعة
+                    </div>
                   </div>
                 )}
-                <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center min-w-[100px]">
-                  <div className="text-2xl font-bold">{court.caseTypes.length}</div>
-                  <div className="text-xs text-white/80 mt-0.5">أنواع القضايا</div>
+                <div className="bg-white/15 backdrop-blur-md rounded-2xl p-4 text-center border border-white/20 flex-1 lg:flex-none">
+                  <div className="text-3xl font-extrabold text-white tabular-nums">{court.caseTypes.length}</div>
+                  <div className="text-xs text-white/75 mt-1 flex items-center gap-1 justify-center">
+                    <BookOpen className="h-3 w-3" /> نوع قضايا
+                  </div>
                 </div>
-                <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center min-w-[100px]">
-                  <div className="text-sm font-bold leading-tight">08:30<br />16:30</div>
-                  <div className="text-xs text-white/80 mt-0.5">ساعات العمل</div>
+                <div className="bg-white/15 backdrop-blur-md rounded-2xl p-4 text-center border border-white/20 flex-1 lg:flex-none">
+                  <div className="text-xl font-bold text-white" dir="ltr">08:30<br />16:30</div>
+                  <div className="text-xs text-white/75 mt-1 flex items-center gap-1 justify-center">
+                    <Clock className="h-3 w-3" /> ساعات العمل
+                  </div>
                 </div>
-              </div>
+                {court.sameCityCourts.length > 0 && (
+                  <div className="bg-white/15 backdrop-blur-md rounded-2xl p-4 text-center border border-white/20 flex-1 lg:flex-none">
+                    <div className="text-3xl font-extrabold text-white tabular-nums">{court.sameCityCourts.length}</div>
+                    <div className="text-xs text-white/75 mt-1 flex items-center gap-1 justify-center">
+                      <Users className="h-3 w-3" /> في نفس المدينة
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </div>
+          </div>
+
+          {/* موجة سفلية */}
+          <div className="absolute bottom-0 left-0 right-0 h-8 overflow-hidden">
+            <svg viewBox="0 0 1440 32" preserveAspectRatio="none" className="w-full h-full fill-background">
+              <path d="M0,32 L1440,32 L1440,0 Q720,32 0,0 Z" />
+            </svg>
+          </div>
+        </section>
+
+        {/* ═══ QUICK INFO STRIP ═══ */}
+        <div className="border-b border-border/20 bg-card/50">
+          <div className="container mx-auto px-4">
+            <div className="flex items-center gap-0 overflow-x-auto scrollbar-hide py-0">
+              {[
+                { icon: MapPin, label: 'المدينة', value: court.city },
+                { icon: Hash, label: 'الرمز البريدي', value: court.postalCode || '—' },
+                { icon: Clock, label: 'الدوام', value: 'الإثنين – الجمعة' },
+                { icon: Gavel, label: 'التخصص', value: cfg.label },
+                ...(court.phone ? [{ icon: Phone, label: 'الهاتف', value: court.phone }] : []),
+              ].map((item, i) => (
+                <div key={i} className={cn(
+                  'flex items-center gap-2.5 px-5 py-3.5 shrink-0 border-r border-border/20 last:border-0',
+                )}>
+                  <div className={cn('p-1.5 rounded-lg shrink-0', cfg.bg)}>
+                    <item.icon className={cn('h-3.5 w-3.5', cfg.text)} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground leading-none">{item.label}</p>
+                    <p className="text-xs font-semibold text-foreground mt-0.5">{item.value}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* MAIN CONTENT */}
+        {/* ═══ MAIN CONTENT ═══ */}
         <main className="container mx-auto px-4 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-            {/* LEFT/MAIN COLUMN */}
+            {/* ═══ MAIN COLUMN ═══ */}
             <div className="lg:col-span-2 space-y-6">
 
-              {/* MAP */}
-              <Card className="overflow-hidden border-border/30 shadow-sm">
-                <div className="p-4 border-b border-border/20 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <MapPin className={cn('h-4 w-4', cfg.text)} />
-                    <span className="text-sm font-semibold">الموقع على الخريطة</span>
+              {/* الخريطة التفاعلية */}
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+                <Card className={cn('overflow-hidden border shadow-md', cfg.border)}>
+                  <div className={cn('h-1 w-full bg-gradient-to-r', cfg.gradient)} />
+                  <div className="p-4 border-b border-border/20 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <MapPin className={cn('h-4 w-4', cfg.text)} />
+                      <span className="text-sm font-bold">الموقع على الخريطة</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/40 rounded-full px-3 py-1" dir="ltr">
+                      {court.lat.toFixed(4)}°N, {Math.abs(court.lng).toFixed(4)}°O
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Hash className="h-3.5 w-3.5" />
-                    <span dir="ltr">{court.lat.toFixed(4)}, {court.lng.toFixed(4)}</span>
+                  <div style={{ height: '380px' }}>
+                    <MapContainer center={[court.lat, court.lng]} zoom={15}
+                      style={{ width: '100%', height: '100%' }} scrollWheelZoom={false}>
+                      <TileLayer
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      />
+                      <Marker position={[court.lat, court.lng]} icon={createMarkerIcon(cfg.mapColor)}>
+                        <Popup>
+                          <div className="text-sm font-medium text-center" style={{ direction: 'rtl', minWidth: 160 }}>
+                            <div className="font-bold mb-1">{court.label}</div>
+                            <div className="text-gray-600 text-xs">{court.address}</div>
+                          </div>
+                        </Popup>
+                      </Marker>
+                    </MapContainer>
                   </div>
-                </div>
-                <div style={{ height: '420px' }}>
-                  <MapContainer
-                    center={[court.lat, court.lng]}
-                    zoom={15}
-                    style={{ width: '100%', height: '100%' }}
-                    scrollWheelZoom={false}
-                  >
-                    <TileLayer
-                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    />
-                    <Marker
-                      position={[court.lat, court.lng]}
-                      icon={createMarkerIcon(cfg.mapColor)}
-                    >
-                      <Popup>
-                        <div className="text-sm font-medium text-center" style={{ direction: 'rtl', minWidth: 160 }}>
-                          <div className="font-bold mb-1">{court.label}</div>
-                          <div className="text-gray-600 text-xs">{court.address}</div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  </MapContainer>
-                </div>
-                <div className="p-4 border-t border-border/20 flex flex-wrap gap-2 items-center justify-between">
-                  <div className="flex gap-2">
-                    <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" className="gap-1.5 rounded-full text-xs h-8">
-                        <Navigation2 className="h-3.5 w-3.5" /> Google Maps
-                      </Button>
-                    </a>
-                    <a href={wazeUrl} target="_blank" rel="noopener noreferrer">
-                      <Button size="sm" variant="outline" className="gap-1.5 rounded-full text-xs h-8">
-                        <Navigation2 className="h-3.5 w-3.5" /> Waze
-                      </Button>
-                    </a>
+                  <div className="p-4 border-t border-border/20 flex flex-wrap gap-2 items-center justify-between bg-muted/20">
+                    <div className="flex gap-2">
+                      <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" className="gap-1.5 rounded-full text-xs h-8">
+                          <Navigation2 className="h-3.5 w-3.5" /> Google Maps
+                        </Button>
+                      </a>
+                      <a href={wazeUrl} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant="outline" className="gap-1.5 rounded-full text-xs h-8">
+                          <Navigation2 className="h-3.5 w-3.5" /> Waze
+                        </Button>
+                      </a>
+                    </div>
+                    <ShareButtons url={fullUrl} title={court.label} />
                   </div>
-                  <ShareButtons url={fullUrl} title={court.label} />
-                </div>
-              </Card>
+                </Card>
+              </motion.div>
 
-              {/* INFO CARD */}
-              <Card className="border-border/30 shadow-sm">
-                <CardContent className="p-5 space-y-5">
-                  <h2 className="text-base font-bold flex items-center gap-2">
-                    <Building2 className={cn('h-5 w-5', cfg.text)} />
-                    معلومات المحكمة
-                  </h2>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className={cn('rounded-xl p-4 space-y-1', cfg.bg)}>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5" /> العنوان
+              {/* الاختصاص القضائي */}
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+                <Card className={cn('border shadow-sm overflow-hidden', cfg.border)}>
+                  <div className={cn('h-1 w-full bg-gradient-to-r', cfg.gradient)} />
+                  <CardContent className="p-6 space-y-5">
+                    {/* العنوان */}
+                    <div className="flex items-center gap-3">
+                      <div className={cn('p-2.5 rounded-xl', cfg.bg)}>
+                        <Gavel className={cn('h-5 w-5', cfg.text)} />
                       </div>
-                      <p className="text-sm font-medium">{court.address}</p>
-                      <p className="text-sm text-muted-foreground">{court.city}، المغرب</p>
+                      <div>
+                        <h2 className="text-base font-bold text-foreground">الاختصاص القضائي</h2>
+                        <p className={cn('text-xs font-medium', cfg.text)}>{cfg.label}</p>
+                      </div>
                     </div>
 
-                    {court.postalCode && (
-                      <div className={cn('rounded-xl p-4 space-y-1', cfg.bg)}>
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                          <Hash className="h-3.5 w-3.5" /> الرمز البريدي
-                        </div>
-                        <p className="text-xl font-bold tracking-widest">{court.postalCode}</p>
-                      </div>
-                    )}
-
-                    <div className={cn('rounded-xl p-4 space-y-1', cfg.bg)}>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Clock className="h-3.5 w-3.5" /> ساعات العمل
-                      </div>
-                      <p className="text-sm font-medium">الإثنين — الجمعة</p>
-                      <p className="text-sm text-muted-foreground">08:30 — 16:30</p>
+                    {/* وصف الاختصاص */}
+                    <div className={cn('rounded-xl p-4 border', cfg.bg, cfg.border)}>
+                      <p className="text-sm text-foreground leading-relaxed font-medium">
+                        {court.jurisdiction}
+                      </p>
                     </div>
 
-                    <div className={cn('rounded-xl p-4 space-y-1', cfg.bg)}>
-                      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <Building2 className="h-3.5 w-3.5" /> الدرجة القضائية
+                    {/* أنواع القضايا */}
+                    <div>
+                      <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                        <BookOpen className="h-3.5 w-3.5" /> أنواع القضايا المقبولة
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {court.caseTypes.map(t => (
+                          <Badge key={t} variant="secondary" className={cn('text-xs rounded-full border', cfg.border)}>
+                            {t}
+                          </Badge>
+                        ))}
                       </div>
-                      <p className="text-sm font-medium">{court.level}</p>
-                      <p className="text-sm text-muted-foreground">{cfg.label}</p>
                     </div>
 
-                    {court.phone && (
-                      <div className={cn('rounded-xl p-4 space-y-1 sm:col-span-2', cfg.bg)}>
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                          <Phone className="h-3.5 w-3.5" /> الهاتف
+                    {/* رموز الملفات */}
+                    <div>
+                      <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                        <Hash className="h-3.5 w-3.5" /> رموز الملفات (على منصة محاكم.ما)
+                      </h3>
+                      <div className="space-y-2">
+                        {codeRanges[court.category].map(r => (
+                          <div key={r.range}
+                            className={cn('flex items-center gap-3 text-sm rounded-lg px-3 py-2', cfg.bg)}>
+                            <code className={cn('text-xs font-mono font-bold rounded-md px-2 py-0.5 shrink-0', cfg.badge)}>
+                              {r.range}
+                            </code>
+                            <span className="text-muted-foreground text-xs">{r.label}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* رابط البوابة */}
+                    <div className="pt-2 border-t border-border/20">
+                      <a href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className={cn('inline-flex items-center gap-2 text-sm font-semibold hover:underline', cfg.text)}>
+                        <ExternalLink className="h-4 w-4" />
+                        ابحث في ملفات هذه المحكمة على محاكم.ما
+                      </a>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+
+              {/* التسلسل الهرمي — موقع المحكمة */}
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+                <Card className="border border-border/30 shadow-sm overflow-hidden">
+                  <CardContent className="p-6">
+                    <h2 className="text-base font-bold flex items-center gap-2 mb-5">
+                      <Network className="h-5 w-5 text-muted-foreground" />
+                      موقع المحكمة في التسلسل الهرمي
+                    </h2>
+
+                    <div className="space-y-2">
+                      {/* محكمة النقض */}
+                      <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-500/20">
+                        <div className="w-8 h-8 rounded-lg bg-red-500/15 flex items-center justify-center shrink-0">
+                          <Scale className="h-4 w-4 text-red-500" />
                         </div>
-                        <a href={`tel:${court.phone}`} className={cn('text-sm font-bold hover:underline', cfg.text)}>
-                          {court.phone}
-                        </a>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-foreground">محكمة النقض</p>
+                          <p className="text-[10px] text-muted-foreground">درجة 3 — أعلى سلطة قضائية</p>
+                        </div>
+                        <Badge className="bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400 border-0 text-[10px]">الرباط</Badge>
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
 
-              {/* JURISDICTION */}
-              <Card className="border-border/30 shadow-sm">
-                <CardContent className="p-5 space-y-4">
-                  <h2 className="text-base font-bold flex items-center gap-2">
-                    <Gavel className={cn('h-5 w-5', cfg.text)} />
-                    الاختصاص القضائي
-                  </h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed bg-muted/30 rounded-xl p-4">
-                    {court.jurisdiction}
-                  </p>
-
-                  <h3 className="text-sm font-bold flex items-center gap-2 pt-1">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-                    أنواع القضايا المقبولة
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {court.caseTypes.map(t => (
-                      <Badge key={t} variant="secondary" className="text-xs rounded-full">{t}</Badge>
-                    ))}
-                  </div>
-
-                  <h3 className="text-sm font-bold flex items-center gap-2 pt-1">
-                    <Hash className="h-4 w-4 text-muted-foreground" />
-                    رموز الملفات
-                  </h3>
-                  <div className="space-y-2">
-                    {codeRanges[court.category].map(r => (
-                      <div key={r.range} className="flex items-center gap-3 text-sm">
-                        <code className={cn('text-xs font-mono font-bold rounded-md px-2 py-0.5', cfg.badge)}>{r.range}</code>
-                        <span className="text-muted-foreground">{r.label}</span>
+                      {/* سهم */}
+                      <div className="flex items-center justify-center">
+                        <div className="w-px h-4 bg-border" />
+                        <ChevronDown className="h-4 w-4 text-muted-foreground absolute" />
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="pt-2 border-t border-border/20">
-                    <a
-                      href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={cn('inline-flex items-center gap-2 text-sm font-medium hover:underline', cfg.text)}
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      البحث في ملفات هذه المحكمة على محاكم.ما
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
+                      {/* محكمة الاستئناف */}
+                      {court.parentCourt ? (
+                        <Link to={`/court-map/${court.parentCourt.slug}`}
+                          className={cn('flex items-center gap-3 p-3 rounded-xl border hover:shadow-md transition-all group', cfg.bg, cfg.border)}>
+                          <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.badge.replace('text-', 'bg-').replace('bg-', 'bg-').split(' ')[0] + ' bg-opacity-20')}>
+                            <Icon className={cn('h-4 w-4', cfg.text)} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">{court.parentCourt.label}</p>
+                            <p className="text-[10px] text-muted-foreground">درجة 2 — محكمة الاستئناف</p>
+                          </div>
+                          <ArrowLeft className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                        </Link>
+                      ) : (
+                        <div className={cn('flex items-center gap-3 p-3 rounded-xl border ring-2 ring-offset-1', cfg.bg, cfg.border, 'ring-primary/30')}>
+                          <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
+                            <Icon className={cn('h-4 w-4', cfg.text)} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-foreground">{court.label}</p>
+                            <p className="text-[10px] text-muted-foreground">درجة 2 — محكمة الاستئناف</p>
+                          </div>
+                          <Badge className={cn(cfg.badge, 'border-0 text-[10px]')}>أنت هنا</Badge>
+                        </div>
+                      )}
 
-              {/* FAQ */}
-              <Card className="border-border/30 shadow-sm">
-                <CardContent className="p-5">
-                  <h2 className="text-base font-bold flex items-center gap-2 mb-4">
-                    <svg className={cn('h-5 w-5', cfg.text)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
-                    </svg>
-                    أسئلة شائعة
-                  </h2>
-                  <div>
-                    {faqItems.map((faq, i) => (
-                      <FaqItem key={i} question={faq.question} answer={faq.answer} />
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                      {/* سهم */}
+                      {court.level === 'ابتدائية' && (
+                        <>
+                          <div className="flex items-center justify-center">
+                            <div className="w-px h-4 bg-border" />
+                          </div>
+                          {/* المحكمة الحالية إن كانت ابتدائية */}
+                          <div className={cn('flex items-center gap-3 p-3 rounded-xl border ring-2 ring-offset-1', cfg.bg, cfg.border, 'ring-primary/30')}>
+                            <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
+                              <Building2 className={cn('h-4 w-4', cfg.text)} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold text-foreground">{court.label}</p>
+                              <p className="text-[10px] text-muted-foreground">درجة 1 — محكمة ابتدائية</p>
+                            </div>
+                            <Badge className={cn(cfg.badge, 'border-0 text-[10px]')}>أنت هنا</Badge>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+
+              {/* المحاكم التابعة — عرض شبكي */}
+              {court.childCourts.length > 0 && (
+                <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+                  <Card className="border border-border/30 shadow-sm overflow-hidden">
+                    <CardContent className="p-6">
+                      <h2 className="text-base font-bold flex items-center gap-2 mb-5">
+                        <Network className={cn('h-5 w-5', cfg.text)} />
+                        المحاكم الابتدائية التابعة ({court.childCourts.length})
+                      </h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {court.childCourts.map(c => (
+                          <Link key={c.slug} to={`/court-map/${c.slug}`}
+                            className={cn(
+                              'flex items-center gap-3 p-3 rounded-xl border transition-all group hover:shadow-md',
+                              cfg.bg, cfg.border
+                            )}>
+                            <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0', cfg.badge)}>
+                              <Building2 className="h-3.5 w-3.5" />
+                            </div>
+                            <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                              {c.label}
+                            </span>
+                            <ArrowLeft className="h-3 w-3 text-muted-foreground group-hover:text-primary shrink-0 mr-auto transition-colors" />
+                          </Link>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )}
+
+              {/* الأسئلة الشائعة */}
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+                <Card className="border border-border/30 shadow-sm overflow-hidden">
+                  <CardContent className="p-6">
+                    <h2 className="text-base font-bold flex items-center gap-2 mb-4">
+                      <div className={cn('p-1.5 rounded-lg', cfg.bg)}>
+                        <svg className={cn('h-4 w-4', cfg.text)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                      </div>
+                      أسئلة شائعة عن {court.label}
+                    </h2>
+                    <div>
+                      {faqItems.map((faq, i) => (
+                        <FaqItem key={i} question={faq.question} answer={faq.answer} />
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             </div>
 
-            {/* RIGHT SIDEBAR */}
-            <div className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+            {/* ═══ SIDEBAR ═══ */}
+            <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
 
-              {/* PORTAL QUICK ACTION */}
-              <Card className={cn('border-0 shadow-sm', cfg.bg)}>
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Globe className={cn('h-5 w-5', cfg.text)} />
-                    <h3 className="text-sm font-bold">بوابة محاكم.ما</h3>
+              {/* بوابة محاكم.ما */}
+              <Card className={cn('border-0 overflow-hidden shadow-md')}>
+                <div className={cn('p-5 bg-gradient-to-br text-white', cfg.gradient)}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Globe className="h-5 w-5" />
+                    <h3 className="text-sm font-bold">بوابة محاكم.ما الرسمية</h3>
                   </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    ابحث عن ملفاتك القضائية في {court.label} مباشرة عبر البوابة الرسمية.
+                  <p className="text-xs text-white/80 leading-relaxed mb-4">
+                    ابحث عن ملفاتك القضائية في {court.label} عبر البوابة الرسمية لوزارة العدل.
                   </p>
-                  <a
-                    href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full"
-                  >
-                    <Button size="sm" className="w-full rounded-full gap-2 text-xs">
+                  <a href={`${MAHAKIM_PORTAL}/fr/recherche?juridiction=${encodeURIComponent(court.portalLabel)}`}
+                    target="_blank" rel="noopener noreferrer" className="w-full block">
+                    <Button size="sm" className="w-full rounded-full gap-2 text-xs bg-white text-gray-900 hover:bg-white/90 font-bold">
                       <ExternalLink className="h-3.5 w-3.5" />
                       فتح محاكم.ما
                     </Button>
                   </a>
-                </CardContent>
+                </div>
               </Card>
 
-              {/* PARENT COURT */}
+              {/* المحكمة الأم */}
               {court.parentCourt && (
-                <Card className="border-border/30 shadow-sm">
+                <Card className="border border-border/30 shadow-sm">
                   <CardContent className="p-4">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3">المحكمة الأم</h3>
-                    <Link
-                      to={`/court-map/${court.parentCourt.slug}`}
-                      className="flex items-center gap-2 group"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                        <Building2 className="h-4 w-4 text-primary" />
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                      <ArrowRight className="h-3.5 w-3.5" /> محكمة الاستئناف الأم
+                    </h3>
+                    <Link to={`/court-map/${court.parentCourt.slug}`}
+                      className={cn('flex items-center gap-3 p-3 rounded-xl border group hover:shadow-sm transition-all', cfg.bg, cfg.border)}>
+                      <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', cfg.badge)}>
+                        <Icon className="h-4 w-4" />
                       </div>
-                      <span className="text-sm text-primary group-hover:underline leading-tight">{court.parentCourt.label}</span>
-                      <ChevronLeft className="h-4 w-4 text-muted-foreground shrink-0 mr-auto" />
+                      <span className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors leading-tight">
+                        {court.parentCourt.label}
+                      </span>
+                      <ArrowLeft className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0 mr-auto transition-colors" />
                     </Link>
                   </CardContent>
                 </Card>
               )}
 
-              {/* CHILD COURTS */}
-              {court.childCourts.length > 0 && (
-                <Card className="border-border/30 shadow-sm">
-                  <CardContent className="p-4">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3">
-                      المحاكم التابعة ({court.childCourts.length})
-                    </h3>
-                    <ul className="space-y-1">
-                      {court.childCourts.map(c => (
-                        <li key={c.slug}>
-                          <Link
-                            to={`/court-map/${c.slug}`}
-                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors py-1.5 group"
-                          >
-                            <div className={cn('w-1.5 h-1.5 rounded-full shrink-0', cfg.text.replace('text-', 'bg-'))} />
-                            <span className="group-hover:underline">{c.label}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* SIBLING COURTS */}
+              {/* محاكم في نفس الدائرة */}
               {siblingCourtsInSameAC.length > 0 && (
-                <Card className="border-border/30 shadow-sm">
+                <Card className="border border-border/30 shadow-sm">
                   <CardContent className="p-4">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3">محاكم أخرى في نفس الدائرة</h3>
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                      <Star className="h-3.5 w-3.5" /> محاكم أخرى في نفس الدائرة
+                    </h3>
                     <ul className="space-y-1">
                       {siblingCourtsInSameAC.map(c => (
                         <li key={c.label}>
-                          <Link
-                            to={`/court-map/${c.label.replace(/\s+/g, '-').replace(/[^\u0600-\u06FF\w-]/g, '')}`}
-                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors py-1.5 group"
-                          >
-                            <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 shrink-0" />
+                          <Link to={`/court-map/${c.label.replace(/\s+/g, '-').replace(/[^\u0600-\u06FF\w-]/g, '')}`}
+                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors py-2 px-2 rounded-lg hover:bg-accent group">
+                            <div className={cn('w-1.5 h-1.5 rounded-full shrink-0', cfg.text.replace('text-', 'bg-'))} />
                             <span className="group-hover:underline truncate">{c.label}</span>
                           </Link>
                         </li>
@@ -740,20 +847,18 @@ const CourtDetail = () => {
                 </Card>
               )}
 
-              {/* SAME CITY */}
+              {/* محاكم نفس المدينة */}
               {court.sameCityCourts.length > 0 && (
-                <Card className="border-border/30 shadow-sm">
+                <Card className="border border-border/30 shadow-sm">
                   <CardContent className="p-4">
-                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-3 flex items-center gap-1.5">
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-3 flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5" /> محاكم أخرى في {court.city}
                     </h3>
                     <ul className="space-y-1">
                       {court.sameCityCourts.map(c => (
                         <li key={c.slug}>
-                          <Link
-                            to={`/court-map/${c.slug}`}
-                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors py-1.5 group"
-                          >
+                          <Link to={`/court-map/${c.slug}`}
+                            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors py-2 px-2 rounded-lg hover:bg-accent group">
                             <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 shrink-0" />
                             <span className="group-hover:underline">{c.label}</span>
                           </Link>
@@ -764,23 +869,23 @@ const CourtDetail = () => {
                 </Card>
               )}
 
-              {/* BACK LINK */}
+              {/* زر العودة */}
               <Link to="/court-map">
                 <Button variant="outline" size="sm" className="w-full rounded-full gap-2 text-xs">
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  العودة لخريطة المحاكم الكاملة
+                  خريطة المحاكم الكاملة
                 </Button>
               </Link>
             </div>
+
           </div>
         </main>
 
-        {/* ═══════════════════ CTA SMART SECTION ═══════════════════ */}
+        {/* ═══════════════════ CTA ═══════════════════ */}
         <section className="border-t border-border/15 bg-gradient-to-b from-background to-muted/20 py-16">
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto">
 
-              {/* Hook — السؤال الأول غير المباشر */}
               <div className="text-center mb-10 space-y-2">
                 <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
                   لأنك تبحث عن {court.label}...
@@ -794,22 +899,15 @@ const CourtDetail = () => {
                 </p>
               </div>
 
-              {/* بطاقة الـ AI Consultation */}
-              <div className="relative rounded-2xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-legal-gold/5 shadow-lg shadow-primary/5">
-                {/* شريط زخرفي علوي */}
-                <div className={cn('h-1 w-full bg-gradient-to-r', cfg.gradient)} />
-
+              <div className="relative rounded-2xl overflow-hidden border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-legal-gold/5 shadow-xl shadow-primary/5">
+                <div className={cn('h-1.5 w-full bg-gradient-to-r', cfg.gradient)} />
                 <div className="p-8 md:p-10">
                   <div className="flex flex-col md:flex-row items-start gap-8">
-
-                    {/* الأيقونة */}
                     <div className="shrink-0">
                       <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-legal-navy flex items-center justify-center shadow-xl shadow-primary/30">
                         <Sparkles className="h-7 w-7 text-primary-foreground" />
                       </div>
                     </div>
-
-                    {/* النص الرئيسي */}
                     <div className="flex-1 space-y-4">
                       <div>
                         <h3 className="text-lg md:text-xl font-bold text-foreground mb-1.5">
@@ -817,12 +915,9 @@ const CourtDetail = () => {
                         </h3>
                         <p className="text-sm text-muted-foreground leading-relaxed">
                           لست مضطراً لدفع تعريفة محامٍ لمعرفة موقفك القانوني.
-                          أجب على بضعة أسئلة، وسيحلل نظامنا القانوني وضعك وفق القانون المغربي،
-                          ويقترح عليك الخطوات العملية المناسبة.
+                          أجب على بضعة أسئلة، وسيحلل نظامنا وضعك وفق القانون المغربي ويقترح الخطوات المناسبة.
                         </p>
                       </div>
-
-                      {/* نقاط قوة */}
                       <ul className="space-y-2">
                         {[
                           'يحلل وضعك القانوني حسب التشريعات المغربية',
@@ -837,14 +932,9 @@ const CourtDetail = () => {
                           </li>
                         ))}
                       </ul>
-
-                      {/* أزرار الـ CTA */}
                       <div className="flex flex-wrap items-center gap-3 pt-2">
                         <Link to="/ai-consultation">
-                          <Button
-                            className="rounded-full gap-2 shadow-md shadow-primary/20 px-6"
-                            size="lg"
-                          >
+                          <Button className="rounded-full gap-2 shadow-md shadow-primary/20 px-6" size="lg">
                             <MessageSquare className="h-4 w-4" />
                             ابدأ استشارتك المجانية
                             <ChevronRight className="h-3.5 w-3.5" />
@@ -856,7 +946,6 @@ const CourtDetail = () => {
                           </Button>
                         </Link>
                       </div>
-
                       <p className="text-[11px] text-muted-foreground/60 pt-1">
                         لا يستلزم إنشاء حساب — الاستشارة الأولى مجانية تماماً
                       </p>
@@ -865,7 +954,6 @@ const CourtDetail = () => {
                 </div>
               </div>
 
-              {/* نقطة ثانوية: ذكر المحكمة المحددة */}
               <div className="mt-8 text-center">
                 <p className="text-xs text-muted-foreground">
                   لديك ملف في {court.label}؟{' '}
@@ -875,7 +963,6 @@ const CourtDetail = () => {
                   {' '}— نربطها مباشرة ببوابة محاكم.ما.
                 </p>
               </div>
-
             </div>
           </div>
         </section>
