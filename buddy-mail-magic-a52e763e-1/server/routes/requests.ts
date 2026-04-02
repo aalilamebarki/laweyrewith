@@ -15,6 +15,18 @@ const HTMLtoDOCX = require("html-to-docx") as (
   options: Record<string, unknown>,
   footer: string
 ) => Promise<Buffer>;
+const JSZip = require("jszip") as typeof import("jszip");
+
+// إعادة تجميع ملف DOCX بـ JSZip لضمان صلاحيته في جميع إصدارات Word
+async function repackDocx(buffer: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(buffer);
+  const out = await zip.generateAsync({
+    type: "arraybuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+  return Buffer.from(out);
+}
 
 const router = express.Router();
 
@@ -430,7 +442,9 @@ router.post("/generate", async (req, res) => {
 
     const meta = REQUEST_META[requestType];
     const html = buildRequestHtml(meta, finalPrefill, extras);
-    const buffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, "<p></p>");
+    const rawBuffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, "<p></p>");
+    // إعادة تجميع ZIP لضمان توافق الملف مع Word على جميع الأجهزة
+    const buffer = await repackDocx(rawBuffer);
 
     const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
     const filename = `${meta.label} — ${safeNum}.docx`;
