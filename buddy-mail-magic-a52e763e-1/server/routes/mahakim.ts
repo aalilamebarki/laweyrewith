@@ -608,8 +608,16 @@ export async function saveScraperResult(
   const participationType = card.participation_type || scraperResult.participation_type || "";
 
   // ── 1. جلب الحالة السابقة من Neon ──
-  const prevCases = await dbSelect("SELECT mahakim_status FROM cases WHERE id=$1", [caseId]);
+  const prevCases = await dbSelect(
+    `SELECT c.mahakim_status, c.client_id, cl.full_name AS client_name
+     FROM cases c
+     LEFT JOIN clients cl ON cl.id = c.client_id
+     WHERE c.id=$1`,
+    [caseId]
+  );
   const previousJudgment = prevCases[0]?.mahakim_status || null;
+  // اسم الموكل لاستبعاده من opposing_party
+  const existingClientName: string = prevCases[0]?.client_name || "";
   const judgmentChanged =
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
 
@@ -724,9 +732,26 @@ export async function saveScraperResult(
           sort_order: i,
         }));
 
+      // استثناء الموكل من قائمة الخصوم لتحديد opposing_party
+      const normalizeForMatch = (s: string) =>
+        s.replace(/\s+/g, " ").trim().toLowerCase();
+      const clientNameNorm = normalizeForMatch(existingClientName);
+
+      // الخصوم الفعليون: نستثني الموكل وأي طرف اسمه مطابق لاسمه
+      const trueOpponents = newOpponents.filter((o: any) => {
+        if (!existingClientName) return true; // لا موكل → جميع الأطراف
+        const oNorm = normalizeForMatch(o.name || "");
+        // مطابقة تامة أو تحتوي الاسم الكامل للموكل
+        if (oNorm === clientNameNorm) return false;
+        if (clientNameNorm.length > 4 && oNorm.includes(clientNameNorm)) return false;
+        return true;
+      });
+
+      // أولوية: أول "defendant" من الخصوم الفعليين، ثم أول طرف منهم، ثم null
       const firstDefendant =
-        newOpponents.find((o: any) => o.party_type === "defendant") ||
-        newOpponents[0];
+        trueOpponents.find((o: any) => o.party_type === "defendant") ||
+        trueOpponents[0] ||
+        null;
 
       if (newOpponents.length > 0) {
         await dbQuery("DELETE FROM case_opponents WHERE case_id=$1", [caseId]);
@@ -738,6 +763,9 @@ export async function saveScraperResult(
         console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
         if (firstDefendant) {
           await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
+          console.log(`[neon] opposing_party ← "${firstDefendant.name}"`);
+        } else if (existingClientName) {
+          console.log(`[neon] ℹ️ لم يُحدَّد opposing_party — جميع الأطراف من جهة الموكل`);
         }
       }
     }
@@ -1315,6 +1343,100 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
     })();
   } catch (err: any) {
     console.error("[sync]", err.message);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// POST /api/mahakim/related/:caseId — جلب الملفات المرتبطة من محاكم لملف بعينه
+// ═══════════════════════════════════════════════════════════════
+router.post("/related/:caseId", async (req: Request, res: Response) => {
+  const { caseId } = req.params;
+  const userId = (req as any).user?.userId;
+
+  try {
+    const caseRows = await dbSelect<{
+      id: string; case_number: string; court: string;
+      court_level: string; mahakim_appellate_court: string; assigned_to: string;
+    }>(
+      "SELECT id, case_number, court, court_level, mahakim_appellate_court, assigned_to FROM cases WHERE id=$1",
+      [caseId]
+    );
+    const caseRow = caseRows[0];
+    if (!caseRow?.case_number) return res.status(404).json({ error: "الملف غير موجود" });
+
+    const payload = buildSearchPayload(caseRow);
+    if (!payload) return res.status(400).json({ error: "لا يمكن بناء payload لهذا الملف" });
+
+    const result = await callMahakimAPI(payload);
+    if (result.status !== "success") {
+      return res.status(422).json({ error: result.error || "فشل الاتصال بمحاكم" });
+    }
+
+    const relatedCases: any[] = result.related_cases || [];
+    if (relatedCases.length === 0) {
+      // تحديث last_related_check حتى لو لا توجد ملفات مرتبطة
+      await dbUpdate("cases", { id: caseId }, { last_related_check: new Date().toISOString() });
+      return res.json({ message: "لا توجد ملفات مرتبطة في بوابة محاكم", linked: 0 });
+    }
+
+    const effectiveUserId = userId || caseRow.assigned_to;
+    let linked = 0;
+
+    for (const rc of relatedCases) {
+      const rcNumero = rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
+      const rcCode = rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
+      const rcAnnee = rc.annee || rc.anneeDossier || rc.year || "";
+      const rcCourtName = rc.nomJuridiction || rc.libJuridiction || rc.court || "";
+
+      if (!rcNumero || !rcCode || !rcAnnee) continue;
+
+      const rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
+      const { category, linkType } = classifyRelatedCase(rc);
+
+      const existingRows = await dbSelect<{ id: string }>(
+        `SELECT id FROM cases WHERE assigned_to=$1 AND case_number=$2`,
+        [effectiveUserId, rcCaseNumber]
+      );
+
+      let rcCaseId: string;
+      if (existingRows.length > 0) {
+        rcCaseId = existingRows[0].id;
+        if (category !== "موضوعي") {
+          await dbUpdate("cases", { id: rcCaseId }, { case_category: category }).catch(() => {});
+        }
+      } else {
+        const newCase = await dbInsert("cases", {
+          case_number: rcCaseNumber,
+          assigned_to: effectiveUserId,
+          title: `${category === "تنفيذي" ? "تنفيذ" : category === "تبليغي" ? "تبليغ" : category === "استئنافي" ? "استئناف" : "ملف"} — ${rcCaseNumber}`,
+          court: rcCourtName || caseRow.court || "",
+          status: "active",
+          case_category: category,
+        });
+        rcCaseId = (newCase as any)?.id;
+        if (!rcCaseId) continue;
+      }
+
+      await dbQuery(
+        `INSERT INTO case_links (case_id, linked_case_id, link_type)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (case_id, linked_case_id) DO UPDATE SET link_type=$3`,
+        [caseId, rcCaseId, linkType]
+      ).catch(() => {});
+
+      linked++;
+    }
+
+    await dbUpdate("cases", { id: caseId }, { last_related_check: new Date().toISOString() });
+
+    return res.json({
+      message: `تم جلب وربط ${linked} ملف مرتبط من بوابة محاكم`,
+      linked,
+      total_found: relatedCases.length,
+    });
+  } catch (err: any) {
+    console.error("[mahakim/related]", err.message);
     return res.status(500).json({ error: err.message });
   }
 });

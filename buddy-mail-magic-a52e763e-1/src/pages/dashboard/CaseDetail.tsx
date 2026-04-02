@@ -90,6 +90,7 @@ const CaseDetail = () => {
   const [linkSearch, setLinkSearch] = useState('');
   const [linkResults, setLinkResults] = useState<{ id: string; title?: string; case_number?: string; court?: string }[]>([]);
   const [linkSearching, setLinkSearching] = useState(false);
+  const [fetchingRelated, setFetchingRelated] = useState(false);
   const [unlinkTargetId, setUnlinkTargetId] = useState<string | null>(null);
 
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
@@ -468,6 +469,28 @@ const CaseDetail = () => {
       setLinkedCases(prev => prev.filter(l => l.id !== linkId));
     } catch {
       toast.error('خطأ في فك الربط');
+    }
+  };
+
+  const handleFetchRelatedFromMahakim = async () => {
+    if (!id) return;
+    setFetchingRelated(true);
+    try {
+      const res = await apiPost<{ message: string; linked: number; total_found?: number }>(
+        `/api/mahakim/related/${id}`, {}
+      );
+      if (res.linked > 0) {
+        toast.success(`${res.message}`);
+        // إعادة تحميل الملفات المرتبطة
+        const linksRes = await apiGet<{ data: LinkedCase[] }>(`/api/crud/case-links?case_id=${id}`);
+        setLinkedCases(linksRes.data || []);
+      } else {
+        toast.info(res.message || 'لا توجد ملفات مرتبطة في بوابة محاكم');
+      }
+    } catch (e: any) {
+      toast.error(e?.message || 'خطأ أثناء جلب الملفات المرتبطة');
+    } finally {
+      setFetchingRelated(false);
     }
   };
 
@@ -1035,14 +1058,29 @@ const CaseDetail = () => {
                     <Badge variant="secondary" className="h-5 px-1.5 text-xs">{linkedCases.length}</Badge>
                   )}
                 </CardTitle>
-                <Button
-                  variant="outline" size="sm"
-                  className="h-7 gap-1 text-xs"
-                  onClick={() => { setLinkDialogOpen(true); setLinkSearch(''); setLinkResults([]); }}
-                >
-                  <Plus className="h-3 w-3" />
-                  ربط ملف
-                </Button>
+                <div className="flex gap-1">
+                  <Button
+                    variant="outline" size="sm"
+                    className="h-7 gap-1 text-xs"
+                    onClick={handleFetchRelatedFromMahakim}
+                    disabled={fetchingRelated}
+                    title="جلب الملفات المرتبطة من بوابة محاكم تلقائياً"
+                  >
+                    {fetchingRelated
+                      ? <Loader2 className="h-3 w-3 animate-spin" />
+                      : <RefreshCw className="h-3 w-3" />
+                    }
+                    <span className="hidden sm:inline">جلب من محاكم</span>
+                  </Button>
+                  <Button
+                    variant="outline" size="sm"
+                    className="h-7 gap-1 text-xs"
+                    onClick={() => { setLinkDialogOpen(true); setLinkSearch(''); setLinkResults([]); }}
+                  >
+                    <Plus className="h-3 w-3" />
+                    ربط ملف
+                  </Button>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
