@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { FileText, Gavel, Search, Send, ChevronDown, X } from "lucide-react";
@@ -24,34 +24,55 @@ interface ApiCase {
   clients?: { full_name?: string };
 }
 
+function mapApiCase(c: ApiCase): CaseSummary {
+  return {
+    id: c.id,
+    case_number: c.case_number ?? "",
+    court: c.court,
+    status: c.status,
+    client_name: c.clients?.full_name,
+  };
+}
+
 export default function LegalRequests() {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // debounce: انتظر 350ms قبل إرسال البحث للسيرفر
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [search]);
+
+  const searchParam = debouncedSearch
+    ? `&search=${encodeURIComponent(debouncedSearch)}`
+    : "";
 
   const { data: cases = [], isLoading } = useQuery<CaseSummary[]>({
-    queryKey: ["cases-for-requests"],
+    queryKey: ["cases-for-requests", debouncedSearch],
     queryFn: async () => {
-      const res = await apiGet<{ data: ApiCase[] }>("/api/cases?status=active");
-      return (res.data ?? []).map((c) => ({
-        id: c.id,
-        case_number: c.case_number,
-        court: c.court,
-        status: c.status,
-        client_name: c.clients?.full_name,
-      }));
+      const res = await apiGet<{ data: ApiCase[] }>(`/api/cases?status=active${searchParam}`);
+      return (res.data ?? []).map(mapApiCase);
     },
+    staleTime: 30_000,
   });
 
-  const filtered = cases.filter((c) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      c.case_number?.toLowerCase().includes(q) ||
-      c.client_name?.toLowerCase().includes(q) ||
-      c.court?.toLowerCase().includes(q)
-    );
-  });
+  // فلترة محلية فورية فوق نتائج السيرفر
+  const filtered = debouncedSearch
+    ? cases
+    : cases.filter((c) => {
+        const q = search.trim().toLowerCase();
+        if (!q) return true;
+        return (
+          c.case_number?.toLowerCase().includes(q) ||
+          c.client_name?.toLowerCase().includes(q) ||
+          c.court?.toLowerCase().includes(q)
+        );
+      });
 
   const selectedCase = cases.find((c) => c.id === selectedCaseId);
 
