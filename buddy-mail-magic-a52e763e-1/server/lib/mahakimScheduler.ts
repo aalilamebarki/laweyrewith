@@ -300,7 +300,7 @@ export async function processQueue(): Promise<{
 
   const ids = pendingCaseIds.map((r: any) => r.case_id);
   const cases = await dbSelect(
-    `SELECT id, case_number, court, court_level, mahakim_appellate_court
+    `SELECT id, case_number, court, court_level, mahakim_appellate_court, assigned_to
      FROM cases
      WHERE id = ANY($1::uuid[])
        AND status = 'active'

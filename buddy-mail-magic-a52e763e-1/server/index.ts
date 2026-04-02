@@ -235,6 +235,33 @@ const server = app.listen(PORT, () => {
     setInterval(runTaskRemindersCycle, TASK_REMINDER_INTERVAL_MS);
   }, 4 * 60 * 1000);
 
+  // ─── تحديث حالة الجلسات المنتهية → "held" (كل 30 دقيقة، 24/7) ─────────────
+  // هذا المسح خفيف جداً: استعلام قاعدة بيانات فقط، لا يتصل بـ mahakim.ma
+  const AUTO_CLOSE_SESSIONS_INTERVAL_MS = 30 * 60 * 1000;
+
+  const autoCloseExpiredSessions = async () => {
+    try {
+      const today = new Date().toISOString().split("T")[0];
+      const result = await dbQuery(
+        `UPDATE court_sessions
+         SET status = 'held'
+         WHERE session_date < $1
+           AND status = 'scheduled'`,
+        [today]
+      );
+      const count = result?.rowCount ?? 0;
+      if (count > 0) {
+        console.log(`[sessions] ✅ ${count} جلسة منتهية أُغلقت تلقائياً (${today})`);
+      }
+    } catch (err: any) {
+      console.warn("[sessions/auto-close] خطأ:", err.message);
+    }
+  };
+
+  // تشغيل فوري عند الإقلاع، ثم كل 30 دقيقة
+  autoCloseExpiredSessions();
+  setInterval(autoCloseExpiredSessions, AUTO_CLOSE_SESSIONS_INTERVAL_MS);
+
   // ─── معالج قائمة انتظار المزامنة (كل 5 دقائق خلال ساعات العمل) ───────────────
   const QUEUE_INTERVAL_MS = 5 * 60 * 1000;
   const runQueueProcessor = async () => {
