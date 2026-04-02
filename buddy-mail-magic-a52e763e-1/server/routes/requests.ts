@@ -7,6 +7,12 @@
 import express from "express";
 import { createRequire } from "module";
 import { dbSelectOne, dbSelect } from "../lib/neonDb.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_ROOT = path.resolve(__dirname, "../../../uploads");
 
 const require = createRequire(import.meta.url);
 const HTMLtoDOCX = require("html-to-docx") as (
@@ -51,6 +57,63 @@ async function repackDocx(rawBuf: Buffer): Promise<Buffer> {
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
+}
+
+// ── دمج رأسية المحامي (ملف Word) مع محتوى الطلب ─────────────────────────────
+// يستخدم ملف الترويسة المُحمَّل كقاعدة ويُضيف محتوى الطلب تحته
+async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Promise<Buffer> {
+  try {
+    const fullPath = path.resolve(UPLOADS_ROOT, templatePath.replace(/^\//, ""));
+    if (!fullPath.startsWith(UPLOADS_ROOT) || !fs.existsSync(fullPath)) {
+      return repackDocx(contentBuf); // لا يوجد ملف — عودة للسلوك الافتراضي
+    }
+    const letterheadBuf = fs.readFileSync(fullPath);
+
+    // فتح الملفَين
+    const lhZip = await JSZip.loadAsync(letterheadBuf);
+    const contentZip = await JSZip.loadAsync(contentBuf);
+
+    // ── استخراج فقرات محتوى الطلب من الملف المُولَّد ──────────────────────
+    const contentDocXml = await contentZip.file("word/document.xml")!.async("text");
+    // نأخذ كل ما بين <w:body> و </w:body>
+    const bodyMatch = contentDocXml.match(/<w:body>([\s\S]*?)<\/w:body>/);
+    if (!bodyMatch) return repackDocx(contentBuf);
+    // نحذف sectPr — سيبقى sectPr الترويسة
+    const contentParagraphs = bodyMatch[1]
+      .replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, "")
+      .trim();
+
+    // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
+    let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
+
+    // فقرة فارغة فاصلة بين الرأسية والطلب
+    const separator = '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>';
+
+    // أدرج قبل </w:body>
+    lhDocXml = lhDocXml.replace(
+      /<\/w:body>/,
+      `${separator}\n${contentParagraphs}\n</w:body>`
+    );
+
+    // أصلح pgMar — أزل undefined وأضف قيماً صحيحة
+    lhDocXml = lhDocXml.replace(/\s+w:(?:header|footer|gutter)="undefined"/g, "");
+
+    lhZip.file("word/document.xml", lhDocXml);
+
+    // ── إصلاح footer1.xml إن وُجد ───────────────────────────────────────────
+    if (lhZip.file("word/footer1.xml")) {
+      lhZip.file("word/footer1.xml", VALID_EMPTY_FOOTER);
+    }
+
+    return lhZip.generateAsync({
+      type: "nodebuffer",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
+  } catch (err) {
+    console.error("[mergeWithLetterhead] error:", (err as Error).message);
+    return repackDocx(contentBuf); // عودة آمنة عند الخطأ
+  }
 }
 
 const router = express.Router();
@@ -282,10 +345,12 @@ const DOCX_OPTIONS = {
 };
 
 // ── مولِّد HTML الطلب — الصيغة المغربية الحقيقية ─────────────────────────────
+// hasTemplate: إذا كان true، الرأسية مُضمَّنة في ملف Word مُحمَّل — لا نُدرجها نصاً
 function buildRequestHtml(
   meta: RequestMeta,
   d: PrefillData,
-  extras: Record<string, string>
+  extras: Record<string, string>,
+  hasTemplate = false
 ): string {
   const now = new Date();
   const refLabel = d.internalRef || `${now.getMonth() + 1}/${now.getFullYear()}`;
@@ -369,8 +434,8 @@ function buildRequestHtml(
 </head>
 <body>
 
-<!-- ═══ الرأسية — أعلى الصفحة ═══ -->
-${lawyerName ? `
+<!-- ═══ الرأسية — تظهر فقط عند غياب ملف الترويسة المُحمَّل ═══ -->
+${!hasTemplate && lawyerName ? `
 <div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
   <p class="lh-bar">${barLine}</p>
@@ -520,9 +585,10 @@ router.post("/preview", async (req, res) => {
 
   try {
     let finalPrefill = { ...prefillData };
+    let templatePath: string | null = null;
     if (letterheadId) {
       const lh = await dbSelectOne<any>(
-        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email FROM letterheads WHERE id = $1 AND user_id = $2`,
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email, template_path FROM letterheads WHERE id = $1 AND user_id = $2`,
         [letterheadId, userId]
       );
       if (lh) {
@@ -533,10 +599,11 @@ router.post("/preview", async (req, res) => {
         if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
         if (lh.email) finalPrefill.lawyerEmail = lh.email;
+        if (lh.template_path) templatePath = lh.template_path;
       }
     }
     const meta = REQUEST_META[requestType];
-    const html = buildRequestHtml(meta, finalPrefill, extras);
+    const html = buildRequestHtml(meta, finalPrefill, extras, !!templatePath);
     res.json({ html });
   } catch (err: any) {
     res.status(500).json({ error: "فشل توليد المعاينة", detail: err.message });
@@ -574,9 +641,10 @@ router.post("/generate", async (req, res) => {
   try {
     // جلب بيانات الترويسة الكاملة
     let finalPrefill = { ...prefillData };
+    let templatePath: string | null = null;
     if (letterheadId) {
       const lh = await dbSelectOne<any>(
-        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email FROM letterheads WHERE id = $1 AND user_id = $2`,
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email, template_path FROM letterheads WHERE id = $1 AND user_id = $2`,
         [letterheadId, userId]
       );
       if (lh) {
@@ -587,14 +655,18 @@ router.post("/generate", async (req, res) => {
         if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
         if (lh.email) finalPrefill.lawyerEmail = lh.email;
+        if (lh.template_path) templatePath = lh.template_path;
       }
     }
 
     const meta = REQUEST_META[requestType];
-    const html = buildRequestHtml(meta, finalPrefill, extras);
+    // إذا كان هناك ملف ترويسة مُحمَّل — لا نُدرج الرأسية النصية في الـ HTML
+    const html = buildRequestHtml(meta, finalPrefill, extras, !!templatePath);
     const rawBuffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, "<p></p>");
-    // إعادة تجميع ZIP لضمان توافق الملف مع Word على جميع الأجهزة
-    const buffer = await repackDocx(rawBuffer);
+    // دمج ملف الترويسة إن وُجد، وإلا إعادة تجميع عادية
+    const buffer = templatePath
+      ? await mergeWithLetterhead(rawBuffer, templatePath)
+      : await repackDocx(rawBuffer);
 
     const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
     const filename = `${meta.label} — ${safeNum}.docx`;
