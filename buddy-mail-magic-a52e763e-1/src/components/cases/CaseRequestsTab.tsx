@@ -218,11 +218,13 @@ export function CaseRequestsTab({ caseId }: Props) {
   const [letterheadId, setLetterheadId] = useState<string>("");
   const [generating, setGenerating] = useState(false);
 
-  // معاينة الوثيقة
+  // معاينة الوثيقة (docx-preview)
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewHtml, setPreviewHtml] = useState<string>("");
   const [previewing, setPreviewing] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [previewRendered, setPreviewRendered] = useState(false);
+  const [previewFallbackHtml, setPreviewFallbackHtml] = useState<string | null>(null);
+  const docxContainerRef = useRef<HTMLDivElement>(null);
 
   // اختيار الترويسة الأولى تلقائياً عند التحميل
   useEffect(() => {
@@ -281,29 +283,66 @@ export function CaseRequestsTab({ caseId }: Props) {
     }));
   }
 
-  // معاينة الوثيقة قبل التحميل
+  // رندرة DOCX بـ docx-preview عند فتح المعاينة
+  useEffect(() => {
+    if (!previewOpen || !previewBlob) return;
+    setPreviewRendered(false);
+    setPreviewFallbackHtml(null);
+    // تأخير 50ms لضمان ظهور الـ DOM قبل الرندرة
+    const timer = setTimeout(async () => {
+      const container = docxContainerRef.current;
+      if (!container) return;
+      container.innerHTML = "";
+      try {
+        const { renderAsync } = await import("docx-preview");
+        await renderAsync(previewBlob, container, undefined, {
+          className: "docx-preview",
+          inWrapper: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          renderHeaders: true,
+          renderFooters: true,
+        });
+        setPreviewRendered(true);
+      } catch {
+        // fallback: mammoth
+        container.innerHTML = "";
+        try {
+          const mammoth = (await import("mammoth")).default;
+          const buf = await previewBlob.arrayBuffer();
+          const result = await mammoth.convertToHtml({ arrayBuffer: buf });
+          setPreviewFallbackHtml(result.value || "<p>الملف فارغ</p>");
+        } catch {
+          setPreviewFallbackHtml("<p>تعذّر عرض الوثيقة</p>");
+        }
+      }
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [previewOpen, previewBlob]);
+
+  // معاينة الوثيقة — يُولِّد DOCX الحقيقي ثم يعرضه بـ docx-preview
   async function handlePreview() {
     if (!dialogCard || !prefill) return;
+    if (!letterheadId) {
+      toast({ variant: "destructive", title: "يرجى اختيار الترويسة", description: "اختر الترويسة المراد استخدامها" });
+      return;
+    }
     setPreviewing(true);
     try {
       const token = localStorage.getItem("auth_token") || "";
-      const res = await fetch("/api/requests/preview", {
+      const res = await fetch("/api/requests/generate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: token ? `Bearer ${token}` : "",
-        },
-        body: JSON.stringify({
-          caseId,
-          requestType: dialogCard.type,
-          prefillData: prefill,
-          extras,
-          letterheadId,
-        }),
+        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+        body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill, extras, letterheadId }),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.html) throw new Error(json?.error || "فشل توليد المعاينة");
-      setPreviewHtml(json.html as string);
+      if (!res.ok || !json?.base64) throw new Error(json?.error || "فشل توليد المعاينة");
+      // base64 → Blob
+      const raw = atob(json.base64 as string);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      setPreviewBlob(blob);
       setPreviewOpen(true);
     } catch (err: any) {
       toast({ variant: "destructive", title: "خطأ", description: err.message });
@@ -608,43 +647,64 @@ export function CaseRequestsTab({ caseId }: Props) {
         </DialogContent>
       </Dialog>
 
-      {/* ── نافذة المعاينة ── */}
-      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent
-          side="bottom"
-          className="h-[92dvh] flex flex-col p-0 gap-0"
-          dir="rtl"
-        >
+      {/* ── نافذة المعاينة (docx-preview) ── */}
+      <Sheet
+        open={previewOpen}
+        onOpenChange={(open) => {
+          setPreviewOpen(open);
+          if (!open) { setPreviewBlob(null); setPreviewRendered(false); setPreviewFallbackHtml(null); }
+        }}
+      >
+        <SheetContent side="bottom" className="h-[92dvh] flex flex-col p-0 gap-0" dir="rtl">
           {/* رأس النافذة */}
           <SheetHeader className="flex flex-row items-center justify-between px-4 py-3 border-b shrink-0 gap-3">
             <SheetTitle className="text-base font-bold flex items-center gap-2">
               <Eye className="h-4 w-4 text-muted-foreground" />
               معاينة: {dialogCard?.label}
             </SheetTitle>
-            <div className="flex items-center gap-2 mr-auto">
-              <Button
-                size="sm"
-                onClick={() => { setPreviewOpen(false); handleGenerate(); }}
-                disabled={generating}
-                className="gap-1.5 h-8"
-              >
-                {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
-                {generating ? "جاري الإنشاء..." : "تحميل Word"}
-              </Button>
-            </div>
+            <Button
+              size="sm"
+              disabled={!previewBlob}
+              className="gap-1.5 h-8 mr-auto"
+              onClick={() => {
+                if (!previewBlob) return;
+                const url = URL.createObjectURL(previewBlob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${dialogCard?.label || "طلب"}.docx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              تحميل Word
+            </Button>
           </SheetHeader>
 
-          {/* جسم المعاينة — iframe يعرض HTML الوثيقة */}
-          <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-zinc-900 p-3">
-            <div className="h-full max-w-3xl mx-auto bg-white shadow-lg rounded overflow-hidden">
-              <iframe
-                ref={iframeRef}
-                title="معاينة الطلب"
-                className="w-full h-full border-0"
-                srcDoc={previewHtml}
-                sandbox="allow-same-origin"
+          {/* جسم المعاينة — docx-preview يعرض الملف كما في Word */}
+          <div className="flex-1 overflow-auto bg-[#f0f0f0] dark:bg-zinc-900">
+            {/* loading spinner */}
+            {!previewRendered && !previewFallbackHtml && previewBlob && (
+              <div className="flex items-center justify-center gap-2 pt-12 text-sm text-muted-foreground">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>جاري تحميل المعاينة...</span>
+              </div>
+            )}
+            {/* docx-preview container */}
+            <div
+              ref={docxContainerRef}
+              className={previewRendered ? "docx-preview-shell w-full" : "hidden"}
+            />
+            {/* mammoth fallback */}
+            {previewFallbackHtml && (
+              <div
+                className="prose prose-sm max-w-3xl mx-auto bg-white p-6 shadow-md mt-4 text-foreground"
+                dir="rtl"
+                dangerouslySetInnerHTML={{ __html: previewFallbackHtml }}
               />
-            </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>
