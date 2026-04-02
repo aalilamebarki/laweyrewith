@@ -25,6 +25,7 @@ interface Letterhead {
   address: string | null;
   city: string | null;
   phone: string | null;
+  fax: string | null;
   email: string | null;
   template_path: string | null;
   header_data: unknown;
@@ -41,6 +42,7 @@ interface LetterheadFormFields {
   address: string;
   city: string;
   phone: string;
+  fax: string;
   email: string;
 }
 
@@ -54,6 +56,7 @@ const emptyFields: LetterheadFormFields = {
   address: '',
   city: '',
   phone: '',
+  fax: '',
   email: '',
 };
 
@@ -136,6 +139,7 @@ const Letterheads = () => {
         address: draft.address || '',
         city: draft.city || '',
         phone: draft.phone || '',
+        fax: draft.fax || '',
         email: draft.email || '',
       });
       setPendingTemplatePath(draft.pendingTemplatePath || null);
@@ -287,6 +291,7 @@ const Letterheads = () => {
         address: fields.address.trim() || null,
         city: fields.city.trim() || null,
         phone: fields.phone.trim() || null,
+        fax: fields.fax.trim() || null,
         email: fields.email.trim() || null,
         ...(finalTemplatePath && { template_path: finalTemplatePath }),
         ...(parsedStructure && { header_data: parsedStructure }),
@@ -322,6 +327,7 @@ const Letterheads = () => {
       address: lh.address || '',
       city: lh.city || '',
       phone: lh.phone || '',
+      fax: lh.fax || '',
       email: lh.email || '',
     });
     setTemplateFile(null);
@@ -558,10 +564,18 @@ const Letterheads = () => {
                   type="tel"
                 />
                 <Input
+                  placeholder="رقم الفاكس"
+                  value={fields.fax}
+                  onChange={(e) => setField('fax', e.target.value)}
+                  className="text-sm"
+                  dir="ltr"
+                  type="tel"
+                />
+                <Input
                   placeholder="البريد الإلكتروني"
                   value={fields.email}
                   onChange={(e) => setField('email', e.target.value)}
-                  className="text-sm"
+                  className="text-sm col-span-full sm:col-span-2"
                   dir="ltr"
                   type="email"
                 />

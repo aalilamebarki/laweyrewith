@@ -60,6 +60,16 @@ const router = Router();
   }
 })();
 
+/* ── Migration: إضافة عمود fax لجدول الترويسات ── */
+(async () => {
+  try {
+    await dbQuery(`ALTER TABLE letterheads ADD COLUMN IF NOT EXISTS fax TEXT`);
+    console.log("[migration] letterheads.fax column ensured ✓");
+  } catch (err: any) {
+    console.warn("[migration] letterheads.fax column:", err.message);
+  }
+})();
+
 /* ── ISR: إخطار Next.js بتحديث فوري للمقال ── */
 async function revalidateBlog(slug?: string) {
   const BLOG_URL  = process.env.BLOG_URL  || "http://localhost:3002";
