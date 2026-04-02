@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
 import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP } from '@/lib/court-mapping';
+import CaseArchiveSection from '@/components/cases/CaseArchiveSection';
 
 const getSessionStatus = (dateStr: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -1235,7 +1236,10 @@ const CaseDetail = () => {
         </TabsContent>
 
         {/* ────────── TAB: الوثائق ────────── */}
-        <TabsContent value="documents" className="mt-4">
+        <TabsContent value="documents" className="mt-4 space-y-4">
+          {/* ── أرشيف الوثائق المرفوعة ── */}
+          <CaseArchiveSection caseId={id!} />
+
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">

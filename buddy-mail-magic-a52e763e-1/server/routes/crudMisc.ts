@@ -1,6 +1,16 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
 import { requireAuth } from "../middleware/auth.js";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import fsSync from "fs";
+import fs from "fs/promises";
+import path from "path";
+import os from "os";
+import { fileURLToPath } from "url";
+const execFileAsync = promisify(execFile);
+const __dirnameM = path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_ROOT = path.resolve(__dirnameM, "../../uploads");
 
 const router = Router();
 
@@ -893,6 +903,133 @@ router.delete("/case-links/:id", requireAuth, async (req, res) => {
   } catch (err: any) {
     console.error("[case-links DELETE]", err.message);
     res.status(500).json({ error: err.message });
+  }
+});
+
+/* ═══════════════════════════════════════════════════════
+   أرشيف وثائق الملف  (case_archive_docs)
+   ═══════════════════════════════════════════════════════ */
+
+/* ── Migration ── */
+(async () => {
+  try {
+    await dbQuery(`
+      CREATE TABLE IF NOT EXISTS case_archive_docs (
+        id            UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+        case_id       TEXT        NOT NULL,
+        user_id       TEXT        NOT NULL,
+        title         TEXT        NOT NULL,
+        doc_type      TEXT        NOT NULL DEFAULT 'أخرى',
+        file_path     TEXT        NOT NULL,
+        original_name TEXT        NOT NULL,
+        mime_type     TEXT,
+        created_at    TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    console.log("[migration] case_archive_docs table ensured ✓");
+  } catch (err: any) {
+    console.warn("[migration] case_archive_docs:", err.message);
+  }
+})();
+
+/* GET /api/crud/case-archive-docs?case_id=X */
+router.get("/case-archive-docs", requireAuth, async (req, res) => {
+  const userId = req.user!.userId;
+  const { case_id } = req.query;
+  if (!case_id) return res.status(400).json({ error: "case_id required" });
+  try {
+    const rows = await dbSelect(
+      `SELECT * FROM case_archive_docs
+       WHERE case_id = $1 AND user_id = $2
+       ORDER BY
+         CASE doc_type WHEN 'مقال' THEN 0 WHEN 'مذكرة' THEN 1 ELSE 2 END,
+         created_at ASC`,
+      [case_id, userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[case-archive-docs GET]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* POST /api/crud/case-archive-docs */
+router.post("/case-archive-docs", requireAuth, async (req, res) => {
+  const userId = req.user!.userId;
+  const { case_id, title, doc_type, file_path, original_name, mime_type } = req.body;
+  if (!case_id || !title || !file_path || !original_name) {
+    return res.status(400).json({ error: "case_id, title, file_path, original_name required" });
+  }
+  try {
+    const row = await dbInsert("case_archive_docs", {
+      case_id, user_id: userId, title,
+      doc_type: doc_type || 'أخرى',
+      file_path, original_name, mime_type: mime_type || null,
+    });
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[case-archive-docs POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* DELETE /api/crud/case-archive-docs/:id */
+router.delete("/case-archive-docs/:id", requireAuth, async (req, res) => {
+  const userId = req.user!.userId;
+  const { id } = req.params;
+  try {
+    const doc = await dbSelectOne(
+      `SELECT file_path FROM case_archive_docs WHERE id = $1 AND user_id = $2`,
+      [id, userId]
+    );
+    if (!doc) return res.status(404).json({ error: "Not found" });
+    const absPath = path.resolve(UPLOADS_ROOT, doc.file_path);
+    if (absPath.startsWith(UPLOADS_ROOT) && fsSync.existsSync(absPath)) {
+      fsSync.unlinkSync(absPath);
+    }
+    await dbDelete("case_archive_docs", { id, user_id: userId });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[case-archive-docs DELETE]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* GET /api/crud/case-archive-docs/preview?path=bucket/filename
+   — يخدم الملف مباشرة أو يحوّل Word → PDF عند الطلب */
+router.get("/case-archive-docs/preview", requireAuth, async (req, res) => {
+  const filePath = (req.query.path as string || "").replace(/\.\.\//g, "");
+  if (!filePath) return res.status(400).json({ error: "path required" });
+
+  const absPath = path.resolve(UPLOADS_ROOT, filePath);
+  if (!absPath.startsWith(UPLOADS_ROOT) || !fsSync.existsSync(absPath)) {
+    return res.status(404).json({ error: "File not found" });
+  }
+
+  const ext = path.extname(absPath).toLowerCase();
+  const isWord = [".doc", ".docx"].includes(ext);
+
+  if (!isWord) {
+    return res.sendFile(absPath);
+  }
+
+  /* تحويل Word → PDF باستخدام LibreOffice */
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "arch-pdf-")).catch(() => os.tmpdir());
+  try {
+    await execFileAsync(
+      process.env.LIBREOFFICE_BIN || "libreoffice",
+      ["--headless", "--convert-to", "pdf", "--outdir", tmpDir, absPath],
+      { timeout: 30_000 }
+    );
+    const pdfPath = path.join(tmpDir, path.basename(absPath).replace(/\.(doc|docx)$/i, ".pdf"));
+    const pdfBuf = await fs.readFile(pdfPath);
+    res.set({ "Content-Type": "application/pdf", "Content-Disposition": "inline" });
+    res.send(pdfBuf);
+    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  } catch (err: any) {
+    console.error("[case-archive-docs/preview]", err.message);
+    await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    res.status(500).json({ error: "PDF conversion failed" });
   }
 });
 
