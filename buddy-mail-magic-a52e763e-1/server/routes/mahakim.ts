@@ -621,6 +621,11 @@ export async function saveScraperResult(
   const judgmentChanged =
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
 
+  // هل هذا أول رصد لحكم قطعي؟ (سواء تغيّر الحكم أو كان أول حكم)
+  const wasNotFinal = !isFinalJudgment(previousJudgment);
+  const isNowFirstFinalJudgment =
+    isFinalJudgment(lastJudgment) && wasNotFinal;
+
   // ── 2. تحديث بيانات الملف الرئيسية ──
   // الأعمدة الموجودة فعلاً في قاعدة البيانات (مؤكد من types.ts):
   // mahakim_department, mahakim_judge, mahakim_status, last_synced_at, last_sync_result
@@ -634,6 +639,11 @@ export async function saveScraperResult(
   if (department) supaUpdateData.mahakim_department = department;
   if (lastJudgment) supaUpdateData.mahakim_status = lastJudgment;
   if (judge) supaUpdateData.mahakim_judge = judge;
+  // عند أول رصد لحكم قطعي: نُصفِّر last_related_check لإطلاق الفحص الشهري فوراً
+  if (isNowFirstFinalJudgment) {
+    supaUpdateData.last_related_check = null;
+    console.log(`[mahakim] ⚖️ حكم قطعي جديد — سيُطلق الفحص الشهري للملفات المرتبطة`);
+  }
   // الأعمدة الموسّعة — مخزّنة في last_sync_result وتُطبَّق فقط إذا كانت موجودة في DB
   const extendedFields: Record<string, any> = {};
   if (nationalNumber) extendedFields.mahakim_national_number = nationalNumber;
