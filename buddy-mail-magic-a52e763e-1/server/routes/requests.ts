@@ -41,15 +41,12 @@ export type RequestType =
 
 interface RequestMeta {
   label: string;
+  /** نص الموضوع الذي يظهر في السطر: "الموضوع: ..." */
   subject: string;
+  /** المُرسَل إليه: "رئيس المحكمة" أو "رئيس كتابة الضبط" */
   recipientTitle: string;
   recipientType: "judicial" | "administrative";
-  /** إخفاء كتلة الأطراف العامة — الجسم يتكفل بعرضهم بصيغته الخاصة */
-  hideParties?: boolean;
-  /** إخفاء سطر "وعليه، يتشرف المحامي ملتمساً ..." العام */
-  hideTailLine?: boolean;
   bodyTemplate: (d: PrefillData, extras: Record<string, string>) => string;
-  tailTemplate: (extras: Record<string, string>) => string;
 }
 
 interface PrefillData {
@@ -66,6 +63,8 @@ interface PrefillData {
   clientAddress: string;
   opponents: { name: string; role: string; address: string }[];
   lawyerName: string;
+  lawyerPhone: string;
+  lawyerFax: string;
   todayDate: string;
 }
 
@@ -94,128 +93,148 @@ function todayAr(): string {
   });
 }
 
-// ── تعريف كل طلب ───────────────────────────────────────────────────────────
+// ── تعريف كل طلب — الصيغة المغربية الحقيقية "في إطار الدفاع..." ────────────
 const REQUEST_META: Record<RequestType, RequestMeta> = {
+
+  // 1) طلب تسجيل النيابة
   register_prosecution: {
     label: "طلب تسجيل النيابة",
-    subject: "طلب رامٍ إلى تسجيل النيابة",
-    recipientTitle: "السيد رئيس المحكمة",
+    subject: "تسجيل النيابة",
+    recipientTitle: "رئيس المحكمة",
     recipientType: "judicial",
-    // الأطراف مدمجون في نص الجسم — لا نعرض كتلة الأطراف العامة
-    hideParties: true,
-    // لا نستخدم سطر "وعليه يتشرف..." العام — الجسم ينهي بتحت سائري التحفظات
-    hideTailLine: true,
     bodyTemplate: (d) => {
-      const clientRef = d.clientName
-        ? `السيد(ة)/الساده: <strong>${d.clientName}</strong>`
-        : "الموكل";
-      const opponentLines = d.opponents.length > 0
-        ? d.opponents.map(o => `<p style="padding-right:2em">- <strong>${o.name}</strong></p>`).join("")
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const oppLines = d.opponents.length > 0
+        ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong></p>`).join("")
         : "";
       return `
-        <p>${clientRef}، المشار إليه(م) في الملف المشار إليه أعلاه؛</p>
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
         <br/>
-        <p>فإنني أتشرف بتقديم هذا الطلب إلى سيادتكم ملتمساً التكرم بتسجيل نيابتي عن الساده المذكورين أعلاه في مواجهة${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
-        ${opponentLines}
+        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتسجيل نيابتنا${d.opponents.length > 0 ? " في مواجهة:" : "."}</p>
+        ${oppLines}
         ${d.opponents.length > 0 ? "<p>والآخرين.</p>" : ""}
-        <br/>
-        <p><strong>تحت سائري التحفظات.</strong></p>
       `;
     },
-    tailTemplate: () => "",
   },
 
+  // 2) طلب تبليغ حكم
   notify_judgment: {
-    label: "طلب رامي الى تبليغ حكم",
-    subject: "طلب رامي إلى تبليغ الحكم الصادر",
-    recipientTitle: "السيد رئيس كتابة الضبط",
-    recipientType: "administrative",
-    bodyTemplate: (d, extras) => `
-      <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-      <br>
-      <p>بتاريخ <strong>${extras.judgmentDate ? formatDateAr(extras.judgmentDate) : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......"}</strong>، أصدرت المحكمة الموقرة حكمها في الملف عدد <strong>${d.caseNumber}</strong>.</p>
-      <br>
-      <p>ولما كان من الواجب القانوني تبليغ هذا الحكم إلى الطرف${d.opponents.length > 1 ? "ين" : ""} المدعى عليه${d.opponents.length > 1 ? "م" : ""}، يلتمس وكيل الدفاع من سيادتكم التكرم بإجراء التبليغ القانوني اللازم في أقرب وقت ممكن.</p>
-      <br>
-      <p>أسماء وعناوين الأطراف المراد تبليغهم:</p>
-      ${d.opponents.map(o => `<p style="padding-right: 2em;">- <strong>${o.name}</strong>${o.address ? " — " + o.address : ""}</p>`).join("")}
-    `,
-    tailTemplate: () => "إجراء التبليغ القانوني للحكم الصادر",
-  },
-
-  execute_judgment: {
-    label: "طلب رامي الى تنفيذ حكم",
-    subject: "طلب رامي إلى استصدار صيغة التنفيذ",
-    recipientTitle: "السيد رئيس كتابة الضبط",
-    recipientType: "administrative",
-    bodyTemplate: (d, extras) => `
-      <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-      <br>
-      <p>بتاريخ <strong>${extras.judgmentDate ? formatDateAr(extras.judgmentDate) : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......"}</strong>، أصدرت المحكمة الموقرة حكمها في الملف عدد <strong>${d.caseNumber}</strong>، وقد أصبح هذا الحكم قابلاً للتنفيذ.</p>
-      <br>
-      <p>يلتمس وكيل الدفاع من سيادتكم التكرم باستصدار الصيغة التنفيذية اللازمة، وذلك لمباشرة إجراءات التنفيذ الجبري ضد:</p>
-      ${d.opponents.map(o => `<p style="padding-right: 2em;">- <strong>${o.name}</strong>${o.address ? " — " + o.address : ""}</p>`).join("")}
-    `,
-    tailTemplate: () => "استصدار الصيغة التنفيذية للحكم الصادر",
-  },
-
-  provisional_registration: {
-    label: "طلب رامي الى إجراء تقييد احتياطي",
-    subject: "طلب رامي إلى إجراء التقييد الاحتياطي",
-    recipientTitle: "السيد رئيس كتابة الضبط",
-    recipientType: "administrative",
-    bodyTemplate: (d, extras) => `
-      <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-      <br>
-      <p>إن موكله يخشى من نقل ملكية العقار${extras.propertyRef ? " ذي المرجع " + extras.propertyRef : ""} أو تصرف الطرف الخصم فيه بأي وجه كان قبل صدور الحكم النهائي في الملف عدد <strong>${d.caseNumber}</strong>.</p>
-      <br>
-      <p>لذا، يلتمس وكيل الدفاع من سيادتكم التكرم بإجراء التقييد الاحتياطي اللازم على العقار المذكور صوناً لحقوق موكله وحفاظاً على مصالحه المشروعة.</p>
-      ${extras.notes ? `<br><p>${extras.notes}</p>` : ""}
-    `,
-    tailTemplate: () => "إجراء التقييد الاحتياطي اللازم صوناً لحقوق الموكل",
-  },
-
-  additional_time: {
-    label: "طلب رامي الى منح مهلة إضافية",
-    subject: "طلب رامي إلى منح مهلة إضافية للإدلاء بمذكرة",
-    recipientTitle: "السيد رئيس المحكمة",
-    recipientType: "judicial",
-    bodyTemplate: (d, extras) => `
-      <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-      <br>
-      <p>بخصوص الملف عدد <strong>${d.caseNumber}</strong> المبرمج للبت فيه بجلسة <strong>${d.nextSessionDate ? formatDateAr(d.nextSessionDate) : "......"}</strong>${d.nextSessionRoom ? " بـ" + d.nextSessionRoom : ""}، يلتمس وكيل الدفاع من سيادتكم التكرم بمنح موكله مهلة إضافية للإدلاء بمذكراته وحججه.</p>
-      <br>
-      <p>${extras.reason || "وذلك راجع إلى حداثة توصله بالإجراءات وضرورة استيفاء الإجراءات القانونية اللازمة."}</p>
-    `,
-    tailTemplate: () => "منح مهلة إضافية للإدلاء بالمذكرات والحجج",
-  },
-
-  copy_judgment: {
-    label: "طلب رامي الى الحصول على نسخة حكم",
-    subject: "طلب رامي إلى تسليم نسخة من الحكم الصادر",
-    recipientTitle: "السيد رئيس كتابة الضبط",
+    label: "طلب تبليغ حكم",
+    subject: "تبليغ الحكم الصادر",
+    recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate: (d, extras) => {
-      const copyTypes: string[] = [];
-      if (extras.copyNormal === "true") copyTypes.push("نسخة عادية");
-      if (extras.copyExecutable === "true") copyTypes.push("نسخة تنفيذية");
-      if (extras.copyNotification === "true") copyTypes.push("نسخة تبليغية");
-      if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const jDate = extras.judgmentDate
+        ? formatDateAr(extras.judgmentDate)
+        : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
+      const oppLines = d.opponents.length > 0
+        ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong>${o.address ? " — " + o.address : ""}</p>`).join("")
+        : "";
       return `
-        <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-        <br>
-        <p>بتاريخ <strong>${extras.judgmentDate ? formatDateAr(extras.judgmentDate) : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......"}</strong>، أصدرت المحكمة الموقرة حكمها في الملف عدد <strong>${d.caseNumber}</strong>.</p>
-        <br>
-        <p>يلتمس وكيل الدفاع من سيادتكم التكرم بتسليم: <strong>${copyTypes.join(" — ")}</strong> من هذا الحكم، وذلك لاستعمالها في الإجراءات القانونية اللازمة.</p>
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
+        <br/>
+        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتبليغ الحكم الصادر بتاريخ <strong>${jDate}</strong> إلى${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
+        ${oppLines}
       `;
     },
-    tailTemplate: (extras) => {
+  },
+
+  // 3) طلب استصدار صيغة التنفيذ
+  execute_judgment: {
+    label: "طلب صيغة التنفيذ",
+    subject: "استصدار صيغة التنفيذ",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate: (d, extras) => {
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const jDate = extras.judgmentDate
+        ? formatDateAr(extras.judgmentDate)
+        : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
+      const oppLines = d.opponents.length > 0
+        ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong></p>`).join("")
+        : "";
+      return `
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
+        <br/>
+        <p>وفي الملف المشار إلى مراجعه أعلاه، وبعد صدور الحكم بتاريخ <strong>${jDate}</strong> وأصبح قابلاً للتنفيذ، فإننا نلتمس من سيادتكم التكرم باستصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري ضد${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
+        ${oppLines}
+      `;
+    },
+  },
+
+  // 4) طلب تقييد احتياطي
+  provisional_registration: {
+    label: "طلب تقييد احتياطي",
+    subject: "إجراء التقييد الاحتياطي",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate: (d, extras) => {
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const propRef = extras.propertyRef ? ` ذي المرجع <strong>${extras.propertyRef}</strong>` : "";
+      return `
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
+        <br/>
+        <p>وفي الملف المشار إلى مراجعه أعلاه، وخشية من أي تصرف في العقار${propRef} قبل صدور الحكم النهائي، فإننا نلتمس من سيادتكم التكرم بإجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>
+        ${extras.notes ? `<br/><p>${extras.notes}</p>` : ""}
+      `;
+    },
+  },
+
+  // 5) طلب مهلة إضافية
+  additional_time: {
+    label: "طلب مهلة إضافية",
+    subject: "منح مهلة إضافية للإدلاء بمذكرة",
+    recipientTitle: "رئيس المحكمة",
+    recipientType: "judicial",
+    bodyTemplate: (d, extras) => {
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const sessionInfo = d.nextSessionDate
+        ? ` المبرمج للبت فيه بجلسة <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong>`
+        : "";
+      return `
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
+        <br/>
+        <p>وفي الملف المشار إلى مراجعه أعلاه${sessionInfo}، فإننا نلتمس من سيادتكم التكرم بمنح موكلنا مهلة إضافية للإدلاء بمذكراته وحججه.</p>
+        ${extras.reason ? `<br/><p>${extras.reason}</p>` : ""}
+      `;
+    },
+  },
+
+  // 6) طلب نسخة حكم
+  copy_judgment: {
+    label: "طلب نسخة حكم",
+    subject: "الحصول على نسخة من الحكم",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate: (d, extras) => {
+      const client = d.clientName
+        ? `السيد(ة): <strong>${d.clientName}</strong>`
+        : "موكله(ا)";
+      const jDate = extras.judgmentDate
+        ? formatDateAr(extras.judgmentDate)
+        : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
       const copyTypes: string[] = [];
-      if (extras.copyNormal === "true") copyTypes.push("نسخة عادية");
+      if (extras.copyNormal !== "false") copyTypes.push("نسخة عادية");
       if (extras.copyExecutable === "true") copyTypes.push("نسخة تنفيذية");
       if (extras.copyNotification === "true") copyTypes.push("نسخة تبليغية");
       if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
-      return `تسليم ${copyTypes.join(" و")} من الحكم الصادر`;
+      const judgmentNum = extras.judgmentNumber ? ` رقم <strong>${extras.judgmentNumber}</strong>` : "";
+      return `
+        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
+        <br/>
+        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${judgmentNum} الصادر بتاريخ <strong>${jDate}</strong>.</p>
+      `;
     },
   },
 };
@@ -233,35 +252,19 @@ const DOCX_OPTIONS = {
   decodeUnicode: true,
 };
 
-// ── مولِّد HTML الطلب ────────────────────────────────────────────────────────
+// ── مولِّد HTML الطلب — الصيغة المغربية الحقيقية ─────────────────────────────
 function buildRequestHtml(
   meta: RequestMeta,
   d: PrefillData,
   extras: Record<string, string>
 ): string {
-  const referenceLines: string[] = [
-    `<p>المرجع: الملف عدد <strong>${d.caseNumber || "—"}</strong></p>`,
-  ];
-  if (d.nextSessionDate) {
-    let line = `الجلسة المقبلة: ${formatDateAr(d.nextSessionDate)}`;
-    if (d.nextSessionRoom) line += ` — ${d.nextSessionRoom}`;
-    referenceLines.push(`<p>${line}</p>`);
-  }
-  if (d.judge) {
-    referenceLines.push(`<p>القاضي المقرر: ${d.judge}</p>`);
-  }
-
-  const partiesHtml = [
-    d.clientName
-      ? `<p>- <u>الطالب (${d.clientRole || "موكل"})</u>: <strong>${d.clientName}</strong>${d.clientAddress ? " — " + d.clientAddress : ""}</p>`
-      : "",
-    ...d.opponents.map(
-      (o) =>
-        `<p>- <u>${o.role || "خصم"}</u>: <strong>${o.name}</strong>${o.address ? " — " + o.address : ""}</p>`
-    ),
-  ]
-    .filter(Boolean)
-    .join("");
+  const now = new Date();
+  // مرجعنا: MM/YYYY (الشهر والسنة الحاليين)
+  const monthYearRef = `${now.getMonth() + 1}/${now.getFullYear()}`;
+  const courtName = extras.court || d.court || "";
+  const lawyerName = d.lawyerName || "";
+  const lawyerPhone = d.lawyerPhone || "";
+  const lawyerFax = d.lawyerFax || "";
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -270,72 +273,62 @@ function buildRequestHtml(
 <style>
   body {
     font-family: Arial, sans-serif;
-    font-size: 13pt;
+    font-size: 12pt;
     direction: rtl;
     text-align: right;
-    line-height: 1.9;
+    line-height: 2;
     margin: 0;
     padding: 0;
   }
-  p { margin: 0.25em 0; }
-  .ltr { direction: ltr; display: inline; }
-  .left { text-align: left; direction: ltr; }
+  p { margin: 0.15em 0; }
   strong { font-weight: bold; }
   u { text-decoration: underline; }
-  .section { margin-bottom: 1em; }
-  .divider { border: none; border-top: 1px solid #999; margin: 1.2em 0; }
+  .center { text-align: center; }
+  .left { text-align: left; direction: ltr; }
+  .title { text-align: center; font-weight: bold; font-size: 13pt; }
+  .ref { text-align: right; }
+  .body-section { margin: 1em 0; text-align: justify; }
+  .footer { margin-top: 2.5em; text-align: left; direction: ltr; }
+  .tahfad { font-weight: bold; text-decoration: underline; }
 </style>
 </head>
 <body>
 
-<!-- التاريخ والمدينة — يسار -->
-<p class="left">${extras.city || d.city || ""} في ${extras.date || d.todayDate}</p>
-
-<br/>
-
-<!-- المُرسَل إليه -->
-<div class="section">
-  <p>إلى</p>
-  <p>${meta.recipientTitle}</p>
-  <p>بـ <strong>${extras.court || d.court || ""}</strong></p>
+<!-- ═══ كتلة المرجع — يمين الصفحة ═══ -->
+<div class="ref">
+  <p>مرجعنا: <strong>${monthYearRef}</strong></p>
+  ${d.caseNumber ? `<p>عدد: <strong>${d.caseNumber}</strong></p>` : ""}
+  ${d.nextSessionDate ? `<p>جلسة/تحكيم: <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong></p>` : ""}
+  ${d.judge ? `<p>القاضي المقرر: <strong>${d.judge}</strong></p>` : ""}
 </div>
 
 <br/>
 
-<!-- الموضوع والمرجع -->
-<div class="section">
-  <p><strong>الموضوع</strong>: ${meta.subject}</p>
-  ${referenceLines.join("\n  ")}
-</div>
+<!-- ═══ عنوان الطلب — وسط الصفحة ═══ -->
+<p class="title">طلب إلى السيد: ${meta.recipientTitle}</p>
+<p class="center">بـ <strong>${courtName}</strong></p>
 
-<hr class="divider"/>
-
-<!-- الأطراف — تُعرض فقط إذا لم يحدد القالب hideParties -->
-${!meta.hideParties && partiesHtml ? `<div class="section">${partiesHtml}</div><hr class="divider"/>` : ""}
-
-<!-- التحية -->
-<p>تحية واحتراماً وبعد،</p>
 <br/>
 
-<!-- جسم الطلب -->
-<div class="section">
+<!-- ═══ الموضوع ═══ -->
+<p>الموضوع: <u>${meta.subject}</u></p>
+
+<br/>
+
+<!-- ═══ جسم الطلب ═══ -->
+<div class="body-section">
   ${meta.bodyTemplate(d, extras)}
 </div>
 
 <br/>
+<p>انتظاراً ذلك تقبلوا سيدي المحترم فائق التقدير والاحترام.</p>
 
-<!-- الخاتمة العامة — تُعرض فقط إذا لم يحدد القالب hideTailLine -->
-${!meta.hideTailLine ? `<p>وعليه، يتشرف المحامي بالتقدم إلى سيادتكم بهذا الطلب، ملتمساً <strong>${meta.tailTemplate(extras)}</strong>.</p><br/>` : ""}
-<p>وتفضلوا بقبول فائق الاحترام والتقدير.</p>
-
-<br/><br/>
-
-<!-- التوقيع — يسار -->
-<div class="left">
-  <p>المحامي(ة): <strong>${extras.lawyerName || d.lawyerName || ""}</strong></p>
-  <p>التاريخ: ${extras.date || d.todayDate}</p>
-  <br/>
-  <p>التوقيع: ___________________________</p>
+<!-- ═══ تحت سائر التحفظات + التوقيع — يسار الصفحة ═══ -->
+<div class="footer">
+  <p class="tahfad">تحت سائر التحفظات</p>
+  ${lawyerName ? `<p><strong>${lawyerName}</strong></p>` : ""}
+  ${lawyerPhone ? `<p>الهاتف: ${lawyerPhone}</p>` : ""}
+  ${lawyerFax ? `<p>الفاكس: ${lawyerFax}</p>` : ""}
 </div>
 
 </body>
@@ -401,6 +394,9 @@ router.get("/prefill/:caseId", async (req, res) => {
         ? [{ name: caseRow.opposing_party, role: "خصم", address: caseRow.opposing_party_address || "" }]
         : [],
       lawyerName: userRow?.full_name || "",
+      // الهاتف والفاكس: يُملآن من الترويسة عند التوليد — يبقيان فارغين هنا
+      lawyerPhone: "",
+      lawyerFax: "",
       todayDate: todayAr(),
     };
 
@@ -440,16 +436,18 @@ router.post("/generate", async (req, res) => {
   if (!caseRow) return res.status(403).json({ error: "Forbidden" });
 
   try {
-    // جلب بيانات الترويسة المختارة (اسم المحامي والمدينة)
+    // جلب بيانات الترويسة الكاملة (الاسم، المدينة، الهاتف، الفاكس)
     let finalPrefill = { ...prefillData };
     if (letterheadId) {
       const lh = await dbSelectOne<any>(
-        `SELECT lawyer_name, city FROM letterheads WHERE id = $1 AND user_id = $2`,
+        `SELECT lawyer_name, city, phone, fax FROM letterheads WHERE id = $1 AND user_id = $2`,
         [letterheadId, userId]
       );
       if (lh) {
         if (lh.lawyer_name) finalPrefill.lawyerName = lh.lawyer_name;
         if (lh.city) finalPrefill.city = lh.city;
+        if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
+        if (lh.fax) finalPrefill.lawyerFax = lh.fax;
       }
     }
 
