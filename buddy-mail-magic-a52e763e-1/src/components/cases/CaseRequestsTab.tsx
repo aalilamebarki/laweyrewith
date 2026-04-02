@@ -214,24 +214,75 @@ export function CaseRequestsTab({ caseId }: Props) {
       .finally(() => setLoadingPrefill(false));
   }, [caseId, prefillLoaded, loadingPrefill]);
 
-  // فتح نافذة الطلب
-  function openDialog(card: RequestCard) {
-    // تعيين القيم الافتراضية
-    const defaultExtras: Record<string, string> = {
+  // بناء الـ extras الافتراضية لأي طلب
+  function buildDefaultExtras(card: RequestCard): Record<string, string> {
+    const defaults: Record<string, string> = {
       city: prefill?.city || "",
       court: prefill?.court || "",
-      lawyerName: prefill?.lawyerName || "",
       date: prefill?.todayDate || new Date().toLocaleDateString("ar-MA"),
     };
-    // القيم الافتراضية لحقول إضافية
     if (card.type === "notify_judgment" || card.type === "execute_judgment" || card.type === "copy_judgment") {
-      defaultExtras.judgmentDate = prefill?.lastJudgmentDate || "";
+      defaults.judgmentDate = prefill?.lastJudgmentDate || "";
     }
     if (card.type === "copy_judgment") {
-      defaultExtras.copyNormal = "true";
+      defaults.copyNormal = "true";
     }
+    return defaults;
+  }
+
+  // فتح نافذة الطلب — أو تحميل مباشر إن لم تكن هناك حقول إضافية
+  function openDialog(card: RequestCard) {
+    const defaultExtras = buildDefaultExtras(card);
+
+    // إن لم تكن هناك حقول إضافية → تحميل مباشر
+    if (!card.extraFields || card.extraFields.length === 0) {
+      generateDirect(card, defaultExtras);
+      return;
+    }
+
     setExtras(defaultExtras);
     setDialogCard(card);
+  }
+
+  // توليد مباشر بدون dialog
+  async function generateDirect(card: RequestCard, extrasData: Record<string, string>) {
+    if (!prefill) return;
+    setGenerating(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      const res = await fetch("/api/requests/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: token ? `Bearer ${token}` : "",
+        },
+        body: JSON.stringify({
+          caseId,
+          requestType: card.type,
+          prefillData: prefill,
+          extras: extrasData,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "فشل إنشاء الملف" }));
+        throw new Error(err.error || "فشل إنشاء الملف");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeNum = (prefill.caseNumber || "").replace(/[/\\:]/g, "-");
+      a.href = url;
+      a.download = `${card.label} — ${safeNum}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast({ title: "تم إنشاء الطلب", description: `تم تحميل ملف "${card.label}" بنجاح` });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر إنشاء الملف" });
+    } finally {
+      setGenerating(false);
+    }
   }
 
   // تغيير قيمة حقل
@@ -247,12 +298,12 @@ export function CaseRequestsTab({ caseId }: Props) {
     }));
   }
 
-  // توليد الملف
+  // توليد الملف (من dialog)
   async function handleGenerate() {
     if (!dialogCard || !prefill) return;
     setGenerating(true);
     try {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const token = localStorage.getItem("auth_token") || "";
       const res = await fetch("/api/requests/generate", {
         method: "POST",
         headers: {
@@ -326,7 +377,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               key={card.type}
               className="text-right w-full"
               onClick={() => openDialog(card)}
-              disabled={loadingPrefill}
+              disabled={loadingPrefill || generating}
             >
               <Card className="hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer group h-full">
                 <CardContent className="p-4 flex items-start gap-3">
@@ -415,28 +466,16 @@ export function CaseRequestsTab({ caseId }: Props) {
             <div className="space-y-3">
               <p className="text-xs font-medium text-muted-foreground">حقول قابلة للتعديل</p>
 
-              {/* المدينة والمحامي */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">المدينة</Label>
-                  <Input
-                    dir="rtl"
-                    className="h-8 text-sm"
-                    value={extras.city || ""}
-                    onChange={(e) => setExtra("city", e.target.value)}
-                    placeholder="مثال: الدار البيضاء"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">اسم المحامي(ة)</Label>
-                  <Input
-                    dir="rtl"
-                    className="h-8 text-sm"
-                    value={extras.lawyerName || ""}
-                    onChange={(e) => setExtra("lawyerName", e.target.value)}
-                    placeholder="الاسم الكامل"
-                  />
-                </div>
+              {/* المدينة فقط */}
+              <div className="space-y-1.5">
+                <Label className="text-xs">المدينة</Label>
+                <Input
+                  dir="rtl"
+                  className="h-8 text-sm"
+                  value={extras.city || ""}
+                  onChange={(e) => setExtra("city", e.target.value)}
+                  placeholder="مثال: الدار البيضاء"
+                />
               </div>
 
               {/* الحقول الخاصة بكل طلب */}
