@@ -20,12 +20,12 @@ const JSZip = require("jszip") as typeof import("jszip");
 // إعادة تجميع ملف DOCX بـ JSZip لضمان صلاحيته في جميع إصدارات Word
 async function repackDocx(buffer: Buffer): Promise<Buffer> {
   const zip = await JSZip.loadAsync(buffer);
-  const out = await zip.generateAsync({
-    type: "arraybuffer",
+  // nodebuffer هو النوع الصحيح في بيئة Node.js — arraybuffer يُفسد الملف
+  return zip.generateAsync({
+    type: "nodebuffer",
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
-  return Buffer.from(out);
 }
 
 const router = express.Router();
@@ -347,11 +347,8 @@ router.get("/prefill/:caseId", async (req, res) => {
       [userId]
     );
 
-    // الأطراف (خصوم)
-    const opponents = await dbSelect<any>(
-      `SELECT name, role_label, address, party_type FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`,
-      [caseId]
-    );
+    // الخصم الرئيسي من حقل opposing_party في جدول cases
+    // (لا نستخدم case_opponents لأن الرسالة تحتاج الخصم الأساسي فقط وليس جميع الأطراف)
 
     // الجلسة القادمة
     const nextSession = await dbSelectOne<any>(
@@ -379,14 +376,13 @@ router.get("/prefill/:caseId", async (req, res) => {
       nextSessionRoom: nextSession?.court_room || "",
       lastJudgmentDate: lastJudgment?.action_date || "",
       lastJudgmentText: lastJudgment?.decision || "",
-      clientName: caseRow.clients?.full_name || caseRow.opposing_party || "",
+      clientName: caseRow.clients?.full_name || "",
       clientRole: caseRow.client_role || "موكل",
       clientAddress: caseRow.clients?.address || "",
-      opponents: opponents.map((o: any) => ({
-        name: o.name,
-        role: o.role_label || (o.party_type === "defendant" ? "مدعى عليه" : o.party_type === "plaintiff" ? "مدعٍ" : o.party_type || "طرف"),
-        address: o.address || "",
-      })),
+      // الخصم الرئيسي فقط من حقل opposing_party (وليس كل الأطراف من case_opponents)
+      opponents: caseRow.opposing_party
+        ? [{ name: caseRow.opposing_party, role: "خصم", address: caseRow.opposing_party_address || "" }]
+        : [],
       lawyerName: userRow?.full_name || "",
       todayDate: todayAr(),
     };
