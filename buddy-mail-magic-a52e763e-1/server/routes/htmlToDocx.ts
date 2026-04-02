@@ -156,8 +156,8 @@ async function patchDocx(buffer: Buffer): Promise<Buffer> {
     zip.file('word/document.xml', docXml);
   }
 
-  const out = await zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' });
-  return Buffer.from(out);
+  // nodebuffer أساسي — arraybuffer يُفسد الملف عند الضغط
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
 const DOCX_OPTIONS = {

@@ -56,7 +56,19 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.set("trust proxy", 1);
-app.use(compression());
+// تعطيل الضغط لملفات DOCX والثنائية — الضغط يُفسد Content-Length ويتلف الملف
+app.use(compression({
+  filter: (req, res) => {
+    const ct = (res.getHeader("Content-Type") as string) || "";
+    if (
+      ct.includes("wordprocessingml") ||
+      ct.includes("octet-stream") ||
+      ct.includes("pdf") ||
+      ct.includes("zip")
+    ) return false;
+    return compression.filter(req, res);
+  },
+}));
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: false }));
 
