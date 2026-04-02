@@ -17,10 +17,35 @@ const HTMLtoDOCX = require("html-to-docx") as (
 ) => Promise<Buffer>;
 const JSZip = require("jszip") as typeof import("jszip");
 
-// إعادة تجميع ملف DOCX بـ JSZip لضمان صلاحيته في جميع إصدارات Word
-async function repackDocx(buffer: Buffer): Promise<Buffer> {
-  const zip = await JSZip.loadAsync(buffer);
-  // nodebuffer هو النوع الصحيح في بيئة Node.js — arraybuffer يُفسد الملف
+// footer فارغ صالح لـ OOXML — html-to-docx يُنشئ <ftr> بدلاً من <w:ftr> وهو خطأ جسيم
+const VALID_EMPTY_FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>
+</w:ftr>`;
+
+// إعادة تجميع وتصحيح DOCX لضمان صلاحيته في Word على جميع الأجهزة
+async function repackDocx(rawBuf: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(rawBuf);
+
+  // ── إصلاح 1: footer1.xml — استبدال <ftr> الخاطئ بـ <w:ftr> الصحيح ──────
+  if (zip.file("word/footer1.xml")) {
+    zip.file("word/footer1.xml", VALID_EMPTY_FOOTER);
+  }
+
+  // ── إصلاح 2: document.xml — إزالة قيم undefined من pgMar ────────────────
+  const docFile = zip.file("word/document.xml");
+  if (docFile) {
+    let xml = await docFile.async("text");
+    // أزل أي w:attr="undefined" (header, footer, gutter)
+    xml = xml.replace(/\s+w:(?:header|footer|gutter)="undefined"/g, "");
+    // أضف هوامش ثابتة وصحيحة
+    xml = xml.replace(
+      /<w:pgMar\b[^/]*\/>/g,
+      '<w:pgMar w:top="1418" w:right="1814" w:bottom="1418" w:left="1814" w:header="709" w:footer="709" w:gutter="0"/>'
+    );
+    zip.file("word/document.xml", xml);
+  }
+
   return zip.generateAsync({
     type: "nodebuffer",
     compression: "DEFLATE",
