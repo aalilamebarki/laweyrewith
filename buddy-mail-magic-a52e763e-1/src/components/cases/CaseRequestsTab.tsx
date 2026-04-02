@@ -1,0 +1,521 @@
+/**
+ * CaseRequestsTab — تبويب الطلبات القانونية
+ * يُولِّد ملفات Word لـ 6 أنواع من الطلبات القانونية الشائعة لدى المحامين المغاربة
+ */
+import { useState, useEffect } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  FileDown,
+  Scale,
+  Bell,
+  Gavel,
+  BookLock,
+  Clock,
+  Copy,
+  Loader2,
+  ChevronLeft,
+} from "lucide-react";
+import { apiGet } from "@/lib/api";
+import { toast } from "@/hooks/use-toast";
+
+// ── أنواع الطلبات ──────────────────────────────────────────────────────────
+type RequestType =
+  | "register_prosecution"
+  | "notify_judgment"
+  | "execute_judgment"
+  | "provisional_registration"
+  | "additional_time"
+  | "copy_judgment";
+
+interface PrefillData {
+  caseNumber: string;
+  court: string;
+  city: string;
+  judge: string;
+  nextSessionDate: string;
+  nextSessionRoom: string;
+  lastJudgmentDate: string;
+  lastJudgmentText: string;
+  clientName: string;
+  clientRole: string;
+  clientAddress: string;
+  opponents: { name: string; role: string; address: string }[];
+  lawyerName: string;
+  todayDate: string;
+}
+
+interface RequestCard {
+  type: RequestType;
+  label: string;
+  description: string;
+  icon: React.ElementType;
+  recipient: string;
+  color: string;
+  extraFields?: ExtraField[];
+}
+
+interface ExtraField {
+  key: string;
+  label: string;
+  type: "text" | "date" | "textarea" | "checkbox-group";
+  placeholder?: string;
+  defaultValue?: string;
+  options?: { key: string; label: string }[];
+}
+
+// ── بيانات كل طلب ─────────────────────────────────────────────────────────
+const REQUEST_CARDS: RequestCard[] = [
+  {
+    type: "register_prosecution",
+    label: "سجل نيابة",
+    description: "طلب تسجيل الدعوى في سجل النيابة العامة",
+    icon: Scale,
+    recipient: "رئيس المحكمة",
+    color: "text-violet-600",
+    extraFields: [],
+  },
+  {
+    type: "notify_judgment",
+    label: "تبليغ حكم",
+    description: "طلب تبليغ الحكم الصادر إلى الخصم",
+    icon: Bell,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-blue-600",
+    extraFields: [
+      {
+        key: "judgmentDate",
+        label: "تاريخ الحكم",
+        type: "date",
+        placeholder: "YYYY-MM-DD",
+      },
+    ],
+  },
+  {
+    type: "execute_judgment",
+    label: "تنفيذ حكم",
+    description: "طلب استصدار الصيغة التنفيذية للحكم",
+    icon: Gavel,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-orange-600",
+    extraFields: [
+      {
+        key: "judgmentDate",
+        label: "تاريخ الحكم",
+        type: "date",
+        placeholder: "YYYY-MM-DD",
+      },
+    ],
+  },
+  {
+    type: "provisional_registration",
+    label: "تقييد احتياطي",
+    description: "طلب إجراء التقييد الاحتياطي على العقار",
+    icon: BookLock,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-red-600",
+    extraFields: [
+      {
+        key: "propertyRef",
+        label: "مرجع العقار (اختياري)",
+        type: "text",
+        placeholder: "رقم الرسم العقاري أو وصف العقار",
+      },
+      {
+        key: "notes",
+        label: "ملاحظات إضافية (اختياري)",
+        type: "textarea",
+        placeholder: "أي توضيحات إضافية...",
+      },
+    ],
+  },
+  {
+    type: "additional_time",
+    label: "مهلة إضافية",
+    description: "طلب منح مهلة للإدلاء بالمذكرات والحجج",
+    icon: Clock,
+    recipient: "رئيس المحكمة",
+    color: "text-green-600",
+    extraFields: [
+      {
+        key: "reason",
+        label: "سبب طلب المهلة (اختياري)",
+        type: "textarea",
+        placeholder: "حداثة التوصل بالإجراءات، الحاجة إلى استيفاء الحجج...",
+      },
+    ],
+  },
+  {
+    type: "copy_judgment",
+    label: "نسخة حكم",
+    description: "طلب الحصول على نسخة من الحكم الصادر",
+    icon: Copy,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-teal-600",
+    extraFields: [
+      {
+        key: "judgmentDate",
+        label: "تاريخ الحكم",
+        type: "date",
+        placeholder: "YYYY-MM-DD",
+      },
+      {
+        key: "copyTypes",
+        label: "نوع النسخة المطلوبة",
+        type: "checkbox-group",
+        options: [
+          { key: "copyNormal", label: "نسخة عادية" },
+          { key: "copyExecutable", label: "نسخة تنفيذية" },
+          { key: "copyNotification", label: "نسخة تبليغية" },
+        ],
+      },
+    ],
+  },
+];
+
+// ── المكوّن الرئيسي ──────────────────────────────────────────────────────────
+interface Props {
+  caseId: string;
+}
+
+export function CaseRequestsTab({ caseId }: Props) {
+  const [prefill, setPrefill] = useState<PrefillData | null>(null);
+  const [loadingPrefill, setLoadingPrefill] = useState(false);
+  const [prefillLoaded, setPrefillLoaded] = useState(false);
+
+  const [dialogCard, setDialogCard] = useState<RequestCard | null>(null);
+  const [extras, setExtras] = useState<Record<string, string>>({});
+  const [generating, setGenerating] = useState(false);
+
+  // تحميل البيانات المسبقة عند فتح التبويب أول مرة
+  useEffect(() => {
+    if (prefillLoaded || loadingPrefill) return;
+    setLoadingPrefill(true);
+    apiGet<{ data: PrefillData }>(`/api/requests/prefill/${caseId}`)
+      .then((res) => {
+        if (res?.data) setPrefill(res.data);
+        setPrefillLoaded(true);
+      })
+      .catch(() => {
+        setPrefillLoaded(true);
+      })
+      .finally(() => setLoadingPrefill(false));
+  }, [caseId, prefillLoaded, loadingPrefill]);
+
+  // فتح نافذة الطلب
+  function openDialog(card: RequestCard) {
+    // تعيين القيم الافتراضية
+    const defaultExtras: Record<string, string> = {
+      city: prefill?.city || "",
+      court: prefill?.court || "",
+      lawyerName: prefill?.lawyerName || "",
+      date: prefill?.todayDate || new Date().toLocaleDateString("ar-MA"),
+    };
+    // القيم الافتراضية لحقول إضافية
+    if (card.type === "notify_judgment" || card.type === "execute_judgment" || card.type === "copy_judgment") {
+      defaultExtras.judgmentDate = prefill?.lastJudgmentDate || "";
+    }
+    if (card.type === "copy_judgment") {
+      defaultExtras.copyNormal = "true";
+    }
+    setExtras(defaultExtras);
+    setDialogCard(card);
+  }
+
+  // تغيير قيمة حقل
+  function setExtra(key: string, value: string) {
+    setExtras((prev) => ({ ...prev, [key]: value }));
+  }
+
+  // تبديل قيمة checkbox
+  function toggleCheckbox(key: string) {
+    setExtras((prev) => ({
+      ...prev,
+      [key]: prev[key] === "true" ? "false" : "true",
+    }));
+  }
+
+  // توليد الملف
+  async function handleGenerate() {
+    if (!dialogCard || !prefill) return;
+    setGenerating(true);
+    try {
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+      const res = await fetch("/api/requests/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: token ? `Bearer ${token}` : "",
+        },
+        body: JSON.stringify({
+          caseId,
+          requestType: dialogCard.type,
+          prefillData: prefill,
+          extras,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: "فشل إنشاء الملف" }));
+        throw new Error(err.error || "فشل إنشاء الملف");
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeNum = (prefill.caseNumber || "").replace(/[/\\:]/g, "-");
+      a.href = url;
+      a.download = `${dialogCard.label} — ${safeNum}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "تم إنشاء الطلب",
+        description: `تم تحميل ملف "${dialogCard.label}" بنجاح`,
+      });
+      setDialogCard(null);
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "خطأ",
+        description: err.message || "تعذّر إنشاء الملف",
+      });
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  // ── العرض ──────────────────────────────────────────────────────────────────
+  return (
+    <div className="space-y-4" dir="rtl">
+      {/* رأس التبويب */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs text-muted-foreground">
+            انقر على نوع الطلب لمعاينته وتحميله بصيغة Word
+          </p>
+        </div>
+        {loadingPrefill && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            جاري تحميل البيانات...
+          </div>
+        )}
+      </div>
+
+      {/* شبكة الطلبات */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {REQUEST_CARDS.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.type}
+              className="text-right w-full"
+              onClick={() => openDialog(card)}
+              disabled={loadingPrefill}
+            >
+              <Card className="hover:border-primary/50 hover:shadow-sm transition-all cursor-pointer group h-full">
+                <CardContent className="p-4 flex items-start gap-3">
+                  <div className={`mt-0.5 shrink-0 ${card.color}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-semibold text-sm">{card.label}</span>
+                      <Badge variant="outline" className="text-[10px] px-1.5 h-4 shrink-0">
+                        {card.recipient}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {card.description}
+                    </p>
+                  </div>
+                  <ChevronLeft className="h-4 w-4 text-muted-foreground/40 shrink-0 mt-0.5 group-hover:text-primary/60 transition-colors" />
+                </CardContent>
+              </Card>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ملاحظة */}
+      <p className="text-[11px] text-muted-foreground text-center pt-1">
+        تُولَّد الطلبات تلقائياً بناءً على بيانات الملف ويمكن تعديلها قبل التحميل
+      </p>
+
+      {/* Dialog الطلب */}
+      <Dialog open={!!dialogCard} onOpenChange={(open) => !open && setDialogCard(null)}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              {dialogCard && (
+                <>
+                  <dialogCard.icon className={`h-4 w-4 ${dialogCard.color}`} />
+                  طلب رامي إلى {dialogCard.label}
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-1 max-h-[65vh] overflow-y-auto px-1">
+            {/* بيانات الملف — للعرض فقط */}
+            {prefill && (
+              <div className="rounded-lg bg-muted/50 border p-3 space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground mb-2">بيانات الملف (تُعبَّأ تلقائياً)</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  <div>
+                    <span className="text-muted-foreground">رقم الملف: </span>
+                    <span className="font-medium">{prefill.caseNumber || "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">المحكمة: </span>
+                    <span className="font-medium">{prefill.court || "—"}</span>
+                  </div>
+                  {prefill.judge && (
+                    <div>
+                      <span className="text-muted-foreground">القاضي: </span>
+                      <span className="font-medium">{prefill.judge}</span>
+                    </div>
+                  )}
+                  {prefill.nextSessionDate && (
+                    <div>
+                      <span className="text-muted-foreground">الجلسة القادمة: </span>
+                      <span className="font-medium">{prefill.nextSessionDate}</span>
+                    </div>
+                  )}
+                  <div>
+                    <span className="text-muted-foreground">الموكل: </span>
+                    <span className="font-medium">{prefill.clientName || "—"}</span>
+                  </div>
+                  {prefill.opponents.length > 0 && (
+                    <div>
+                      <span className="text-muted-foreground">الخصم: </span>
+                      <span className="font-medium">{prefill.opponents[0].name}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* الحقول القابلة للتعديل */}
+            <div className="space-y-3">
+              <p className="text-xs font-medium text-muted-foreground">حقول قابلة للتعديل</p>
+
+              {/* المدينة والمحامي */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">المدينة</Label>
+                  <Input
+                    dir="rtl"
+                    className="h-8 text-sm"
+                    value={extras.city || ""}
+                    onChange={(e) => setExtra("city", e.target.value)}
+                    placeholder="مثال: الدار البيضاء"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">اسم المحامي(ة)</Label>
+                  <Input
+                    dir="rtl"
+                    className="h-8 text-sm"
+                    value={extras.lawyerName || ""}
+                    onChange={(e) => setExtra("lawyerName", e.target.value)}
+                    placeholder="الاسم الكامل"
+                  />
+                </div>
+              </div>
+
+              {/* الحقول الخاصة بكل طلب */}
+              {dialogCard?.extraFields?.map((field) => {
+                if (field.type === "checkbox-group") {
+                  return (
+                    <div key={field.key} className="space-y-2">
+                      <Label className="text-xs">{field.label}</Label>
+                      <div className="flex flex-wrap gap-3">
+                        {field.options?.map((opt) => (
+                          <div key={opt.key} className="flex items-center gap-1.5">
+                            <Checkbox
+                              id={opt.key}
+                              checked={extras[opt.key] === "true"}
+                              onCheckedChange={() => toggleCheckbox(opt.key)}
+                            />
+                            <label htmlFor={opt.key} className="text-sm cursor-pointer">
+                              {opt.label}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+                if (field.type === "textarea") {
+                  return (
+                    <div key={field.key} className="space-y-1.5">
+                      <Label className="text-xs">{field.label}</Label>
+                      <Textarea
+                        dir="rtl"
+                        className="text-sm resize-none min-h-[70px]"
+                        value={extras[field.key] || ""}
+                        onChange={(e) => setExtra(field.key, e.target.value)}
+                        placeholder={field.placeholder}
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div key={field.key} className="space-y-1.5">
+                    <Label className="text-xs">{field.label}</Label>
+                    <Input
+                      dir="rtl"
+                      type={field.type === "date" ? "date" : "text"}
+                      className="h-8 text-sm"
+                      value={extras[field.key] || ""}
+                      onChange={(e) => setExtra(field.key, e.target.value)}
+                      placeholder={field.placeholder}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse">
+            <Button
+              onClick={handleGenerate}
+              disabled={generating}
+              className="gap-1.5"
+            >
+              {generating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4" />
+              )}
+              {generating ? "جاري الإنشاء..." : "تحميل بصيغة Word"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setDialogCard(null)}
+              disabled={generating}
+            >
+              إلغاء
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

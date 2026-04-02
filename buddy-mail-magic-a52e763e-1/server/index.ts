@@ -24,6 +24,7 @@ import invoicePdfRouter from "./routes/invoicePdf.js";
 import feeStatementPdfRouter from "./routes/feeStatementPdf.js";
 import feeStatementSaveRouter from "./routes/feeStatementSave.js";
 import crudCasesRouter from "./routes/crudCases.js";
+import requestsRouter from "./routes/requests.js";
 import crudFinancialRouter from "./routes/crudFinancial.js";
 import crudDocumentsRouter from "./routes/crudDocuments.js";
 import crudMiscRouter from "./routes/crudMisc.js";
@@ -130,6 +131,7 @@ app.use("/api/rag", ragRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/global-search", searchRouter);
+app.use("/api/requests", requireAuth, requestsRouter);
 app.use("/api/docx-to-pdf", docxToPdfRouter);
 
 // ── Document generation routes — require auth + rate limit ────────────────

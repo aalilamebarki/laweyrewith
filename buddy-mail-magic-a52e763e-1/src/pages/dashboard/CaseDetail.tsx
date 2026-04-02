@@ -20,7 +20,7 @@ import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
   Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search,
-  Link2, Unlink, ExternalLink, UserPlus, UserCheck
+  Link2, Unlink, ExternalLink, UserPlus, UserCheck, Send
 } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +30,7 @@ import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
+import { CaseRequestsTab } from '@/components/cases/CaseRequestsTab';
 import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP } from '@/lib/court-mapping';
 import CaseArchiveSection from '@/components/cases/CaseArchiveSection';
 
@@ -1028,6 +1029,10 @@ const CaseDetail = () => {
             <MapPin className="h-3.5 w-3.5 hidden sm:block" />
             التفاصيل
           </TabsTrigger>
+          <TabsTrigger value="requests" className="flex-1 text-xs py-2 gap-1">
+            <Send className="h-3.5 w-3.5 hidden sm:block" />
+            الطلبات
+          </TabsTrigger>
         </TabsList>
 
         {/* ══════════════════════════════════════════════════════════════════
@@ -1633,6 +1638,21 @@ const CaseDetail = () => {
                   </div>
                 )
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ────────── TAB: الطلبات ────────── */}
+        <TabsContent value="requests" className="mt-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2" dir="rtl">
+                <Send className="h-4 w-4" />
+                الطلبات القانونية
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CaseRequestsTab caseId={activeLinkId ? activeLinkedCase?.linked_case_id || id! : id!} />
             </CardContent>
           </Card>
         </TabsContent>
