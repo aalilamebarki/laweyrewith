@@ -16,6 +16,24 @@ const router = Router();
   }
 })();
 
+/* ── Migration: إنشاء جدول case_links (ملفات مرتبطة) بدون FK لتفادي مشاكل نوع العمود ── */
+(async () => {
+  try {
+    await dbQuery(`
+      CREATE TABLE IF NOT EXISTS case_links (
+        id             UUID        DEFAULT gen_random_uuid() PRIMARY KEY,
+        case_id        TEXT        NOT NULL,
+        linked_case_id TEXT        NOT NULL,
+        created_at     TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(case_id, linked_case_id)
+      )
+    `);
+    console.log("[migration] case_links table ensured ✓");
+  } catch (err: any) {
+    console.warn("[migration] case_links:", err.message);
+  }
+})();
+
 /* ── ISR: إخطار Next.js بتحديث فوري للمقال ── */
 async function revalidateBlog(slug?: string) {
   const BLOG_URL  = process.env.BLOG_URL  || "http://localhost:3002";
@@ -795,6 +813,86 @@ router.get("/me", requireAuth, async (req, res) => {
   } catch (err: any) {
     console.error("[crud/me]", err.message);
     res.status(500).json({ error: "Internal error" });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════
+// CRUD: الملفات المرتبطة (case_links)
+// ═══════════════════════════════════════════════════════════════
+
+/* GET /api/crud/case-links?case_id=:id
+   يُعيد كل الملفات المرتبطة بالملف المحدد (في الاتجاهين) */
+router.get("/case-links", requireAuth, async (req, res) => {
+  const { case_id } = req.query as { case_id?: string };
+  if (!case_id) return res.status(400).json({ error: "case_id مطلوب" });
+  try {
+    const result = await dbQuery(`
+      SELECT
+        cl.id,
+        cl.case_id,
+        cl.linked_case_id,
+        cl.created_at,
+        c.title          AS linked_title,
+        c.case_number    AS linked_case_number,
+        c.court          AS linked_court,
+        c.status         AS linked_status,
+        c.mahakim_status AS linked_mahakim_status,
+        c.last_synced_at AS linked_last_synced_at
+      FROM case_links cl
+      JOIN cases c ON c.id = cl.linked_case_id
+      WHERE cl.case_id = $1
+      UNION ALL
+      SELECT
+        cl.id,
+        cl.linked_case_id AS case_id,
+        cl.case_id        AS linked_case_id,
+        cl.created_at,
+        c.title           AS linked_title,
+        c.case_number     AS linked_case_number,
+        c.court           AS linked_court,
+        c.status          AS linked_status,
+        c.mahakim_status  AS linked_mahakim_status,
+        c.last_synced_at  AS linked_last_synced_at
+      FROM case_links cl
+      JOIN cases c ON c.id = cl.case_id
+      WHERE cl.linked_case_id = $1
+      ORDER BY created_at DESC
+    `, [case_id]);
+    res.json({ data: result.rows });
+  } catch (err: any) {
+    console.error("[case-links GET]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* POST /api/crud/case-links — ربط ملفين ببعضهما */
+router.post("/case-links", requireAuth, async (req, res) => {
+  const { case_id, linked_case_id } = req.body;
+  if (!case_id || !linked_case_id) return res.status(400).json({ error: "case_id و linked_case_id مطلوبان" });
+  if (case_id === linked_case_id) return res.status(400).json({ error: "لا يمكن ربط الملف بنفسه" });
+  try {
+    const existing = await dbSelect(
+      "SELECT id FROM case_links WHERE (case_id=$1 AND linked_case_id=$2) OR (case_id=$2 AND linked_case_id=$1)",
+      [case_id, linked_case_id]
+    );
+    if (existing.length > 0) return res.status(409).json({ error: "الملفان مرتبطان بالفعل" });
+    const row = await dbInsert("case_links", { case_id, linked_case_id });
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[case-links POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* DELETE /api/crud/case-links/:id — فك الربط */
+router.delete("/case-links/:id", requireAuth, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await dbDelete("case_links", { id });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[case-links DELETE]", err.message);
+    res.status(500).json({ error: err.message });
   }
 });
 

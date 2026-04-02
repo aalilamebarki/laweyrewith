@@ -19,7 +19,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
-  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search
+  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search,
+  Link2, Unlink, ExternalLink
 } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -73,6 +74,20 @@ const CaseDetail = () => {
   const [opponents, setOpponents] = useState<Party[]>([]);
   const [procedures, setProcedures] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // ── الملفات المرتبطة ──────────────────────────────────────────────
+  type LinkedCase = {
+    id: string; case_id: string; linked_case_id: string; created_at: string;
+    linked_title?: string; linked_case_number?: string; linked_court?: string;
+    linked_status?: string; linked_mahakim_status?: string; linked_last_synced_at?: string;
+  };
+  const [linkedCases, setLinkedCases] = useState<LinkedCase[]>([]);
+  const [linkedCasesLoading, setLinkedCasesLoading] = useState(false);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkSearch, setLinkSearch] = useState('');
+  const [linkResults, setLinkResults] = useState<{ id: string; title?: string; case_number?: string; court?: string }[]>([]);
+  const [linkSearching, setLinkSearching] = useState(false);
+  const [unlinkTargetId, setUnlinkTargetId] = useState<string | null>(null);
 
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<unknown>(null);
@@ -334,6 +349,66 @@ const CaseDetail = () => {
   };
 
   useEffect(() => { fetchData(); }, [id, navigate]);
+
+  // ── الملفات المرتبطة: جلب ──────────────────────────────────────────
+  const fetchLinkedCases = useCallback(async () => {
+    if (!id) return;
+    setLinkedCasesLoading(true);
+    try {
+      const res = await apiGet<{ data: LinkedCase[] }>(`/api/crud/case-links?case_id=${id}`);
+      if (res.data) setLinkedCases(res.data);
+    } catch { /* ignore */ }
+    finally { setLinkedCasesLoading(false); }
+  }, [id]);
+
+  useEffect(() => { fetchLinkedCases(); }, [fetchLinkedCases]);
+
+  // ── بحث عن ملف لربطه ──────────────────────────────────────────────
+  const searchCasesToLink = useCallback(async (q: string) => {
+    if (q.trim().length < 2) { setLinkResults([]); return; }
+    setLinkSearching(true);
+    try {
+      const res = await apiGet<{ data: { id: string; title?: string; case_number?: string; court?: string }[] }>(
+        `/api/crud/cases?search=${encodeURIComponent(q)}`
+      );
+      if (res.data) {
+        setLinkResults(res.data.filter(c => c.id !== id));
+      }
+    } catch { setLinkResults([]); }
+    finally { setLinkSearching(false); }
+  }, [id]);
+
+  useEffect(() => {
+    const t = setTimeout(() => searchCasesToLink(linkSearch), 350);
+    return () => clearTimeout(t);
+  }, [linkSearch, searchCasesToLink]);
+
+  // ── ربط ملف ──────────────────────────────────────────────────────
+  const linkCase = async (linkedId: string) => {
+    if (!id) return;
+    try {
+      await apiPost('/api/crud/case-links', { case_id: id, linked_case_id: linkedId });
+      toast.success('تم ربط الملف بنجاح');
+      setLinkDialogOpen(false);
+      setLinkSearch('');
+      setLinkResults([]);
+      fetchLinkedCases();
+    } catch (err: unknown) {
+      toast.error((err as Error).message || 'خطأ في ربط الملف');
+    }
+  };
+
+  // ── فك ربط ملف ──────────────────────────────────────────────────
+  const unlinkCase = async (linkId: string) => {
+    try {
+      await apiDelete(`/api/crud/case-links/${linkId}`);
+      toast.success('تم فك الربط');
+      setUnlinkTargetId(null);
+      setLinkedCases(prev => prev.filter(l => l.id !== linkId));
+    } catch {
+      toast.error('خطأ في فك الربط');
+    }
+  };
 
   // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
   const { latestJob, syncing, outsideHours, scheduledAfter, startSync, forceRetry, openPortal } = useMahakimSync(id, fetchData);
@@ -887,6 +962,89 @@ const CaseDetail = () => {
               </CardContent>
             </Card>
           )}
+
+          {/* الملفات المرتبطة */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between" dir="rtl">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Link2 className="h-4 w-4" />
+                  الملفات المرتبطة
+                  {linkedCases.length > 0 && (
+                    <Badge variant="secondary" className="h-5 px-1.5 text-xs">{linkedCases.length}</Badge>
+                  )}
+                </CardTitle>
+                <Button
+                  variant="outline" size="sm"
+                  className="h-7 gap-1 text-xs"
+                  onClick={() => { setLinkDialogOpen(true); setLinkSearch(''); setLinkResults([]); }}
+                >
+                  <Plus className="h-3 w-3" />
+                  ربط ملف
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {linkedCasesLoading ? (
+                <div className="flex items-center justify-center py-6 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                  <span className="text-sm">جاري التحميل...</span>
+                </div>
+              ) : linkedCases.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">
+                  لا توجد ملفات مرتبطة — اربط ملفاً مرتبطاً لتفعيل المزامنة التلقائية عند صدور الحكم القطعي
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {linkedCases.map(lc => (
+                    <div key={lc.id} className="flex items-start justify-between gap-2 p-2.5 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors" dir="rtl">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {lc.linked_case_number && (
+                            <span className="text-xs font-mono text-primary" dir="ltr">{lc.linked_case_number}</span>
+                          )}
+                          {lc.linked_status === 'active'
+                            ? <Badge className="h-4 px-1 text-[10px] bg-emerald-100 text-emerald-800 border-emerald-200">نشط</Badge>
+                            : lc.linked_status === 'closed'
+                            ? <Badge className="h-4 px-1 text-[10px] bg-gray-100 text-gray-600 border-gray-200">مغلق</Badge>
+                            : null}
+                          {lc.linked_mahakim_status && (
+                            <Badge variant="outline" className="h-4 px-1 text-[10px] max-w-[150px] truncate" title={lc.linked_mahakim_status}>
+                              ⚖️ {lc.linked_mahakim_status.slice(0, 30)}{lc.linked_mahakim_status.length > 30 ? '...' : ''}
+                            </Badge>
+                          )}
+                        </div>
+                        {lc.linked_title && (
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">{lc.linked_title}</p>
+                        )}
+                        {lc.linked_court && (
+                          <p className="text-xs text-muted-foreground truncate">{lc.linked_court}</p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost" size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-primary"
+                          title="فتح الملف المرتبط"
+                          onClick={() => navigate(`/dashboard/cases/${lc.linked_case_id}`)}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost" size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          title="فك الربط"
+                          onClick={() => setUnlinkTargetId(lc.id)}
+                        >
+                          <Unlink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* مزامنة محاكم */}
           {caseData.case_number && (
@@ -1515,6 +1673,99 @@ const CaseDetail = () => {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               نعم، فصل الموكل
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Dialog: ربط ملف مرتبط ── */}
+      <Dialog open={linkDialogOpen} onOpenChange={setLinkDialogOpen}>
+        <DialogContent dir="rtl" className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Link2 className="h-4 w-4" />
+              ربط ملف مرتبط
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              ابحث عن الملف المرتبط بهذا الملف (مثل ملف الاستئناف أو النقض). سيُزامَن تلقائياً عند صدور حكم قطعي في هذا الملف.
+            </p>
+            <div className="relative">
+              <Search className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                dir="rtl"
+                placeholder="ابحث برقم الملف أو اسم الموكل..."
+                className="pr-9"
+                value={linkSearch}
+                onChange={e => setLinkSearch(e.target.value)}
+                autoFocus
+              />
+            </div>
+            {linkSearching && (
+              <div className="flex items-center justify-center py-4 text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                <span className="text-sm">جاري البحث...</span>
+              </div>
+            )}
+            {!linkSearching && linkSearch.length >= 2 && linkResults.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-3">لا توجد نتائج</p>
+            )}
+            {linkResults.length > 0 && (
+              <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                {linkResults.map(c => {
+                  const alreadyLinked = linkedCases.some(l => l.linked_case_id === c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      className={cn(
+                        "w-full text-right p-2.5 rounded-lg border text-sm transition-colors",
+                        alreadyLinked
+                          ? "opacity-50 cursor-not-allowed bg-muted"
+                          : "hover:bg-muted/60 cursor-pointer"
+                      )}
+                      onClick={() => !alreadyLinked && linkCase(c.id)}
+                      disabled={alreadyLinked}
+                    >
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {c.case_number && (
+                          <span className="font-mono text-xs text-primary" dir="ltr">{c.case_number}</span>
+                        )}
+                        {alreadyLinked && <Badge className="h-4 px-1 text-[10px]">مرتبط</Badge>}
+                      </div>
+                      {c.title && <p className="text-xs text-muted-foreground truncate mt-0.5">{c.title}</p>}
+                      {c.court && <p className="text-xs text-muted-foreground truncate">{c.court}</p>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setLinkDialogOpen(false)}>إلغاء</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── AlertDialog: تأكيد فك الربط ── */}
+      <AlertDialog open={!!unlinkTargetId} onOpenChange={open => !open && setUnlinkTargetId(null)}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Unlink className="h-4 w-4 text-destructive" />
+              فك ربط الملف
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد فك الربط بين هذا الملف والملف المرتبط؟ لن تُزامَن الملفات تلقائياً بعد ذلك عند صدور حكم قطعي.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={() => unlinkTargetId && unlinkCase(unlinkTargetId)}
+            >
+              فك الربط
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

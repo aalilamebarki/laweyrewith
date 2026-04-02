@@ -831,6 +831,86 @@ export async function saveScraperResult(
     }
   }
 
+  // ── 7. مزامنة تلقائية للملفات المرتبطة عند الحكم القطعي ──
+  if (isFinalJudgment(lastJudgment)) {
+    // نُطلق المزامنة في الخلفية دون انتظار
+    setImmediate(async () => {
+      try {
+        const linkedRows = await dbSelect<{ linked_case_id: string }>(
+          `SELECT linked_case_id FROM case_links WHERE case_id=$1
+           UNION ALL
+           SELECT case_id AS linked_case_id FROM case_links WHERE linked_case_id=$1`,
+          [caseId]
+        );
+        if (linkedRows.length === 0) return;
+        console.log(`[mahakim] ⚖️ حكم قطعي → مزامنة ${linkedRows.length} ملف مرتبط`);
+
+        for (const { linked_case_id } of linkedRows) {
+          try {
+            const lcRows = await dbSelect<{
+              case_number: string; court: string; court_level: string; mahakim_appellate_court: string;
+            }>(
+              "SELECT case_number, court, court_level, mahakim_appellate_court FROM cases WHERE id=$1",
+              [linked_case_id]
+            );
+            const lc = lcRows[0];
+            if (!lc?.case_number) continue;
+
+            const parsed = parseCaseNumber(lc.case_number);
+            if (!parsed) continue;
+
+            const courtNameIsAppellate = isAppellateCourtByName(lc.court);
+            let payload: any;
+            if (courtNameIsAppellate) {
+              payload = { ...parsed, court: lc.court, search_primary: false };
+            } else {
+              const resolvedAppeal = lc.mahakim_appellate_court || resolveAppealCourtFromName(lc.court);
+              if (!resolvedAppeal) continue;
+              const searchPrimary = lc.court_level !== "appellate";
+              payload = {
+                ...parsed,
+                court: resolvedAppeal,
+                search_primary: searchPrimary,
+                primary_court: searchPrimary ? (lc.court || "") : "",
+              };
+            }
+
+            const job = await dbInsert("mahakim_sync_jobs", {
+              case_id: linked_case_id,
+              user_id: userId || "00000000-0000-0000-0000-000000000000",
+              case_number: lc.case_number,
+              status: "running",
+              request_payload: JSON.stringify(payload),
+            });
+            if (!job) continue;
+
+            const now = () => new Date().toISOString();
+            const result = await callMahakimAPI(payload);
+            if (result.status !== "success") {
+              await dbUpdate("mahakim_sync_jobs", { id: (job as any).id }, {
+                status: "failed", error_message: result.error || "لم يُعثر على الملف",
+                completed_at: now(), updated_at: now(),
+              });
+              continue;
+            }
+            const saved = await saveScraperResult(linked_case_id, result, userId, accessToken, payload?.court);
+            await dbUpdate("mahakim_sync_jobs", { id: (job as any).id }, {
+              status: "completed",
+              result_data: JSON.stringify(saved),
+              next_session_date: saved.next_session_date || null,
+              completed_at: now(), updated_at: now(),
+            });
+            console.log(`[mahakim] ✅ مزامنة الملف المرتبط ${lc.case_number} تمت`);
+          } catch (lcErr: any) {
+            console.warn(`[mahakim] ⚠️ فشل مزامنة الملف المرتبط ${linked_case_id}:`, lcErr.message);
+          }
+        }
+      } catch (e: any) {
+        console.warn("[mahakim] خطأ في مزامنة الملفات المرتبطة:", e.message);
+      }
+    });
+  }
+
   return {
     procedures_saved: procedures.length,
     opponents_saved: allPartiesToSave?.length ?? partiesRaw.length,
