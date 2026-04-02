@@ -809,8 +809,15 @@ export async function saveScraperResult(
     [caseId]
   );
 
+  // احتياط 1: اجلب userId من الجلسات الموجودة
   if (!userId && existingSessions.length > 0) {
     userId = existingSessions[0].user_id ?? undefined;
+  }
+  // احتياط 2: اجلب assigned_to مباشرة من الملف في قاعدة البيانات
+  // هذا يضمن دائماً إنشاء الجلسات بغض النظر عمّا مرّره المستدعي
+  if (!userId) {
+    const caseRow = await dbSelect("SELECT assigned_to FROM cases WHERE id=$1", [caseId]);
+    if (caseRow[0]?.assigned_to) userId = caseRow[0].assigned_to;
   }
 
   const pastScheduled = existingSessions.filter(

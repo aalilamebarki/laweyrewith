@@ -38,6 +38,7 @@ import { runTaskReminders } from "./lib/taskReminders.js";
 import {
   processQueue,
   queueNeverSyncedCases,
+  requeueCasesWithMissingSessions,
   isMahakimSyncHours,
 } from "./lib/mahakimScheduler.js";
 import { callMahakimAPI, saveScraperResult, buildSearchPayload } from "./routes/mahakim.js";
@@ -261,6 +262,25 @@ const server = app.listen(PORT, () => {
   // تشغيل فوري عند الإقلاع، ثم كل 30 دقيقة
   autoCloseExpiredSessions();
   setInterval(autoCloseExpiredSessions, AUTO_CLOSE_SESSIONS_INTERVAL_MS);
+
+  // ─── إعادة جدولة الملفات التي فقدت جلساتها بسبب أخطاء سابقة (مرة يومياً) ──
+  // يكتشف أي ملف مُزامَن لكن لا تملك جلسة مجدوَلة رغم وجود تاريخ في آخر نتيجة محاكم
+  const REQUEUE_MISSING_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+  const runRequeueMissingSessions = async () => {
+    try {
+      const count = await requeueCasesWithMissingSessions();
+      if (count > 0) {
+        console.log(`[scheduler/requeue] ✅ ${count} ملف أُعيد إدراجه في طابور المزامنة (جلسات مفقودة)`);
+      }
+    } catch (err: any) {
+      console.warn("[scheduler/requeue] خطأ:", err.message);
+    }
+  };
+
+  // تشغيل فوري عند الإقلاع لإصلاح أي ملفات متأثرة، ثم كل 24 ساعة
+  setTimeout(runRequeueMissingSessions, 10 * 1000); // 10 ثوانٍ بعد الإقلاع
+  setInterval(runRequeueMissingSessions, REQUEUE_MISSING_INTERVAL_MS);
 
   // ─── معالج قائمة انتظار المزامنة (كل 5 دقائق خلال ساعات العمل) ───────────────
   const QUEUE_INTERVAL_MS = 5 * 60 * 1000;

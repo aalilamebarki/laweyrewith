@@ -364,3 +364,57 @@ export async function queueNeverSyncedCases(): Promise<number> {
   }
   return queued;
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// إعادة جدولة الملفات المُزامَنة التي لا تملك جلسات رغم وجود next_session_date
+// يُشغَّل مرة يومياً لاصطياد أي ملف تسرّبت منه الجلسات بسبب أخطاء سابقة
+// ═══════════════════════════════════════════════════════════════════════════════
+export async function requeueCasesWithMissingSessions(): Promise<number> {
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  // ابحث عن ملفات نشطة: مزامَنة، ولا توجد جلسة مجدوَلة مستقبلية، ولكن آخر نتيجة تحتوي على next_session_date مستقبلية
+  const candidates = await dbSelect(
+    `SELECT c.id, c.case_number, c.assigned_to, c.last_sync_result
+     FROM cases c
+     WHERE c.status = 'active'
+       AND c.case_number IS NOT NULL
+       AND c.last_synced_at IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM court_sessions cs
+         WHERE cs.case_id = c.id
+           AND cs.session_date >= $1
+           AND cs.status = 'scheduled'
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM mahakim_sync_jobs j
+         WHERE j.case_id = c.id
+           AND j.status IN ('queued', 'running')
+       )`,
+    [todayStr]
+  );
+
+  let queued = 0;
+  for (const c of candidates) {
+    let result: any = null;
+    try { result = typeof c.last_sync_result === "string" ? JSON.parse(c.last_sync_result) : c.last_sync_result; } catch { }
+    if (!result) continue;
+
+    // تحقق أن آخر نتيجة محاكم تحتوي على تاريخ جلسة مستقبلية
+    const nsd: string = result.next_session_date || "";
+    const hasFutureSession = nsd && nsd >= todayStr;
+    if (!hasFutureSession) continue;
+
+    const scheduledAfter = isMahakimSyncHours() ? null : getNextBusinessMorning();
+    await dbInsert("mahakim_sync_jobs", {
+      case_id: c.id,
+      user_id: c.assigned_to || "00000000-0000-0000-0000-000000000000",
+      case_number: c.case_number,
+      status: "queued",
+      scheduled_after: scheduledAfter,
+    });
+    queued++;
+    console.log(`[scheduler/requeue] 🔄 إعادة جدولة ${c.case_number} (جلسة مفقودة: ${nsd})`);
+  }
+
+  return queued;
+}
