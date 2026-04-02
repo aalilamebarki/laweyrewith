@@ -88,6 +88,9 @@ interface PrefillData {
   clientAddress: string;
   opponents: { name: string; role: string; address: string }[];
   lawyerName: string;
+  lawyerBarNameAr: string;
+  lawyerAddress: string;
+  lawyerEmail: string;
   lawyerPhone: string;
   lawyerFax: string;
   internalRef: string;
@@ -285,12 +288,33 @@ function buildRequestHtml(
   extras: Record<string, string>
 ): string {
   const now = new Date();
-  // مرجعنا: يُستخدم المرجع الداخلي للملف أولاً، وإلا الشهر/السنة الحاليين
   const refLabel = d.internalRef || `${now.getMonth() + 1}/${now.getFullYear()}`;
   const courtName = extras.court || d.court || "";
   const lawyerName = d.lawyerName || "";
+  const lawyerBarNameAr = d.lawyerBarNameAr || "";
+  const lawyerAddress = d.lawyerAddress || "";
+  const lawyerCity = d.city || "";
   const lawyerPhone = d.lawyerPhone || "";
   const lawyerFax = d.lawyerFax || "";
+  const lawyerEmail = d.lawyerEmail || "";
+
+  // ── بناء سطر الهيئة ────────────────────────────────────────────────────────
+  const barLine = lawyerBarNameAr
+    ? `المحامي بهيئة المحامين ب${lawyerBarNameAr}`
+    : lawyerCity
+    ? `المحامي بهيئة المحامين بـ${lawyerCity}`
+    : "المحامي";
+
+  // ── بناء سطر العنوان ───────────────────────────────────────────────────────
+  const addressParts = [lawyerAddress, lawyerCity].filter(Boolean);
+  const addressLine = addressParts.join(" — ");
+
+  // ── بناء سطر الاتصال ──────────────────────────────────────────────────────
+  const contactParts: string[] = [];
+  if (lawyerPhone) contactParts.push(`الهاتف: ${lawyerPhone}`);
+  if (lawyerFax) contactParts.push(`الفاكس: ${lawyerFax}`);
+  if (lawyerEmail) contactParts.push(`البريد: ${lawyerEmail}`);
+  const contactLine = contactParts.join("  |  ");
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -316,9 +340,44 @@ function buildRequestHtml(
   .body-section { margin: 1em 0; text-align: justify; }
   .footer { margin-top: 2.5em; text-align: left; direction: ltr; }
   .tahfad { font-weight: bold; text-decoration: underline; }
+  /* ── الرأسية ─────────────────────────────────────────── */
+  .letterhead {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10pt;
+    margin-bottom: 14pt;
+  }
+  .letterhead .lh-name {
+    font-size: 16pt;
+    font-weight: bold;
+    margin: 0;
+  }
+  .letterhead .lh-bar {
+    font-size: 11pt;
+    margin: 2pt 0;
+  }
+  .letterhead .lh-address {
+    font-size: 10pt;
+    margin: 2pt 0;
+  }
+  .letterhead .lh-contact {
+    font-size: 10pt;
+    margin: 2pt 0;
+    direction: ltr;
+  }
 </style>
 </head>
 <body>
+
+<!-- ═══ الرأسية — أعلى الصفحة ═══ -->
+${lawyerName ? `
+<div class="letterhead">
+  <p class="lh-name">الأستاذ ${lawyerName}</p>
+  <p class="lh-bar">${barLine}</p>
+  ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
+  ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
+</div>
+` : ""}
 
 <!-- ═══ كتلة المرجع — يمين الصفحة ═══ -->
 <div class="ref">
@@ -352,7 +411,7 @@ function buildRequestHtml(
 <!-- ═══ تحت سائر التحفظات + التوقيع — يسار الصفحة ═══ -->
 <div class="footer">
   <p class="tahfad">تحت سائر التحفظات</p>
-  ${lawyerName ? `<p><strong>${lawyerName}</strong></p>` : ""}
+  ${lawyerName ? `<p><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
   ${lawyerPhone ? `<p>الهاتف: ${lawyerPhone}</p>` : ""}
   ${lawyerFax ? `<p>الفاكس: ${lawyerFax}</p>` : ""}
 </div>
@@ -420,7 +479,10 @@ router.get("/prefill/:caseId", async (req, res) => {
         ? [{ name: caseRow.opposing_party, role: "خصم", address: caseRow.opposing_party_address || "" }]
         : [],
       lawyerName: userRow?.full_name || "",
-      // الهاتف والفاكس: يُملآن من الترويسة عند التوليد — يبقيان فارغين هنا
+      // بيانات الترويسة: تُملأ من الترويسة المختارة عند التوليد
+      lawyerBarNameAr: "",
+      lawyerAddress: "",
+      lawyerEmail: "",
       lawyerPhone: "",
       lawyerFax: "",
       // المرجع الداخلي: يُجلب من عمود internal_ref في جدول cases
@@ -460,14 +522,17 @@ router.post("/preview", async (req, res) => {
     let finalPrefill = { ...prefillData };
     if (letterheadId) {
       const lh = await dbSelectOne<any>(
-        `SELECT lawyer_name, city, phone, fax FROM letterheads WHERE id = $1 AND user_id = $2`,
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email FROM letterheads WHERE id = $1 AND user_id = $2`,
         [letterheadId, userId]
       );
       if (lh) {
         if (lh.lawyer_name) finalPrefill.lawyerName = lh.lawyer_name;
+        if (lh.bar_name_ar) finalPrefill.lawyerBarNameAr = lh.bar_name_ar;
+        if (lh.address) finalPrefill.lawyerAddress = lh.address;
         if (lh.city) finalPrefill.city = lh.city;
         if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
+        if (lh.email) finalPrefill.lawyerEmail = lh.email;
       }
     }
     const meta = REQUEST_META[requestType];
@@ -507,18 +572,21 @@ router.post("/generate", async (req, res) => {
   if (!caseRow) return res.status(403).json({ error: "Forbidden" });
 
   try {
-    // جلب بيانات الترويسة الكاملة (الاسم، المدينة، الهاتف، الفاكس)
+    // جلب بيانات الترويسة الكاملة
     let finalPrefill = { ...prefillData };
     if (letterheadId) {
       const lh = await dbSelectOne<any>(
-        `SELECT lawyer_name, city, phone, fax FROM letterheads WHERE id = $1 AND user_id = $2`,
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email FROM letterheads WHERE id = $1 AND user_id = $2`,
         [letterheadId, userId]
       );
       if (lh) {
         if (lh.lawyer_name) finalPrefill.lawyerName = lh.lawyer_name;
+        if (lh.bar_name_ar) finalPrefill.lawyerBarNameAr = lh.bar_name_ar;
+        if (lh.address) finalPrefill.lawyerAddress = lh.address;
         if (lh.city) finalPrefill.city = lh.city;
         if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
+        if (lh.email) finalPrefill.lawyerEmail = lh.email;
       }
     }
 

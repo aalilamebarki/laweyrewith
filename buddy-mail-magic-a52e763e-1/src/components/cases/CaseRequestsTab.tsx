@@ -70,6 +70,12 @@ interface PrefillData {
   clientAddress: string;
   opponents: { name: string; role: string; address: string }[];
   lawyerName: string;
+  lawyerBarNameAr?: string;
+  lawyerAddress?: string;
+  lawyerEmail?: string;
+  lawyerPhone?: string;
+  lawyerFax?: string;
+  internalRef?: string;
   todayDate: string;
 }
 
