@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
+import { useAuth } from "@/hooks/useAuth";
 import { FileText, Gavel, Search, Send, ChevronDown, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,9 @@ function mapApiCase(c: ApiCase): CaseSummary {
 }
 
 export default function LegalRequests() {
+  const { user } = useAuth();
+  const userId = user?.id;
+
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -53,9 +57,10 @@ export default function LegalRequests() {
     : "";
 
   const { data: cases = [], isLoading } = useQuery<CaseSummary[]>({
-    queryKey: ["cases-for-requests", debouncedSearch],
+    queryKey: ["cases-for-requests", userId, debouncedSearch],
+    enabled: !!userId,
     queryFn: async () => {
-      const res = await apiGet<{ data: ApiCase[] }>(`/api/cases?status=active${searchParam}`);
+      const res = await apiGet<{ data: ApiCase[] }>(`/api/crud/cases?status=active${searchParam}`);
       return (res.data ?? []).map(mapApiCase);
     },
     staleTime: 30_000,
