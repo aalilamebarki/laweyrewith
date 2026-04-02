@@ -288,7 +288,7 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (!previewOpen || !previewBlob) return;
     setPreviewRendered(false);
     setPreviewFallbackHtml(null);
-    // تأخير 50ms لضمان ظهور الـ DOM قبل الرندرة
+    // تأخير 80ms لضمان ظهور الـ DOM قبل الرندرة
     const timer = setTimeout(async () => {
       const container = docxContainerRef.current;
       if (!container) return;
@@ -305,7 +305,6 @@ export function CaseRequestsTab({ caseId }: Props) {
         });
         setPreviewRendered(true);
       } catch {
-        // fallback: mammoth
         container.innerHTML = "";
         try {
           const mammoth = (await import("mammoth")).default;
@@ -316,9 +315,36 @@ export function CaseRequestsTab({ caseId }: Props) {
           setPreviewFallbackHtml("<p>تعذّر عرض الوثيقة</p>");
         }
       }
-    }, 50);
+    }, 80);
     return () => clearTimeout(timer);
   }, [previewOpen, previewBlob]);
+
+  // تطبيق zoom بعد ظهور المعاينة — يحافظ على شكل A4 مع الملاءمة للشاشة
+  useEffect(() => {
+    if (!previewRendered) return;
+    // تأخير إضافي ليضمن أن CSS قُدِّم بالكامل وأن العرض محسوب
+    const t = setTimeout(() => {
+      const container = docxContainerRef.current;
+      if (!container) return;
+      // docx-preview يُنشئ wrapper بكلاس يعتمد على className option
+      const wrapper = (
+        container.querySelector(".docx-wrapper") ||
+        container.querySelector('[class$="-wrapper"]') ||
+        container.firstElementChild
+      ) as HTMLElement | null;
+      if (!wrapper) return;
+      const firstPage = wrapper.querySelector("section") as HTMLElement | null;
+      const pageWidth = (firstPage?.scrollWidth || wrapper.scrollWidth || 0) || 794;
+      const available = window.innerWidth - 16;
+      if (pageWidth > available) {
+        const scale = available / pageWidth;
+        (wrapper as any).style.zoom = String(scale);
+      } else {
+        (wrapper as any).style.zoom = "";
+      }
+    }, 50);
+    return () => clearTimeout(t);
+  }, [previewRendered]);
 
   // معاينة الوثيقة — يُولِّد DOCX الحقيقي ثم يعرضه بـ docx-preview
   async function handlePreview() {
