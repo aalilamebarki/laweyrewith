@@ -1,4 +1,9 @@
-/* Fonts loaded via index.html <link> tags for non-blocking rendering */
+/**
+ * Web Font Strategy:
+ *  - IBM Plex Sans Arabic: loaded non-blocking via index.html (font-display: swap via Google Fonts &display=swap)
+ *  - Fallback stack ensures text is always visible (no FOIT)
+ *  - Critical subset loaded first via <link rel="preload"> in index.html
+ */
 
 @tailwind base;
 @tailwind components;
@@ -669,5 +674,91 @@ ul.list-disc, ol.list-decimal {
 @media (min-width: 1280px) {
   .docx-preview-shell .docx-wrapper {
     padding: 1.5rem !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GEO / SEO Article Enhancements
+═══════════════════════════════════════════════════════════ */
+
+/* Entity links inside article body — distinct from regular links */
+.legal-article-content .entity-link {
+  @apply text-primary font-medium no-underline border-b border-primary/30;
+  text-decoration-skip-ink: auto;
+  transition: border-color 0.2s, color 0.2s;
+}
+.legal-article-content .entity-link:hover {
+  @apply border-primary text-primary;
+  text-decoration: none;
+}
+
+/* GEO micro-structure: lead sentence emphasis */
+.legal-article-content .geo-lead {
+  @apply font-semibold text-foreground;
+}
+
+/* CLS prevention: reserve space for article cover image before load */
+.article-cover-skeleton {
+  aspect-ratio: 16 / 9;
+  background: hsl(var(--muted));
+  border-radius: var(--radius);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Reading mode: smoother focus experience */
+.focus-reading .print\\:hidden {
+  opacity: 0.15;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.focus-reading:hover .print\\:hidden {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Table of Contents active state ── */
+.toc-item-active {
+  @apply text-primary font-semibold;
+  border-inline-end: 2px solid hsl(var(--primary));
+}
+
+/* ── Skip-to-content link (Accessibility) ── */
+.skip-to-content {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[9999];
+  @apply bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold;
+  @apply shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-foreground;
+}
+
+/* ── Speakable content markers (GEO: voice search optimisation) ── */
+[data-speakable="true"] {
+  scroll-margin-top: 5rem;
+}
+
+/* ── Article summary box (Executive Summary) ── */
+.article-summary-box {
+  container-type: inline-size;
+}
+
+/* ── Improved prose tables for mobile ── */
+.legal-article-content table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Print styles ── */
+@media print {
+  .legal-article-content {
+    font-size: 12pt;
+    line-height: 1.6;
+    color: #000;
+  }
+  .legal-article-content a::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+  .entity-link::after {
+    content: none !important;
   }
 }

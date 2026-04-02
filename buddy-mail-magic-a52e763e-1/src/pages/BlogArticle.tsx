@@ -15,9 +15,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { apiPublicGet } from '@/lib/api';
 import { toast } from 'sonner';
 import CommentsSection from '@/components/article/CommentsSection';
+import ArticleRenderer from '@/components/article/ArticleRenderer';
+import RelatedArticlesGrid from '@/components/article/RelatedArticlesGrid';
+import TagsCloud from '@/components/article/TagsCloud';
+import { ContentService, type Article } from '@/lib/contentService';
+import { buildAllArticleSchemas } from '@/lib/articleSchema';
 
 /* ═══════════════════════════════════════════
    TYPES & ANIMATION PRESETS
@@ -400,8 +404,8 @@ const NewsletterCTA = () => {
 ═══════════════════════════════════════════════════════════ */
 const BlogArticle = () => {
   const { slug } = useParams();
-  const [article, setArticle] = useState<unknown>(null);
-  const [related, setRelated] = useState<unknown[]>([]);
+  const [article, setArticle] = useState<Article | null>(null);
+  const [related, setRelated] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -430,15 +434,11 @@ const BlogArticle = () => {
     const fetchArticle = async () => {
       if (!slug) return;
       try {
-        const res = await apiPublicGet<{ data: unknown }>(`/api/crud/articles/${slug}`);
-        const data = res.data;
+        const data = await ContentService.getArticle(slug);
         if (data) {
           setArticle(data);
-          const relRes = await apiPublicGet<{ data: unknown[] }>(`/api/crud/articles?status=published&category=${encodeURIComponent(data.category || 'عام')}&limit=4`);
-          if (relRes.data) {
-            const filtered = relRes.data.filter((a: any) => a.slug !== slug).slice(0, 3);
-            setRelated(filtered);
-          }
+          const relatedArticles = await ContentService.getRelated(slug, data.category || 'عام', 3);
+          setRelated(relatedArticles);
         }
       } catch {
         // article not found
@@ -508,52 +508,36 @@ const BlogArticle = () => {
     </div>
   );
 
-  /* SCHEMAS */
-  const articleSchema = {
-    '@context': 'https://schema.org', '@type': article.schema_type || 'Article',
-    headline: article.seo_title || article.title,
-    description: article.seo_description || article.excerpt,
-    image: article.cover_image,
-    datePublished: article.published_at || article.created_at,
-    dateModified: article.updated_at,
-    author: { '@type': 'Organization', name: 'محاماة ذكية', url: window.location.origin },
-    publisher: { '@type': 'Organization', name: 'محاماة ذكية', url: window.location.origin },
-    mainEntityOfPage: { '@type': 'WebPage', '@id': window.location.href },
-    inLanguage: 'ar',
-  };
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: window.location.origin },
-      { '@type': 'ListItem', position: 2, name: 'المدونة', item: `${window.location.origin}/blog` },
-      { '@type': 'ListItem', position: 3, name: article.category || 'عام' },
-      { '@type': 'ListItem', position: 4, name: article.title },
-    ],
-  };
+  /* SCHEMAS — dynamic, using articleSchema builder */
+  const canonicalUrl = `${window.location.origin}/blog/${slug}`;
+  const allSchemas = buildAllArticleSchemas(article, canonicalUrl);
 
   const formattedDate = new Date(article.created_at).toLocaleDateString('ar-MA', { year: 'numeric', month: 'long', day: 'numeric' });
-  const wordCount = article.content?.replace(/<[^>]+>/g, '').split(/\s+/).length || 0;
+  const wordCount = article.word_count || (article.content?.replace(/<[^>]+>/g, '').split(/\s+/).length || 0);
 
   return (
     <>
       <SEOHead
         title={article.seo_title || article.title}
         description={article.seo_description || article.excerpt}
-        image={article.cover_image}
+        image={article.cover_image || undefined}
+        imageAlt={article.title}
         path={`/blog/${slug}`}
         type="article"
         publishedTime={article.published_at || article.created_at}
         modifiedTime={article.updated_at}
-        jsonLd={[articleSchema, breadcrumbSchema]}
+        author={article.author_name || 'محاماة ذكية'}
+        section={article.category}
+        tags={article.tags}
+        preloadImage={article.cover_image || undefined}
+        jsonLd={allSchemas as Record<string, unknown>[]}
       />
-      {article.tags?.length > 0 && (
-        <Helmet>
-          {article.tags.map((tag: string) => <meta key={tag} property="article:tag" content={tag} />)}
-        </Helmet>
-      )}
+
+      {/* ── Skip-to-content (Accessibility / WCAG 2.2) ── */}
+      <a href="#article-body" className="skip-to-content">تخطي إلى المحتوى الرئيسي</a>
 
       {/* ═══ READING PROGRESS BAR ═══ */}
-      <motion.div className="fixed top-0 left-0 right-0 z-[70] h-[3px] bg-border/10">
+      <motion.div className="fixed top-0 left-0 right-0 z-[70] h-[3px] bg-border/10" aria-hidden="true">
         <motion.div className="h-full bg-gradient-to-l from-legal-gold via-primary to-legal-emerald" style={{ width: progressWidth }} />
       </motion.div>
 
@@ -779,20 +763,14 @@ const BlogArticle = () => {
                     </AnimatePresence>
                   </motion.div>
 
-                  {/* Tags */}
-                  {article.tags?.length > 0 && (
-                    <div className="mt-4 rounded-2xl border border-border/20 bg-card p-4">
-                      <div className="flex items-center gap-1.5 mb-3">
-                        <Tag className="h-3.5 w-3.5 text-legal-gold" />
-                        <span className="text-xs font-semibold text-foreground">الوسوم</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {article.tags.map((tag: string) => (
-                          <Badge key={tag} variant="outline" className="text-[10px] hover:bg-primary/5 hover:border-primary/20 hover:text-primary transition-all cursor-pointer rounded-lg px-2.5 py-1">
-                            {tag}
-                          </Badge>
-                        ))}
-                      </div>
+                  {/* Tags & Entities Sidebar */}
+                  {(article.tags?.length > 0 || article.entities?.length > 0) && (
+                    <div className="mt-4">
+                      <TagsCloud
+                        tags={article.tags}
+                        entities={article.entities}
+                        title="الوسوم والمصطلحات"
+                      />
                     </div>
                   )}
                 </div>
@@ -809,44 +787,32 @@ const BlogArticle = () => {
                 ]} />
               )}
 
-              <div id="article-body"
-                className="legal-article-content
-                  prose prose-lg max-w-none dark:prose-invert
-                  prose-headings:text-foreground prose-headings:font-bold prose-headings:leading-[1.4]
-                  prose-h2:text-[1.35rem] sm:prose-h2:text-[1.55rem] md:prose-h2:text-[1.75rem] prose-h2:mt-14 prose-h2:mb-6
-                  prose-h3:text-[1.15rem] sm:prose-h3:text-[1.25rem] md:prose-h3:text-[1.35rem] prose-h3:mt-10 prose-h3:mb-4
-                  prose-p:text-foreground/75 prose-p:leading-[2.15] prose-p:text-[15px] sm:prose-p:text-[16px] md:prose-p:text-[17px] prose-p:mb-6
-                  prose-a:text-primary prose-a:font-medium prose-a:no-underline hover:prose-a:underline
-                  prose-strong:text-foreground prose-strong:font-semibold
-                  prose-img:rounded-2xl prose-img:shadow-xl prose-img:my-8 sm:prose-img:my-10
-                  prose-blockquote:border-r-[3px] prose-blockquote:border-legal-gold prose-blockquote:bg-legal-gold/[0.04]
-                  prose-blockquote:rounded-2xl prose-blockquote:py-5 prose-blockquote:px-6 sm:prose-blockquote:px-8
-                  prose-blockquote:not-italic prose-blockquote:text-foreground/70 prose-blockquote:font-legal
-                  prose-blockquote:text-[15px] sm:prose-blockquote:text-[16px] prose-blockquote:leading-[2.1]
-                  prose-blockquote:my-8 sm:prose-blockquote:my-10
-                  prose-li:text-foreground/75 prose-li:leading-[2.15] prose-li:text-[15px] sm:prose-li:text-[16px]
-                  prose-ul:mr-0 prose-ol:mr-0
-                  prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-sm"
-                dir="rtl"
-                dangerouslySetInnerHTML={{ __html: processedContent }}
+              <ArticleRenderer
+                content={article.content || ''}
+                options={{ linkEntities: true, emphasizeLeads: false }}
               />
 
               <InlineAIConsultation category={article.category || 'القانون المغربي'} />
 
-              {/* Mobile Tags */}
-              {article.tags?.length > 0 && (
-                <div className="mt-10 lg:hidden p-5 rounded-2xl bg-muted/15 border border-border/15">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Tag className="h-4 w-4 text-legal-gold" />
-                    <span className="text-sm font-semibold text-foreground">الوسوم</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {article.tags.map((tag: string) => (
-                      <Badge key={tag} variant="outline" className="text-xs hover:bg-primary/5 hover:text-primary transition-all cursor-pointer rounded-lg px-3 py-1.5">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
+              {/* Mobile Tags & Entities */}
+              {(article.tags?.length > 0 || article.entities?.length > 0) && (
+                <div className="mt-10 lg:hidden">
+                  <TagsCloud
+                    tags={article.tags}
+                    entities={article.entities}
+                    title="الوسوم والمصطلحات"
+                  />
+                </div>
+              )}
+
+              {/* Related articles (inside article body on small screens) */}
+              {related.length > 0 && (
+                <div className="lg:hidden">
+                  <RelatedArticlesGrid
+                    articles={related}
+                    currentCategory={article.category}
+                    currentTags={article.tags}
+                  />
                 </div>
               )}
 
@@ -881,54 +847,19 @@ const BlogArticle = () => {
           </div>
         </div>
 
-        {/* ═══ RELATED ARTICLES ═══ */}
+        {/* ═══ RELATED ARTICLES (desktop) ═══ */}
         {related.length > 0 && (
-          <section className="border-t border-border/10 py-14 sm:py-20 bg-muted/10 print:hidden">
+          <div className="hidden lg:block border-t border-border/10 py-14 sm:py-20 bg-muted/10 print:hidden">
             <div className="container mx-auto px-4">
               <div className="max-w-5xl mx-auto">
-                <div className="flex items-center justify-between mb-10">
-                  <div>
-                    <h2 className="text-xl sm:text-2xl font-bold text-foreground">مقالات ذات صلة</h2>
-                    <p className="text-xs text-muted-foreground mt-1">تابع القراءة حول {article.category}</p>
-                  </div>
-                  <Link to="/blog">
-                    <Button variant="outline" size="sm" className="gap-1.5 rounded-xl text-xs">الكل <ArrowLeft className="h-3 w-3" /></Button>
-                  </Link>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {related.map((r, i) => (
-                    <motion.div key={r.id}
-                      initial={{ opacity: 0, y: 25 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: i * 0.1 }}>
-                      <Link to={`/blog/${r.slug}`} className="group block h-full">
-                        <Card className="overflow-hidden border-border/15 hover:shadow-xl hover:border-primary/10 transition-all duration-500 hover:-translate-y-1.5 h-full">
-                          <div className="aspect-[16/10] overflow-hidden relative">
-                            <img src={r.cover_image || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=400&h=250&fit=crop'}
-                              alt={r.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-foreground/10 to-transparent" />
-                            <Badge className="absolute top-3 right-3 bg-card/80 backdrop-blur-xl text-[9px] px-2.5 py-1 border border-border/15 text-foreground rounded-lg">
-                              {r.category || 'عام'}
-                            </Badge>
-                          </div>
-                          <CardContent className="p-5 space-y-3">
-                            <h3 className="text-sm font-bold text-foreground line-clamp-2 group-hover:text-primary transition-colors leading-relaxed">
-                              {r.title}
-                            </h3>
-                            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-                              <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(r.created_at).toLocaleDateString('ar-MA')}</span>
-                              <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{r.reading_time || 5} د</span>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </Link>
-                    </motion.div>
-                  ))}
-                </div>
+                <RelatedArticlesGrid
+                  articles={related}
+                  currentCategory={article.category}
+                  currentTags={article.tags}
+                />
               </div>
             </div>
-          </section>
+          </div>
         )}
 
         <NewsletterCTA />
