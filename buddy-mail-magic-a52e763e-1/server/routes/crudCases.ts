@@ -7,13 +7,17 @@ const router = Router();
 router.get("/cases", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const { status, client_id, search, page, pageSize, count } = req.query;
+    const { status, client_id, search, page, pageSize, count, category } = req.query;
     const conditions: string[] = [];
     const params: any[] = [];
     let idx = 1;
 
     if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
     if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
+    if (category && category !== 'all') {
+      conditions.push(`COALESCE(c.case_category, 'موضوعي') = $${idx++}`);
+      params.push(category);
+    }
     if (search) {
       conditions.push(`(c.title ILIKE $${idx} OR c.case_number ILIKE $${idx} OR cl.full_name ILIKE $${idx})`);
       params.push(`%${search}%`);

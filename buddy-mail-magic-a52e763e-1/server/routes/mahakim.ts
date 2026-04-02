@@ -6,6 +6,7 @@ import {
   searchCase,
   getCaseParties,
   getCaseDecisions,
+  getRelatedCases,
 } from "../lib/mahakim.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 import { runAutomation } from "../lib/taskAutomation.js";
@@ -249,11 +250,16 @@ export async function callMahakimAPI(payload: {
   const dossierId = String(rawDossierId);
   const affaire = card.affaire || card.typeAffaire || card.type || "DC";
 
-  // الخطوة 3: جلب الأطراف والقرارات بالتوازي
-  const [parties, decisions] = await Promise.all([
+  // الخطوة 3: جلب الأطراف والقرارات والملفات المرتبطة بالتوازي
+  const [parties, decisions, relatedCasesRaw] = await Promise.all([
     getCaseParties(dossierId, affaire).catch(() => []),
     getCaseDecisions(dossierId, affaire).catch(() => []),
+    getRelatedCases(dossierId, affaire).catch(() => []),
   ]);
+
+  if (relatedCasesRaw.length > 0) {
+    console.log(`[mahakim] 🔗 عدد الملفات المرتبطة من البوابة: ${relatedCasesRaw.length}`);
+  }
 
   // الخطوة 4: تحديد تاريخ الجلسة القادمة والوقت المصاحب
   // نقارن بالتاريخ فقط (بدون وقت) لتضمين جلسات اليوم
@@ -353,6 +359,7 @@ export async function callMahakimAPI(payload: {
     next_session_date: nextSessionDate,
     next_session_time: nextSessionTime,
     next_session_room: card.lastJugement?.roomNumberProchaineAudience || null,
+    related_cases: relatedCasesRaw,
   };
 }
 
@@ -495,6 +502,67 @@ function isFinalJudgment(text: string | null | undefined): boolean {
     "حكم حضوري قابل للتنفيذ",
   ];
   return finalKeywords.some((kw) => text.includes(kw));
+}
+
+// ── تصنيف الملف المرتبط (تنفيذي / تبليغي / استئنافي / موضوعي) ──
+// يعتمد على حقل affaire/typeAffaire أو natureAffaire أو اسم المحكمة
+export function classifyRelatedCase(rc: any): {
+  category: "تنفيذي" | "تبليغي" | "استئنافي" | "موضوعي";
+  linkType: "تنفيذ" | "تبليغ" | "استئناف" | "عام";
+} {
+  const nature = (
+    rc.natureAffaire || rc.libNature || rc.libAffaire || rc.affaire || rc.typeAffaire || ""
+  ).toLowerCase();
+  const court = (rc.nomJuridiction || rc.libJuridiction || "").toLowerCase();
+  const code = String(rc.codeAffaire || rc.affaire || rc.typeAffaire || "").toLowerCase();
+
+  // ── استئنافي: المحكمة محكمة استئناف أو الطبيعة تحمل "استئناف"
+  if (
+    nature.includes("استئناف") ||
+    court.includes("استئناف") ||
+    code.includes("استئناف") ||
+    nature.includes("appel")
+  ) {
+    return { category: "استئنافي", linkType: "استئناف" };
+  }
+
+  // ── تبليغي: طبيعة/رمز تحمل "تبليغ" أو "notification"
+  if (
+    nature.includes("تبليغ") ||
+    code.includes("tbl") ||
+    nature.includes("إنذار") ||
+    nature.includes("injonction")
+  ) {
+    return { category: "تبليغي", linkType: "تبليغ" };
+  }
+
+  // ── تنفيذي: طبيعة/رمز تحمل "تنفيذ" أو "execution"
+  if (
+    nature.includes("تنفيذ") ||
+    nature.includes("execution") ||
+    nature.includes("exécution") ||
+    code.startsWith("tf") ||
+    code.startsWith("te") ||
+    code.startsWith("ti")
+  ) {
+    return { category: "تنفيذي", linkType: "تنفيذ" };
+  }
+
+  // ── رمز CASE_CODE_MAP: 6xxx تنفيذات وتبليغات، 4xxx تنفيذ زجري
+  const codeNum = parseInt(code, 10);
+  if (!isNaN(codeNum)) {
+    if ((codeNum >= 6100 && codeNum <= 6899) || (codeNum >= 8400 && codeNum <= 8599)) {
+      // 61xx-68xx: تنفيذات/تبليغات مدنية، 84xx: تبليغ تجاري، 85xx: تنفيذ تجاري
+      if (codeNum >= 8400 && codeNum <= 8499) return { category: "تبليغي", linkType: "تبليغ" };
+      if (codeNum >= 8500 && codeNum <= 8599) return { category: "تنفيذي", linkType: "تنفيذ" };
+      // 61xx-68xx: نصنف باعتبارها تنفيذ أو تبليغ بناءً على الرقم
+      return { category: "تنفيذي", linkType: "تنفيذ" };
+    }
+    if (codeNum >= 4100 && codeNum <= 4199) return { category: "تنفيذي", linkType: "تنفيذ" };
+    if (codeNum >= 7300 && codeNum <= 7699) return { category: "تنفيذي", linkType: "تنفيذ" };
+  }
+
+  return { category: "موضوعي", linkType: "عام" };
 }
 
 // ── حفظ نتائج المزامنة في قاعدة البيانات (Neon) ──
@@ -831,7 +899,92 @@ export async function saveScraperResult(
     }
   }
 
-  // ── 7. مزامنة تلقائية للملفات المرتبطة عند الحكم القطعي ──
+  // ── 7. معالجة الملفات المرتبطة من بوابة محاكم ──
+  // نجلب الملفات المرتبطة من نتيجة callMahakimAPI ونُصنِّفها ونربطها
+  const relatedCasesFromPortal: any[] = scraperResult.related_cases || [];
+  if (relatedCasesFromPortal.length > 0 && userId) {
+    setImmediate(async () => {
+      try {
+        let linked = 0;
+        for (const rc of relatedCasesFromPortal) {
+          try {
+            // استخراج رقم الملف المرتبط
+            const rcNumero =
+              rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
+            const rcCode =
+              rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
+            const rcAnnee =
+              rc.annee || rc.anneeDossier || rc.year || "";
+            const rcCourtId =
+              rc.idJuridiction || rc.idJur || "";
+            const rcCourtName =
+              rc.nomJuridiction || rc.libJuridiction || rc.court || "";
+
+            if (!rcNumero || !rcCode || !rcAnnee) continue;
+
+            const rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
+            const { category, linkType } = classifyRelatedCase(rc);
+
+            // البحث عن الملف في قاعدة البيانات أو إنشاؤه
+            const existingRows = await dbSelect<{ id: string }>(
+              `SELECT id FROM cases WHERE assigned_to=$1 AND case_number=$2`,
+              [userId, rcCaseNumber]
+            );
+
+            let rcCaseId: string;
+            if (existingRows.length > 0) {
+              rcCaseId = existingRows[0].id;
+              // تحديث التصنيف إذا لم يكن محدداً
+              if (category !== "موضوعي") {
+                await dbUpdate("cases", { id: rcCaseId }, { case_category: category }).catch(() => {});
+              }
+            } else {
+              // إنشاء ملف جديد للملف المرتبط
+              const caseRow = await dbSelectOne<{ id: string; title: string; court: string }>(
+                `SELECT id, title, court FROM cases WHERE id=$1`,
+                [caseId]
+              );
+              const newCase = await dbInsert("cases", {
+                case_number: rcCaseNumber,
+                assigned_to: userId,
+                title: `${category === "تنفيذي" ? "تنفيذ" : category === "تبليغي" ? "تبليغ" : "ملف"} — ${rcCaseNumber}`,
+                court: rcCourtName || caseRow?.court || "",
+                status: "active",
+                case_category: category,
+              });
+              rcCaseId = (newCase as any)?.id;
+              if (!rcCaseId) continue;
+              console.log(`[mahakim] ✅ ملف مرتبط جديد أُنشئ: ${rcCaseNumber} (${category})`);
+            }
+
+            // ربط الملفين عبر case_links مع نوع الرابط
+            await dbQuery(
+              `INSERT INTO case_links (case_id, linked_case_id, link_type)
+               VALUES ($1, $2, $3)
+               ON CONFLICT (case_id, linked_case_id) DO UPDATE SET link_type=$3`,
+              [caseId, rcCaseId, linkType]
+            ).catch(() => {});
+
+            // تحديث last_related_check للملف الأصلي
+            await dbUpdate("cases", { id: caseId }, {
+              last_related_check: new Date().toISOString(),
+            }).catch(() => {});
+
+            linked++;
+          } catch (rcErr: any) {
+            console.warn(`[mahakim] ⚠️ خطأ في معالجة الملف المرتبط:`, rcErr.message);
+          }
+        }
+        if (linked > 0) {
+          console.log(`[mahakim] 🔗 تم ربط ${linked} ملف مرتبط للملف ${caseId}`);
+        }
+      } catch (e: any) {
+        console.warn("[mahakim] خطأ في معالجة الملفات المرتبطة:", e.message);
+      }
+    });
+  }
+
+  // ── 8. مزامنة تلقائية للملفات المرتبطة عند الحكم القطعي ──
   if (isFinalJudgment(lastJudgment)) {
     // نُطلق المزامنة في الخلفية دون انتظار
     setImmediate(async () => {

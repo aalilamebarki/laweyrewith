@@ -26,7 +26,7 @@ const router = Router();
   }
 })();
 
-/* ── Migration: إنشاء جدول case_links (ملفات مرتبطة) بدون FK لتفادي مشاكل نوع العمود ── */
+/* ── Migration: إنشاء جدول case_links + أعمدة تصنيف الملفات المرتبطة ── */
 (async () => {
   try {
     await dbQuery(`
@@ -38,7 +38,13 @@ const router = Router();
         UNIQUE(case_id, linked_case_id)
       )
     `);
-    console.log("[migration] case_links table ensured ✓");
+    // إضافة link_type إن لم يكن موجوداً (نوع الرابط: تنفيذ / تبليغ / استئناف / عام)
+    await dbQuery(`ALTER TABLE case_links ADD COLUMN IF NOT EXISTS link_type TEXT DEFAULT 'عام'`);
+    // إضافة case_category لجدول الملفات (موضوعي / تبليغي / تنفيذي / استئنافي)
+    await dbQuery(`ALTER TABLE cases ADD COLUMN IF NOT EXISTS case_category TEXT DEFAULT 'موضوعي'`);
+    // إضافة last_related_check لتتبع آخر فحص للملفات المرتبطة
+    await dbQuery(`ALTER TABLE cases ADD COLUMN IF NOT EXISTS last_related_check TIMESTAMPTZ`);
+    console.log("[migration] case_links + case_category + last_related_check ensured ✓");
   } catch (err: any) {
     console.warn("[migration] case_links:", err.message);
   }
@@ -842,12 +848,14 @@ router.get("/case-links", requireAuth, async (req, res) => {
         cl.case_id,
         cl.linked_case_id,
         cl.created_at,
+        COALESCE(cl.link_type, 'عام')  AS link_type,
         c.title          AS linked_title,
         c.case_number    AS linked_case_number,
         c.court          AS linked_court,
         c.status         AS linked_status,
         c.mahakim_status AS linked_mahakim_status,
-        c.last_synced_at AS linked_last_synced_at
+        c.last_synced_at AS linked_last_synced_at,
+        COALESCE(c.case_category, 'موضوعي') AS linked_case_category
       FROM case_links cl
       JOIN cases c ON c.id = cl.linked_case_id
       WHERE cl.case_id = $1
@@ -857,12 +865,14 @@ router.get("/case-links", requireAuth, async (req, res) => {
         cl.linked_case_id AS case_id,
         cl.case_id        AS linked_case_id,
         cl.created_at,
+        COALESCE(cl.link_type, 'عام')  AS link_type,
         c.title           AS linked_title,
         c.case_number     AS linked_case_number,
         c.court           AS linked_court,
         c.status          AS linked_status,
         c.mahakim_status  AS linked_mahakim_status,
-        c.last_synced_at  AS linked_last_synced_at
+        c.last_synced_at  AS linked_last_synced_at,
+        COALESCE(c.case_category, 'موضوعي') AS linked_case_category
       FROM case_links cl
       JOIN cases c ON c.id = cl.case_id
       WHERE cl.linked_case_id = $1

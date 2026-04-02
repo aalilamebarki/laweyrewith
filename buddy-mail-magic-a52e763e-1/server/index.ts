@@ -39,9 +39,10 @@ import {
   queueNeverSyncedCases,
   isMahakimSyncHours,
 } from "./lib/mahakimScheduler.js";
+import { callMahakimAPI, saveScraperResult, buildSearchPayload } from "./routes/mahakim.js";
 import { requireAuth } from "./middleware/auth.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
-import { shutdownPool, isDbAvailable } from "./lib/neonDb.js";
+import { shutdownPool, isDbAvailable, dbSelect, dbUpdate, dbQuery } from "./lib/neonDb.js";
 import {
   documentConversionLimiter,
   feeStatementSaveLimiter,
@@ -255,12 +256,74 @@ const server = app.listen(PORT, () => {
     setInterval(runQueueNew, QUEUE_NEW_INTERVAL_MS);
   }, 30 * 1000); // بعد 30 ثانية من الإقلاع
 
+  // ─── فحص شهري: الملفات المرتبطة للملفات ذات الحكم القطعي ──────────────────
+  // يعمل مرة كل 24 ساعة، يفحص الملفات التي مضى على آخر فحصها 30 يوماً أو لم تُفحص قط
+  const MONTHLY_RELATED_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 ساعة
+
+  const runMonthlyRelatedCasesScan = async () => {
+    if (!isMahakimSyncHours()) return; // فقط أثناء ساعات عمل محاكم
+    try {
+      const finalJudgmentKeywords = [
+        "حكم نهائي", "قرار نهائي", "قضى نهائيا", "البت نهائيا",
+        "حكم بات", "حكم قطعي", "حائز لقوة الشيء المقضي",
+        "حكم حضوري قابل للتنفيذ",
+      ];
+      const kwCondition = finalJudgmentKeywords
+        .map((_, i) => `mahakim_status ILIKE $${i + 1}`)
+        .join(" OR ");
+      const kwParams = finalJudgmentKeywords.map((k) => `%${k}%`);
+
+      const casesToCheck = await dbSelect<{
+        id: string; case_number: string; court: string;
+        court_level: string; mahakim_appellate_court: string;
+        assigned_to: string; last_related_check: string | null;
+      }>(
+        `SELECT id, case_number, court, court_level, mahakim_appellate_court,
+                assigned_to, last_related_check
+         FROM cases
+         WHERE (${kwCondition})
+           AND (last_related_check IS NULL
+                OR last_related_check < NOW() - INTERVAL '30 days')
+         LIMIT 10`,
+        kwParams
+      );
+
+      if (casesToCheck.length === 0) return;
+      console.log(`[monthly-related] 🔍 ${casesToCheck.length} ملف للفحص الشهري`);
+
+      for (const c of casesToCheck) {
+        try {
+          const payload = buildSearchPayload(c);
+          if (!payload) continue;
+          const result = await callMahakimAPI(payload);
+          if (result.status !== "success") continue;
+          await saveScraperResult(c.id, result, c.assigned_to);
+          // تحديث last_related_check
+          await dbUpdate("cases", { id: c.id }, {
+            last_related_check: new Date().toISOString(),
+          });
+          console.log(`[monthly-related] ✅ ${c.case_number} — تم الفحص`);
+        } catch (e: any) {
+          console.warn(`[monthly-related] ⚠️ ${c.case_number}:`, e.message);
+        }
+      }
+    } catch (e: any) {
+      console.warn("[monthly-related] خطأ:", e.message);
+    }
+  };
+
+  // أول تشغيل بعد 10 دقائق من الإقلاع، ثم كل 24 ساعة
+  setTimeout(() => {
+    runMonthlyRelatedCasesScan();
+    setInterval(runMonthlyRelatedCasesScan, MONTHLY_RELATED_CHECK_INTERVAL_MS);
+  }, 10 * 60 * 1000);
+
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMahakimSyncHours();
   console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
   console.log(`ساعات عمل محاكم: 06:00 – 19:00 الاثنين–الجمعة (بتوقيت المغرب)`);
-  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | تذكيرات كل 30د`);
+  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | تذكيرات كل 30د | فحص شهري ملفات مرتبطة كل 24س`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل"}`);
 });
 

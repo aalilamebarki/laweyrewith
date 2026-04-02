@@ -79,8 +79,10 @@ const CaseDetail = () => {
   // ── الملفات المرتبطة ──────────────────────────────────────────────
   type LinkedCase = {
     id: string; case_id: string; linked_case_id: string; created_at: string;
+    link_type?: string;
     linked_title?: string; linked_case_number?: string; linked_court?: string;
     linked_status?: string; linked_mahakim_status?: string; linked_last_synced_at?: string;
+    linked_case_category?: string;
   };
   const [linkedCases, setLinkedCases] = useState<LinkedCase[]>([]);
   const [linkedCasesLoading, setLinkedCasesLoading] = useState(false);
@@ -1061,6 +1063,15 @@ const CaseDetail = () => {
                         <div className="flex items-center gap-2 flex-wrap">
                           {lc.linked_case_number && (
                             <span className="text-xs font-mono text-primary" dir="ltr">{lc.linked_case_number}</span>
+                          )}
+                          {/* شارة نوع الرابط */}
+                          {lc.link_type && lc.link_type !== 'عام' && (
+                            <Badge variant="outline" className={cn('h-4 px-1.5 text-[10px] border',
+                              lc.link_type === 'تنفيذ' ? 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-900/20' :
+                              lc.link_type === 'تبليغ' ? 'border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-900/20' :
+                              lc.link_type === 'استئناف' ? 'border-violet-300 text-violet-700 bg-violet-50 dark:bg-violet-900/20' :
+                              'border-border'
+                            )}>{lc.link_type}</Badge>
                           )}
                           {lc.linked_status === 'active'
                             ? <Badge className="h-4 px-1 text-[10px] bg-emerald-100 text-emerald-800 border-emerald-200">نشط</Badge>

@@ -70,6 +70,7 @@ export interface UseCasesPaginatedOptions {
   search?: string;
   statusFilter?: string;
   clientId?: string;
+  category?: string;
 }
 
 export interface CasesPaginatedResult {
@@ -84,9 +85,9 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
   const { user } = useAuth();
   const userId = user?.id;
 
-  const { page, pageSize, search = '', statusFilter = '', clientId = '' } = options;
+  const { page, pageSize, search = '', statusFilter = '', clientId = '', category = '' } = options;
 
-  const queryKey = ['cases_paginated', userId, page, pageSize, search, statusFilter, clientId] as const;
+  const queryKey = ['cases_paginated', userId, page, pageSize, search, statusFilter, clientId, category] as const;
 
   const { data, isLoading: loading, refetch } = useQuery({
     queryKey,
@@ -100,6 +101,7 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (clientId) params.set('client_id', clientId);
+      if (category && category !== 'all') params.set('category', category);
 
       const res = await apiGet<{ data: CaseRecord[]; totalCount: number }>(
         `/api/crud/cases?${params.toString()}`

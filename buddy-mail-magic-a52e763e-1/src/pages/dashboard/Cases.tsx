@@ -45,6 +45,7 @@ const Cases = () => {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterClientId, setFilterClientId] = useState<string>(preselectedClientId || '');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
 
   // Debounce search input — 300ms
   useEffect(() => {
@@ -53,7 +54,7 @@ const Cases = () => {
   }, [searchInput]);
 
   // Reset to page 1 when search or filter changes
-  useEffect(() => { setPage(1); }, [debouncedSearch, filterClientId]);
+  useEffect(() => { setPage(1); }, [debouncedSearch, filterClientId, filterCategory]);
 
   useEffect(() => {
     if (preselectedClientId) setFilterClientId(preselectedClientId);
@@ -64,6 +65,7 @@ const Cases = () => {
     pageSize: PAGE_SIZE,
     search: debouncedSearch,
     clientId: filterClientId,
+    category: filterCategory,
   });
 
   const { clients, loading: clientsLoading } = useClients();
@@ -152,6 +154,30 @@ const Cases = () => {
           </>
         }
       />
+
+      {/* تبويبات تصنيف الملفات */}
+      <div className="flex items-center gap-1.5 flex-wrap border-b border-border pb-3">
+        {[
+          { key: 'all', label: 'الكل', color: 'text-foreground' },
+          { key: 'موضوعي', label: 'موضوعي', color: 'text-blue-600 dark:text-blue-400' },
+          { key: 'تبليغي', label: 'تبليغي', color: 'text-amber-600 dark:text-amber-400' },
+          { key: 'تنفيذي', label: 'تنفيذي', color: 'text-emerald-600 dark:text-emerald-400' },
+          { key: 'استئنافي', label: 'استئنافي', color: 'text-violet-600 dark:text-violet-400' },
+        ].map(({ key, label, color }) => (
+          <button
+            key={key}
+            onClick={() => setFilterCategory(key)}
+            className={cn(
+              'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
+              filterCategory === key
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : `${color} bg-transparent hover:bg-muted`
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-2">
@@ -284,9 +310,16 @@ const Cases = () => {
                     </p>
                   </div>
 
-                  {/* ── تذييل البطاقة: حالة + نوع + محكمة ── */}
+                  {/* ── تذييل البطاقة: حالة + تصنيف + نوع ── */}
                   <div className="flex items-center gap-2 px-3 pb-2.5 flex-wrap">
                     <StatusBadge status={c.status} />
+                    {(c as any).case_category && (c as any).case_category !== 'موضوعي' && (
+                      <Badge variant="outline" className={cn('text-[10px] h-5 px-1.5 border',
+                        (c as any).case_category === 'تنفيذي' ? 'border-emerald-300 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20' :
+                        (c as any).case_category === 'تبليغي' ? 'border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20' :
+                        'border-violet-300 text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20'
+                      )}>{(c as any).case_category}</Badge>
+                    )}
                     {(c as {case_type?:string}).case_type && (
                       <Badge variant="secondary" className="text-[10px] h-5 px-1.5">
                         {(c as {case_type:string}).case_type}
@@ -358,6 +391,13 @@ const Cases = () => {
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <StatusBadge status={c.status} />
+                          {(c as any).case_category && (c as any).case_category !== 'موضوعي' && (
+                            <Badge variant="outline" className={cn('text-[10px] px-1.5 border',
+                              (c as any).case_category === 'تنفيذي' ? 'border-emerald-300 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20' :
+                              (c as any).case_category === 'تبليغي' ? 'border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20' :
+                              'border-violet-300 text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20'
+                            )}>{(c as any).case_category}</Badge>
+                          )}
                           {isPendingScrape(c) && (
                             <Badge variant="outline" className="text-[10px] px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
                               <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
