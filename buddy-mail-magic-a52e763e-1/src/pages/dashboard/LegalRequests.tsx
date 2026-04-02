@@ -16,6 +16,14 @@ interface CaseSummary {
   status: string;
 }
 
+interface ApiCase {
+  id: string;
+  case_number: string;
+  court?: string;
+  status: string;
+  clients?: { full_name?: string };
+}
+
 export default function LegalRequests() {
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -24,8 +32,14 @@ export default function LegalRequests() {
   const { data: cases = [], isLoading } = useQuery<CaseSummary[]>({
     queryKey: ["cases-for-requests"],
     queryFn: async () => {
-      const res = await apiGet<{ cases: CaseSummary[] }>("/api/cases?status=active&limit=200");
-      return res.cases ?? [];
+      const res = await apiGet<{ data: ApiCase[] }>("/api/cases?status=active");
+      return (res.data ?? []).map((c) => ({
+        id: c.id,
+        case_number: c.case_number,
+        court: c.court,
+        status: c.status,
+        client_name: c.clients?.full_name,
+      }));
     },
   });
 
