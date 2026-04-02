@@ -4,6 +4,36 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
+/* ── Migration: إضافة عمود faq إن لم يكن موجوداً ── */
+(async () => {
+  try {
+    await dbQuery(
+      `ALTER TABLE articles ADD COLUMN IF NOT EXISTS faq JSONB DEFAULT '[]'::jsonb`
+    );
+    console.log("[migration] articles.faq column ensured ✓");
+  } catch (err: any) {
+    console.warn("[migration] faq column:", err.message);
+  }
+})();
+
+/* ── ISR: إخطار Next.js بتحديث فوري للمقال ── */
+async function revalidateBlog(slug?: string) {
+  const BLOG_URL  = process.env.BLOG_URL  || "http://localhost:3002";
+  const SECRET    = process.env.REVALIDATE_SECRET || "mahama-revalidate-2025";
+  try {
+    const res = await fetch(`${BLOG_URL}/api/revalidate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: SECRET, slug }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const json = await res.json();
+    console.log(`[ISR] revalidate${slug ? " /blog/" + slug : " /blog"} →`, json.revalidated);
+  } catch (err: any) {
+    console.warn("[ISR] revalidate failed (non-blocking):", err.message);
+  }
+}
+
 router.get("/articles", async (req, res) => {
   try {
     const { status, category, slug, limit: lim } = req.query;
@@ -52,6 +82,119 @@ router.get("/articles/:id", async (req, res) => {
     res.json({ data: row });
   } catch (err: any) {
     res.status(500).json({ error: "Internal error" });
+  }
+});
+
+/* ── POST /articles — إنشاء مقال جديد ── */
+router.post("/articles", requireAuth, async (req, res) => {
+  try {
+    const {
+      title, slug, content, excerpt, cover_image, status = "draft",
+      category, tags, reading_time, seo_title, seo_description,
+      schema_type = "Article", faq, published_at,
+    } = req.body;
+
+    if (!title || !slug) return res.status(400).json({ error: "title and slug are required" });
+
+    const existing = await dbSelectOne(`SELECT id FROM articles WHERE slug = $1`, [slug]);
+    if (existing) return res.status(409).json({ error: "slug already exists" });
+
+    const now = new Date().toISOString();
+    const pub  = status === "published" ? (published_at || now) : null;
+
+    const row = await dbInsert("articles", {
+      title, slug, content, excerpt, cover_image,
+      status, category,
+      tags: Array.isArray(tags) ? tags : [],
+      reading_time: reading_time || 5,
+      seo_title: seo_title || title,
+      seo_description: seo_description || excerpt,
+      schema_type,
+      faq: faq || [],
+      published_at: pub,
+      created_at: now,
+      updated_at: now,
+    });
+
+    if (status === "published") revalidateBlog(slug);
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/articles POST]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ── PUT /articles/:id — تعديل مقال ── */
+router.put("/articles/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = await dbSelectOne(
+      `SELECT * FROM articles WHERE id = $1 OR slug = $1`, [id]
+    );
+    if (!existing) return res.status(404).json({ error: "Not found" });
+
+    const {
+      title, slug, content, excerpt, cover_image, status,
+      category, tags, reading_time, seo_title, seo_description,
+      schema_type, faq, published_at,
+    } = req.body;
+
+    const wasPublished = existing.status === "published";
+    const willPublish  = status === "published";
+
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (title         !== undefined) updates.title           = title;
+    if (slug          !== undefined) updates.slug            = slug;
+    if (content       !== undefined) updates.content         = content;
+    if (excerpt       !== undefined) updates.excerpt         = excerpt;
+    if (cover_image   !== undefined) updates.cover_image     = cover_image;
+    if (status        !== undefined) updates.status          = status;
+    if (category      !== undefined) updates.category        = category;
+    if (tags          !== undefined) updates.tags            = Array.isArray(tags) ? tags : [];
+    if (reading_time  !== undefined) updates.reading_time    = reading_time;
+    if (seo_title     !== undefined) updates.seo_title       = seo_title;
+    if (seo_description !== undefined) updates.seo_description = seo_description;
+    if (schema_type   !== undefined) updates.schema_type     = schema_type;
+    if (faq           !== undefined) updates.faq             = faq;
+    if (willPublish && !wasPublished) updates.published_at   = published_at || new Date().toISOString();
+
+    const row = await dbUpdate("articles", updates, "id = $1", [existing.id]);
+    const targetSlug = (slug || existing.slug) as string;
+    if (willPublish || wasPublished) revalidateBlog(targetSlug);
+
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/articles PUT]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ── DELETE /articles/:id — حذف مقال ── */
+router.delete("/articles/:id", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const existing = await dbSelectOne(`SELECT slug, status FROM articles WHERE id = $1`, [id]);
+    if (!existing) return res.status(404).json({ error: "Not found" });
+
+    await dbDelete("articles", "id = $1", [id]);
+    if (existing.status === "published") revalidateBlog();
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/articles DELETE]", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ── POST /articles/:id/revalidate — تحديث فوري يدوي ── */
+router.post("/articles/:id/revalidate", requireAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const article = await dbSelectOne(`SELECT slug FROM articles WHERE id = $1`, [id]);
+    if (!article) return res.status(404).json({ error: "Not found" });
+    await revalidateBlog(article.slug as string);
+    res.json({ success: true, slug: article.slug });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
   }
 });
 

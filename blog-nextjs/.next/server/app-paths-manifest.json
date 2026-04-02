@@ -1,3 +1,6 @@
 {
-  "/blog/page": "app/blog/page.js"
+  "/blog/rss.xml/route": "app/blog/rss.xml/route.js",
+  "/sitemap.xml/[[...__metadata_id__]]/route": "app/sitemap.xml/[[...__metadata_id__]]/route.js",
+  "/robots.txt/route": "app/robots.txt/route.js",
+  "/api/revalidate/route": "app/api/revalidate/route.js"
 }
