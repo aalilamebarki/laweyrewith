@@ -2,7 +2,7 @@
  * CaseRequestsTab — تبويب الطلبات القانونية
  * يُولِّد ملفات Word لـ 6 أنواع من الطلبات القانونية الشائعة لدى المحامين المغاربة
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   Select,
   SelectContent,
@@ -35,6 +41,7 @@ import {
   Loader2,
   ChevronLeft,
   FileText,
+  Eye,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
@@ -211,6 +218,12 @@ export function CaseRequestsTab({ caseId }: Props) {
   const [letterheadId, setLetterheadId] = useState<string>("");
   const [generating, setGenerating] = useState(false);
 
+  // معاينة الوثيقة
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState<string>("");
+  const [previewing, setPreviewing] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
   // اختيار الترويسة الأولى تلقائياً عند التحميل
   useEffect(() => {
     if (letterheads.length > 0 && !letterheadId) {
@@ -266,6 +279,37 @@ export function CaseRequestsTab({ caseId }: Props) {
       ...prev,
       [key]: prev[key] === "true" ? "false" : "true",
     }));
+  }
+
+  // معاينة الوثيقة قبل التحميل
+  async function handlePreview() {
+    if (!dialogCard || !prefill) return;
+    setPreviewing(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      const res = await fetch("/api/requests/preview", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: token ? `Bearer ${token}` : "",
+        },
+        body: JSON.stringify({
+          caseId,
+          requestType: dialogCard.type,
+          prefillData: prefill,
+          extras,
+          letterheadId,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.html) throw new Error(json?.error || "فشل توليد المعاينة");
+      setPreviewHtml(json.html as string);
+      setPreviewOpen(true);
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ", description: err.message });
+    } finally {
+      setPreviewing(false);
+    }
   }
 
   // توليد الملف (من dialog)
@@ -530,7 +574,7 @@ export function CaseRequestsTab({ caseId }: Props) {
           <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse">
             <Button
               onClick={handleGenerate}
-              disabled={generating}
+              disabled={generating || previewing}
               className="gap-1.5"
             >
               {generating ? (
@@ -538,18 +582,72 @@ export function CaseRequestsTab({ caseId }: Props) {
               ) : (
                 <FileDown className="h-4 w-4" />
               )}
-              {generating ? "جاري الإنشاء..." : "تحميل بصيغة Word"}
+              {generating ? "جاري الإنشاء..." : "تحميل Word"}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handlePreview}
+              disabled={generating || previewing || !prefill}
+              className="gap-1.5"
+            >
+              {previewing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+              {previewing ? "جاري التحميل..." : "معاينة"}
             </Button>
             <Button
               variant="outline"
               onClick={() => setDialogCard(null)}
-              disabled={generating}
+              disabled={generating || previewing}
             >
               إلغاء
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── نافذة المعاينة ── */}
+      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
+        <SheetContent
+          side="bottom"
+          className="h-[92dvh] flex flex-col p-0 gap-0"
+          dir="rtl"
+        >
+          {/* رأس النافذة */}
+          <SheetHeader className="flex flex-row items-center justify-between px-4 py-3 border-b shrink-0 gap-3">
+            <SheetTitle className="text-base font-bold flex items-center gap-2">
+              <Eye className="h-4 w-4 text-muted-foreground" />
+              معاينة: {dialogCard?.label}
+            </SheetTitle>
+            <div className="flex items-center gap-2 mr-auto">
+              <Button
+                size="sm"
+                onClick={() => { setPreviewOpen(false); handleGenerate(); }}
+                disabled={generating}
+                className="gap-1.5 h-8"
+              >
+                {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileDown className="h-3.5 w-3.5" />}
+                {generating ? "جاري الإنشاء..." : "تحميل Word"}
+              </Button>
+            </div>
+          </SheetHeader>
+
+          {/* جسم المعاينة — iframe يعرض HTML الوثيقة */}
+          <div className="flex-1 overflow-hidden bg-gray-100 dark:bg-zinc-900 p-3">
+            <div className="h-full max-w-3xl mx-auto bg-white shadow-lg rounded overflow-hidden">
+              <iframe
+                ref={iframeRef}
+                title="معاينة الطلب"
+                className="w-full h-full border-0"
+                srcDoc={previewHtml}
+                sandbox="allow-same-origin"
+              />
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

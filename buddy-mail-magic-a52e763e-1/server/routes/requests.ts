@@ -410,6 +410,49 @@ router.get("/prefill/:caseId", async (req, res) => {
   }
 });
 
+// ── POST /api/requests/preview — إرجاع HTML الطلب للمعاينة ─────────────────
+router.post("/preview", async (req, res) => {
+  const userId = req.user!.userId;
+  const { caseId, requestType, prefillData, extras = {}, letterheadId } = req.body as {
+    caseId: string;
+    requestType: RequestType;
+    prefillData: PrefillData;
+    extras: Record<string, string>;
+    letterheadId?: string;
+  };
+
+  if (!caseId || !requestType || !REQUEST_META[requestType]) {
+    return res.status(400).json({ error: "بيانات غير مكتملة" });
+  }
+
+  const caseRow = await dbSelectOne<any>(
+    `SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`,
+    [caseId, userId]
+  );
+  if (!caseRow) return res.status(403).json({ error: "Forbidden" });
+
+  try {
+    let finalPrefill = { ...prefillData };
+    if (letterheadId) {
+      const lh = await dbSelectOne<any>(
+        `SELECT lawyer_name, city, phone, fax FROM letterheads WHERE id = $1 AND user_id = $2`,
+        [letterheadId, userId]
+      );
+      if (lh) {
+        if (lh.lawyer_name) finalPrefill.lawyerName = lh.lawyer_name;
+        if (lh.city) finalPrefill.city = lh.city;
+        if (lh.phone) finalPrefill.lawyerPhone = lh.phone;
+        if (lh.fax) finalPrefill.lawyerFax = lh.fax;
+      }
+    }
+    const meta = REQUEST_META[requestType];
+    const html = buildRequestHtml(meta, finalPrefill, extras);
+    res.json({ html });
+  } catch (err: any) {
+    res.status(500).json({ error: "فشل توليد المعاينة", detail: err.message });
+  }
+});
+
 // ── POST /api/requests/generate ─────────────────────────────────────────────
 router.post("/generate", async (req, res) => {
   const userId = req.user!.userId;
