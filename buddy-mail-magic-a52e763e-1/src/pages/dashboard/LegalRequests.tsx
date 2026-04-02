@@ -5,7 +5,7 @@ import { FileText, Gavel, Search, Send } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import CaseRequestsTab from "@/components/cases/CaseRequestsTab";
+import { CaseRequestsTab } from "@/components/cases/CaseRequestsTab";
 
 interface CaseSummary {
   id: string;
