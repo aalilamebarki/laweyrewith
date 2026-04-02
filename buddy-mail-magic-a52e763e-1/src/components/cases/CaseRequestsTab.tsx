@@ -293,17 +293,23 @@ export function CaseRequestsTab({ caseId }: Props) {
         }),
       });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "فشل إنشاء الملف" }));
-        throw new Error(err.error || "فشل إنشاء الملف");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json) {
+        throw new Error(json?.error || "فشل إنشاء الملف");
       }
 
-      const blob = await res.blob();
+      // فك ترميز base64 → Uint8Array → Blob لتجنب أي تلف في البيانات من gzip/proxy
+      const raw = atob(json.base64 as string);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const blob = new Blob([bytes], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const safeNum = (prefill.caseNumber || "").replace(/[/\\:]/g, "-");
       a.href = url;
-      a.download = `${dialogCard.label} — ${safeNum}.docx`;
+      a.download = (json.filename as string) || `${dialogCard.label}.docx`;
       document.body.appendChild(a);
       a.click();
       a.remove();

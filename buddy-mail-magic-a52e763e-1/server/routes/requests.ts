@@ -463,12 +463,12 @@ router.post("/generate", async (req, res) => {
     const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
     const filename = `${meta.label} — ${safeNum}.docx`;
 
-    res.set({
-      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="${encodeURIComponent(filename)}"`,
-      "Content-Length": buffer.length.toString(),
+    // إرسال base64 بدلاً من binary — يتجاوز أي ضغط gzip أو proxy يُفسد الـ bytes
+    res.json({
+      base64: buffer.toString("base64"),
+      filename,
+      size: buffer.length,
     });
-    res.send(buffer);
   } catch (err: any) {
     console.error("[requests/generate]", err.message);
     res.status(500).json({ error: "فشل إنشاء الملف", detail: err.message });

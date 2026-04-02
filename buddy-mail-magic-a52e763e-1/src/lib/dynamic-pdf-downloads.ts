@@ -241,12 +241,18 @@ const htmlToDocxBlob = async (html: string, filename?: string): Promise<Blob> =>
     body: JSON.stringify({ html, filename }),
   });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => 'Unknown error');
-    throw new Error(`HTML→DOCX conversion failed: ${errText}`);
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json) {
+    throw new Error(json?.error || 'HTML→DOCX conversion failed');
   }
 
-  return res.blob();
+  // فك ترميز base64 → Uint8Array → Blob لتجنب أي تلف في البيانات من gzip/proxy
+  const raw = atob(json.base64 as string);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return new Blob([bytes], {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  });
 };
 
 export const downloadFeeStatementDocx = async (statement: FeeStatementRecord) => {

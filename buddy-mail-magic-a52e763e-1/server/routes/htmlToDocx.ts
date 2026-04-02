@@ -188,12 +188,12 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     const docxBuffer = await patchDocx(rawBuffer);
     const outName    = filename || 'document.docx';
 
-    res.set({
-      'Content-Type':        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'Content-Disposition': `attachment; filename="${encodeURIComponent(outName)}"`,
-      'Content-Length':      docxBuffer.length.toString(),
+    // إرسال base64 JSON بدلاً من binary — يتجاوز أي ضغط gzip أو proxy يُفسد الـ bytes
+    res.json({
+      base64: (docxBuffer as Buffer).toString('base64'),
+      filename: outName,
+      size: docxBuffer.length,
     });
-    res.send(docxBuffer);
 
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
