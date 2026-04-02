@@ -20,7 +20,7 @@ import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
   Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search,
-  Link2, Unlink, ExternalLink
+  Link2, Unlink, ExternalLink, UserPlus, UserCheck
 } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -149,6 +149,12 @@ const CaseDetail = () => {
   const [changeClientSaving, setChangeClientSaving] = useState(false);
   // تحذير عند اختيار موكل غير موجود في أطراف الملف
   const [mismatchPending, setMismatchPending] = useState<{ id: string; full_name: string } | null>(null);
+  // ── إضافة موكل جديد من نافذة الربط ──
+  const [showAddClientForm, setShowAddClientForm] = useState(false);
+  const [newClientName, setNewClientName] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
+  const [newClientCin, setNewClientCin] = useState('');
+  const [addingNewClient, setAddingNewClient] = useState(false);
 
   // ── مطابقة ذكية للأسماء العربية ──────────────────────────────────
   // تتعامل مع: اختلاف الترتيب، الجسيمات المتصلة (بنمحمد = بن محمد)،
@@ -243,11 +249,36 @@ const CaseDetail = () => {
 
   const openChangeClient = async () => {
     setClientSearch('');
+    setShowAddClientForm(false);
+    setNewClientName(''); setNewClientPhone(''); setNewClientCin('');
     try {
       const res = await apiGet<{ data: any[] }>('/api/crud/clients?limit=500');
       setAllClients(res.data || []);
     } catch { toast.error('خطأ في جلب قائمة الموكلين'); }
     setChangeClientOpen(true);
+  };
+
+  // ── إنشاء موكل جديد وربطه بالملف مباشرةً ──
+  const createAndLinkNewClient = async () => {
+    if (!newClientName.trim()) { toast.error('الاسم مطلوب'); return; }
+    setAddingNewClient(true);
+    try {
+      const { data: newClient } = await apiPost<{ data: { id: string; full_name: string } }>('/api/crud/clients', {
+        full_name: newClientName.trim(),
+        phone: newClientPhone.trim() || null,
+        cin: newClientCin.trim() || null,
+      });
+      if (!newClient?.id) throw new Error('فشل إنشاء سجل الموكل');
+      await apiPut(`/api/crud/cases/${id}`, { client_id: newClient.id });
+      toast.success(`تم إضافة "${newClient.full_name}" كموكل للملف`);
+      setChangeClientOpen(false);
+      setShowAddClientForm(false);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.message || 'خطأ في إضافة الموكل');
+    } finally {
+      setAddingNewClient(false);
+    }
   };
 
   const linkNewClient = async (clientId: string, force = false) => {
@@ -1617,8 +1648,8 @@ const CaseDetail = () => {
           )}
 
           {/* قائمة الموكلين */}
-          {!mismatchPending && (
-            <div className="max-h-64 overflow-y-auto space-y-1 mt-1">
+          {!mismatchPending && !showAddClientForm && (
+            <div className="max-h-56 overflow-y-auto space-y-1 mt-1">
               {allClients
                 .filter(c => {
                   if (!clientSearch.trim()) return true;
@@ -1631,7 +1662,7 @@ const CaseDetail = () => {
                 })
                 .map(c => {
                   const inParties = clientIsInParties(c.full_name);
-                  const isCurrent = caseData?.client_id === c.id;
+                  const isCurrent = (caseData as any)?.client_id === c.id;
                   return (
                     <button
                       key={c.id}
@@ -1668,13 +1699,86 @@ const CaseDetail = () => {
                   );
                 })}
               {allClients.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-8">لا يوجد موكلون في القائمة</p>
+                <p className="text-center text-sm text-muted-foreground py-4">لا يوجد موكلون في القائمة</p>
               )}
             </div>
           )}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setChangeClientOpen(false)}>إغلاق</Button>
+          {/* ── نموذج إضافة موكل جديد ── */}
+          {!mismatchPending && showAddClientForm && (
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">الاسم الكامل *</Label>
+                <Input
+                  value={newClientName}
+                  onChange={e => setNewClientName(e.target.value)}
+                  placeholder="اسم الموكل..."
+                  autoFocus
+                  disabled={addingNewClient}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">رقم الهاتف</Label>
+                  <Input
+                    value={newClientPhone}
+                    onChange={e => setNewClientPhone(e.target.value)}
+                    placeholder="0600000000"
+                    dir="ltr"
+                    disabled={addingNewClient}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">رقم البطاقة</Label>
+                  <Input
+                    value={newClientCin}
+                    onChange={e => setNewClientCin(e.target.value)}
+                    placeholder="ب. الوطنية..."
+                    disabled={addingNewClient}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 flex-wrap">
+            {!showAddClientForm ? (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 mr-auto"
+                  onClick={() => { setShowAddClientForm(true); setClientSearch(''); }}
+                  disabled={changeClientSaving}
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  إضافة موكل جديد
+                </Button>
+                <Button variant="outline" onClick={() => setChangeClientOpen(false)}>إغلاق</Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAddClientForm(false)}
+                  disabled={addingNewClient}
+                >
+                  رجوع
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={createAndLinkNewClient}
+                  disabled={addingNewClient || !newClientName.trim()}
+                  className="gap-1.5"
+                >
+                  {addingNewClient
+                    ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />جاري الإضافة...</>
+                    : <><UserCheck className="h-3.5 w-3.5" />إضافة وربط بالملف</>
+                  }
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
