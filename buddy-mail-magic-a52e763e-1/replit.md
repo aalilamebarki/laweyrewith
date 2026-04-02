@@ -3,6 +3,20 @@
 ## Overview
 A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with React + Vite on the frontend, Express + Neon PostgreSQL on the backend, and a separate FastAPI scraper service for the Moroccan court portal.
 
+## SEO / GEO Layer (2025)
+### New Files
+- **`src/lib/contentService.ts`** — CMS-ready API abstraction layer. Swap `VITE_CMS_ADAPTER` env var to `sanity`, `contentful`, or `strapi` to switch backends. In-memory cache (1 min TTL). Exposes `listArticles`, `getArticle`, `getRelated`.
+- **`src/lib/articleSchema.ts`** — Dynamic JSON-LD builder. Generates: `Article`, `FAQPage`, `BreadcrumbList`, `Organization`, `WebSite`, `WebPage` schemas per article.
+- **`src/components/article/ArticleRenderer.tsx`** — Smart HTML renderer with entity recognition (legal terms → internal/Wikipedia links), image lazy-loading with explicit dimensions (CLS prevention), heading ID injection for ToC.
+- **`src/components/article/RelatedArticlesGrid.tsx`** — Semantic related articles with tag-based relevance scoring and proper `<article role="listitem">` markup.
+- **`src/components/article/TagsCloud.tsx`** — Tag and entity navigation component. Tags link to `/blog?tag=X`, external entities get `rel="noopener noreferrer"`.
+
+### Updated Files
+- **`src/components/SEOHead.tsx`** — Added: `imageWidth/Height/Alt` for OG, `author/section/tags` for article OG, `preloadImage` for LCP, Twitter `image:alt`, expanded robots meta, `twitter:site`.
+- **`index.html`** — DNS prefetch for Google Fonts + Unsplash, preload strategy for IBM Plex Sans Arabic (font-display: swap via Google), theme-color for dark mode, inline critical font-family CSS.
+- **`src/index.css`** — Entity link styles, GEO lead emphasis, skip-to-content (WCAG 2.2), speakable markers, CLS-safe cover skeleton, improved print styles.
+- **`src/pages/BlogArticle.tsx`** — Uses ContentService (not raw apiGet), buildAllArticleSchemas, ArticleRenderer, RelatedArticlesGrid, TagsCloud, preloadImage, skip-to-content link, full article/section/author OG tags.
+
 ## Architecture
 
 ### Frontend (port 5000)
