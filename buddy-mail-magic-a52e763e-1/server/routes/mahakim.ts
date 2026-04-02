@@ -732,26 +732,44 @@ export async function saveScraperResult(
           sort_order: i,
         }));
 
-      // استثناء الموكل من قائمة الخصوم لتحديد opposing_party
+      // ── تحديد opposing_party بناءً على صفة الموكل المعاكسة ──
       const normalizeForMatch = (s: string) =>
         s.replace(/\s+/g, " ").trim().toLowerCase();
       const clientNameNorm = normalizeForMatch(existingClientName);
 
-      // الخصوم الفعليون: نستثني الموكل وأي طرف اسمه مطابق لاسمه
-      const trueOpponents = newOpponents.filter((o: any) => {
-        if (!existingClientName) return true; // لا موكل → جميع الأطراف
-        const oNorm = normalizeForMatch(o.name || "");
-        // مطابقة تامة أو تحتوي الاسم الكامل للموكل
-        if (oNorm === clientNameNorm) return false;
-        if (clientNameNorm.length > 4 && oNorm.includes(clientNameNorm)) return false;
-        return true;
-      });
+      // 1) نجد الموكل ضمن الأطراف لمعرفة صفته (plaintiff / defendant)
+      let clientPartyType: string | null = null;
+      if (existingClientName) {
+        const clientParty = newOpponents.find((o: any) => {
+          const oNorm = normalizeForMatch(o.name || "");
+          return oNorm === clientNameNorm ||
+            (clientNameNorm.length > 4 && oNorm.includes(clientNameNorm));
+        });
+        clientPartyType = clientParty?.party_type || null;
+      }
 
-      // أولوية: أول "defendant" من الخصوم الفعليين، ثم أول طرف منهم، ثم null
-      const firstDefendant =
-        trueOpponents.find((o: any) => o.party_type === "defendant") ||
-        trueOpponents[0] ||
-        null;
+      // 2) الخصوم الفعليون = الأطراف التي تحمل الصفة المعاكسة لصفة الموكل
+      //    أو إذا لم نعرف صفة الموكل: كل الأطراف ما عدا الموكل
+      let trueOpponents: any[];
+      if (clientPartyType === "defendant") {
+        // الموكل مدعى عليه → الضد هم المدعون (plaintiff)
+        trueOpponents = newOpponents.filter((o: any) => o.party_type === "plaintiff");
+      } else if (clientPartyType === "plaintiff") {
+        // الموكل مدعي → الضد هم المدعى عليهم (defendant)
+        trueOpponents = newOpponents.filter((o: any) => o.party_type === "defendant");
+      } else {
+        // لا نعرف صفة الموكل: نستثني الموكل بالاسم فقط
+        trueOpponents = newOpponents.filter((o: any) => {
+          if (!existingClientName) return true;
+          const oNorm = normalizeForMatch(o.name || "");
+          if (oNorm === clientNameNorm) return false;
+          if (clientNameNorm.length > 4 && oNorm.includes(clientNameNorm)) return false;
+          return true;
+        });
+      }
+
+      // 3) أول طرف من الخصوم الفعليين كـ opposing_party
+      const firstOpponent = trueOpponents[0] || null;
 
       if (newOpponents.length > 0) {
         await dbQuery("DELETE FROM case_opponents WHERE case_id=$1", [caseId]);
@@ -760,12 +778,12 @@ export async function saveScraperResult(
             console.warn("[neon] case_opponents insert:", e.message)
           );
         }
-        console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
-        if (firstDefendant) {
-          await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
-          console.log(`[neon] opposing_party ← "${firstDefendant.name}"`);
+        console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف (موكل: ${clientPartyType || "غير محدد"})`);
+        if (firstOpponent) {
+          await dbUpdate("cases", { id: caseId }, { opposing_party: firstOpponent.name });
+          console.log(`[neon] opposing_party ← "${firstOpponent.name}"`);
         } else if (existingClientName) {
-          console.log(`[neon] ℹ️ لم يُحدَّد opposing_party — جميع الأطراف من جهة الموكل`);
+          console.log(`[neon] ℹ️ لم يُحدَّد opposing_party — لا أطراف بصفة معاكسة للموكل`);
         }
       }
     }
