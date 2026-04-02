@@ -12,7 +12,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const UPLOADS_ROOT = path.resolve(__dirname, "../../../uploads");
+const UPLOADS_ROOT = path.resolve(__dirname, "../../uploads");
 
 const require = createRequire(import.meta.url);
 const HTMLtoDOCX = require("html-to-docx") as (
@@ -63,7 +63,8 @@ async function repackDocx(rawBuf: Buffer): Promise<Buffer> {
 // يستخدم ملف الترويسة المُحمَّل كقاعدة ويُضيف محتوى الطلب تحته
 async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Promise<Buffer> {
   try {
-    const fullPath = path.resolve(UPLOADS_ROOT, templatePath.replace(/^\//, ""));
+    // template_path = اسم الملف داخل مجلد letterhead-templates فقط
+    const fullPath = path.resolve(UPLOADS_ROOT, "letterhead-templates", path.basename(templatePath));
     if (!fullPath.startsWith(UPLOADS_ROOT) || !fs.existsSync(fullPath)) {
       return repackDocx(contentBuf); // لا يوجد ملف — عودة للسلوك الافتراضي
     }

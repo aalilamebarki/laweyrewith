@@ -214,13 +214,20 @@ const Letterheads = () => {
     setShowForm(true);
 
     try {
-      const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await storageFrom('letterhead-templates').upload(path, nextFile, { upsert: false });
+      const uploadHint = `${user.id}/${crypto.randomUUID()}.${ext}`;
+      const { data: uploadData, error } = await storageFrom('letterhead-templates').upload(uploadHint, nextFile, { upsert: false });
       if (error) throw error;
 
+      // استخدام المسار الفعلي الذي أعاده الخادم — نحذف البادئة "letterhead-templates/"
+      // لأن template_path يخزّن المسار داخل المجلد فقط (اسم الملف)
+      const rawPath = uploadData?.path || `letterhead-templates/${Date.now()}-${nextFile.name}`;
+      const actualPath = rawPath.startsWith('letterhead-templates/')
+        ? rawPath.slice('letterhead-templates/'.length)
+        : rawPath;
+
       const oldPendingPath = pendingTemplatePath;
-      writeStoredDraft({ ...fields, pendingTemplatePath: path, pendingTemplateName: nextFile.name, showForm: true });
-      setPendingTemplatePath(path);
+      writeStoredDraft({ ...fields, pendingTemplatePath: actualPath, pendingTemplateName: nextFile.name, showForm: true });
+      setPendingTemplatePath(actualPath);
       setPendingTemplateName(nextFile.name);
 
       // Auto-extract letterhead info AND parse structure
@@ -257,7 +264,7 @@ const Letterheads = () => {
         toast({ title: 'تم تجهيز ملف الترويسة', variant: 'success' });
       }
 
-      if (oldPendingPath && oldPendingPath !== path) cleanupPendingUpload(oldPendingPath);
+      if (oldPendingPath && oldPendingPath !== actualPath) cleanupPendingUpload(oldPendingPath);
     } catch (error: unknown) {
       writeStoredDraft(draftBeforeUpload);
       setTemplateFile(null);
