@@ -334,13 +334,40 @@ const CaseDetail = () => {
           return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.70;
         };
         const ids = new Set<string>();
+        let autoAssignMatch: { party: Party; client: any } | null = null;
         loadedOpponents.forEach(p => {
           const matched = (clientsRes.data as any[]).find(
             (c: any) => bagMatch(c.full_name, p.name)
           );
-          if (matched) ids.add(p.id);
+          if (matched) {
+            ids.add(p.id);
+            if (!autoAssignMatch) autoAssignMatch = { party: p, client: matched };
+          }
         });
         setClientPartyIds(ids);
+
+        // ── تعيين تلقائي للموكل إذا كان الملف بدون موكل وهناك مطابق ──
+        if (!caseRes.data.client_id && autoAssignMatch) {
+          const { party: ap, client: ac } = autoAssignMatch as { party: Party; client: any };
+          const clientIds = new Set([ap.id]);
+          const opposingNames = loadedOpponents
+            .filter(o => !clientIds.has(o.id) && (o.party_type as string) !== 'lawyer')
+            .map(o => o.name);
+          // اختصار: أول اسمين مع "و"
+          const opposingLabel = opposingNames.length === 1
+            ? opposingNames[0]
+            : opposingNames.slice(0, 2).join(' و ') + (opposingNames.length > 2 ? ' وآخرون' : '');
+          try {
+            await apiPut(`/api/crud/cases/${id}`, {
+              client_id: ac.id,
+              ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+            });
+            // إعادة تحميل بيانات الملف بعد التعيين التلقائي
+            const refreshed = await apiGet<{ data: any }>(`/api/crud/cases/${id}`);
+            if (refreshed.data) setCaseData(refreshed.data);
+            toast.success(`تم تعيين «${ac.full_name}» كموكل للملف تلقائياً`, { duration: 3000 });
+          } catch { /* غير حرج — يمكن للمستخدم التعيين يدوياً */ }
+        }
       }
       setLoading(false);
     } catch {

@@ -307,14 +307,16 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     onClientPartyIdsChange?.(ids, parties);
 
     // اقتراح: إذا وُجد موكل مطابق ولم يُعيَّن بعد → اعرض تنبيهاً للمستخدم
+    // ملاحظة: لا نُعيد تعيين suggestionDismissed=false هنا لتفادي إعادة ظهور البانر بعد
+    // أن يوافق المستخدم على التعيين وقبل أن تُحدَّث الـ prop من الأب (race condition)
     if (firstMatch && !currentClientId) {
       setSuggestedMatch(firstMatch);
-      setSuggestionDismissed(false);
+      // نُبقي على قيمة suggestionDismissed الحالية (لا نُعيد تعيينها)
     } else {
       setSuggestedMatch(null);
+      setSuggestionDismissed(false); // إعادة ضبط فقط عندما لا يوجد تطابق أو تم التعيين
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parties, userClients]);
+  }, [parties, userClients, currentClientId]);
 
   const isClient = (p: Party) => clientPartyIds.has(p.id);
 
