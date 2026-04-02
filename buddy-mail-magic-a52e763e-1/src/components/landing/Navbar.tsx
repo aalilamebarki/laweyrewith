@@ -43,8 +43,8 @@ const Navbar = () => {
         : 'bg-transparent'
     }`}>
       <div className="container mx-auto px-4 flex items-center justify-between h-16 md:h-20">
-        <SmartLink to="/" className="order-2 md:order-1 flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
+        <SmartLink to="/" className="flex items-center gap-2.5 shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center shrink-0">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="text-lg font-bold text-foreground">محاماة ذكية</span>
@@ -82,8 +82,9 @@ const Navbar = () => {
         </div>
 
         <button
-          className="order-1 md:hidden p-2 rounded-lg hover:bg-accent"
+          className="md:hidden p-2 rounded-lg hover:bg-accent shrink-0"
           onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label="القائمة"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

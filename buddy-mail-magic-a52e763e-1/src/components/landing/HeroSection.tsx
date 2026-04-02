@@ -13,10 +13,12 @@ const HeroSection = () => {
 
   return (
     <section ref={ref} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden">
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.03] via-background to-background" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full bg-primary/[0.04] blur-[120px]" />
-        <div className="absolute bottom-0 right-0 w-[600px] h-[600px] rounded-full bg-legal-gold/[0.05] blur-[100px]" />
+        <div className="absolute top-0 inset-x-0 flex justify-center overflow-hidden">
+          <div className="w-[min(800px,100vw)] h-[800px] rounded-full bg-primary/[0.04] blur-[120px] shrink-0" />
+        </div>
+        <div className="absolute bottom-0 end-0 w-[min(600px,60vw)] h-[min(600px,60vw)] rounded-full bg-legal-gold/[0.05] blur-[100px]" />
         <div className="absolute inset-0 opacity-[0.03]"
           style={{
             backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
@@ -25,9 +27,9 @@ const HeroSection = () => {
         />
       </div>
 
-      <motion.div style={{ opacity, y }} className="container mx-auto px-4 relative z-10 pt-20">
+      <motion.div style={{ opacity, y }} className="w-full container mx-auto px-4 relative z-10 pt-20">
         <div className="max-w-4xl mx-auto text-center space-y-8">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
             <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/20 hover:bg-legal-gold/15 px-4 py-1.5 text-xs font-medium rounded-full">
               <Landmark className="h-3 w-3 ml-1.5" />
               محتوى قانوني مغربي بمعايير عالمية
@@ -35,9 +37,9 @@ const HeroSection = () => {
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35, duration: 0.7 }}
+            transition={{ delay: 0.35, duration: 0.6 }}
             className="text-4xl sm:text-5xl md:text-7xl font-bold leading-[1.1] text-foreground"
           >
             افهم القانون
@@ -48,20 +50,20 @@ const HeroSection = () => {
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
-            className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
+            className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed px-4 sm:px-0"
           >
             مقالات معمّقة، تحليلات دقيقة، وأدوات ذكية تضع المعرفة القانونية 
             المغربية في متناول الجميع — بلا تعقيد.
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ delay: 0.65 }}
-            className="flex flex-col sm:flex-row gap-3 justify-center items-center"
+            className="flex flex-col sm:flex-row gap-3 justify-center items-center px-4 sm:px-0"
           >
             <Link to="/ai-consultation">
               <Button size="lg" className="rounded-full px-8 gap-2 text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">

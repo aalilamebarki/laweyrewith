@@ -615,11 +615,13 @@ const BlogArticle = () => {
 
         {/* ═══ ARTICLE HERO ═══ */}
         <section className="relative overflow-hidden">
-          <div className="absolute inset-0 opacity-[0.02]" style={{
-            backgroundImage: `radial-gradient(circle, hsl(var(--foreground)) 1px, transparent 1px)`,
-            backgroundSize: '40px 40px',
-          }} />
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/[0.03] rounded-full -translate-y-1/2 translate-x-1/3 blur-[100px]" />
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute inset-0 opacity-[0.02]" style={{
+              backgroundImage: `radial-gradient(circle, hsl(var(--foreground)) 1px, transparent 1px)`,
+              backgroundSize: '40px 40px',
+            }} />
+            <div className="absolute top-0 end-0 w-[min(500px,60vw)] h-[min(500px,60vw)] bg-primary/[0.03] rounded-full -translate-y-1/3 blur-[100px]" />
+          </div>
 
           <div className="relative container mx-auto px-4 pt-8 sm:pt-12 pb-2">
             <div className="max-w-4xl mx-auto">
@@ -650,9 +652,9 @@ const BlogArticle = () => {
 
               {/* Title */}
               <motion.h1
-                initial={{ opacity: 0, y: 25 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="text-[1.7rem] sm:text-[2.2rem] md:text-[2.8rem] lg:text-[3.2rem] font-bold text-foreground leading-[1.3] mb-6"
               >
                 {article.title}
@@ -660,7 +662,7 @@ const BlogArticle = () => {
 
               {/* Excerpt */}
               {article.excerpt && (
-                <motion.p initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}
                   className="text-base sm:text-lg text-muted-foreground leading-[1.8] mb-8 max-w-3xl">
                   {article.excerpt}
                 </motion.p>
@@ -700,7 +702,7 @@ const BlogArticle = () => {
 
           {/* Cover Image */}
           {article.cover_image && (
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.7 }}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35, duration: 0.6 }}
               className="container mx-auto px-4 mt-8 sm:mt-10">
               <figure className="max-w-4xl mx-auto">
                 <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl shadow-foreground/[0.06] group">

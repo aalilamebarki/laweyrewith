@@ -34,12 +34,12 @@ const categoryIcons: Record<string, typeof Scale> = {
 
 const AnimatedCard = ({ children, index }: { children: React.ReactNode; index: number }) => {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-40px' });
+  const isInView = useInView(ref, { once: true, margin: '-20px' });
   return (
     <motion.div ref={ref}
-      initial={{ opacity: 0, y: 30 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={isInView ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.5, delay: index * 0.08 }}>
+      transition={{ duration: 0.4, delay: index * 0.06 }}>
       {children}
     </motion.div>
   );
@@ -95,7 +95,7 @@ const Blog = () => {
         jsonLd={schemaData}
       />
 
-      <div className="min-h-screen bg-background" dir="rtl">
+      <div className="min-h-screen bg-background overflow-x-hidden" dir="rtl">
         {/* ═══ NAV ═══ */}
         <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
           <div className="container mx-auto px-4 flex items-center justify-between h-16">
@@ -132,19 +132,20 @@ const Blog = () => {
 
         {/* ═══ HERO ═══ */}
         <section className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.04] via-background to-background" />
-          <div className="absolute top-0 left-1/3 w-[500px] h-[500px] rounded-full bg-primary/[0.03] blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full bg-legal-gold/[0.04] blur-[80px]" />
-          {/* Grid pattern */}
-          <div className="absolute inset-0 opacity-[0.02]"
-            style={{
-              backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
-              backgroundSize: '50px 50px',
-            }}
-          />
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.04] via-background to-background" />
+            <div className="absolute top-0 start-1/4 w-[min(500px,60vw)] h-[min(500px,60vw)] rounded-full bg-primary/[0.03] blur-[100px]" />
+            <div className="absolute bottom-0 end-1/4 w-[min(400px,50vw)] h-[min(400px,50vw)] rounded-full bg-legal-gold/[0.04] blur-[80px]" />
+            <div className="absolute inset-0 opacity-[0.02]"
+              style={{
+                backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
+                backgroundSize: '50px 50px',
+              }}
+            />
+          </div>
 
           <div className="container mx-auto px-4 relative z-10 py-14 md:py-20">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
               className="max-w-3xl mx-auto text-center space-y-6">
               <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/20 px-4 py-1.5 text-xs rounded-full">
                 <BookOpen className="h-3 w-3 ml-1.5" />
@@ -166,7 +167,7 @@ const Blog = () => {
                     placeholder="ابحث عن موضوع قانوني..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pr-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg shadow-foreground/[0.03] focus:shadow-xl focus:border-primary/30 transition-all"
+                    className="pr-12 h-12 text-base rounded-2xl border-border/40 bg-card shadow-lg shadow-foreground/[0.03] focus:shadow-xl focus:border-primary/30 transition-all"
                   />
                   {search && (
                     <button onClick={() => setSearch('')}
@@ -245,13 +246,14 @@ const Blog = () => {
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} className="rounded-2xl border border-border/20 overflow-hidden animate-pulse">
-                  <div className="h-52 bg-muted" />
+                <div key={i} className="rounded-2xl border border-border/20 overflow-hidden animate-pulse min-h-[340px]">
+                  <div className="h-48 bg-muted" />
                   <div className="p-5 space-y-3">
                     <div className="h-4 bg-muted rounded w-1/4" />
                     <div className="h-5 bg-muted rounded w-3/4" />
                     <div className="h-4 bg-muted rounded w-full" />
                     <div className="h-3 bg-muted rounded w-1/2" />
+                    <div className="h-3 bg-muted rounded w-2/3" />
                   </div>
                 </div>
               ))}
@@ -380,7 +382,7 @@ const Blog = () => {
         {/* ═══ CTA ═══ */}
         <section className="border-t border-border/15 bg-muted/20">
           <div className="container mx-auto px-4 py-16 md:py-20">
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+            <motion.div initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-50px' }}
               className="max-w-2xl mx-auto text-center space-y-5">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-legal-gold flex items-center justify-center mx-auto shadow-lg shadow-primary/20">
                 <Sparkles className="h-6 w-6 text-primary-foreground" />

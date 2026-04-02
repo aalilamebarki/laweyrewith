@@ -11,10 +11,23 @@
   --primary: hsl(221, 83%, 53%);
 }
 
+html {
+  overflow-x: hidden;
+  max-width: 100%;
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif;
   direction: rtl;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }
 
 /* ── Entity links ── */

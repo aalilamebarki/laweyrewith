@@ -126,6 +126,9 @@
   html {
     direction: rtl;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
+    overflow-x: hidden;
+    max-width: 100%;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -133,10 +136,22 @@
     font-family: 'IBM Plex Sans Arabic', sans-serif;
     direction: rtl;
     text-align: right;
+    overflow-x: hidden;
+    max-width: 100%;
+    min-height: 100svh;
   }
 
   #root {
     direction: rtl;
+    overflow-x: hidden;
+    max-width: 100%;
+    isolation: isolate;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
   }
 
   input,

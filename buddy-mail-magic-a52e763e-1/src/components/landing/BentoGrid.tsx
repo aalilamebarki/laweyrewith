@@ -31,9 +31,9 @@ const BentoGrid = () => (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-5xl mx-auto">
         {bentoItems.map((item, i) => (
           <motion.div key={i}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 8 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, margin: '-50px' }}
             transition={{ delay: i * 0.06 }}
             whileHover={{ y: -3 }}
             className={item.span}
