@@ -552,6 +552,18 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
           // احتواء جزئي: الكلمة الأقصر داخل الأطول (مثل: شريف ⊂ الشريف)
           score = Math.min(sw.length, lw.length) / Math.max(sw.length, lw.length);
           score *= 0.85;
+        } else if (sw.length >= 3 && lw.length >= 3 && Math.abs(sw.length - lw.length) <= 1) {
+          // مطابقة بحذف حرف واحد (مثال: قنيوي ≈ قنوي)
+          const shorter2 = sw.length <= lw.length ? sw : lw;
+          const longer2  = sw.length <= lw.length ? lw : sw;
+          if (shorter2.length !== longer2.length) {
+            for (let k = 0; k < longer2.length; k++) {
+              if (longer2.slice(0, k) + longer2.slice(k + 1) === shorter2) {
+                score = 0.82;
+                break;
+              }
+            }
+          }
         }
         if (score > bestScore) { bestScore = score; bestIdx = i; }
       }

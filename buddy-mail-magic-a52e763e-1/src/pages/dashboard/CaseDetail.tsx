@@ -286,6 +286,14 @@ const CaseDetail = () => {
           s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
            .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
            .toLowerCase().trim();
+        // تحقق مما إذا كانت إحدى الكلمتين تساوي الأخرى بحذف حرف واحد
+        const oneDelete = (shorter: string, longer: string): boolean => {
+          if (longer.length - shorter.length !== 1) return false;
+          for (let i = 0; i < longer.length; i++) {
+            if (longer.slice(0, i) + longer.slice(i + 1) === shorter) return true;
+          }
+          return false;
+        };
         const bagMatch = (a: string, b: string) => {
           const na = normName(a); const nb = normName(b);
           if (na === nb) return true;
@@ -295,9 +303,19 @@ const CaseDetail = () => {
           const ta = na.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
           const tb = nb.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
           if (ta.join(' ') === tb.join(' ')) return true;
-          // مطابقة جزئية: على الأقل 75% من الكلمات مشتركة
-          const shared = ta.filter(w => tb.some(v => v.includes(w) || w.includes(v))).length;
-          return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.75;
+          // مطابقة جزئية: على الأقل 70% من الكلمات مشتركة
+          // مع تسامح في الاختلاف بحرف واحد لكل كلمة (مثال: قنيوي ≈ قنوي)
+          const tokenSoft = (w: string, v: string): boolean => {
+            if (v.includes(w) || w.includes(v)) return true;
+            if (w.length >= 3 && v.length >= 3) {
+              const s = w.length <= v.length ? w : v;
+              const l = w.length <= v.length ? v : w;
+              if (oneDelete(s, l)) return true;
+            }
+            return false;
+          };
+          const shared = ta.filter(w => tb.some(v => tokenSoft(w, v))).length;
+          return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.70;
         };
         const ids = new Set<string>();
         loadedOpponents.forEach(p => {
@@ -449,9 +467,34 @@ const CaseDetail = () => {
 
   const clientName = caseData.clients?.full_name || '—';
 
+  // دالة مطابقة مرنة لأسماء الموكلين (تتسامح مع اختلاف الترتيب وحرف واحد)
+  const flexNameMatch = (a: string, b: string): boolean => {
+    const norm = (s: string) =>
+      s.replace(/[\u0610-\u065F\u06D6-\u06ED]/g, '')
+       .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+       .trim().toLowerCase();
+    const na = norm(a); const nb = norm(b);
+    if (na === nb) return true;
+    if (na.includes(nb) || nb.includes(na)) return true;
+    const STOP = new Set(['بن', 'بنت', 'ابن', 'و', 'من']);
+    const ta = na.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+    const tb = nb.split(/\s+/).filter(t => t.length > 1 && !STOP.has(t)).sort();
+    if (ta.join(' ') === tb.join(' ')) return true;
+    const oneDelMatch = (w: string, v: string) => {
+      const s = w.length <= v.length ? w : v;
+      const l = w.length <= v.length ? v : w;
+      if (l.length - s.length !== 1 || s.length < 3) return false;
+      for (let k = 0; k < l.length; k++)
+        if (l.slice(0, k) + l.slice(k + 1) === s) return true;
+      return false;
+    };
+    const shared = ta.filter(w => tb.some(v => v.includes(w) || w.includes(v) || oneDelMatch(w, v))).length;
+    return ta.length > 0 && shared / Math.min(ta.length, tb.length) >= 0.70;
+  };
+
   // صفة الموكل الرئيسي في الأطراف
   const clientParty = opponents.find(o =>
-    clientName !== '—' && o.name.trim() === clientName.trim()
+    clientName !== '—' && flexNameMatch(o.name, clientName)
   );
   const clientRole: string | null = clientParty?.party_type || null;
   const clientSideType = clientRole || 'plaintiff';
