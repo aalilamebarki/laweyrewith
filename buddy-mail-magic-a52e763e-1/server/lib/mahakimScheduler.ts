@@ -208,7 +208,7 @@ async function processSingleCase(c: any): Promise<"success" | "failed" | "skippe
     const result = await callMahakimAPI(payload);
 
     if (result.status === "success") {
-      const saved = await saveScraperResult(c.id, result);
+      const saved = await saveScraperResult(c.id, result, c.assigned_to);
       await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
         status: "completed",
         result_data: JSON.stringify(saved),

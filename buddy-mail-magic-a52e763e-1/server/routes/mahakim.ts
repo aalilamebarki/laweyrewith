@@ -510,8 +510,9 @@ export function classifyRelatedCase(rc: any): {
   category: "تنفيذي" | "تبليغي" | "استئنافي" | "موضوعي";
   linkType: "تنفيذ" | "تبليغ" | "استئناف" | "عام";
 } {
+  // الحقول: natureRelation (الأساسي من ListeDossiersAttache)، أو حقول أخرى احتياطية
   const nature = (
-    rc.natureAffaire || rc.libNature || rc.libAffaire || rc.affaire || rc.typeAffaire || ""
+    rc.natureRelation || rc.natureAffaire || rc.libNature || rc.libAffaire || rc.affaire || rc.typeAffaire || ""
   ).toLowerCase();
   const court = (rc.nomJuridiction || rc.libJuridiction || "").toLowerCase();
   const code = String(rc.codeAffaire || rc.affaire || rc.typeAffaire || "").toLowerCase();
@@ -965,20 +966,28 @@ export async function saveScraperResult(
         for (const rc of relatedCasesFromPortal) {
           try {
             // استخراج رقم الملف المرتبط
-            const rcNumero =
-              rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
-            const rcCode =
-              rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
-            const rcAnnee =
-              rc.annee || rc.anneeDossier || rc.year || "";
-            const rcCourtId =
-              rc.idJuridiction || rc.idJur || "";
+            // الحالة 1: الحقل numeroDossier يحمل الرقم الكامل "46/1403/2026"
+            // الحالة 2: حقول منفصلة (احتياطية)
+            let rcCaseNumber = "";
             const rcCourtName =
               rc.nomJuridiction || rc.libJuridiction || rc.court || "";
 
-            if (!rcNumero || !rcCode || !rcAnnee) continue;
-
-            const rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
+            if (rc.numeroDossier && String(rc.numeroDossier).includes("/")) {
+              // الرقم كامل — استخدمه مباشرة
+              rcCaseNumber = String(rc.numeroDossier).trim();
+            } else {
+              const rcNumero =
+                rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
+              const rcCode =
+                rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
+              const rcAnnee =
+                rc.annee || rc.anneeDossier || rc.year || "";
+              if (!rcNumero || !rcCode || !rcAnnee) {
+                console.warn(`[mahakim] ⚠️ لا يمكن استخراج رقم الملف المرتبط:`, JSON.stringify(rc));
+                continue;
+              }
+              rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
+            }
             const { category, linkType } = classifyRelatedCase(rc);
 
             // البحث عن الملف في قاعدة البيانات أو إنشاؤه
@@ -1412,14 +1421,24 @@ router.post("/related/:caseId", async (req: Request, res: Response) => {
     let linked = 0;
 
     for (const rc of relatedCases) {
-      const rcNumero = rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
-      const rcCode = rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
-      const rcAnnee = rc.annee || rc.anneeDossier || rc.year || "";
       const rcCourtName = rc.nomJuridiction || rc.libJuridiction || rc.court || "";
 
-      if (!rcNumero || !rcCode || !rcAnnee) continue;
+      // الحالة 1: numeroDossier يحمل الرقم الكامل "46/1403/2026"
+      // الحالة 2: حقول منفصلة
+      let rcCaseNumber = "";
+      if (rc.numeroDossier && String(rc.numeroDossier).includes("/")) {
+        rcCaseNumber = String(rc.numeroDossier).trim();
+      } else {
+        const rcNumero = rc.numeroDossier || rc.numero || rc.numDossier || rc.num || "";
+        const rcCode = rc.codeAffaire || rc.affaire || rc.typeAffaire || rc.code || "";
+        const rcAnnee = rc.annee || rc.anneeDossier || rc.year || "";
+        if (!rcNumero || !rcCode || !rcAnnee) {
+          console.warn(`[mahakim/related] ⚠️ لا يمكن استخراج رقم الملف:`, JSON.stringify(rc));
+          continue;
+        }
+        rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
+      }
 
-      const rcCaseNumber = `${rcNumero}/${rcCode}/${rcAnnee}`;
       const { category, linkType } = classifyRelatedCase(rc);
 
       const existingRows = await dbSelect<{ id: string }>(
@@ -1510,7 +1529,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
 
     const caseIds = [...latestExpiredByCase.keys()];
     const allCases = await dbSelect(
-      "SELECT id, case_number, court, court_level FROM cases WHERE case_number IS NOT NULL"
+      "SELECT id, case_number, court, court_level, assigned_to FROM cases WHERE case_number IS NOT NULL"
     );
     const toSync = allCases.filter((c: any) => caseIds.includes(c.id));
 
@@ -1536,7 +1555,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
       try {
         const result = await callMahakimAPI(payload);
         if (result.status === "success") {
-          const saved = await saveScraperResult(c.id, result);
+          const saved = await saveScraperResult(c.id, result, c.assigned_to);
           console.log(`[auto-sync] ملف ${c.case_number} | محاولة ${attempt}: جلسات أُغلقت=${saved.sessions_closed}, جلسة قادمة=${saved.next_session_date || "لا"}`);
           results.push({ case_id: c.id, case_number: c.case_number, attempt, status: "success", sessions_closed: saved.sessions_closed, next_session_date: saved.next_session_date, judgment_changed: saved.judgment_changed });
         } else {
@@ -1596,7 +1615,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 
     const toRetry = networkFailedCases.slice(0, 5);
     const caseRows = await dbSelect(
-      "SELECT id, case_number, court, court_level FROM cases WHERE case_number IS NOT NULL AND status='active'"
+      "SELECT id, case_number, court, court_level, assigned_to FROM cases WHERE case_number IS NOT NULL AND status='active'"
     );
     const matchedCases = caseRows.filter((c: any) => toRetry.includes(c.id));
     const results: any[] = [];
@@ -1626,7 +1645,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
         const result = await callMahakimAPI(payload);
 
         if (result.status === "success") {
-          const saved = await saveScraperResult(c.id, result);
+          const saved = await saveScraperResult(c.id, result, c.assigned_to);
 
           await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "completed",
@@ -1647,7 +1666,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
             try {
               const freshResult = await callMahakimAPI(payload);
               if (freshResult.status === "success") {
-                const freshSaved = await saveScraperResult(c.id, freshResult);
+                const freshSaved = await saveScraperResult(c.id, freshResult, c.assigned_to);
                 results.push({ case_id: c.id, case_number: c.case_number, status: "success", note: "session_within_24h_refreshed", next_session_date: freshSaved.next_session_date });
               } else {
                 results.push({ case_id: c.id, case_number: c.case_number, status: "success", note: "session_within_24h_refresh_failed", next_session_date: nextDateStr });
