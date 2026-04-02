@@ -93,6 +93,11 @@ const CaseDetail = () => {
   const [fetchingRelated, setFetchingRelated] = useState(false);
   const [unlinkTargetId, setUnlinkTargetId] = useState<string | null>(null);
 
+  // ── إجراءات الملفات المرتبطة (تُجلب عند فتح القسيم) ──────────────
+  const [linkedCaseProcedures, setLinkedCaseProcedures] = useState<Record<string, any[]>>({});
+  const [loadingLinkedProcs, setLoadingLinkedProcs] = useState<Set<string>>(new Set());
+  const [expandedFileId, setExpandedFileId] = useState<string | null>('main');
+
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<unknown>(null);
   const [sessionDate, setSessionDate] = useState<Date | undefined>(undefined);
@@ -133,7 +138,7 @@ const CaseDetail = () => {
   const [editingCourt, setEditingCourt] = useState(false);
   const [courtEdit, setCourtEdit] = useState('');
   const [expandedProc, setExpandedProc] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('info');
+  const [activeTab, setActiveTab] = useState('file');
   // IDs الموكلين الحقيقيين كما حددهم المحامي في تبويب الأطراف
   const [clientPartyIds, setClientPartyIds] = useState<Set<string>>(new Set());
 
@@ -494,6 +499,19 @@ const CaseDetail = () => {
     }
   };
 
+  const fetchLinkedCaseProcedures = async (lcId: string) => {
+    if (linkedCaseProcedures[lcId] !== undefined) return;
+    setLoadingLinkedProcs(prev => new Set([...prev, lcId]));
+    try {
+      const res = await apiGet<{ data: any[] }>(`/api/crud/case-procedures?case_id=${lcId}`);
+      setLinkedCaseProcedures(prev => ({ ...prev, [lcId]: res.data || [] }));
+    } catch {
+      setLinkedCaseProcedures(prev => ({ ...prev, [lcId]: [] }));
+    } finally {
+      setLoadingLinkedProcs(prev => { const s = new Set(prev); s.delete(lcId); return s; });
+    }
+  };
+
   // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
   const { latestJob, syncing, outsideHours, scheduledAfter, startSync, forceRetry, openPortal } = useMahakimSync(id, fetchData);
 
@@ -805,9 +823,9 @@ const CaseDetail = () => {
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList dir="rtl" className="w-full flex h-auto">
-          <TabsTrigger value="info" className="flex-1 text-xs py-2 gap-1">
-            <MapPin className="h-3.5 w-3.5 hidden sm:block" />
-            تفاصيل الملف
+          <TabsTrigger value="file" className="flex-1 text-xs py-2 gap-1">
+            <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
+            الملف
           </TabsTrigger>
           <TabsTrigger value="parties" className="flex-1 text-xs py-2 gap-1">
             <Scale className="h-3.5 w-3.5 hidden sm:block" />
@@ -817,18 +835,347 @@ const CaseDetail = () => {
             <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
             الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="procedures" className="flex-1 text-xs py-2 gap-1">
-            <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-            محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="documents" className="flex-1 text-xs py-2 gap-1 hidden md:flex">
-            <FileText className="h-3.5 w-3.5" />
-            الوثائق {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
+          <TabsTrigger value="details" className="flex-1 text-xs py-2 gap-1">
+            <MapPin className="h-3.5 w-3.5 hidden sm:block" />
+            التفاصيل
           </TabsTrigger>
         </TabsList>
 
-        {/* ────────── TAB: تفاصيل ────────── */}
-        <TabsContent value="info" className="mt-4 space-y-4">
+        {/* ══════════════════════════════════════════════════════════════════
+            TAB: الملف — منطق الملف الورقي (إجراءات + ملفات فرعية + مستندات)
+        ══════════════════════════════════════════════════════════════════ */}
+        <TabsContent value="file" className="mt-4 space-y-3">
+
+          {/* ── الملف الموضوعي (الملف الأصلي) ────────────────────────── */}
+          <div className="rounded-xl border overflow-hidden">
+            <button
+              className="w-full flex items-center justify-between px-4 py-3.5 bg-primary/5 hover:bg-primary/10 transition-colors text-right"
+              dir="rtl"
+              onClick={() => setExpandedFileId(expandedFileId === 'main' ? null : 'main')}
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <Scale className="h-4 w-4 text-primary shrink-0" />
+                <span className="font-bold text-sm">الملف الموضوعي</span>
+                {(caseData as any).case_number && (
+                  <span className="text-xs font-mono text-muted-foreground" dir="ltr">
+                    {displayCaseNumber((caseData as any).case_number)}
+                  </span>
+                )}
+                {(caseData as any).court && (
+                  <span className="text-xs text-muted-foreground hidden sm:block">— {(caseData as any).court}</span>
+                )}
+                {procedures.length > 0 && (
+                  <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{procedures.length} إجراء</Badge>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {(caseData as any).mahakim_status && (
+                  <Badge variant="outline" className="text-[10px] max-w-[140px] truncate hidden sm:flex" title={(caseData as any).mahakim_status}>
+                    ⚖️ {(caseData as any).mahakim_status}
+                  </Badge>
+                )}
+                {expandedFileId === 'main'
+                  ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  : <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                }
+              </div>
+            </button>
+            {expandedFileId === 'main' && (
+              <div className="px-4 pb-4 pt-2 space-y-2">
+                {(caseData as any).case_number && (
+                  <div className="flex justify-end mb-2">
+                    <Button size="sm" variant="outline" className="gap-1 h-7 text-xs" disabled={syncing}
+                      onClick={() => {
+                        const ac = (caseData as any).mahakim_appellate_court || resolvedCourts?.appealPortalLabel;
+                        startSync((caseData as any).case_number, ac || undefined, resolvedCourts?.primaryPortalLabel || undefined);
+                      }}
+                    >
+                      <RefreshCw className={cn("h-3.5 w-3.5", syncing && "animate-spin")} />
+                      {syncing ? 'جاري التحديث...' : 'تحديث'}
+                    </Button>
+                  </div>
+                )}
+                {procedures.length === 0 ? (
+                  <div className="text-center py-8 space-y-2">
+                    <Scale className="h-8 w-8 text-muted-foreground/30 mx-auto" />
+                    <p className="text-sm text-muted-foreground">لا توجد إجراءات مستوردة من بوابة محاكم</p>
+                    {(caseData as any).case_number && (
+                      <Button variant="outline" size="sm" onClick={() => startSync((caseData as any).case_number)}>
+                        <RefreshCw className="h-4 w-4 ml-2" /> مزامنة الآن
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {procedures.map((p: any) => (
+                      <div key={p.id} className="border rounded-lg overflow-hidden">
+                        <button
+                          className="w-full text-right p-3 hover:bg-muted/30 flex items-center gap-3"
+                          onClick={() => setExpandedProc(expandedProc === p.id ? null : p.id)}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs text-muted-foreground whitespace-nowrap" dir="ltr">{p.action_date || '—'}</span>
+                              <span className="font-medium text-sm truncate">{p.action_type}</span>
+                            </div>
+                            {p.next_session_date && (
+                              <p className="text-xs text-emerald-600 mt-0.5">📅 الجلسة التالية: {p.next_session_date}</p>
+                            )}
+                          </div>
+                          {p.decision
+                            ? expandedProc === p.id
+                              ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
+                              : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                            : null
+                          }
+                        </button>
+                        {expandedProc === p.id && p.decision && (
+                          <div className="px-3 pb-3 pt-0 border-t bg-muted/20">
+                            <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{p.decision}</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ── الملفات الفرعية المرتبطة (استئنافي / تنفيذي / تبليغي / نقضي) ── */}
+          {linkedCasesLoading ? (
+            <div className="flex items-center justify-center py-4 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin ml-2" />
+              <span className="text-sm">جاري تحميل الملفات المرتبطة...</span>
+            </div>
+          ) : linkedCases.map(lc => {
+            const cat = lc.linked_case_category || lc.link_type || 'عام';
+            const isAppel = cat.includes('استئناف');
+            const isExec  = cat.includes('تنفيذ');
+            const isNotif = cat.includes('تبليغ');
+            const isNaqd  = cat.includes('نقض') || cat.includes('نقضي');
+
+            const typeLabel = isAppel ? 'الملف الاستئنافي'
+              : isExec  ? 'الملف التنفيذي'
+              : isNotif ? 'الملف التبليغي'
+              : isNaqd  ? 'ملف النقض'
+              : 'ملف مرتبط';
+
+            const borderCls = isAppel ? 'border-violet-200 dark:border-violet-800'
+              : isExec  ? 'border-emerald-200 dark:border-emerald-800'
+              : isNotif ? 'border-amber-200 dark:border-amber-800'
+              : isNaqd  ? 'border-red-200 dark:border-red-800'
+              : 'border-border';
+
+            const bgCls = isAppel ? 'bg-violet-50/70 hover:bg-violet-50 dark:bg-violet-950/20'
+              : isExec  ? 'bg-emerald-50/70 hover:bg-emerald-50 dark:bg-emerald-950/20'
+              : isNotif ? 'bg-amber-50/70 hover:bg-amber-50 dark:bg-amber-950/20'
+              : isNaqd  ? 'bg-red-50/70 hover:bg-red-50 dark:bg-red-950/20'
+              : 'bg-muted/30 hover:bg-muted/50';
+
+            const txtCls = isAppel ? 'text-violet-700 dark:text-violet-400'
+              : isExec  ? 'text-emerald-700 dark:text-emerald-400'
+              : isNotif ? 'text-amber-700 dark:text-amber-400'
+              : isNaqd  ? 'text-red-700 dark:text-red-400'
+              : 'text-foreground';
+
+            const isExpanded = expandedFileId === lc.id;
+            const lcProcs = linkedCaseProcedures[lc.linked_case_id] || [];
+            const isLoadingLcProcs = loadingLinkedProcs.has(lc.linked_case_id);
+
+            return (
+              <div key={lc.id} className={cn("rounded-xl border overflow-hidden", borderCls)}>
+                <button
+                  className={cn("w-full flex items-center justify-between px-4 py-3.5 transition-colors text-right", bgCls)}
+                  dir="rtl"
+                  onClick={() => {
+                    const newId = isExpanded ? null : lc.id;
+                    setExpandedFileId(newId);
+                    if (!isExpanded) fetchLinkedCaseProcedures(lc.linked_case_id);
+                  }}
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Gavel className={cn("h-4 w-4 shrink-0", txtCls)} />
+                    <span className={cn("font-bold text-sm", txtCls)}>{typeLabel}</span>
+                    {lc.linked_case_number && (
+                      <span className="text-xs font-mono text-muted-foreground" dir="ltr">{lc.linked_case_number}</span>
+                    )}
+                    {lc.linked_court && (
+                      <span className="text-xs text-muted-foreground hidden sm:block">— {lc.linked_court}</span>
+                    )}
+                    {lcProcs.length > 0 && (
+                      <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{lcProcs.length} إجراء</Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {lc.linked_mahakim_status && (
+                      <Badge variant="outline" className={cn("text-[10px] max-w-[110px] truncate hidden sm:flex", borderCls)} title={lc.linked_mahakim_status}>
+                        ⚖️ {lc.linked_mahakim_status.slice(0, 22)}{lc.linked_mahakim_status.length > 22 ? '…' : ''}
+                      </Badge>
+                    )}
+                    <Button variant="ghost" size="icon" className="h-6 w-6" title="فتح الملف"
+                      onClick={e => { e.stopPropagation(); navigate(`/dashboard/cases/${lc.linked_case_id}`); }}
+                    >
+                      <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-6 w-6" title="فك الربط"
+                      onClick={e => { e.stopPropagation(); setUnlinkTargetId(lc.id); }}
+                    >
+                      <Unlink className="h-3 w-3 text-muted-foreground" />
+                    </Button>
+                    {isExpanded
+                      ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                      : <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                    }
+                  </div>
+                </button>
+                {isExpanded && (
+                  <div className="px-4 pb-4 pt-2">
+                    {isLoadingLcProcs ? (
+                      <div className="flex items-center justify-center py-6 text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin ml-2" />
+                        <span className="text-sm">جاري تحميل الإجراءات...</span>
+                      </div>
+                    ) : lcProcs.length === 0 ? (
+                      <div className="text-center py-6 space-y-2">
+                        <Gavel className="h-7 w-7 text-muted-foreground/30 mx-auto" />
+                        <p className="text-sm text-muted-foreground">لا توجد إجراءات — افتح الملف لمزامنته</p>
+                        <Button variant="outline" size="sm" className="gap-1 text-xs"
+                          onClick={() => navigate(`/dashboard/cases/${lc.linked_case_id}`)}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> فتح الملف
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {lcProcs.map((p: any) => (
+                          <div key={p.id} className="border rounded-lg overflow-hidden">
+                            <button
+                              className="w-full text-right p-3 hover:bg-muted/30 flex items-center gap-3"
+                              onClick={() => setExpandedProc(expandedProc === p.id ? null : p.id)}
+                            >
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs text-muted-foreground whitespace-nowrap" dir="ltr">{p.action_date || '—'}</span>
+                                  <span className="font-medium text-sm truncate">{p.action_type}</span>
+                                </div>
+                                {p.next_session_date && (
+                                  <p className="text-xs text-emerald-600 mt-0.5">📅 الجلسة التالية: {p.next_session_date}</p>
+                                )}
+                              </div>
+                              {p.decision
+                                ? expandedProc === p.id
+                                  ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
+                                  : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                                : null
+                              }
+                            </button>
+                            {expandedProc === p.id && p.decision && (
+                              <div className="px-3 pb-3 pt-0 border-t bg-muted/20">
+                                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{p.decision}</p>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* ── أزرار إدارة الملفات المرتبطة ── */}
+          <div className="flex gap-2 justify-end" dir="rtl">
+            <Button variant="outline" size="sm" className="gap-1 text-xs h-7"
+              onClick={handleFetchRelatedFromMahakim} disabled={fetchingRelated}
+              title="جلب الملفات المرتبطة من بوابة محاكم تلقائياً"
+            >
+              {fetchingRelated ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+              جلب من محاكم
+            </Button>
+            <Button variant="outline" size="sm" className="gap-1 text-xs h-7"
+              onClick={() => { setLinkDialogOpen(true); setLinkSearch(''); setLinkResults([]); }}
+            >
+              <Plus className="h-3 w-3" />
+              ربط ملف
+            </Button>
+          </div>
+
+          {/* ── المستندات ── */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-2" dir="rtl">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  المستندات
+                  {documents.length > 0 && (
+                    <Badge variant="secondary" className="h-5 px-1.5 text-xs">{documents.length}</Badge>
+                  )}
+                </CardTitle>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" className="h-7 text-xs gap-1"
+                    onClick={() => navigate(`/dashboard/document-templates?case=${(caseData as any).id}&client=${(caseData as any).client_id || ''}`)}>
+                    <ClipboardList className="h-3.5 w-3.5" /> من قالب
+                  </Button>
+                  <Button size="sm" className="h-7 text-xs gap-1"
+                    onClick={() => navigate(`/dashboard/document-generator?case_id=${(caseData as any).id}`)}>
+                    <FileText className="h-3.5 w-3.5" /> إنشاء بالذكاء الاصطناعي
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* ملفات مرفوعة (أرشيف) */}
+              <CaseArchiveSection caseId={id!} />
+
+              {/* وثائق منشأة — مرتبة حسب التاريخ تنازلياً */}
+              {documents.length === 0 ? (
+                <div className="text-center py-6 space-y-2 border-t pt-6">
+                  <FileText className="h-8 w-8 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">لا توجد وثائق منشأة بعد</p>
+                  <Button variant="outline" size="sm" className="gap-1"
+                    onClick={() => navigate(`/dashboard/document-generator?case_id=${(caseData as any).id}`)}>
+                    <Plus className="h-3.5 w-3.5" /> إنشاء مستند
+                  </Button>
+                </div>
+              ) : (
+                <div className="border-t pt-4 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground mb-2" dir="rtl">الوثائق المنشأة ({documents.length})</p>
+                  {[...(documents as any[])]
+                    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+                    .map((doc: any) => (
+                      <div
+                        key={doc.id}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 cursor-pointer border border-transparent hover:border-border transition-all"
+                        onClick={() => navigate(`/dashboard/document-generator?doc_id=${doc.id}`)}
+                        dir="rtl"
+                      >
+                        <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{doc.title || doc.doc_type || 'مستند'}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-xs text-muted-foreground">{formatDateShort(doc.created_at)}</span>
+                            {doc.doc_type && (
+                              <Badge variant="outline" className="h-4 px-1 text-[10px]">{doc.doc_type}</Badge>
+                            )}
+                            {doc.status && doc.status !== 'draft' && (
+                              <Badge variant="secondary" className="h-4 px-1 text-[10px]">{doc.status}</Badge>
+                            )}
+                          </div>
+                        </div>
+                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      </div>
+                    ))
+                  }
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ────────── TAB: التفاصيل ────────── */}
+        <TabsContent value="details" className="mt-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
@@ -1047,113 +1394,6 @@ const CaseDetail = () => {
             </Card>
           )}
 
-          {/* الملفات المرتبطة */}
-          <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between" dir="rtl">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Link2 className="h-4 w-4" />
-                  الملفات المرتبطة
-                  {linkedCases.length > 0 && (
-                    <Badge variant="secondary" className="h-5 px-1.5 text-xs">{linkedCases.length}</Badge>
-                  )}
-                </CardTitle>
-                <div className="flex gap-1">
-                  <Button
-                    variant="outline" size="sm"
-                    className="h-7 gap-1 text-xs"
-                    onClick={handleFetchRelatedFromMahakim}
-                    disabled={fetchingRelated}
-                    title="جلب الملفات المرتبطة من بوابة محاكم تلقائياً"
-                  >
-                    {fetchingRelated
-                      ? <Loader2 className="h-3 w-3 animate-spin" />
-                      : <RefreshCw className="h-3 w-3" />
-                    }
-                    <span className="hidden sm:inline">جلب من محاكم</span>
-                  </Button>
-                  <Button
-                    variant="outline" size="sm"
-                    className="h-7 gap-1 text-xs"
-                    onClick={() => { setLinkDialogOpen(true); setLinkSearch(''); setLinkResults([]); }}
-                  >
-                    <Plus className="h-3 w-3" />
-                    ربط ملف
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {linkedCasesLoading ? (
-                <div className="flex items-center justify-center py-6 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin ml-2" />
-                  <span className="text-sm">جاري التحميل...</span>
-                </div>
-              ) : linkedCases.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  لا توجد ملفات مرتبطة — اربط ملفاً مرتبطاً لتفعيل المزامنة التلقائية عند صدور الحكم القطعي
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {linkedCases.map(lc => (
-                    <div key={lc.id} className="flex items-start justify-between gap-2 p-2.5 rounded-lg border bg-muted/30 hover:bg-muted/50 transition-colors" dir="rtl">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {lc.linked_case_number && (
-                            <span className="text-xs font-mono text-primary" dir="ltr">{lc.linked_case_number}</span>
-                          )}
-                          {/* شارة نوع الرابط */}
-                          {lc.link_type && lc.link_type !== 'عام' && (
-                            <Badge variant="outline" className={cn('h-4 px-1.5 text-[10px] border',
-                              lc.link_type === 'تنفيذ' ? 'border-emerald-300 text-emerald-700 bg-emerald-50 dark:bg-emerald-900/20' :
-                              lc.link_type === 'تبليغ' ? 'border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-900/20' :
-                              lc.link_type === 'استئناف' ? 'border-violet-300 text-violet-700 bg-violet-50 dark:bg-violet-900/20' :
-                              'border-border'
-                            )}>{lc.link_type}</Badge>
-                          )}
-                          {lc.linked_status === 'active'
-                            ? <Badge className="h-4 px-1 text-[10px] bg-emerald-100 text-emerald-800 border-emerald-200">نشط</Badge>
-                            : lc.linked_status === 'closed'
-                            ? <Badge className="h-4 px-1 text-[10px] bg-gray-100 text-gray-600 border-gray-200">مغلق</Badge>
-                            : null}
-                          {lc.linked_mahakim_status && (
-                            <Badge variant="outline" className="h-4 px-1 text-[10px] max-w-[150px] truncate" title={lc.linked_mahakim_status}>
-                              ⚖️ {lc.linked_mahakim_status.slice(0, 30)}{lc.linked_mahakim_status.length > 30 ? '...' : ''}
-                            </Badge>
-                          )}
-                        </div>
-                        {lc.linked_title && (
-                          <p className="text-xs text-muted-foreground mt-0.5 truncate">{lc.linked_title}</p>
-                        )}
-                        {lc.linked_court && (
-                          <p className="text-xs text-muted-foreground truncate">{lc.linked_court}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          variant="ghost" size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary"
-                          title="فتح الملف المرتبط"
-                          onClick={() => navigate(`/dashboard/cases/${lc.linked_case_id}`)}
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost" size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          title="فك الربط"
-                          onClick={() => setUnlinkTargetId(lc.id)}
-                        >
-                          <Unlink className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
           {/* مزامنة محاكم */}
           {caseData.case_number && (
             <Card>
@@ -1270,137 +1510,6 @@ const CaseDetail = () => {
           </Card>
         </TabsContent>
 
-        {/* ────────── TAB: الإجراءات من محاكم ────────── */}
-        <TabsContent value="procedures" className="mt-4">
-          <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Scale className="h-4 w-4" />
-                سجل إجراءات بوابة محاكم
-                <span className="text-muted-foreground font-normal text-sm">({procedures.length})</span>
-              </CardTitle>
-              {caseData.case_number && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1"
-                  disabled={syncing}
-                  onClick={() => {
-                    const ac = (caseData as unknown).mahakim_appellate_court || resolvedCourts?.appealPortalLabel;
-                    startSync(caseData.case_number, ac || undefined, resolvedCourts?.primaryPortalLabel || undefined);
-                  }}
-                >
-                  <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
-                  {syncing ? 'جاري التحديث...' : 'تحديث'}
-                </Button>
-              )}
-            </CardHeader>
-            <CardContent>
-              {procedures.length === 0 ? (
-                <div className="text-center py-10 space-y-2">
-                  <Scale className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">لا توجد إجراءات مستوردة من بوابة محاكم</p>
-                  {caseData.case_number && (
-                    <Button variant="outline" size="sm" onClick={() => startSync(caseData.case_number)}>
-                      <RefreshCw className="h-4 w-4 ml-2" /> مزامنة الآن
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {procedures.map(p => (
-                    <div key={p.id} className="border rounded-lg overflow-hidden">
-                      <button
-                        className="w-full text-right p-3 hover:bg-muted/30 flex items-center gap-3"
-                        onClick={() => setExpandedProc(expandedProc === p.id ? null : p.id)}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs text-muted-foreground whitespace-nowrap" dir="ltr">
-                              {p.action_date || '—'}
-                            </span>
-                            <span className="font-medium text-sm truncate">{p.action_type}</span>
-                          </div>
-                          {p.next_session_date && (
-                            <p className="text-xs text-emerald-600 mt-0.5">📅 الجلسة التالية: {p.next_session_date}</p>
-                          )}
-                        </div>
-                        {p.decision ? (
-                          expandedProc === p.id ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                        ) : null}
-                      </button>
-                      {expandedProc === p.id && p.decision && (
-                        <div className="px-3 pb-3 pt-0 border-t bg-muted/20">
-                          <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{p.decision}</p>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* ────────── TAB: الوثائق ────────── */}
-        <TabsContent value="documents" className="mt-4 space-y-4">
-          {/* ── أرشيف الوثائق المرفوعة ── */}
-          <CaseArchiveSection caseId={id!} />
-
-          <Card>
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-base flex items-center gap-2">
-                <ClipboardList className="h-4 w-4" />
-                سجل الوثائق والإجراءات
-                <span className="text-muted-foreground font-normal text-sm">({documents.length})</span>
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/document-templates?case=${caseData.id}&client=${caseData.client_id || ''}`)}>
-                  <ClipboardList className="h-4 w-4 ml-1" /> إنشاء من قالب
-                </Button>
-                <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
-                  <FileText className="h-4 w-4 ml-1" /> إنشاء بالذكاء الاصطناعي
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {documents.length === 0 ? (
-                <div className="text-center py-10 space-y-2">
-                  <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">لا توجد وثائق بعد</p>
-                  <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
-                    إنشاء مستند جديد
-                  </Button>
-                </div>
-              ) : (
-                <div className="overflow-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="text-right">التاريخ</TableHead>
-                        <TableHead className="text-right">نوع الإجراء</TableHead>
-                        <TableHead className="text-right">العنوان</TableHead>
-                        <TableHead className="text-right">الجلسة المقبلة</TableHead>
-                        <TableHead className="text-right">الحالة</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {documents.map(doc => (
-                        <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/document-generator?doc_id=${doc.id}`)}>
-                          <TableCell className="text-sm whitespace-nowrap">{formatDateShort(doc.created_at)}</TableCell>
-                          <TableCell><Badge variant="outline" className="text-xs">{doc.doc_type}</Badge></TableCell>
-                          <TableCell className="text-sm font-medium">{doc.title}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{doc.next_court || '—'}</TableCell>
-                          <TableCell><Badge variant="secondary" className="text-xs">{doc.status}</Badge></TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
 
       {/* ────────── Session Dialog ────────── */}
