@@ -887,30 +887,24 @@ const CaseDetail = () => {
             )}
           </button>
 
-          {/* حبة لكل ملف مرتبط */}
+          {/* حبات الملفات الاستئنافية فقط — قابلة للتبديل */}
           {linkedCasesLoading ? (
             <div className="flex items-center gap-1 text-muted-foreground px-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               <span className="text-xs">تحميل...</span>
             </div>
-          ) : linkedCases.map(lc => {
-            const cat = lc.linked_case_category || lc.link_type || 'عام';
-            const isAppel = cat.includes('استئناف');
-            const isExec  = cat.includes('تنفيذ');
-            const isNotif = cat.includes('تبليغ');
-            const isNaqd  = cat.includes('نقض') || cat.includes('نقضي');
-            const typeLabel = isAppel ? 'استئنافي' : isExec ? 'تنفيذي' : isNotif ? 'تبليغي' : isNaqd ? 'نقضي' : 'مرتبط';
+          ) : linkedCases.filter(lc => {
+            const cat = lc.linked_case_category || lc.link_type || '';
+            return cat.includes('استئناف') || cat.includes('نقض');
+          }).map(lc => {
+            const cat = lc.linked_case_category || lc.link_type || '';
+            const isNaqd = cat.includes('نقض');
+            const typeLabel = isNaqd ? 'نقضي' : 'استئنافي';
             const isActive = activeLinkId === lc.id;
-            const activeCls = isAppel ? 'bg-violet-600 text-white border-violet-600'
-              : isExec ? 'bg-emerald-600 text-white border-emerald-600'
-              : isNotif ? 'bg-amber-500 text-white border-amber-500'
-              : isNaqd  ? 'bg-red-600 text-white border-red-600'
-              : 'bg-primary text-primary-foreground border-primary';
-            const inactiveCls = isAppel ? 'border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950/30'
-              : isExec  ? 'border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950/30'
-              : isNotif ? 'border-amber-300 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-950/30'
-              : isNaqd  ? 'border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950/30'
-              : 'border-border text-foreground hover:bg-muted/60';
+            const activeCls   = isNaqd ? 'bg-red-600 text-white border-red-600' : 'bg-violet-600 text-white border-violet-600';
+            const inactiveCls = isNaqd
+              ? 'border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950/30'
+              : 'border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-700 dark:text-violet-300 dark:hover:bg-violet-950/30';
             return (
               <div key={lc.id} className="flex-shrink-0 flex items-center gap-0.5 group">
                 <button
@@ -932,7 +926,7 @@ const CaseDetail = () => {
                     </span>
                   )}
                 </button>
-                {/* أيقونة فك الربط — تظهر عند التمرير */}
+                {/* فك الربط */}
                 <button
                   className="opacity-0 group-hover:opacity-100 h-5 w-5 rounded-full flex items-center justify-center hover:bg-destructive/10 transition-all ml-0.5"
                   title="فك الربط" onClick={() => setUnlinkTargetId(lc.id)}
@@ -944,9 +938,9 @@ const CaseDetail = () => {
           })}
         </div>
 
-        {/* معلومات الملف النشط */}
+        {/* معلومات الملف الاستئنافي النشط */}
         {activeLinkedCase && (
-          <div className="px-3 pb-2 flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground" dir="rtl">
+          <div className="px-3 pb-2 flex items-center justify-between gap-2 flex-wrap text-xs text-muted-foreground border-t pt-2" dir="rtl">
             <div className="flex items-center gap-3 flex-wrap">
               {activeLinkedCase.linked_court && (
                 <span className="flex items-center gap-1"><Building2 className="h-3 w-3" />{activeLinkedCase.linked_court}</span>
@@ -959,6 +953,54 @@ const CaseDetail = () => {
               onClick={() => navigate(`/dashboard/cases/${activeLinkedCase.linked_case_id}`)}>
               <ExternalLink className="h-3 w-3" /> فتح الملف
             </Button>
+          </div>
+        )}
+
+        {/* الملفات ذات الطبيعة الخاصة (تبليغي / تنفيذي) — معلوماتية فقط */}
+        {!linkedCasesLoading && linkedCases.some(lc => {
+          const cat = lc.linked_case_category || lc.link_type || '';
+          return !cat.includes('استئناف') && !cat.includes('نقض');
+        }) && (
+          <div className="border-t px-3 py-2 flex flex-wrap gap-2 items-center" dir="rtl">
+            <span className="text-[10px] text-muted-foreground font-medium shrink-0">ملفات أخرى مرتبطة:</span>
+            {linkedCases.filter(lc => {
+              const cat = lc.linked_case_category || lc.link_type || '';
+              return !cat.includes('استئناف') && !cat.includes('نقض');
+            }).map(lc => {
+              const cat = lc.linked_case_category || lc.link_type || 'عام';
+              const isExec  = cat.includes('تنفيذ');
+              const isNotif = cat.includes('تبليغ');
+              const typeLabel = isExec ? 'تنفيذي' : isNotif ? 'تبليغي' : 'مرتبط';
+              const colorCls  = isExec
+                ? 'border-emerald-200 text-emerald-700 dark:border-emerald-800 dark:text-emerald-300'
+                : isNotif
+                  ? 'border-amber-200 text-amber-700 dark:border-amber-800 dark:text-amber-300'
+                  : 'border-border text-muted-foreground';
+              return (
+                <div key={lc.id} className="flex items-center gap-1 group">
+                  <div className={cn("flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium bg-background", colorCls)}>
+                    <span>{typeLabel}</span>
+                    {lc.linked_case_number && (
+                      <span className="font-mono text-[10px] opacity-70" dir="ltr">{lc.linked_case_number}</span>
+                    )}
+                    <button
+                      className="mr-1 opacity-60 hover:opacity-100 transition-opacity"
+                      title="فتح الملف"
+                      onClick={() => navigate(`/dashboard/cases/${lc.linked_case_id}`)}
+                    >
+                      <ExternalLink className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      className="opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity"
+                      title="فك الربط"
+                      onClick={() => setUnlinkTargetId(lc.id)}
+                    >
+                      <Unlink className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
