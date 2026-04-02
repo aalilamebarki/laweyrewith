@@ -12,7 +12,7 @@ import {
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, ChevronUp, MapPin, Building2, Brain,
-  ListTodo, Shield, Zap, Search, ShieldCheck,
+  ListTodo, Shield, Zap, Search, ShieldCheck, Send,
 } from 'lucide-react';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
@@ -88,6 +88,13 @@ const menuGroups: MenuGroup[] = [
         path: '/dashboard/tasks',
         roles: ['director', 'partner', 'clerk', 'trainee'],
         iconColor: 'text-violet-500',
+      },
+      {
+        icon: Send,
+        label: 'nav.legalRequests',
+        path: '/dashboard/legal-requests',
+        roles: ['director', 'partner', 'clerk', 'trainee', 'procedures_clerk'],
+        iconColor: 'text-amber-500',
       },
       {
         icon: Shield,

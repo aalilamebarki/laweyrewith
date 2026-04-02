@@ -76,6 +76,7 @@ const CassationManager = lazy(() => import("./pages/dashboard/CassationManager")
 const RulingSearch = lazy(() => import("./pages/dashboard/RulingSearch"));
 const Tasks = lazy(() => import("./pages/dashboard/Tasks"));
 const LegalDeadlines = lazy(() => import("./pages/dashboard/LegalDeadlines"));
+const LegalRequests = lazy(() => import("./pages/dashboard/LegalRequests"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -173,6 +174,7 @@ const AnimatedRoutes = () => {
             <Route path="ruling-search" element={<RulingSearch />} />
             <Route path="tasks" element={<Tasks />} />
             <Route path="legal-deadlines" element={<LegalDeadlines />} />
+            <Route path="legal-requests" element={<LegalRequests />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
