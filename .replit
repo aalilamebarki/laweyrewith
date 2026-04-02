@@ -23,6 +23,10 @@ args = "Start application"
 task = "workflow.run"
 args = "Backend Server"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Blog Next.js"
+
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
@@ -47,9 +51,25 @@ task = "shell.exec"
 args = "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
 waitForPort = 3001
 
+[[workflows.workflow]]
+name = "Blog Next.js"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd blog-nextjs && npm run dev"
+waitForPort = 3002
+
+[workflows.workflow.metadata]
+outputType = "console"
+
 [[ports]]
 localPort = 3001
 externalPort = 3001
+
+[[ports]]
+localPort = 3002
+externalPort = 5000
 
 [[ports]]
 localPort = 5000

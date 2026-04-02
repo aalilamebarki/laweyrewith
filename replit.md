@@ -12,6 +12,17 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
+### Blog (Next.js 14, port 3002)
+
+A separate Next.js 14 App Router project at `blog-nextjs/` for SEO-optimized blog delivery.
+
+- **Framework**: Next.js 14 App Router with SSG + ISR (Incremental Static Regeneration)
+- **Fetching**: Server-side only — fetches from Express backend at `http://localhost:3001`
+- **Caching**: Blog list revalidates every 5 min; article pages every 10 min
+- **SEO**: Full JSON-LD (Article, FAQ, Breadcrumb schemas), OpenGraph, Twitter Card, canonical URLs
+- **Styling**: Tailwind CSS v3 + @tailwindcss/typography for Arabic RTL prose
+- **Workflow**: `Blog Next.js` on port 3002
+
 ### Frontend (Vite + React, port 5000)
 
 - **Framework**: React 18 with Vite 5 as the build tool
