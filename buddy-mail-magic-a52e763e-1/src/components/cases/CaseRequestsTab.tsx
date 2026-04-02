@@ -18,6 +18,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   FileDown,
   Scale,
   Bell,
@@ -27,9 +34,11 @@ import {
   Copy,
   Loader2,
   ChevronLeft,
+  FileText,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
+import { useLetterheadOptions } from "@/hooks/useInvoices";
 
 // ── أنواع الطلبات ──────────────────────────────────────────────────────────
 type RequestType =
@@ -191,13 +200,23 @@ interface Props {
 }
 
 export function CaseRequestsTab({ caseId }: Props) {
+  const letterheads = useLetterheadOptions();
+
   const [prefill, setPrefill] = useState<PrefillData | null>(null);
   const [loadingPrefill, setLoadingPrefill] = useState(false);
   const [prefillLoaded, setPrefillLoaded] = useState(false);
 
   const [dialogCard, setDialogCard] = useState<RequestCard | null>(null);
   const [extras, setExtras] = useState<Record<string, string>>({});
+  const [letterheadId, setLetterheadId] = useState<string>("");
   const [generating, setGenerating] = useState(false);
+
+  // اختيار الترويسة الأولى تلقائياً عند التحميل
+  useEffect(() => {
+    if (letterheads.length > 0 && !letterheadId) {
+      setLetterheadId(letterheads[0].id);
+    }
+  }, [letterheads, letterheadId]);
 
   // تحميل البيانات المسبقة عند فتح التبويب أول مرة
   useEffect(() => {
@@ -217,7 +236,6 @@ export function CaseRequestsTab({ caseId }: Props) {
   // بناء الـ extras الافتراضية لأي طلب
   function buildDefaultExtras(card: RequestCard): Record<string, string> {
     const defaults: Record<string, string> = {
-      city: prefill?.city || "",
       court: prefill?.court || "",
       date: prefill?.todayDate || new Date().toLocaleDateString("ar-MA"),
     };
@@ -230,59 +248,11 @@ export function CaseRequestsTab({ caseId }: Props) {
     return defaults;
   }
 
-  // فتح نافذة الطلب — أو تحميل مباشر إن لم تكن هناك حقول إضافية
+  // فتح نافذة الطلب — دائماً يعرض dialog
   function openDialog(card: RequestCard) {
     const defaultExtras = buildDefaultExtras(card);
-
-    // إن لم تكن هناك حقول إضافية → تحميل مباشر
-    if (!card.extraFields || card.extraFields.length === 0) {
-      generateDirect(card, defaultExtras);
-      return;
-    }
-
     setExtras(defaultExtras);
     setDialogCard(card);
-  }
-
-  // توليد مباشر بدون dialog
-  async function generateDirect(card: RequestCard, extrasData: Record<string, string>) {
-    if (!prefill) return;
-    setGenerating(true);
-    try {
-      const token = localStorage.getItem("auth_token") || "";
-      const res = await fetch("/api/requests/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: token ? `Bearer ${token}` : "",
-        },
-        body: JSON.stringify({
-          caseId,
-          requestType: card.type,
-          prefillData: prefill,
-          extras: extrasData,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: "فشل إنشاء الملف" }));
-        throw new Error(err.error || "فشل إنشاء الملف");
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const safeNum = (prefill.caseNumber || "").replace(/[/\\:]/g, "-");
-      a.href = url;
-      a.download = `${card.label} — ${safeNum}.docx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast({ title: "تم إنشاء الطلب", description: `تم تحميل ملف "${card.label}" بنجاح` });
-    } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر إنشاء الملف" });
-    } finally {
-      setGenerating(false);
-    }
   }
 
   // تغيير قيمة حقل
@@ -301,6 +271,10 @@ export function CaseRequestsTab({ caseId }: Props) {
   // توليد الملف (من dialog)
   async function handleGenerate() {
     if (!dialogCard || !prefill) return;
+    if (!letterheadId) {
+      toast({ variant: "destructive", title: "يرجى اختيار الترويسة", description: "اختر الترويسة المراد استخدامها" });
+      return;
+    }
     setGenerating(true);
     try {
       const token = localStorage.getItem("auth_token") || "";
@@ -315,6 +289,7 @@ export function CaseRequestsTab({ caseId }: Props) {
           requestType: dialogCard.type,
           prefillData: prefill,
           extras,
+          letterheadId,
         }),
       });
 
@@ -462,74 +437,88 @@ export function CaseRequestsTab({ caseId }: Props) {
               </div>
             )}
 
-            {/* الحقول القابلة للتعديل */}
-            <div className="space-y-3">
-              <p className="text-xs font-medium text-muted-foreground">حقول قابلة للتعديل</p>
+            {/* اختيار الترويسة */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                الترويسة
+              </Label>
+              {letterheads.length === 0 ? (
+                <p className="text-xs text-amber-600 bg-amber-50 rounded-md px-3 py-2 border border-amber-200">
+                  لم تُضف أي ترويسة بعد — يمكنك إضافتها من قائمة الترويسات
+                </p>
+              ) : (
+                <Select value={letterheadId} onValueChange={setLetterheadId}>
+                  <SelectTrigger dir="rtl" className="h-9 text-sm">
+                    <SelectValue placeholder="اختر الترويسة..." />
+                  </SelectTrigger>
+                  <SelectContent dir="rtl">
+                    {letterheads.map((lh) => (
+                      <SelectItem key={lh.id} value={lh.id}>
+                        <span className="font-medium">{lh.lawyer_name}</span>
+                        {lh.city && <span className="text-muted-foreground mr-1.5">— {lh.city}</span>}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
 
-              {/* المدينة فقط */}
-              <div className="space-y-1.5">
-                <Label className="text-xs">المدينة</Label>
-                <Input
-                  dir="rtl"
-                  className="h-8 text-sm"
-                  value={extras.city || ""}
-                  onChange={(e) => setExtra("city", e.target.value)}
-                  placeholder="مثال: الدار البيضاء"
-                />
-              </div>
-
-              {/* الحقول الخاصة بكل طلب */}
-              {dialogCard?.extraFields?.map((field) => {
-                if (field.type === "checkbox-group") {
-                  return (
-                    <div key={field.key} className="space-y-2">
-                      <Label className="text-xs">{field.label}</Label>
-                      <div className="flex flex-wrap gap-3">
-                        {field.options?.map((opt) => (
-                          <div key={opt.key} className="flex items-center gap-1.5">
-                            <Checkbox
-                              id={opt.key}
-                              checked={extras[opt.key] === "true"}
-                              onCheckedChange={() => toggleCheckbox(opt.key)}
-                            />
-                            <label htmlFor={opt.key} className="text-sm cursor-pointer">
-                              {opt.label}
-                            </label>
-                          </div>
-                        ))}
+            {/* الحقول الخاصة بهذا الطلب فقط (إن وجدت) */}
+            {dialogCard?.extraFields && dialogCard.extraFields.length > 0 && (
+              <div className="space-y-3">
+                {dialogCard.extraFields.map((field) => {
+                  if (field.type === "checkbox-group") {
+                    return (
+                      <div key={field.key} className="space-y-2">
+                        <Label className="text-xs">{field.label}</Label>
+                        <div className="flex flex-wrap gap-3">
+                          {field.options?.map((opt) => (
+                            <div key={opt.key} className="flex items-center gap-1.5">
+                              <Checkbox
+                                id={opt.key}
+                                checked={extras[opt.key] === "true"}
+                                onCheckedChange={() => toggleCheckbox(opt.key)}
+                              />
+                              <label htmlFor={opt.key} className="text-sm cursor-pointer">
+                                {opt.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  );
-                }
-                if (field.type === "textarea") {
+                    );
+                  }
+                  if (field.type === "textarea") {
+                    return (
+                      <div key={field.key} className="space-y-1.5">
+                        <Label className="text-xs">{field.label}</Label>
+                        <Textarea
+                          dir="rtl"
+                          className="text-sm resize-none min-h-[70px]"
+                          value={extras[field.key] || ""}
+                          onChange={(e) => setExtra(field.key, e.target.value)}
+                          placeholder={field.placeholder}
+                        />
+                      </div>
+                    );
+                  }
                   return (
                     <div key={field.key} className="space-y-1.5">
                       <Label className="text-xs">{field.label}</Label>
-                      <Textarea
+                      <Input
                         dir="rtl"
-                        className="text-sm resize-none min-h-[70px]"
+                        type={field.type === "date" ? "date" : "text"}
+                        className="h-8 text-sm"
                         value={extras[field.key] || ""}
                         onChange={(e) => setExtra(field.key, e.target.value)}
                         placeholder={field.placeholder}
                       />
                     </div>
                   );
-                }
-                return (
-                  <div key={field.key} className="space-y-1.5">
-                    <Label className="text-xs">{field.label}</Label>
-                    <Input
-                      dir="rtl"
-                      type={field.type === "date" ? "date" : "text"}
-                      className="h-8 text-sm"
-                      value={extras[field.key] || ""}
-                      onChange={(e) => setExtra(field.key, e.target.value)}
-                      placeholder={field.placeholder}
-                    />
-                  </div>
-                );
-              })}
-            </div>
+                })}
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse">

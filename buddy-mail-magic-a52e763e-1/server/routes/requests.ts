@@ -394,11 +394,13 @@ router.post("/generate", async (req, res) => {
     requestType,
     prefillData,
     extras = {},
+    letterheadId,
   } = req.body as {
     caseId: string;
     requestType: RequestType;
     prefillData: PrefillData;
     extras: Record<string, string>;
+    letterheadId?: string;
   };
 
   if (!caseId || !requestType || !REQUEST_META[requestType]) {
@@ -413,11 +415,24 @@ router.post("/generate", async (req, res) => {
   if (!caseRow) return res.status(403).json({ error: "Forbidden" });
 
   try {
+    // جلب بيانات الترويسة المختارة (اسم المحامي والمدينة)
+    let finalPrefill = { ...prefillData };
+    if (letterheadId) {
+      const lh = await dbSelectOne<any>(
+        `SELECT lawyer_name, city FROM letterheads WHERE id = $1 AND user_id = $2`,
+        [letterheadId, userId]
+      );
+      if (lh) {
+        if (lh.lawyer_name) finalPrefill.lawyerName = lh.lawyer_name;
+        if (lh.city) finalPrefill.city = lh.city;
+      }
+    }
+
     const meta = REQUEST_META[requestType];
-    const html = buildRequestHtml(meta, prefillData, extras);
+    const html = buildRequestHtml(meta, finalPrefill, extras);
     const buffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, "<p></p>");
 
-    const safeNum = (prefillData.caseNumber || "").replace(/[/\\:]/g, "-");
+    const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
     const filename = `${meta.label} — ${safeNum}.docx`;
 
     res.set({
