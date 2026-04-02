@@ -65,9 +65,12 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
   try {
     // template_path = اسم الملف داخل مجلد letterhead-templates فقط
     const fullPath = path.resolve(UPLOADS_ROOT, "letterhead-templates", path.basename(templatePath));
+    console.log(`[mergeWithLetterhead] templatePath="${templatePath}" → fullPath="${fullPath}" exists=${fs.existsSync(fullPath)}`);
     if (!fullPath.startsWith(UPLOADS_ROOT) || !fs.existsSync(fullPath)) {
+      console.warn(`[mergeWithLetterhead] ⚠️ ملف الرأسية غير موجود، سيُستخدم الطلب بدون ترويسة`);
       return repackDocx(contentBuf); // لا يوجد ملف — عودة للسلوك الافتراضي
     }
+    console.log(`[mergeWithLetterhead] ✅ دمج الرأسية مع الطلب...`);
     const letterheadBuf = fs.readFileSync(fullPath);
 
     // فتح الملفَين
