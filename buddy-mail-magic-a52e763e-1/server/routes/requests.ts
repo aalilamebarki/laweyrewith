@@ -44,6 +44,10 @@ interface RequestMeta {
   subject: string;
   recipientTitle: string;
   recipientType: "judicial" | "administrative";
+  /** إخفاء كتلة الأطراف العامة — الجسم يتكفل بعرضهم بصيغته الخاصة */
+  hideParties?: boolean;
+  /** إخفاء سطر "وعليه، يتشرف المحامي ملتمساً ..." العام */
+  hideTailLine?: boolean;
   bodyTemplate: (d: PrefillData, extras: Record<string, string>) => string;
   tailTemplate: (extras: Record<string, string>) => string;
 }
@@ -93,18 +97,32 @@ function todayAr(): string {
 // ── تعريف كل طلب ───────────────────────────────────────────────────────────
 const REQUEST_META: Record<RequestType, RequestMeta> = {
   register_prosecution: {
-    label: "طلب رامي الى سجل نيابة",
-    subject: "طلب رامي إلى تسجيل الدعوى في سجل النيابة",
+    label: "طلب تسجيل النيابة",
+    subject: "طلب رامٍ إلى تسجيل النيابة",
     recipientTitle: "السيد رئيس المحكمة",
     recipientType: "judicial",
-    bodyTemplate: (d) => `
-      <p>يتشرف المحامي المُوقِّع أسفله، نيابةً عن موكله ${d.clientName}، بعرض ما يلي:</p>
-      <br>
-      <p>بموجب الملف عدد <strong>${d.caseNumber}</strong> المعروض على أنظار المحكمة الموقرة، يلتمس وكيل الدفاع من سيادتكم التكرم بالأمر بتسجيل الدعوى في سجل النيابة العامة، وذلك وفق مقتضيات قانون المسطرة المدنية.</p>
-      <br>
-      <p>وإن ما يدعو إلى ذلك هو طبيعة النزاع المطروح والذي يستوجب تدخل النيابة العامة نظراً لتعلقه بالنظام العام.</p>
-    `,
-    tailTemplate: () => "الأمر بتسجيل هذه القضية في سجل النيابة العامة",
+    // الأطراف مدمجون في نص الجسم — لا نعرض كتلة الأطراف العامة
+    hideParties: true,
+    // لا نستخدم سطر "وعليه يتشرف..." العام — الجسم ينهي بتحت سائري التحفظات
+    hideTailLine: true,
+    bodyTemplate: (d) => {
+      const clientRef = d.clientName
+        ? `السيد(ة)/الساده: <strong>${d.clientName}</strong>`
+        : "الموكل";
+      const opponentLines = d.opponents.length > 0
+        ? d.opponents.map(o => `<p style="padding-right:2em">- <strong>${o.name}</strong></p>`).join("")
+        : "";
+      return `
+        <p>${clientRef}، المشار إليه(م) في الملف المشار إليه أعلاه؛</p>
+        <br/>
+        <p>فإنني أتشرف بتقديم هذا الطلب إلى سيادتكم ملتمساً التكرم بتسجيل نيابتي عن الساده المذكورين أعلاه في مواجهة${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
+        ${opponentLines}
+        ${d.opponents.length > 0 ? "<p>والآخرين.</p>" : ""}
+        <br/>
+        <p><strong>تحت سائري التحفظات.</strong></p>
+      `;
+    },
+    tailTemplate: () => "",
   },
 
   notify_judgment: {
@@ -292,8 +310,8 @@ function buildRequestHtml(
 
 <hr class="divider"/>
 
-<!-- الأطراف -->
-${partiesHtml ? `<div class="section">${partiesHtml}</div><hr class="divider"/>` : ""}
+<!-- الأطراف — تُعرض فقط إذا لم يحدد القالب hideParties -->
+${!meta.hideParties && partiesHtml ? `<div class="section">${partiesHtml}</div><hr class="divider"/>` : ""}
 
 <!-- التحية -->
 <p>تحية واحتراماً وبعد،</p>
@@ -306,9 +324,8 @@ ${partiesHtml ? `<div class="section">${partiesHtml}</div><hr class="divider"/>`
 
 <br/>
 
-<!-- الخاتمة -->
-<p>وعليه، يتشرف المحامي بالتقدم إلى سيادتكم بهذا الطلب، ملتمساً <strong>${meta.tailTemplate(extras)}</strong>.</p>
-<br/>
+<!-- الخاتمة العامة — تُعرض فقط إذا لم يحدد القالب hideTailLine -->
+${!meta.hideTailLine ? `<p>وعليه، يتشرف المحامي بالتقدم إلى سيادتكم بهذا الطلب، ملتمساً <strong>${meta.tailTemplate(extras)}</strong>.</p><br/>` : ""}
 <p>وتفضلوا بقبول فائق الاحترام والتقدير.</p>
 
 <br/><br/>
