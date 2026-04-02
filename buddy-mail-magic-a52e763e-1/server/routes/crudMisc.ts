@@ -50,6 +50,16 @@ const router = Router();
   }
 })();
 
+/* ── Migration: إضافة عمود internal_ref للمرجع الداخلي لكل ملف ── */
+(async () => {
+  try {
+    await dbQuery(`ALTER TABLE cases ADD COLUMN IF NOT EXISTS internal_ref TEXT`);
+    console.log("[migration] cases.internal_ref column ensured ✓");
+  } catch (err: any) {
+    console.warn("[migration] internal_ref column:", err.message);
+  }
+})();
+
 /* ── ISR: إخطار Next.js بتحديث فوري للمقال ── */
 async function revalidateBlog(slug?: string) {
   const BLOG_URL  = process.env.BLOG_URL  || "http://localhost:3002";

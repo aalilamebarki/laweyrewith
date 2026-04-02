@@ -65,6 +65,7 @@ interface PrefillData {
   lawyerName: string;
   lawyerPhone: string;
   lawyerFax: string;
+  internalRef: string;
   todayDate: string;
 }
 
@@ -259,8 +260,8 @@ function buildRequestHtml(
   extras: Record<string, string>
 ): string {
   const now = new Date();
-  // مرجعنا: MM/YYYY (الشهر والسنة الحاليين)
-  const monthYearRef = `${now.getMonth() + 1}/${now.getFullYear()}`;
+  // مرجعنا: يُستخدم المرجع الداخلي للملف أولاً، وإلا الشهر/السنة الحاليين
+  const refLabel = d.internalRef || `${now.getMonth() + 1}/${now.getFullYear()}`;
   const courtName = extras.court || d.court || "";
   const lawyerName = d.lawyerName || "";
   const lawyerPhone = d.lawyerPhone || "";
@@ -296,7 +297,7 @@ function buildRequestHtml(
 
 <!-- ═══ كتلة المرجع — يمين الصفحة ═══ -->
 <div class="ref">
-  <p>مرجعنا: <strong>${monthYearRef}</strong></p>
+  <p>مرجعنا: <strong>${refLabel}</strong></p>
   ${d.caseNumber ? `<p>عدد: <strong>${d.caseNumber}</strong></p>` : ""}
   ${d.nextSessionDate ? `<p>جلسة/تحكيم: <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong></p>` : ""}
   ${d.judge ? `<p>القاضي المقرر: <strong>${d.judge}</strong></p>` : ""}
@@ -397,6 +398,8 @@ router.get("/prefill/:caseId", async (req, res) => {
       // الهاتف والفاكس: يُملآن من الترويسة عند التوليد — يبقيان فارغين هنا
       lawyerPhone: "",
       lawyerFax: "",
+      // المرجع الداخلي: يُجلب من عمود internal_ref في جدول cases
+      internalRef: caseRow.internal_ref || "",
       todayDate: todayAr(),
     };
 

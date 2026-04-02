@@ -266,6 +266,11 @@ const Cases = () => {
                       ) : (
                         <span className="text-xs text-muted-foreground italic">بدون رقم</span>
                       )}
+                      {(c as any).internal_ref && (
+                        <span className="text-[10px] font-mono text-primary/70 bg-primary/8 border border-primary/20 rounded px-1 py-0.5 leading-none" dir="ltr">
+                          م/{(c as any).internal_ref}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0" onClick={e => e.stopPropagation()}>
                       {needsPartyAssign(c) && (
@@ -362,6 +367,7 @@ const Cases = () => {
                   <TableHead>ضد</TableHead>
                   <TableHead>النوع</TableHead>
                   <TableHead>المحكمة</TableHead>
+                  <TableHead>مرجعنا</TableHead>
                   <TableHead>رقم الملف</TableHead>
                   <TableHead>الحالة</TableHead>
                   <TableHead>التاريخ</TableHead>
@@ -372,13 +378,13 @@ const Cases = () => {
                 {loading ? (
                   [...Array(5)].map((_, i) => (
                     <TableRow key={i}>
-                      {[...Array(9)].map((_, j) => (
+                      {[...Array(10)].map((_, j) => (
                         <TableCell key={j}><Skeleton className="h-4 w-full rounded" /></TableCell>
                       ))}
                     </TableRow>
                   ))
                 ) : cases.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">لا توجد ملفات</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">لا توجد ملفات</TableCell></TableRow>
                 ) : (
                   cases.map((c) => (
                     <TableRow key={c.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${c.id}`)}>
@@ -387,6 +393,7 @@ const Cases = () => {
                       <TableCell>{getOpposingLabel(c)}</TableCell>
                       <TableCell>{c.case_type || '—'}</TableCell>
                       <TableCell>{c.court || '—'}</TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground" dir="ltr">{(c as any).internal_ref || '—'}</TableCell>
                       <TableCell className="text-right font-mono text-sm" dir="ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">

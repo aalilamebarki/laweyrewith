@@ -40,10 +40,11 @@ export interface CaseForm {
   client_id: string;
   court: string;
   case_number_raw: string;
+  internal_ref: string;
 }
 
 /* ─── Constants ─── */
-const emptyForm: CaseForm = { title: '', case_type: '', description: '', client_id: '', court: '', case_number_raw: '' };
+const emptyForm: CaseForm = { title: '', case_type: '', description: '', client_id: '', court: '', case_number_raw: '', internal_ref: '' };
 const emptyOpponent: Opponent = { name: '', address: '', phone: '' };
 const NIYABA = 'النيابة العامة';
 const HIDDEN_ADDRESS_PARTIES = [NIYABA, 'قاضي التوثيق', 'قاضي شؤون القاصرين'];
@@ -122,6 +123,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         client_id: editingCase.client_id || '',
         court: editingCase.court || '',
         case_number_raw: editingCase.case_number || '',
+        internal_ref: (editingCase as any).internal_ref || '',
       });
       apiGet<{ data: any[] }>(`/api/crud/case-opponents?case_id=${editingCase.id}`).then(({ data }) => {
         if (data && data.length > 0) {
@@ -322,6 +324,8 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         court_level: courtLevel || 'ابتدائية',
         case_number: caseNum,
         assigned_to: user?.id ?? null,
+        // المرجع الداخلي — إن تُرك فارغاً يُولَّد تلقائياً في السيرفر
+        internal_ref: form.internal_ref.trim() || null,
       };
 
       let caseId: string;
@@ -487,6 +491,24 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
             <div>
               <Label>عنوان الملف *</Label>
               <Input value={form.title} onChange={e => updateField('title', e.target.value)} placeholder="مثال: نزاع عقاري - الدار البيضاء" />
+            </div>
+
+            {/* المرجع الداخلي */}
+            <div>
+              <Label className="flex items-center gap-1">
+                مرجعنا
+                <span className="text-[10px] text-muted-foreground font-normal">(يُولَّد تلقائياً إن تُرك فارغاً)</span>
+              </Label>
+              <Input
+                value={form.internal_ref}
+                onChange={e => updateField('internal_ref', e.target.value)}
+                placeholder="مثال: 5/2026"
+                className="font-mono text-sm"
+                dir="ltr"
+              />
+              <p className="text-[10px] text-muted-foreground mt-1">
+                يظهر هذا الرقم كـ "مرجعنا" في الطلبات القانونية المُنشأة من هذا الملف
+              </p>
             </div>
 
             {/* Case Number */}

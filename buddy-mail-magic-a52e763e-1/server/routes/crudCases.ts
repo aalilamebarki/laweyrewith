@@ -101,6 +101,18 @@ router.post("/cases", async (req, res) => {
 
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
+
+    // ── توليد مرجع داخلي تلقائي إن لم يُوفَّر ──
+    if (!data.internal_ref || data.internal_ref.trim() === "") {
+      const year = new Date().getFullYear();
+      const countRes = await dbSelectOne<any>(
+        `SELECT COUNT(*)::int AS cnt FROM cases WHERE assigned_to = $1 AND internal_ref IS NOT NULL`,
+        [userId]
+      );
+      const nextNum = ((countRes?.cnt ?? 0) as number) + 1;
+      data.internal_ref = `${nextNum}/${year}`;
+    }
+
     const row = await dbInsert("cases", data);
 
     // ── جلب تلقائي عند تسجيل الملف (إذا كان رقم الملف موجوداً) ──
