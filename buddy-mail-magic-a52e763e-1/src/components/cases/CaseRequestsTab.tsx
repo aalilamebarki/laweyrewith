@@ -327,7 +327,7 @@ export function CaseRequestsTab({ caseId }: Props) {
     setTimeout(() => win.print(), 600);
   }
 
-  // تحميل PDF مباشر عبر Playwright (Chromium) على الخادم
+  // تحميل PDF من iframe المعاينة (Playwright)
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   async function handleDownloadPdf() {
     if (!previewHtml || !dialogCard) return;
@@ -353,6 +353,57 @@ export function CaseRequestsTab({ caseId }: Props) {
       toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر تحميل PDF" });
     } finally {
       setDownloadingPdf(false);
+    }
+  }
+
+  // تحميل PDF من ملف Word (DOCX + رأسية) ← LibreOffice تحويل مباشر
+  const [generatingDocxPdf, setGeneratingDocxPdf] = useState(false);
+  async function handleDocxToPdf() {
+    if (!dialogCard || !prefill) return;
+    if (!letterheadId) {
+      toast({ variant: "destructive", title: "يرجى اختيار الترويسة", description: "اختر الترويسة المراد استخدامها" });
+      return;
+    }
+    setGeneratingDocxPdf(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      // 1) توليد DOCX مدمج بالرأسية
+      const genRes = await fetch("/api/requests/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+        body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill, extras, letterheadId }),
+      });
+      const genJson = await genRes.json().catch(() => null);
+      if (!genRes.ok || !genJson?.base64) throw new Error(genJson?.error || "فشل إنشاء الملف");
+
+      // 2) تحويل DOCX → PDF عبر LibreOffice
+      const pdfRes = await fetch("/api/docx-to-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docx: genJson.base64 }),
+      });
+      if (!pdfRes.ok) {
+        const err = await pdfRes.json().catch(() => ({}));
+        throw new Error(err?.error || "فشل تحويل PDF");
+      }
+
+      // 3) تحميل الملف
+      const blob = await pdfRes.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href     = url;
+      a.download = `${dialogCard.label}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      toast({ title: "تم التحميل", description: `تم تحميل "${dialogCard.label}" بصيغة PDF` });
+      setDialogCard(null);
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر التحميل" });
+    } finally {
+      setGeneratingDocxPdf(false);
     }
   }
 
@@ -615,10 +666,11 @@ export function CaseRequestsTab({ caseId }: Props) {
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse">
+          <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse flex-wrap">
             <Button
               onClick={handlePreview}
-              disabled={generating || previewing || !prefill}
+              variant="secondary"
+              disabled={generating || previewing || generatingDocxPdf || !prefill}
               className="gap-1.5"
             >
               {previewing ? (
@@ -626,12 +678,24 @@ export function CaseRequestsTab({ caseId }: Props) {
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-              {previewing ? "جاري التحميل..." : "معاينة PDF"}
+              {previewing ? "جاري المعاينة..." : "معاينة"}
+            </Button>
+            <Button
+              onClick={handleDocxToPdf}
+              disabled={generating || previewing || generatingDocxPdf || !prefill}
+              className="gap-1.5"
+            >
+              {generatingDocxPdf ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <FileDown className="h-4 w-4" />
+              )}
+              {generatingDocxPdf ? "جاري التحميل..." : "تحميل PDF"}
             </Button>
             <Button
               variant="outline"
               onClick={() => setDialogCard(null)}
-              disabled={generating || previewing}
+              disabled={generating || previewing || generatingDocxPdf}
             >
               إلغاء
             </Button>
