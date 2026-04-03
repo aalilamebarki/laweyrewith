@@ -358,14 +358,6 @@ function buildRequestHtml(
   const hasSession  = !!d.nextSessionDate;
   const hasJudgment = !!d.lastJudgmentDate;
 
-  const clientIntro = d.clientName
-    ? `السيد(ة): <strong>${d.clientName}</strong>`
-    : "موكله(ا)";
-  const clientMandateSuffix = "من قبله بالنيابة عنه";
-  const sessionSuffix = hasSession
-    ? ` المدرج بجلسة <strong>${formatDateAr(d.nextSessionDate)}</strong>`
-    : "";
-
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -384,50 +376,17 @@ function buildRequestHtml(
   strong { font-weight: bold; }
   u { text-decoration: underline; }
   .center { text-align: center; }
-  .left { text-align: left; direction: ltr; }
-  .title { text-align: center; font-weight: bold; font-size: 13pt; }
-  .ref { text-align: right; }
-  .body-section { margin: 1em 0; text-align: justify; }
-  .footer { margin-top: 2.5em; text-align: left; direction: ltr; }
-  .tahfad { font-weight: bold; text-decoration: underline; }
-  /* ── جدول الرأس ──────────────────────────────────────── */
-  .hdr-table { width:100%; direction:rtl; margin-bottom:6pt; }
-  .hdr-info  { width:220pt; border:1.5pt solid #000; vertical-align:top; padding:5pt 12pt; }
-  .hdr-info p { margin:3pt 0; font-size:12pt; border-bottom:0.5pt solid #ccc; padding-bottom:3pt; }
-  .hdr-info p:last-child { border-bottom:none; }
-  .hdr-title { text-align:center; vertical-align:middle; padding:0 12pt; }
-  .hdr-title p { margin:4pt 0; }
-  .lbl { font-size:14pt; font-weight:bold; text-decoration:underline; }
-  /* ── الرأسية ─────────────────────────────────────────── */
-  .letterhead {
-    text-align: center;
-    border-bottom: 2px solid #000;
-    padding-bottom: 10pt;
-    margin-bottom: 14pt;
-  }
-  .letterhead .lh-name {
-    font-size: 16pt;
-    font-weight: bold;
-    margin: 0;
-  }
-  .letterhead .lh-bar {
-    font-size: 11pt;
-    margin: 2pt 0;
-  }
-  .letterhead .lh-address {
-    font-size: 10pt;
-    margin: 2pt 0;
-  }
-  .letterhead .lh-contact {
-    font-size: 10pt;
-    margin: 2pt 0;
-    direction: ltr;
-  }
+  /* ── الرأسية النصية (عند غياب ملف الترويسة) ─────────────── */
+  .letterhead { text-align:center; border-bottom:2px solid #000; padding-bottom:10pt; margin-bottom:14pt; }
+  .lh-name    { font-size:16pt; font-weight:bold; margin:0; }
+  .lh-bar     { font-size:11pt; margin:2pt 0; }
+  .lh-address { font-size:10pt; margin:2pt 0; }
+  .lh-contact { font-size:10pt; margin:2pt 0; direction:ltr; }
 </style>
 </head>
 <body>
 
-<!-- ═══ الرأسية — تظهر فقط عند غياب ملف الترويسة المُحمَّل ═══ -->
+<!-- ═══ الرأسية النصية — تظهر فقط عند غياب ملف الترويسة ═══ -->
 ${!hasTemplate && lawyerName ? `
 <div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
@@ -437,51 +396,17 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ جدول الرأس المستوي: خلية المعلومات (يمين) + خلية العنوان (يسار) ═══ -->
-<table class="hdr-table" dir="rtl" cellpadding="0" cellspacing="0">
-  <tr>
-    <td class="hdr-info">
-      <p><u><b class="lbl">المرجع</b></u>: ${refLabel}</p>
-      ${d.caseType    ? `<p><u><b class="lbl">ملف</b></u>: ${d.caseType}</p>` : ""}
-      ${d.caseNumber  ? `<p><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</p>` : ""}
-      ${hasSession    ? `<p><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>` : ""}
-      ${!hasSession && hasJudgment ? `<p><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>` : ""}
-      ${d.lastJudgmentNumber && !hasSession ? `<p><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
-    </td>
-    <td class="hdr-title">
-      <p><b style="font-size:13pt;">طلب رامٍ إلى ${meta.subject}</b></p>
-      <p>مرفوع إلى السيد:</p>
-      <p><b style="font-size:13pt;">${meta.recipientTitle}</b></p>
-      <p>بـ</p>
-      <p><b>${courtName}</b></p>
-    </td>
-  </tr>
-</table>
-
-<!-- ═══ سطر النجمات — خط نيوز رومان 16 ═══ -->
-<p style="font-family:'Times New Roman',serif; font-size:16pt; text-align:center; letter-spacing:6pt; margin:10pt 0; white-space:nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</p>
-
-<!-- ═══ الجسم: مقدمة مشتركة + خاصية الطلب + ختام ═══ -->
-<div class="body-section">
-  <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${clientIntro}، ولي عظيم الشرف أن أحيطكم علما بأننا كُلِّفنا ${clientMandateSuffix} في الملف عدد <strong>${d.caseNumber || "......."}</strong>${sessionSuffix}.</p>
-  <br/>
-  ${meta.bodyTemplate(d, extras)}
-  <br/>
-  <p><strong>وفي انتظار ذلك تقبلوا سيدي ${meta.recipientTitle} فائق التقدير والاحترام.</strong></p>
-</div>
-
-<!-- ═══ تذييل: التوقيع (يمين) + تحت سائر التحفظات (يسار) ═══ -->
-<table dir="rtl" style="margin-top:30pt;" cellpadding="0" cellspacing="0">
-  <tr>
-    <td style="vertical-align:top; text-align:right; padding-left:80pt;">
-      ${lawyerName ? `<p style="margin:0;"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
-      ${lawyerPhone ? `<p style="margin:2pt 0;">الهاتف: ${lawyerPhone}</p>` : ""}
-      ${lawyerFax ? `<p style="margin:2pt 0;">الفاكس: ${lawyerFax}</p>` : ""}
-    </td>
-    <td style="vertical-align:bottom; text-align:left;">
-      <p style="font-weight:bold; text-decoration:underline; margin:0;">تحت سائر التحفظات</p>
-    </td>
-  </tr>
+<!-- ═══ مربع المعلومات — محاذاة يمين، اتجاه RTL، خط 14 ═══ -->
+<table dir="rtl" border="1" cellpadding="6" cellspacing="0">
+  <tr><td style="font-size:14pt; white-space:nowrap;"><u><b>المرجع</b></u>: ${refLabel}</td></tr>
+  ${d.caseType   ? `<tr><td style="font-size:14pt; white-space:nowrap;"><u><b>ملف</b></u>: ${d.caseType}</td></tr>` : ""}
+  ${d.caseNumber ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
+  ${hasSession
+    ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`
+    : !hasSession && hasJudgment
+    ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`
+    : ""}
+  ${d.lastJudgmentNumber && !hasSession ? `<tr><td style="font-size:14pt; white-space:nowrap;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>` : ""}
 </table>
 
 </body>
