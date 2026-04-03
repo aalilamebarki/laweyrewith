@@ -100,19 +100,19 @@ function buildInfoBoxDocxXml(
   const hasSession  = !!d.nextSessionDate;
   const hasJudgment = !!d.lastJudgmentDate;
 
-  // مساعد: فقرة RTL بـ label غامق+خط تحت + قيمة عادية
+  // مساعد: فقرة RTL محاذاة يمين — label غامق+خط تحت + قيمة عادية
   const line = (label: string, value: string) =>
     `<w:p>` +
       `<w:pPr>` +
-        `<w:bidi/>` +
         `<w:jc w:val="right"/>` +
-        `<w:spacing w:before="0" w:after="80"/>` +
+        `<w:spacing w:before="0" w:after="60"/>` +
+        `<w:bidi/>` +
       `</w:pPr>` +
       `<w:r><w:rPr><w:rtl/><w:b/><w:u w:val="single"/>` +
-        `<w:sz w:val="26"/><w:szCs w:val="26"/>` +
-      `</w:rPr><w:t>${label}</w:t></w:r>` +
-      `<w:r><w:rPr><w:rtl/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr>` +
-        `<w:t xml:space="preserve">: ${value}</w:t>` +
+        `<w:sz w:val="24"/><w:szCs w:val="24"/>` +
+      `</w:rPr><w:t xml:space="preserve">${label}: </w:t></w:r>` +
+      `<w:r><w:rPr><w:rtl/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
+        `<w:t>${value}</w:t>` +
       `</w:r>` +
     `</w:p>`;
 
@@ -163,7 +163,7 @@ function buildInfoBoxDocxXml(
             `<wps:txbx><w:txbxContent>` +
               paragraphs.join("") +
             `</w:txbxContent></wps:txbx>` +
-            `<wps:bodyPr anchor="t"/>` +
+            `<wps:bodyPr rtlCol="1" anchor="t"/>` +
           `</wps:wsp>` +
         `</a:graphicData>` +
       `</a:graphic>` +
