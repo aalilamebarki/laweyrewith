@@ -315,7 +315,7 @@ export function CaseRequestsTab({ caseId }: Props) {
     }
   }
 
-  // طباعة / تحميل PDF — يفتح نافذة جديدة ويُشغِّل الطباعة
+  // طباعة — يفتح نافذة جديدة ويُشغِّل print dialog
   function handlePrint() {
     if (!previewHtml) return;
     const win = window.open("", "_blank");
@@ -325,6 +325,35 @@ export function CaseRequestsTab({ caseId }: Props) {
     win.document.close();
     win.focus();
     setTimeout(() => win.print(), 600);
+  }
+
+  // تحميل PDF مباشر عبر Playwright (Chromium) على الخادم
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  async function handleDownloadPdf() {
+    if (!previewHtml || !dialogCard) return;
+    setDownloadingPdf(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      const res = await fetch("/api/html-to-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+        body: JSON.stringify({ html: previewHtml }),
+      });
+      if (!res.ok) throw new Error("فشل توليد PDF");
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href     = url;
+      a.download = `${dialogCard.label}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر تحميل PDF" });
+    } finally {
+      setDownloadingPdf(false);
+    }
   }
 
   // توليد الملف (من dialog)
@@ -625,15 +654,31 @@ export function CaseRequestsTab({ caseId }: Props) {
               <Eye className="h-4 w-4 text-muted-foreground" />
               معاينة: {dialogCard?.label}
             </SheetTitle>
-            <Button
-              size="sm"
-              disabled={!previewHtml}
-              className="gap-1.5 h-8"
-              onClick={handlePrint}
-            >
-              <Printer className="h-3.5 w-3.5" />
-              طباعة / PDF
-            </Button>
+            <div className="flex gap-2 mr-auto">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!previewHtml}
+                className="gap-1.5 h-8"
+                onClick={handlePrint}
+              >
+                <Printer className="h-3.5 w-3.5" />
+                طباعة
+              </Button>
+              <Button
+                size="sm"
+                disabled={!previewHtml || downloadingPdf}
+                className="gap-1.5 h-8"
+                onClick={handleDownloadPdf}
+              >
+                {downloadingPdf ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <FileDown className="h-3.5 w-3.5" />
+                )}
+                {downloadingPdf ? "جاري التحميل..." : "تحميل PDF"}
+              </Button>
+            </div>
           </SheetHeader>
 
           {/* جسم المعاينة — iframe يعرض HTML بشكل صفحة A4 */}

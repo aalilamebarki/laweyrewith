@@ -402,9 +402,9 @@ function buildRequestHtml(
   .lh-contact { font-size:10pt; margin:2pt 0; direction:ltr; }
   /* ── طباعة / PDF ────────────────────────────────────── */
   @media print {
-    @page { size: A4 portrait; margin: 2cm; }
+    @page { size: A4 portrait; margin: 8mm 0 13mm; }
     body  { background: none; padding: 0; }
-    .page { box-shadow: none; width: auto; min-height: auto; padding: 0; }
+    .page { box-shadow: none; width: auto; min-height: auto; padding: 1.5cm 2cm 1cm; }
   }
 </style>
 </head>
