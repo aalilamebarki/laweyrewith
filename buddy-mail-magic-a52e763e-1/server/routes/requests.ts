@@ -396,16 +396,23 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ معلومات الملف — أقصى اليمين، خط 14، بدون جدول ═══ -->
-<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
-${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
-${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
-${hasSession
-  ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
-  : !hasSession && hasJudgment
-  ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
-  : ""}
-${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
+<!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين ═══ -->
+<table border="0" cellpadding="4" cellspacing="0">
+  <tr>
+    <td style="width:231pt; vertical-align:top;">&nbsp;</td>
+    <td style="width:200pt; vertical-align:top; text-align:right;">
+      <p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
+      ${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
+      ${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
+      ${hasSession
+        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
+        : !hasSession && hasJudgment
+        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
+        : ""}
+      ${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
+    </td>
+  </tr>
+</table>
 
 </body>
 </html>`;
