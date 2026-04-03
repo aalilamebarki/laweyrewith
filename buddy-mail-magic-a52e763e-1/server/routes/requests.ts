@@ -362,32 +362,57 @@ function buildRequestHtml(
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <style>
+  /* ── إعادة التعيين الأساسية ─────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; }
   body {
     font-family: Arial, sans-serif;
     font-size: 12pt;
     direction: rtl;
     text-align: right;
-    line-height: 2;
+    line-height: 1.8;
     margin: 0;
-    padding: 0;
+    padding: 16px;
+    background: #e8e8e8;
+    color: #000;
   }
-  p { margin: 0.15em 0; }
+  p      { margin: 0.15em 0; }
   strong { font-weight: bold; }
-  u { text-decoration: underline; }
-  .center { text-align: center; }
-  /* ── الرأسية النصية (عند غياب ملف الترويسة) ─────────────── */
-  .letterhead { text-align:center; border-bottom:2px solid #000; padding-bottom:10pt; margin-bottom:14pt; }
+  u      { text-decoration: underline; }
+  /* ── ورقة A4 — صفحة بيضاء بظل ─────────────────────── */
+  .page {
+    background: #fff;
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 2cm 2cm 2.5cm 2cm;
+    box-shadow: 0 4px 18px rgba(0,0,0,.20);
+  }
+  /* ── الرأسية النصية ─────────────────────────────────── */
+  .letterhead {
+    text-align: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 10pt;
+    margin-bottom: 16pt;
+  }
   .lh-name    { font-size:16pt; font-weight:bold; margin:0; }
   .lh-bar     { font-size:11pt; margin:2pt 0; }
   .lh-address { font-size:10pt; margin:2pt 0; }
   .lh-contact { font-size:10pt; margin:2pt 0; direction:ltr; }
+  /* ── طباعة / PDF ────────────────────────────────────── */
+  @media print {
+    @page { size: A4 portrait; margin: 2cm; }
+    body  { background: none; padding: 0; }
+    .page { box-shadow: none; width: auto; min-height: auto; padding: 0; }
+  }
 </style>
 </head>
 <body>
+<div class="page">
 
-<!-- ═══ الرأسية النصية — تظهر فقط عند غياب ملف الترويسة ═══ -->
-${!hasTemplate && lawyerName ? `
+<!-- ═══ الرأسية النصية — تظهر دائماً في معاينة PDF ═══ -->
+${lawyerName ? `
 <div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
   <p class="lh-bar">${barLine}</p>
@@ -397,23 +422,24 @@ ${!hasTemplate && lawyerName ? `
 ` : ""}
 
 <!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين ═══ -->
-<table border="0" cellpadding="4" cellspacing="0">
+<table border="0" cellpadding="3" cellspacing="0" style="margin-bottom:20pt;">
   <tr>
     <td style="width:231pt; vertical-align:top;">&nbsp;</td>
     <td style="width:200pt; vertical-align:top; text-align:right;">
-      <p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
-      ${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
-      ${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
+      <p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
+      ${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
+      ${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
       ${hasSession
-        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
+        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
         : !hasSession && hasJudgment
-        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
+        ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
         : ""}
-      ${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
+      ${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
     </td>
   </tr>
 </table>
 
+</div>
 </body>
 </html>`;
 }

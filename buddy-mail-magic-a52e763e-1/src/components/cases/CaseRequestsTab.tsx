@@ -2,7 +2,7 @@
  * CaseRequestsTab — تبويب الطلبات القانونية
  * يُولِّد ملفات Word لـ 6 أنواع من الطلبات القانونية الشائعة لدى المحامين المغاربة
  */
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +42,7 @@ import {
   ChevronLeft,
   FileText,
   Eye,
+  Printer,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
@@ -226,13 +227,10 @@ export function CaseRequestsTab({ caseId }: Props) {
   const [letterheadId, setLetterheadId] = useState<string>("");
   const [generating, setGenerating] = useState(false);
 
-  // معاينة الوثيقة (docx-preview)
+  // معاينة PDF (HTML iframe)
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
-  const [previewRendered, setPreviewRendered] = useState(false);
-  const [previewFallbackHtml, setPreviewFallbackHtml] = useState<string | null>(null);
-  const docxContainerRef = useRef<HTMLDivElement>(null);
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   // اختيار الترويسة الأولى تلقائياً عند التحميل
   useEffect(() => {
@@ -291,70 +289,7 @@ export function CaseRequestsTab({ caseId }: Props) {
     }));
   }
 
-  // رندرة DOCX بـ docx-preview عند فتح المعاينة
-  useEffect(() => {
-    if (!previewOpen || !previewBlob) return;
-    setPreviewRendered(false);
-    setPreviewFallbackHtml(null);
-    // تأخير 80ms لضمان ظهور الـ DOM قبل الرندرة
-    const timer = setTimeout(async () => {
-      const container = docxContainerRef.current;
-      if (!container) return;
-      container.innerHTML = "";
-      try {
-        const { renderAsync } = await import("docx-preview");
-        await renderAsync(previewBlob, container, undefined, {
-          className: "docx-preview",
-          inWrapper: true,
-          ignoreWidth: false,
-          ignoreHeight: false,
-          renderHeaders: true,
-          renderFooters: true,
-        });
-        setPreviewRendered(true);
-      } catch {
-        container.innerHTML = "";
-        try {
-          const mammoth = (await import("mammoth")).default;
-          const buf = await previewBlob.arrayBuffer();
-          const result = await mammoth.convertToHtml({ arrayBuffer: buf });
-          setPreviewFallbackHtml(result.value || "<p>الملف فارغ</p>");
-        } catch {
-          setPreviewFallbackHtml("<p>تعذّر عرض الوثيقة</p>");
-        }
-      }
-    }, 80);
-    return () => clearTimeout(timer);
-  }, [previewOpen, previewBlob]);
-
-  // تطبيق zoom بعد ظهور المعاينة — يحافظ على شكل A4 مع الملاءمة للشاشة
-  useEffect(() => {
-    if (!previewRendered) return;
-    // تأخير إضافي ليضمن أن CSS قُدِّم بالكامل وأن العرض محسوب
-    const t = setTimeout(() => {
-      const container = docxContainerRef.current;
-      if (!container) return;
-      // docx-preview يُنشئ wrapper بكلاس يعتمد على className option
-      const wrapper = (
-        container.querySelector(".docx-wrapper") ||
-        container.querySelector('[class$="-wrapper"]') ||
-        container.firstElementChild
-      ) as HTMLElement | null;
-      if (!wrapper) return;
-      const firstPage = wrapper.querySelector("section") as HTMLElement | null;
-      const pageWidth = (firstPage?.scrollWidth || wrapper.scrollWidth || 0) || 794;
-      const available = window.innerWidth - 16;
-      if (pageWidth > available) {
-        const scale = available / pageWidth;
-        (wrapper as any).style.zoom = String(scale);
-      } else {
-        (wrapper as any).style.zoom = "";
-      }
-    }, 50);
-    return () => clearTimeout(t);
-  }, [previewRendered]);
-
-  // معاينة الوثيقة — يُولِّد DOCX الحقيقي ثم يعرضه بـ docx-preview
+  // معاينة PDF — يجلب HTML من الخادم ويعرضه في iframe
   async function handlePreview() {
     if (!dialogCard || !prefill) return;
     if (!letterheadId) {
@@ -364,25 +299,32 @@ export function CaseRequestsTab({ caseId }: Props) {
     setPreviewing(true);
     try {
       const token = localStorage.getItem("auth_token") || "";
-      const res = await fetch("/api/requests/generate", {
+      const res = await fetch("/api/requests/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
         body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill, extras, letterheadId }),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok || !json?.base64) throw new Error(json?.error || "فشل توليد المعاينة");
-      // base64 → Blob
-      const raw = atob(json.base64 as string);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      setPreviewBlob(blob);
+      if (!res.ok || !json?.html) throw new Error(json?.error || "فشل توليد المعاينة");
+      setPreviewHtml(json.html as string);
       setPreviewOpen(true);
     } catch (err: any) {
       toast({ variant: "destructive", title: "خطأ", description: err.message });
     } finally {
       setPreviewing(false);
     }
+  }
+
+  // طباعة / تحميل PDF — يفتح نافذة جديدة ويُشغِّل الطباعة
+  function handlePrint() {
+    if (!previewHtml) return;
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.open();
+    win.document.write(previewHtml);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 600);
   }
 
   // توليد الملف (من dialog)
@@ -646,19 +588,6 @@ export function CaseRequestsTab({ caseId }: Props) {
 
           <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse">
             <Button
-              onClick={handleGenerate}
-              disabled={generating || previewing}
-              className="gap-1.5"
-            >
-              {generating ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileDown className="h-4 w-4" />
-              )}
-              {generating ? "جاري الإنشاء..." : "تحميل Word"}
-            </Button>
-            <Button
-              variant="secondary"
               onClick={handlePreview}
               disabled={generating || previewing || !prefill}
               className="gap-1.5"
@@ -668,7 +597,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               ) : (
                 <Eye className="h-4 w-4" />
               )}
-              {previewing ? "جاري التحميل..." : "معاينة"}
+              {previewing ? "جاري التحميل..." : "معاينة PDF"}
             </Button>
             <Button
               variant="outline"
@@ -681,12 +610,12 @@ export function CaseRequestsTab({ caseId }: Props) {
         </DialogContent>
       </Dialog>
 
-      {/* ── نافذة المعاينة (docx-preview) ── */}
+      {/* ── نافذة معاينة PDF (iframe) ── */}
       <Sheet
         open={previewOpen}
         onOpenChange={(open) => {
           setPreviewOpen(open);
-          if (!open) { setPreviewBlob(null); setPreviewRendered(false); setPreviewFallbackHtml(null); }
+          if (!open) setPreviewHtml(null);
         }}
       >
         <SheetContent side="bottom" className="h-[92dvh] flex flex-col p-0 gap-0" dir="rtl">
@@ -698,46 +627,29 @@ export function CaseRequestsTab({ caseId }: Props) {
             </SheetTitle>
             <Button
               size="sm"
-              disabled={!previewBlob}
-              className="gap-1.5 h-8 mr-auto"
-              onClick={() => {
-                if (!previewBlob) return;
-                const url = URL.createObjectURL(previewBlob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = `${dialogCard?.label || "طلب"}.docx`;
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                URL.revokeObjectURL(url);
-              }}
+              disabled={!previewHtml}
+              className="gap-1.5 h-8"
+              onClick={handlePrint}
             >
-              <FileDown className="h-3.5 w-3.5" />
-              تحميل Word
+              <Printer className="h-3.5 w-3.5" />
+              طباعة / PDF
             </Button>
           </SheetHeader>
 
-          {/* جسم المعاينة — docx-preview يعرض الملف كما في Word */}
-          <div className="flex-1 overflow-auto bg-[#f0f0f0] dark:bg-zinc-900">
-            {/* loading spinner */}
-            {!previewRendered && !previewFallbackHtml && previewBlob && (
-              <div className="flex items-center justify-center gap-2 pt-12 text-sm text-muted-foreground">
+          {/* جسم المعاينة — iframe يعرض HTML بشكل صفحة A4 */}
+          <div className="flex-1 overflow-hidden bg-[#e8e8e8]">
+            {previewHtml ? (
+              <iframe
+                srcDoc={previewHtml}
+                title="معاينة الطلب"
+                className="w-full h-full border-0"
+                style={{ display: "block" }}
+              />
+            ) : (
+              <div className="flex items-center justify-center gap-2 h-full text-sm text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin" />
                 <span>جاري تحميل المعاينة...</span>
               </div>
-            )}
-            {/* docx-preview container */}
-            <div
-              ref={docxContainerRef}
-              className={previewRendered ? "docx-preview-shell w-full" : "hidden"}
-            />
-            {/* mammoth fallback */}
-            {previewFallbackHtml && (
-              <div
-                className="prose prose-sm max-w-3xl mx-auto bg-white p-6 shadow-md mt-4 text-foreground"
-                dir="rtl"
-                dangerouslySetInnerHTML={{ __html: previewFallbackHtml }}
-              />
             )}
           </div>
         </SheetContent>
