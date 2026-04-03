@@ -140,6 +140,7 @@ interface RequestMeta {
 
 interface PrefillData {
   caseNumber: string;
+  caseType: string;        // نوع الملف (مدني، تجاري، جنائي...)
   court: string;
   city: string;
   judge: string;
@@ -147,6 +148,7 @@ interface PrefillData {
   nextSessionRoom: string;
   lastJudgmentDate: string;
   lastJudgmentText: string;
+  lastJudgmentNumber: string; // رقم الحكم
   clientName: string;
   clientRole: string;
   clientAddress: string;
@@ -406,6 +408,26 @@ function buildRequestHtml(
   .body-section { margin: 1em 0; text-align: justify; }
   .footer { margin-top: 2.5em; text-align: left; direction: ltr; }
   .tahfad { font-weight: bold; text-decoration: underline; }
+  /* ── مربع المعلومات ──────────────────────────────────── */
+  .info-box {
+    border: 1.5pt solid #000;
+    border-collapse: collapse;
+    margin-bottom: 14pt;
+    min-width: 220pt;
+    direction: rtl;
+  }
+  .info-box td {
+    padding: 5pt 12pt;
+    white-space: nowrap;
+    font-size: 12pt;
+    border-bottom: 0.5pt solid #ccc;
+  }
+  .info-box tr:last-child td { border-bottom: none; }
+  .lbl {
+    font-size: 14pt;
+    font-weight: bold;
+    text-decoration: underline;
+  }
   /* ── الرأسية ─────────────────────────────────────────── */
   .letterhead {
     text-align: center;
@@ -445,13 +467,30 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ كتلة المرجع — يمين الصفحة ═══ -->
-<div class="ref">
-  <p>مرجعنا: <strong>${refLabel}</strong></p>
-  ${d.caseNumber ? `<p>عدد: <strong>${d.caseNumber}</strong></p>` : ""}
-  ${d.nextSessionDate ? `<p>جلسة/تحكيم: <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong></p>` : ""}
-  ${d.judge ? `<p>القاضي المقرر: <strong>${d.judge}</strong></p>` : ""}
-</div>
+<!-- ═══ مربع المعلومات — إلى اليمين ═══ -->
+${(() => {
+  // صف الجلسة أو الحكم
+  const hasSession  = !!d.nextSessionDate;
+  const hasJudgment = !!d.lastJudgmentDate;
+  let sessionRow = "";
+  if (hasSession) {
+    sessionRow = `<tr><td dir="rtl"><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`;
+  } else if (hasJudgment) {
+    sessionRow = `<tr><td dir="rtl"><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`;
+  }
+  // صف رقم الحكم
+  const judgRow = (d.lastJudgmentNumber && !hasSession)
+    ? `<tr><td><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>`
+    : "";
+  return `
+<table class="info-box" dir="rtl" cellpadding="0" cellspacing="0">
+  <tr><td><u><b class="lbl">المرجع</b></u>: ${refLabel}</td></tr>
+  ${d.caseType ? `<tr><td><u><b class="lbl">ملف</b></u>: ${d.caseType}</td></tr>` : ""}
+  ${d.caseNumber ? `<tr><td dir="rtl"><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
+  ${sessionRow}
+  ${judgRow}
+</table>`;
+})()}
 
 <br/>
 
@@ -528,15 +567,22 @@ router.get("/prefill/:caseId", async (req, res) => {
     );
 
     const court = caseRow.court || "";
+    // رقم الحكم: نستخرجه من نص القرار إذا كان يحتوي على رقم
+    const decisionText: string = lastJudgment?.decision || "";
+    const judgmentNumMatch = decisionText.match(/\d[\d\/\-]*/);
+    const lastJudgmentNumber = judgmentNumMatch ? judgmentNumMatch[0] : decisionText;
+
     const data: PrefillData = {
       caseNumber: caseRow.case_number || "",
+      caseType: caseRow.case_type || caseRow.specialty || caseRow.category || "",
       court,
       city: extractCity(court),
       judge: caseRow.mahakim_judge || "",
       nextSessionDate: nextSession?.session_date || "",
       nextSessionRoom: nextSession?.court_room || "",
       lastJudgmentDate: lastJudgment?.action_date || "",
-      lastJudgmentText: lastJudgment?.decision || "",
+      lastJudgmentText: decisionText,
+      lastJudgmentNumber,
       clientName: caseRow.clients?.full_name || "",
       clientRole: caseRow.client_role || "موكل",
       clientAddress: caseRow.clients?.address || "",

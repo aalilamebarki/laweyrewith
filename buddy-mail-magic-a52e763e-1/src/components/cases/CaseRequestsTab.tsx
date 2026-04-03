@@ -58,6 +58,7 @@ type RequestType =
 
 interface PrefillData {
   caseNumber: string;
+  caseType: string;
   court: string;
   city: string;
   judge: string;
@@ -65,6 +66,7 @@ interface PrefillData {
   nextSessionRoom: string;
   lastJudgmentDate: string;
   lastJudgmentText: string;
+  lastJudgmentNumber: string;
   clientName: string;
   clientRole: string;
   clientAddress: string;
