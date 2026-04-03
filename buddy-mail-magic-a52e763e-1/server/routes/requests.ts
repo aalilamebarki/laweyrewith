@@ -80,9 +80,35 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
     const bodyMatch = contentDocXml.match(/<w:body>([\s\S]*?)<\/w:body>/);
     if (!bodyMatch) return repackDocx(contentBuf);
     // نحذف sectPr — سيبقى sectPr الترويسة
-    const contentParagraphs = bodyMatch[1]
+    let contentParagraphs = bodyMatch[1]
       .replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, "")
       .trim();
+
+    // ── إزالة كل حدود الجداول من الـ XML مباشرة ──────────────────────────
+    // نستبدل أي <w:tblBorders>...</w:tblBorders> بحدود صريحة "none"
+    const noBorder = '<w:tblBorders>' +
+      '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '</w:tblBorders>';
+    const noCellBorder = '<w:tcBorders>' +
+      '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '</w:tcBorders>';
+    // استبدل أي tblBorders موجودة بالنسخة "none"
+    contentParagraphs = contentParagraphs
+      .replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/g, noBorder)
+      .replace(/<w:tcBorders>[\s\S]*?<\/w:tcBorders>/g, noCellBorder);
+    // إذا كان هناك <w:tblPr> بدون tblBorders، نُضيف tblBorders صريح
+    contentParagraphs = contentParagraphs.replace(
+      /(<w:tblPr>(?![\s\S]*?<w:tblBorders)[\s\S]*?)(<\/w:tblPr>)/g,
+      `$1${noBorder}$2`
+    );
 
     // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
@@ -172,13 +198,19 @@ function extractCity(court: string): string {
 }
 
 // ── مساعد: تنسيق التاريخ بالعربية ─────────────────────────────────────────
-function formatDateAr(dateStr: string): string {
+function formatDateAr(dateStr: string | null | undefined): string {
   if (!dateStr) return "";
   try {
-    return new Date(dateStr + "T00:00:00").toLocaleDateString("ar-MA", {
+    // إذا كان timestamp كامل (من PostgreSQL) لا نضيف T00:00:00 مرة أخرى
+    const iso = String(dateStr).trim();
+    const date = iso.includes("T") || iso.includes(" ")
+      ? new Date(iso)
+      : new Date(iso + "T00:00:00");
+    if (isNaN(date.getTime())) return iso;
+    return date.toLocaleDateString("ar-MA", {
       year: "numeric", month: "long", day: "numeric",
     });
-  } catch { return dateStr; }
+  } catch { return String(dateStr); }
 }
 
 // ── مساعد: اليوم بالعربية ──────────────────────────────────────────────────
@@ -421,17 +453,18 @@ ${lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين ═══ -->
-<table border="0" cellpadding="3" cellspacing="0" style="margin-bottom:20pt;">
+<!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين، بدون حدود ═══ -->
+<table border="0" cellpadding="3" cellspacing="0"
+  style="border:none; border-collapse:collapse; margin-bottom:20pt;">
   <tr>
-    <td style="width:231pt; vertical-align:top;">&nbsp;</td>
-    <td style="width:200pt; vertical-align:top; text-align:right;">
+    <td style="width:231pt; vertical-align:top; border:none;">&nbsp;</td>
+    <td style="width:200pt; vertical-align:top; text-align:right; border:none;">
       <p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
       ${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
       ${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
       ${hasSession
         ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
-        : !hasSession && hasJudgment
+        : hasJudgment
         ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
         : ""}
       ${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
@@ -486,10 +519,18 @@ router.get("/prefill/:caseId", async (req, res) => {
     );
 
     const court = caseRow.court || "";
-    // رقم الحكم: نستخرجه من نص القرار إذا كان يحتوي على رقم
+    // رقم الحكم: نستخرجه من نص القرار — نبحث عن رقم/سنة (ليس تاريخاً)
     const decisionText: string = lastJudgment?.decision || "";
-    const judgmentNumMatch = decisionText.match(/\d[\d\/\-]*/);
-    const lastJudgmentNumber = judgmentNumMatch ? judgmentNumMatch[0] : decisionText;
+    // مثال صحيح: "1234" أو "1234/2024" أو "1234/24"
+    // نتجنب التاريخ (YYYY/MM/DD أو DD/MM/YYYY)
+    const judgmentNumMatch = decisionText.match(/(?<!\d)(\d{1,5})(?:\/(\d{4}|\d{2}))?(?!\d)/);
+    let lastJudgmentNumber = "";
+    if (judgmentNumMatch) {
+      const candidate = judgmentNumMatch[0];
+      // إذا كان الرقم يشبه تاريخ ميلادي (4 أرقام بداية 19 أو 20) تجاهله
+      const looksLikeYear = /^(19|20)\d{2}$/.test(candidate.split("/")[0]);
+      if (!looksLikeYear) lastJudgmentNumber = candidate;
+    }
 
     const data: PrefillData = {
       caseNumber: caseRow.case_number || "",
