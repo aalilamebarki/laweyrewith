@@ -6,9 +6,8 @@
     <title>محاماة ذكية - نظام إدارة مكتب المحاماة المغربي</title>
     <meta name="description" content="نظام متكامل لإدارة مكاتب المحاماة المغربية" />
     <meta name="author" content="محاماة ذكية" />
-    <meta name="theme-color" content="#1e3a5f" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1e3a5f" />
+    <meta name="color-scheme" content="light" />
 
     <meta property="og:title" content="محاماة ذكية - نظام إدارة مكتب المحاماة المغربي" />
     <meta property="og:description" content="نظام متكامل لإدارة مكاتب المحاماة المغربية" />
@@ -47,9 +46,20 @@
     <!-- Accessibility: skip-to-content anchor -->
     <style>
       /* Inline critical CSS to prevent layout shift during font load */
+      html, body { background-color: #ffffff; color: #0f172a; }
       body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif; }
-      #root { min-height: 100vh; }
+      #root { min-height: 100vh; background-color: #ffffff; }
     </style>
+    <script>
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.backgroundColor = '#0f172a';
+          document.body && (document.body.style.backgroundColor = '#0f172a');
+        }
+      } catch(e) {}
+    </script>
   </head>
 
   <body>
