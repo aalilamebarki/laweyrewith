@@ -90,9 +90,94 @@ function stripTrailingEmptyParagraphs(xml: string): string {
   return before + "\n" + tail;
 }
 
+// ── بناء XML مربع النص (text box) للـ DOCX — يُوضَع في أعلى يمين الصفحة ──────
+function buildInfoBoxDocxXml(
+  d: PrefillData,
+  extras: Record<string, string>
+): string {
+  const now = new Date();
+  const refLabel = d.internalRef || `${now.getMonth() + 1}/${now.getFullYear()}`;
+  const hasSession  = !!d.nextSessionDate;
+  const hasJudgment = !!d.lastJudgmentDate;
+
+  // مساعد: فقرة RTL بـ label غامق+خط تحت + قيمة عادية
+  const line = (label: string, value: string) =>
+    `<w:p>` +
+      `<w:pPr>` +
+        `<w:bidi/>` +
+        `<w:jc w:val="right"/>` +
+        `<w:spacing w:before="0" w:after="80"/>` +
+      `</w:pPr>` +
+      `<w:r><w:rPr><w:rtl/><w:b/><w:u w:val="single"/>` +
+        `<w:sz w:val="26"/><w:szCs w:val="26"/>` +
+      `</w:rPr><w:t>${label}</w:t></w:r>` +
+      `<w:r><w:rPr><w:rtl/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr>` +
+        `<w:t xml:space="preserve">: ${value}</w:t>` +
+      `</w:r>` +
+    `</w:p>`;
+
+  const paragraphs: string[] = [];
+  paragraphs.push(line("المرجع", refLabel));
+  if (d.caseType)   paragraphs.push(line("ملف", d.caseType));
+  if (d.caseNumber) paragraphs.push(line("عدد", d.caseNumber));
+  if (hasSession) {
+    const sess = formatDateAr(d.nextSessionDate) +
+      (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "");
+    paragraphs.push(line("جلسة", sess));
+  } else if (hasJudgment) {
+    paragraphs.push(line("حكم بتاريخ", formatDateAr(d.lastJudgmentDate)));
+    if (d.lastJudgmentNumber) paragraphs.push(line("رقم الحكم", d.lastJudgmentNumber));
+  }
+
+  // عرض مربع النص: ~5.5cm = 1980000 EMU
+  const cx = 1980000;
+
+  return (
+    `<w:p>` +
+    `<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>` +
+    `<w:r><w:drawing>` +
+    `<wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"` +
+      ` behindDoc="0" distT="0" distB="0" distL="0" distR="0"` +
+      ` simplePos="0" locked="0" layoutInCell="1" allowOverlap="0" relativeHeight="251658240">` +
+      `<wp:simplePos x="0" y="0"/>` +
+      `<wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH>` +
+      `<wp:positionV relativeFrom="margin"><wp:posOffset>0</wp:posOffset></wp:positionV>` +
+      `<wp:extent cx="${cx}" cy="914400"/>` +
+      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+      `<wp:wrapNone/>` +
+      `<wp:docPr id="101" name="InfoBox"/>` +
+      `<wp:cNvGraphicFramePr/>` +
+      `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
+        `<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
+          `<wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
+            `<wps:cNvCnPr/>` +
+            `<wps:cNvSpPr txBox="1"/>` +
+            `<wps:spPr>` +
+              `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="914400"/></a:xfrm>` +
+              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+              `<a:noFill/>` +
+              `<a:ln><a:noFill/></a:ln>` +
+            `</wps:spPr>` +
+            `<wps:txbx><w:txbxContent>` +
+              paragraphs.join("") +
+            `</w:txbxContent></wps:txbx>` +
+            `<wps:bodyPr rtlCol="1" anchor="t"><a:spAutoFit/></wps:bodyPr>` +
+          `</wps:wsp>` +
+        `</a:graphicData>` +
+      `</a:graphic>` +
+    `</wp:anchor>` +
+    `</w:drawing></w:r>` +
+    `</w:p>`
+  );
+}
+
 // ── دمج رأسية المحامي (ملف Word) مع محتوى الطلب ─────────────────────────────
 // يستخدم ملف الترويسة المُحمَّل كقاعدة ويُضيف محتوى الطلب تحته
-async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Promise<Buffer> {
+async function mergeWithLetterhead(
+  contentBuf: Buffer,
+  templatePath: string,
+  infoBoxXml = ""
+): Promise<Buffer> {
   try {
     // template_path = اسم الملف داخل مجلد letterhead-templates فقط
     const fullPath = path.resolve(UPLOADS_ROOT, "letterhead-templates", path.basename(templatePath));
@@ -161,13 +246,15 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
 
     // ── فرِّغ جسم الترويسة (قبل sectPr) وأدرج محتوانا مباشرة ──────────────
-    // ملفات الترويسة الاحترافية تضع كل المحتوى في الهيدر — الجسم يكون فارغاً
-    // أي فقرات فارغة متبقية تُسبِّب فراغاً كبيراً فوق المحتوى
-    // الحل: نحذف كل ما قبل <w:sectPr> ونضع محتوانا مباشرة
+    // مربع النص (infoBoxXml) يُوضَع أولاً، ثم بقية المحتوى
+    const fullContent = infoBoxXml
+      ? `${infoBoxXml}\n${contentParagraphs}`
+      : contentParagraphs;
+
     lhDocXml = lhDocXml.replace(
       /(<w:body>)([\s\S]*?)(<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>|<\/w:body>)/,
       (_full, bodyOpen, _bodyContent, tail) => {
-        return `${bodyOpen}\n${contentParagraphs}\n${tail}`;
+        return `${bodyOpen}\n${fullContent}\n${tail}`;
       }
     );
 
@@ -502,9 +589,10 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين، بدون حدود ═══ -->
+${!hasTemplate ? `
+<!-- ═══ معلومات الملف (جدول للمعاينة HTML فقط) ═══ -->
 <table border="0" cellpadding="3" cellspacing="0"
-  style="border:none; border-collapse:collapse; margin-top:${hasTemplate ? "0" : "8pt"}; margin-bottom:20pt;">
+  style="border:none; border-collapse:collapse; margin-top:8pt; margin-bottom:20pt;">
   <tr>
     <td style="width:231pt; vertical-align:top; border:none;">&nbsp;</td>
     <td style="width:200pt; vertical-align:top; text-align:right; border:none;">
@@ -519,7 +607,7 @@ ${!hasTemplate && lawyerName ? `
       ${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:2pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
     </td>
   </tr>
-</table>
+</table>` : ""}
 
 </div>
 </body>
@@ -716,12 +804,16 @@ router.post("/generate", async (req, res) => {
     }
 
     const meta = REQUEST_META[requestType];
-    // إذا كان هناك ملف ترويسة مُحمَّل — لا نُدرج الرأسية النصية في الـ HTML
     const html = buildRequestHtml(meta, finalPrefill, extras, !!templatePath);
     const rawBuffer = await HTMLtoDOCX(html, null, DOCX_OPTIONS, "<p></p>");
-    // دمج ملف الترويسة إن وُجد، وإلا إعادة تجميع عادية
+
+    // بناء مربع النص DOCX وتمريره للدمج عند وجود ترويسة
+    const infoBoxXml = templatePath
+      ? buildInfoBoxDocxXml(finalPrefill, extras)
+      : "";
+
     const buffer = templatePath
-      ? await mergeWithLetterhead(rawBuffer, templatePath)
+      ? await mergeWithLetterhead(rawBuffer, templatePath, infoBoxXml)
       : await repackDocx(rawBuffer);
 
     const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
