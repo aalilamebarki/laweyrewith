@@ -141,6 +141,14 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
       `$1${noBorder}$2`
     );
 
+    // ── حذف ارتفاع الصف الثابت — يمنع امتداد الجدول على الصفحة كلها ──────
+    // html-to-docx يولّد <w:trHeight w:hRule="exact"> فيمتد الجدول على طول الصفحة
+    contentParagraphs = contentParagraphs
+      .replace(/<w:trHeight[^/]*\/>/g, "")
+      .replace(/<w:trHeight[\s\S]*?<\/w:trHeight>/g, "")
+      // كذلك حذف أي tblLayout بـ "fixed" وإبداله بـ "autofit"
+      .replace(/w:type="fixed"/g, 'w:type="autofit"');
+
     // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
 
