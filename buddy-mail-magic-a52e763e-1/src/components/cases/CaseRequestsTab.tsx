@@ -670,7 +670,7 @@ export function CaseRequestsTab({ caseId }: Props) {
             <Button
               onClick={handlePreview}
               variant="secondary"
-              disabled={generating || previewing || generatingDocxPdf || !prefill}
+              disabled={generating || previewing || !prefill}
               className="gap-1.5"
             >
               {previewing ? (
@@ -681,21 +681,21 @@ export function CaseRequestsTab({ caseId }: Props) {
               {previewing ? "جاري المعاينة..." : "معاينة"}
             </Button>
             <Button
-              onClick={handleDocxToPdf}
-              disabled={generating || previewing || generatingDocxPdf || !prefill}
+              onClick={handleGenerate}
+              disabled={generating || previewing || !prefill}
               className="gap-1.5"
             >
-              {generatingDocxPdf ? (
+              {generating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <FileDown className="h-4 w-4" />
               )}
-              {generatingDocxPdf ? "جاري التحميل..." : "تحميل PDF"}
+              {generating ? "جاري التحميل..." : "تحميل Word"}
             </Button>
             <Button
               variant="outline"
               onClick={() => setDialogCard(null)}
-              disabled={generating || previewing || generatingDocxPdf}
+              disabled={generating || previewing}
             >
               إلغاء
             </Button>
