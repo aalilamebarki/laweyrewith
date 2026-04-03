@@ -65,12 +65,9 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
   try {
     // template_path = اسم الملف داخل مجلد letterhead-templates فقط
     const fullPath = path.resolve(UPLOADS_ROOT, "letterhead-templates", path.basename(templatePath));
-    console.log(`[mergeWithLetterhead] templatePath="${templatePath}" → fullPath="${fullPath}" exists=${fs.existsSync(fullPath)}`);
     if (!fullPath.startsWith(UPLOADS_ROOT) || !fs.existsSync(fullPath)) {
-      console.warn(`[mergeWithLetterhead] ⚠️ ملف الرأسية غير موجود، سيُستخدم الطلب بدون ترويسة`);
       return repackDocx(contentBuf); // لا يوجد ملف — عودة للسلوك الافتراضي
     }
-    console.log(`[mergeWithLetterhead] ✅ دمج الرأسية مع الطلب...`);
     const letterheadBuf = fs.readFileSync(fullPath);
 
     // فتح الملفَين
@@ -660,12 +657,7 @@ router.post("/generate", async (req, res) => {
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
         if (lh.email) finalPrefill.lawyerEmail = lh.email;
         if (lh.template_path) templatePath = lh.template_path;
-        console.log(`[generate] letterheadId=${letterheadId} template_path=${JSON.stringify(lh.template_path)}`);
-      } else {
-        console.log(`[generate] letterheadId=${letterheadId} — لم يُوجد في قاعدة البيانات`);
       }
-    } else {
-      console.log(`[generate] بدون ترويسة (letterheadId=${letterheadId})`);
     }
 
     const meta = REQUEST_META[requestType];

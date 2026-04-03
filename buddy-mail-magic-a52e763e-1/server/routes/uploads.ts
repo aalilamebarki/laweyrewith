@@ -35,7 +35,6 @@ router.post("/:bucket", requireAuth, upload.single("file"), (req: Request, res: 
   }
   const bucket = req.params.bucket.replace(/[^a-z0-9-_]/gi, "");
   const filePath = `${bucket}/${file.filename}`;
-  console.log(`[upload] ✅ ${filePath} (${file.size} bytes) → ${file.path}`);
   res.json({ path: filePath, filename: file.filename });
 });
 
