@@ -167,7 +167,7 @@ export async function generateAIResponse(
     : userMessage;
 
   const response = await fetch(
-    `${GOOGLE_AI_BASE}/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    `${GOOGLE_AI_BASE}/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
