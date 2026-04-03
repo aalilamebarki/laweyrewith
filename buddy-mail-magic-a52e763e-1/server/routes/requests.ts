@@ -90,7 +90,9 @@ function stripTrailingEmptyParagraphs(xml: string): string {
   return before + "\n" + tail;
 }
 
-// ── بناء مربع نص عائم RTL في أعلى يمين الصفحة ───────────────────────────────
+// ── فقرات إطار عائم RTL في أعلى يمين الصفحة (w:framePr) ──────────────────────
+// w:framePr هو الأسلوب الأكثر توافقاً مع جميع إصدارات Word بما فيها Mobile
+// كل الفقرات بنفس w:framePr تُجمَّع في إطار واحد عائم
 function buildInfoBoxDocxXml(
   d: PrefillData,
   _extras: Record<string, string>
@@ -100,14 +102,21 @@ function buildInfoBoxDocxXml(
   const hasSession  = !!d.nextSessionDate;
   const hasJudgment = !!d.lastJudgmentDate;
 
-  // فقرة RTL: المحاذاة يمين بدون w:bidi حتى لا يعكس Word الاتجاه بشكل خاطئ
-  // w:rtl على كل run يكفي لجعل النص عربي RTL، w:jc="right" يحاذيه يمين
+  // إطار: عرض 2800 twips ≈ 4.9cm، مثبَّت يمين الهامش، أعلى الصفحة
+  // w:x="right" يعني: الحافة اليمنى للإطار عند الهامش الأيمن
+  const FRAME =
+    `w:w="2800" w:hSpace="0" w:vSpace="0"` +
+    ` w:wrap="notBeside" w:vAnchor="margin" w:hAnchor="margin"` +
+    ` w:x="right" w:y="0"`;
+
+  // فقرة RTL داخل الإطار
   const line = (label: string, value: string) =>
     `<w:p>` +
       `<w:pPr>` +
+        `<w:framePr ${FRAME}/>` +
         `<w:bidi/>` +
         `<w:jc w:val="right"/>` +
-        `<w:spacing w:before="0" w:after="60"/>` +
+        `<w:spacing w:before="0" w:after="80"/>` +
       `</w:pPr>` +
       `<w:r><w:rPr><w:rtl/><w:b/><w:u w:val="single"/>` +
         `<w:sz w:val="20"/><w:szCs w:val="20"/>` +
@@ -130,47 +139,7 @@ function buildInfoBoxDocxXml(
     if (d.lastJudgmentNumber) paragraphs.push(line("رقم الحكم", d.lastJudgmentNumber));
   }
 
-  const cx  = 2160000; // ~6cm
-  const cy  = Math.max(900000, paragraphs.length * 400000);
-  const A   = "http://schemas.openxmlformats.org/drawingml/2006/main";
-  const WP  = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
-  const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
-
-  return (
-    `<w:p>` +
-    `<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>` +
-    `<w:r><w:drawing>` +
-    `<wp:anchor xmlns:wp="${WP}"` +
-      ` distT="0" distB="0" distL="114300" distR="0"` +
-      ` simplePos="0" relativeHeight="251658240"` +
-      ` behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1">` +
-      `<wp:simplePos x="0" y="0"/>` +
-      `<wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH>` +
-      `<wp:positionV relativeFrom="margin"><wp:posOffset>0</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${cx}" cy="${cy}"/>` +
-      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
-      `<wp:wrapNone/>` +
-      `<wp:docPr id="101" name="InfoBox"/>` +
-      `<a:graphic xmlns:a="${A}">` +
-        `<a:graphicData uri="${WPS}">` +
-          `<wps:wsp xmlns:wps="${WPS}">` +
-            `<wps:cNvSpPr txBox="1"/>` +
-            `<wps:spPr>` +
-              `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
-              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
-              `<a:noFill/><a:ln><a:noFill/></a:ln>` +
-            `</wps:spPr>` +
-            `<wps:txbx><w:txbxContent>` +
-              paragraphs.join("") +
-            `</w:txbxContent></wps:txbx>` +
-            `<wps:bodyPr anchor="t" rtlCol="1"/>` +
-          `</wps:wsp>` +
-        `</a:graphicData>` +
-      `</a:graphic>` +
-    `</wp:anchor>` +
-    `</w:drawing></w:r>` +
-    `</w:p>`
-  );
+  return paragraphs.join("");
 }
 
 // ── دمج رأسية المحامي (ملف Word) مع محتوى الطلب ─────────────────────────────
