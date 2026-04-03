@@ -443,8 +443,8 @@ function buildRequestHtml(
 <body>
 <div class="page">
 
-<!-- ═══ الرأسية النصية — تظهر دائماً في معاينة PDF ═══ -->
-${lawyerName ? `
+<!-- ═══ الرأسية النصية — تظهر فقط في المعاينة (بدون ملف ترويسة) ═══ -->
+${!hasTemplate && lawyerName ? `
 <div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
   <p class="lh-bar">${barLine}</p>
@@ -455,7 +455,7 @@ ${lawyerName ? `
 
 <!-- ═══ معلومات الملف — عمودان: فراغ يسار + مربع معلومات يمين، بدون حدود ═══ -->
 <table border="0" cellpadding="3" cellspacing="0"
-  style="border:none; border-collapse:collapse; margin-bottom:20pt;">
+  style="border:none; border-collapse:collapse; margin-top:${hasTemplate ? "0" : "8pt"}; margin-bottom:20pt;">
   <tr>
     <td style="width:231pt; vertical-align:top; border:none;">&nbsp;</td>
     <td style="width:200pt; vertical-align:top; text-align:right; border:none;">
