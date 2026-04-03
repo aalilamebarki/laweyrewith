@@ -146,8 +146,16 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
     contentParagraphs = contentParagraphs
       .replace(/<w:trHeight[^/]*\/>/g, "")
       .replace(/<w:trHeight[\s\S]*?<\/w:trHeight>/g, "")
-      // كذلك حذف أي tblLayout بـ "fixed" وإبداله بـ "autofit"
-      .replace(/w:type="fixed"/g, 'w:type="autofit"');
+      // تغيير tblLayout من "fixed" إلى "autofit"
+      .replace(/w:type="fixed"/g, 'w:type="autofit"')
+      // حذف مسافة الجدول من الجانبين (tblInd) وتفريغ tblCellSpacing
+      .replace(/<w:tblInd[^/]*\/>/g, '<w:tblInd w:w="0" w:type="dxa"/>')
+      .replace(/<w:tblCellSpacing[^/]*\/>/g, "");
+
+    // ── حذف الفقرات الفارغة من بداية contentParagraphs ───────────────────
+    // html-to-docx يُضيف فقرات فارغة في البداية بسبب <body>/<div class="page">
+    const leadingEmptyRe = /^(\s*<w:p(?:\s[^>]*)?>(?:(?!<w:t|<w:drawing)[^])*?<\/w:p>\s*)+/;
+    contentParagraphs = contentParagraphs.replace(leadingEmptyRe, "");
 
     // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
