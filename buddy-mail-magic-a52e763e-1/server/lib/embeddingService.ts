@@ -16,14 +16,15 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   if (!cleanText) return new Array(EMBEDDING_DIM).fill(0);
 
   const response = await fetch(
-    `${GOOGLE_AI_BASE}/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`,
+    `${GOOGLE_AI_BASE}/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "models/text-embedding-004",
+        model: "models/gemini-embedding-001",
         content: { parts: [{ text: cleanText }] },
         taskType: "RETRIEVAL_DOCUMENT",
+        outputDimensionality: EMBEDDING_DIM,
       }),
     }
   );
