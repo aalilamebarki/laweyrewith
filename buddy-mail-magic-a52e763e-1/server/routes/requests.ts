@@ -471,15 +471,15 @@ ${!hasTemplate && lawyerName ? `
 </div>
 
 <!-- ═══ تذييل: التوقيع (يمين) + تحت سائر التحفظات (يسار) ═══ -->
-<table width="100%" dir="rtl" style="margin-top:30pt;" cellpadding="0" cellspacing="0">
+<table dir="rtl" style="margin-top:30pt;" cellpadding="0" cellspacing="0">
   <tr>
-    <td style="vertical-align:top; text-align:right; width:45%;">
+    <td style="vertical-align:top; text-align:right; padding-left:80pt;">
       ${lawyerName ? `<p style="margin:0;"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
       ${lawyerPhone ? `<p style="margin:2pt 0;">الهاتف: ${lawyerPhone}</p>` : ""}
       ${lawyerFax ? `<p style="margin:2pt 0;">الفاكس: ${lawyerFax}</p>` : ""}
     </td>
-    <td style="vertical-align:bottom; text-align:left; width:55%;">
-      <p style="font-weight:bold; border-bottom:2pt solid #000; padding-bottom:4pt; display:inline-block; margin:0;">تحت سائر التحفظات</p>
+    <td style="vertical-align:bottom; text-align:left;">
+      <p style="font-weight:bold; text-decoration:underline; margin:0;">تحت سائر التحفظات</p>
     </td>
   </tr>
 </table>
