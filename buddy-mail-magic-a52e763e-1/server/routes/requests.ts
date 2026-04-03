@@ -59,6 +59,37 @@ async function repackDocx(rawBuf: Buffer): Promise<Buffer> {
   });
 }
 
+// ── حذف الفقرات الفارغة من نهاية جسم الـ DOCX ──────────────────────────────
+// يحذف أي <w:p>...</w:p> لا تحتوي على <w:t> بين آخر فقرة بنص و <w:sectPr>
+function stripTrailingEmptyParagraphs(xml: string): string {
+  // نبحث عن <w:sectPr> و </w:body>
+  const sectPrStart = xml.lastIndexOf("<w:sectPr");
+  const bodyEnd = xml.lastIndexOf("</w:body>");
+  if (bodyEnd === -1) return xml;
+
+  // إذا كان هناك sectPr، نعمل على ما قبله
+  const splitAt = sectPrStart > -1 && sectPrStart < bodyEnd
+    ? sectPrStart
+    : bodyEnd;
+
+  let before = xml.slice(0, splitAt);
+  const tail = xml.slice(splitAt); // <w:sectPr>...</w:sectPr></w:body>...
+
+  // احذف الفقرات الفارغة من آخر "before" بشكل متكرر
+  // الفقرة الفارغة: لا تحتوي على <w:t أو <w:drawing (نص أو صورة)
+  const emptyParaRe = /\s*<w:p(?:\s[^>]*)?>(?:(?!<w:t|<w:drawing)[^])*?<\/w:p>\s*$/;
+  let changed = true;
+  let iterations = 0;
+  while (changed && iterations < 50) {
+    const trimmed = before.replace(emptyParaRe, "");
+    changed = trimmed !== before;
+    before = trimmed;
+    iterations++;
+  }
+
+  return before + "\n" + tail;
+}
+
 // ── دمج رأسية المحامي (ملف Word) مع محتوى الطلب ─────────────────────────────
 // يستخدم ملف الترويسة المُحمَّل كقاعدة ويُضيف محتوى الطلب تحته
 async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Promise<Buffer> {
@@ -113,13 +144,15 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
     // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
 
-    // فقرة فارغة فاصلة بين الرأسية والطلب
-    const separator = '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>';
+    // ── احذف الفقرات الفارغة من نهاية الترويسة ──────────────────────────────
+    // الفقرة الفارغة: <w:p>...</w:p> لا تحتوي على <w:t> (نص فعلي) ولا صور
+    // نحذف كل الفقرات الفارغة المتتالية في نهاية <w:body> قبل sectPr أو </w:body>
+    lhDocXml = stripTrailingEmptyParagraphs(lhDocXml);
 
-    // أدرج قبل </w:body>
+    // أدرج محتوى الطلب مباشرة قبل </w:body>
     lhDocXml = lhDocXml.replace(
       /<\/w:body>/,
-      `${separator}\n${contentParagraphs}\n</w:body>`
+      `\n${contentParagraphs}\n</w:body>`
     );
 
     // أصلح pgMar — أزل undefined وأضف قيماً صحيحة
