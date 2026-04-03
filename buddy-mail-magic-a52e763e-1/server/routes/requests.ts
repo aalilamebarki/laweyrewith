@@ -90,86 +90,88 @@ function stripTrailingEmptyParagraphs(xml: string): string {
   return before + "\n" + tail;
 }
 
-// ── بناء XML مربع النص (text box) للـ DOCX — يُوضَع في أعلى يمين الصفحة ──────
+// ── بناء جدول عائم RTL في أعلى يمين الصفحة (w:tblpPr) ────────────────────────
+// أموثوق من text box لدعم w:jc + w:bidi داخل خلية الجدول
 function buildInfoBoxDocxXml(
   d: PrefillData,
-  extras: Record<string, string>
+  _extras: Record<string, string>
 ): string {
   const now = new Date();
   const refLabel = d.internalRef || `${now.getMonth() + 1}/${now.getFullYear()}`;
   const hasSession  = !!d.nextSessionDate;
   const hasJudgment = !!d.lastJudgmentDate;
 
-  // مساعد: فقرة RTL محاذاة يمين — label غامق+خط تحت + قيمة عادية
+  // مساعد: فقرة RTL محاذاة يمين داخل خلية الجدول
+  // الترتيب الصحيح لـ OOXML: bidi ثم jc ثم spacing
   const line = (label: string, value: string) =>
     `<w:p>` +
       `<w:pPr>` +
+        `<w:bidi/>` +
         `<w:jc w:val="right"/>` +
         `<w:spacing w:before="0" w:after="60"/>` +
-        `<w:bidi/>` +
+        `<w:rPr><w:rtl/></w:rPr>` +
       `</w:pPr>` +
       `<w:r><w:rPr><w:rtl/><w:b/><w:u w:val="single"/>` +
-        `<w:sz w:val="24"/><w:szCs w:val="24"/>` +
+        `<w:sz w:val="20"/><w:szCs w:val="20"/>` +
       `</w:rPr><w:t xml:space="preserve">${label}: </w:t></w:r>` +
-      `<w:r><w:rPr><w:rtl/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
+      `<w:r><w:rPr><w:rtl/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>` +
         `<w:t>${value}</w:t>` +
       `</w:r>` +
     `</w:p>`;
 
-  const paragraphs: string[] = [];
-  paragraphs.push(line("المرجع", refLabel));
-  if (d.caseType)   paragraphs.push(line("ملف", d.caseType));
-  if (d.caseNumber) paragraphs.push(line("عدد", d.caseNumber));
+  const rows: string[] = [];
+  rows.push(line("المرجع", refLabel));
+  if (d.caseType)   rows.push(line("ملف", d.caseType));
+  if (d.caseNumber) rows.push(line("عدد", d.caseNumber));
   if (hasSession) {
     const sess = formatDateAr(d.nextSessionDate) +
       (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "");
-    paragraphs.push(line("جلسة", sess));
+    rows.push(line("جلسة", sess));
   } else if (hasJudgment) {
-    paragraphs.push(line("حكم بتاريخ", formatDateAr(d.lastJudgmentDate)));
-    if (d.lastJudgmentNumber) paragraphs.push(line("رقم الحكم", d.lastJudgmentNumber));
+    rows.push(line("حكم بتاريخ", formatDateAr(d.lastJudgmentDate)));
+    if (d.lastJudgmentNumber) rows.push(line("رقم الحكم", d.lastJudgmentNumber));
   }
 
-  // عرض: ~5.5cm = 1980000 EMU | الارتفاع: 200pt لكل سطر = ~300000 EMU لكل سطر
-  const cx = 1980000;
-  const cy = Math.max(800000, paragraphs.length * 380000);
-
-  const A  = "http://schemas.openxmlformats.org/drawingml/2006/main";
-  const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
-  const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+  // عرض الجدول: 3000 twips ≈ 5.3cm
+  const W = 3000;
+  const noBorder = `w:val="none" w:sz="0" w:space="0" w:color="auto"`;
 
   return (
-    `<w:p>` +
-    `<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>` +
-    `<w:r><w:drawing>` +
-    `<wp:anchor xmlns:wp="${WP}"` +
-      ` behindDoc="0" distT="0" distB="0" distL="0" distR="0"` +
-      ` simplePos="0" locked="0" layoutInCell="1" allowOverlap="0" relativeHeight="251658240">` +
-      `<wp:simplePos x="0" y="0"/>` +
-      `<wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH>` +
-      `<wp:positionV relativeFrom="margin"><wp:posOffset>0</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${cx}" cy="${cy}"/>` +
-      `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
-      `<wp:wrapNone/>` +
-      `<wp:docPr id="101" name="InfoBox"/>` +
-      `<a:graphic xmlns:a="${A}">` +
-        `<a:graphicData uri="${WPS}">` +
-          `<wps:wsp xmlns:wps="${WPS}">` +
-            `<wps:cNvSpPr txBox="1"/>` +
-            `<wps:spPr>` +
-              `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
-              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
-              `<a:noFill/><a:ln><a:noFill/></a:ln>` +
-            `</wps:spPr>` +
-            `<wps:txbx><w:txbxContent>` +
-              paragraphs.join("") +
-            `</w:txbxContent></wps:txbx>` +
-            `<wps:bodyPr rtlCol="1" anchor="t"/>` +
-          `</wps:wsp>` +
-        `</a:graphicData>` +
-      `</a:graphic>` +
-    `</wp:anchor>` +
-    `</w:drawing></w:r>` +
-    `</w:p>`
+    `<w:tbl>` +
+      `<w:tblPr>` +
+        // عائم في أعلى يمين هامش الصفحة
+        `<w:tblpPr` +
+          ` w:horzAnchor="margin" w:tblpXSpec="right" w:tblpX="0"` +
+          ` w:vertAnchor="margin" w:tblpY="0"` +
+          ` w:leftFromText="0" w:rightFromText="0"` +
+        `/>` +
+        `<w:tblW w:w="${W}" w:type="dxa"/>` +
+        `<w:tblBorders>` +
+          `<w:top ${noBorder}/><w:left ${noBorder}/>` +
+          `<w:bottom ${noBorder}/><w:right ${noBorder}/>` +
+          `<w:insideH ${noBorder}/><w:insideV ${noBorder}/>` +
+        `</w:tblBorders>` +
+        `<w:tblCellMar>` +
+          `<w:top w:w="0" w:type="dxa"/>` +
+          `<w:left w:w="60" w:type="dxa"/>` +
+          `<w:bottom w:w="0" w:type="dxa"/>` +
+          `<w:right w:w="60" w:type="dxa"/>` +
+        `</w:tblCellMar>` +
+        `<w:tblLook w:val="0000"/>` +
+      `</w:tblPr>` +
+      `<w:tr>` +
+        `<w:tc>` +
+          `<w:tcPr>` +
+            `<w:tcW w:w="${W}" w:type="dxa"/>` +
+            `<w:tcBorders>` +
+              `<w:top ${noBorder}/><w:left ${noBorder}/>` +
+              `<w:bottom ${noBorder}/><w:right ${noBorder}/>` +
+            `</w:tcBorders>` +
+          `</w:tcPr>` +
+          rows.join("") +
+        `</w:tc>` +
+      `</w:tr>` +
+    `</w:tbl>`
   );
 }
 
