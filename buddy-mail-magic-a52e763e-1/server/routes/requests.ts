@@ -396,17 +396,17 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ مربع المعلومات — محاذاة يمين، اتجاه RTL، خط 14 ═══ -->
-<table dir="rtl" border="1" cellpadding="6" cellspacing="0">
-  <tr><td style="font-size:14pt; white-space:nowrap;"><u><b>المرجع</b></u>: ${refLabel}</td></tr>
-  ${d.caseType   ? `<tr><td style="font-size:14pt; white-space:nowrap;"><u><b>ملف</b></u>: ${d.caseType}</td></tr>` : ""}
-  ${d.caseNumber ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
+<!-- ═══ مربع المعلومات — يمين، بدون حدود، بدون ملء ═══ -->
+<table dir="rtl" border="0" cellpadding="2" cellspacing="0">
+  <tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>المرجع</b></u>: ${refLabel}</td></tr>
+  ${d.caseType   ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>ملف</b></u>: ${d.caseType}</td></tr>` : ""}
+  ${d.caseNumber ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
   ${hasSession
-    ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`
+    ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`
     : !hasSession && hasJudgment
-    ? `<tr><td style="font-size:14pt; white-space:nowrap; direction:rtl;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`
+    ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`
     : ""}
-  ${d.lastJudgmentNumber && !hasSession ? `<tr><td style="font-size:14pt; white-space:nowrap;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>` : ""}
+  ${d.lastJudgmentNumber && !hasSession ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>` : ""}
 </table>
 
 </body>
