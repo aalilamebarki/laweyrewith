@@ -160,15 +160,15 @@ async function mergeWithLetterhead(contentBuf: Buffer, templatePath: string): Pr
     // ── إدخال فقرات الطلب في نهاية جسم الترويسة (قبل sectPr) ──────────────
     let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
 
-    // ── احذف الفقرات الفارغة من نهاية الترويسة ──────────────────────────────
-    // الفقرة الفارغة: <w:p>...</w:p> لا تحتوي على <w:t> (نص فعلي) ولا صور
-    // نحذف كل الفقرات الفارغة المتتالية في نهاية <w:body> قبل sectPr أو </w:body>
-    lhDocXml = stripTrailingEmptyParagraphs(lhDocXml);
-
-    // أدرج محتوى الطلب مباشرة قبل </w:body>
+    // ── فرِّغ جسم الترويسة (قبل sectPr) وأدرج محتوانا مباشرة ──────────────
+    // ملفات الترويسة الاحترافية تضع كل المحتوى في الهيدر — الجسم يكون فارغاً
+    // أي فقرات فارغة متبقية تُسبِّب فراغاً كبيراً فوق المحتوى
+    // الحل: نحذف كل ما قبل <w:sectPr> ونضع محتوانا مباشرة
     lhDocXml = lhDocXml.replace(
-      /<\/w:body>/,
-      `\n${contentParagraphs}\n</w:body>`
+      /(<w:body>)([\s\S]*?)(<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>|<\/w:body>)/,
+      (_full, bodyOpen, _bodyContent, tail) => {
+        return `${bodyOpen}\n${contentParagraphs}\n${tail}`;
+      }
     );
 
     // أصلح pgMar — أزل undefined وأضف قيماً صحيحة
