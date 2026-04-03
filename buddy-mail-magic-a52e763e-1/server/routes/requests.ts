@@ -396,18 +396,16 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ مربع المعلومات — يمين، بدون حدود، بدون ملء ═══ -->
-<table dir="rtl" border="0" cellpadding="2" cellspacing="0">
-  <tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>المرجع</b></u>: ${refLabel}</td></tr>
-  ${d.caseType   ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>ملف</b></u>: ${d.caseType}</td></tr>` : ""}
-  ${d.caseNumber ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
-  ${hasSession
-    ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`
-    : !hasSession && hasJudgment
-    ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none; direction:rtl;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`
-    : ""}
-  ${d.lastJudgmentNumber && !hasSession ? `<tr><td style="font-size:14pt; white-space:nowrap; border:none;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>` : ""}
-</table>
+<!-- ═══ معلومات الملف — أقصى اليمين، خط 14، بدون جدول ═══ -->
+<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>المرجع</b></u>: ${refLabel}</p>
+${d.caseType   ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>ملف</b></u>: ${d.caseType}</p>` : ""}
+${d.caseNumber ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>عدد</b></u>: ${d.caseNumber}</p>` : ""}
+${hasSession
+  ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
+  : !hasSession && hasJudgment
+  ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>`
+  : ""}
+${d.lastJudgmentNumber && !hasSession ? `<p dir="rtl" style="text-align:right; font-size:14pt; margin:1pt 0;"><u><b>رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
 
 </body>
 </html>`;
