@@ -70,6 +70,32 @@ const router = Router();
   }
 })();
 
+/* ── Migration: تعيين template_path للترويسات التي لا تملك ملفاً ── */
+(async () => {
+  try {
+    const FALLBACK_FILE = "lountit_youssef_letterhead.docx";
+    const UPLOADS_LH = path.resolve(__dirnameM, "../../uploads/letterhead-templates");
+    const fallbackPath = path.join(UPLOADS_LH, FALLBACK_FILE);
+    if (!fsSync.existsSync(fallbackPath)) return; // لا يوجد ملف احتياطي محلي
+
+    const rows = await dbSelect<any>(`SELECT id, template_path FROM letterheads`, []);
+    let fixed = 0;
+    for (const lh of rows) {
+      const tp = lh.template_path as string | null;
+      const hasValidFile = tp
+        ? fsSync.existsSync(path.join(UPLOADS_LH, path.basename(tp)))
+        : false;
+      if (!hasValidFile) {
+        await dbQuery(`UPDATE letterheads SET template_path = $1 WHERE id = $2`, [FALLBACK_FILE, lh.id]);
+        fixed++;
+      }
+    }
+    if (fixed > 0) console.log(`[migration] letterheads.template_path repaired for ${fixed} record(s) ✓`);
+  } catch (err: any) {
+    console.warn("[migration] letterheads.template_path repair:", err.message);
+  }
+})();
+
 /* ── ISR: إخطار Next.js بتحديث فوري للمقال ── */
 async function revalidateBlog(slug?: string) {
   const BLOG_URL  = process.env.BLOG_URL  || "http://localhost:3002";

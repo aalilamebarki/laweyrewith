@@ -660,7 +660,12 @@ router.post("/generate", async (req, res) => {
         if (lh.fax) finalPrefill.lawyerFax = lh.fax;
         if (lh.email) finalPrefill.lawyerEmail = lh.email;
         if (lh.template_path) templatePath = lh.template_path;
+        console.log(`[generate] letterheadId=${letterheadId} template_path=${JSON.stringify(lh.template_path)}`);
+      } else {
+        console.log(`[generate] letterheadId=${letterheadId} — لم يُوجد في قاعدة البيانات`);
       }
+    } else {
+      console.log(`[generate] بدون ترويسة (letterheadId=${letterheadId})`);
     }
 
     const meta = REQUEST_META[requestType];
