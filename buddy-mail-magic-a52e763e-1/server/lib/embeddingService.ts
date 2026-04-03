@@ -2,38 +2,39 @@ import { dbQuery } from "./neonDb.js";
 
 const EMBEDDING_DIM = 768;
 
-const LOVABLE_GATEWAY_BASE = "https://ai.gateway.lovable.dev/v1";
+const GOOGLE_AI_BASE = "https://generativelanguage.googleapis.com";
 
-function getLovableKey(): string {
-  return process.env.LOVABLE_API_KEY || "";
+function getGoogleKey(): string {
+  return process.env.GOOGLE_AI_API_KEY || process.env.LOVABLE_API_KEY || "";
 }
 
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const apiKey = getLovableKey();
-  if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
+  const apiKey = getGoogleKey();
+  if (!apiKey) throw new Error("GOOGLE_AI_API_KEY not configured");
 
   const cleanText = text.slice(0, 4000).trim();
   if (!cleanText) return new Array(EMBEDDING_DIM).fill(0);
 
-  const response = await fetch(`${LOVABLE_GATEWAY_BASE}/embeddings`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "text-embedding-004",
-      input: cleanText,
-    }),
-  });
+  const response = await fetch(
+    `${GOOGLE_AI_BASE}/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "models/text-embedding-004",
+        content: { parts: [{ text: cleanText }] },
+        taskType: "RETRIEVAL_DOCUMENT",
+      }),
+    }
+  );
 
   if (!response.ok) {
     const errText = await response.text();
     throw new Error(`Embedding API error: ${response.status} ${errText}`);
   }
 
-  const data: EmbeddingResponse = await response.json();
-  const embedding = data.data?.[0]?.embedding;
+  const data = await response.json();
+  const embedding: number[] = data.embedding?.values;
   if (!embedding || !Array.isArray(embedding)) {
     throw new Error("Invalid embedding response format");
   }
@@ -158,30 +159,28 @@ export async function generateAIResponse(
   userMessage: string,
   context: string
 ): Promise<string> {
-  const apiKey = getLovableKey();
-  if (!apiKey) throw new Error("LOVABLE_API_KEY not configured");
+  const apiKey = getGoogleKey();
+  if (!apiKey) throw new Error("GOOGLE_AI_API_KEY not configured");
 
-  const response = await fetch(`${LOVABLE_GATEWAY_BASE}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-pro",
-      messages: [
-        { role: "system", content: systemPrompt },
-        {
-          role: "user",
-          content: context
-            ? `السياق القانوني (قرارات محكمة النقض ذات الصلة):\n${context}\n\n---\n\nطلب المستخدم:\n${userMessage}`
-            : userMessage,
+  const userContent = context
+    ? `السياق القانوني (قرارات محكمة النقض ذات الصلة):\n${context}\n\n---\n\nطلب المستخدم:\n${userMessage}`
+    : userMessage;
+
+  const response = await fetch(
+    `${GOOGLE_AI_BASE}/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userContent }] }],
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 8000,
         },
-      ],
-      temperature: 0.3,
-      max_tokens: 8000,
-    }),
-  });
+      }),
+    }
+  );
 
   if (!response.ok) {
     const errText = await response.text();
@@ -189,7 +188,7 @@ export async function generateAIResponse(
   }
 
   const data = await response.json();
-  const content = data.choices?.[0]?.message?.content;
+  const content = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!content) throw new Error("Empty AI response");
   return content;
 }
