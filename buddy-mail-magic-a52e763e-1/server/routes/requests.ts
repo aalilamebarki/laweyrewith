@@ -198,16 +198,11 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس المحكمة",
     recipientType: "judicial",
     bodyTemplate: (d) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const oppLines = d.opponents.length > 0
         ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong></p>`).join("")
         : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتسجيل نيابتنا${d.opponents.length > 0 ? " في مواجهة:" : "."}</p>
+        <p>وفي إطار ذلك سيدي رئيس المحكمة الموقر، نلتمس جنابكم العمل على تسجيل نيابتنا بالملف المذكور أعلاه${d.opponents.length > 0 ? " في مواجهة:" : ""} مع مهلة قصد الاطلاع وإعداد الدفاع، وإعلامنا بكل ما يصح قانونا.</p>
         ${oppLines}
         ${d.opponents.length > 0 ? "<p>والآخرين.</p>" : ""}
       `;
@@ -221,9 +216,6 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate: (d, extras) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const jDate = extras.judgmentDate
         ? formatDateAr(extras.judgmentDate)
         : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
@@ -231,9 +223,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
         ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong>${o.address ? " — " + o.address : ""}</p>`).join("")
         : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتبليغ الحكم الصادر بتاريخ <strong>${jDate}</strong> إلى${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
+        <p>وفي إطار ذلك سيدي رئيس كتابة الضبط الموقر، نلتمس جنابكم العمل على تبليغ الحكم الصادر بتاريخ <strong>${jDate}</strong> إلى${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
         ${oppLines}
       `;
     },
@@ -246,9 +236,6 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate: (d, extras) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const jDate = extras.judgmentDate
         ? formatDateAr(extras.judgmentDate)
         : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
@@ -256,9 +243,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
         ? d.opponents.map(o => `<p style="margin-right:1.5em">- <strong>${o.name}</strong></p>`).join("")
         : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه، وبعد صدور الحكم بتاريخ <strong>${jDate}</strong> وأصبح قابلاً للتنفيذ، فإننا نلتمس من سيادتكم التكرم باستصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري ضد${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
+        <p>وفي إطار ذلك سيدي رئيس كتابة الضبط الموقر، وبعد صدور الحكم بتاريخ <strong>${jDate}</strong> وأصبح قابلاً للتنفيذ، نلتمس جنابكم استصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري ضد${d.opponents.length > 0 ? ":" : " الطرف الخصم."}</p>
         ${oppLines}
       `;
     },
@@ -271,14 +256,9 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate: (d, extras) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const propRef = extras.propertyRef ? ` ذي المرجع <strong>${extras.propertyRef}</strong>` : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه، وخشية من أي تصرف في العقار${propRef} قبل صدور الحكم النهائي، فإننا نلتمس من سيادتكم التكرم بإجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>
+        <p>وفي إطار ذلك سيدي رئيس كتابة الضبط الموقر، وخشية من أي تصرف في العقار${propRef} قبل صدور الحكم النهائي، نلتمس جنابكم العمل على إجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>
         ${extras.notes ? `<br/><p>${extras.notes}</p>` : ""}
       `;
     },
@@ -291,16 +271,11 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس المحكمة",
     recipientType: "judicial",
     bodyTemplate: (d, extras) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const sessionInfo = d.nextSessionDate
         ? ` المبرمج للبت فيه بجلسة <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong>`
         : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه${sessionInfo}، فإننا نلتمس من سيادتكم التكرم بمنح موكلنا مهلة إضافية للإدلاء بمذكراته وحججه.</p>
+        <p>وفي إطار ذلك سيدي رئيس المحكمة الموقر${sessionInfo}، نلتمس جنابكم التكرم بمنحنا مهلة إضافية للإدلاء بمذكراتنا وحججنا.</p>
         ${extras.reason ? `<br/><p>${extras.reason}</p>` : ""}
       `;
     },
@@ -313,9 +288,6 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate: (d, extras) => {
-      const client = d.clientName
-        ? `السيد(ة): <strong>${d.clientName}</strong>`
-        : "موكله(ا)";
       const jDate = extras.judgmentDate
         ? formatDateAr(extras.judgmentDate)
         : d.lastJudgmentDate ? formatDateAr(d.lastJudgmentDate) : "......";
@@ -326,9 +298,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
       const judgmentNum = extras.judgmentNumber ? ` رقم <strong>${extras.judgmentNumber}</strong>` : "";
       return `
-        <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${client}.</p>
-        <br/>
-        <p>وفي الملف المشار إلى مراجعه أعلاه فإننا نلتمس من سيادتكم التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${judgmentNum} الصادر بتاريخ <strong>${jDate}</strong>.</p>
+        <p>وفي إطار ذلك سيدي رئيس كتابة الضبط الموقر، نلتمس جنابكم التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${judgmentNum} الصادر بتاريخ <strong>${jDate}</strong>.</p>
       `;
     },
   },
@@ -383,6 +353,28 @@ function buildRequestHtml(
   if (lawyerFax) contactParts.push(`الفاكس: ${lawyerFax}`);
   if (lawyerEmail) contactParts.push(`البريد: ${lawyerEmail}`);
   const contactLine = contactParts.join("  |  ");
+
+  // ── متغيرات مشتركة لهيكل الوثيقة ──────────────────────────────────────────
+  const hasSession  = !!d.nextSessionDate;
+  const hasJudgment = !!d.lastJudgmentDate;
+
+  let infoSessionRow = "";
+  if (hasSession) {
+    infoSessionRow = `<tr><td><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`;
+  } else if (hasJudgment) {
+    infoSessionRow = `<tr><td><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`;
+  }
+  const infoJudgRow = (d.lastJudgmentNumber && !hasSession)
+    ? `<tr><td><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>`
+    : "";
+
+  const clientIntro = d.clientName
+    ? `السيد(ة): <strong>${d.clientName}</strong>`
+    : "موكله(ا)";
+  const clientMandateSuffix = "من قبله بالنيابة عنه";
+  const sessionSuffix = hasSession
+    ? ` المدرج بجلسة <strong>${formatDateAr(d.nextSessionDate)}</strong>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -467,59 +459,53 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ مربع المعلومات — إلى اليمين ═══ -->
-${(() => {
-  // صف الجلسة أو الحكم
-  const hasSession  = !!d.nextSessionDate;
-  const hasJudgment = !!d.lastJudgmentDate;
-  let sessionRow = "";
-  if (hasSession) {
-    sessionRow = `<tr><td dir="rtl"><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`;
-  } else if (hasJudgment) {
-    sessionRow = `<tr><td dir="rtl"><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`;
-  }
-  // صف رقم الحكم
-  const judgRow = (d.lastJudgmentNumber && !hasSession)
-    ? `<tr><td><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>`
-    : "";
-  return `
-<table class="info-box" dir="rtl" cellpadding="0" cellspacing="0">
-  <tr><td><u><b class="lbl">المرجع</b></u>: ${refLabel}</td></tr>
-  ${d.caseType ? `<tr><td><u><b class="lbl">ملف</b></u>: ${d.caseType}</td></tr>` : ""}
-  ${d.caseNumber ? `<tr><td dir="rtl"><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
-  ${sessionRow}
-  ${judgRow}
-</table>`;
-})()}
+<!-- ═══ جدول الرأس: مربع المعلومات (يمين) + عنوان الطلب (يسار) ═══ -->
+<table width="100%" dir="rtl" cellpadding="0" cellspacing="0" style="margin-bottom:4pt;">
+  <tr>
+    <td style="vertical-align:top; width:215pt; padding-left:14pt;">
+      <table class="info-box" cellpadding="0" cellspacing="0">
+        <tr><td><u><b class="lbl">المرجع</b></u>: ${refLabel}</td></tr>
+        ${d.caseType ? `<tr><td><u><b class="lbl">ملف</b></u>: ${d.caseType}</td></tr>` : ""}
+        ${d.caseNumber ? `<tr><td><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
+        ${infoSessionRow}
+        ${infoJudgRow}
+      </table>
+    </td>
+    <td style="vertical-align:middle; text-align:center; padding:0 10pt;">
+      <p style="font-weight:bold; font-size:13pt; margin:0 0 6pt;">طلب رامٍ إلى ${meta.subject}</p>
+      <p style="margin:4pt 0;">مرفوع إلى السيد:</p>
+      <p style="font-weight:bold; font-size:13pt; margin:4pt 0;">${meta.recipientTitle}</p>
+      <p style="margin:2pt 0;">بـ</p>
+      <p style="font-weight:bold; margin:0;">${courtName}</p>
+    </td>
+  </tr>
+</table>
 
-<br/>
+<!-- ═══ سطر النجمات — خط نيوز رومان 16 ═══ -->
+<p style="font-family:'Times New Roman',serif; font-size:16pt; text-align:center; letter-spacing:6pt; margin:10pt 0; white-space:nowrap;">* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *</p>
 
-<!-- ═══ عنوان الطلب — وسط الصفحة ═══ -->
-<p class="title">طلب إلى السيد: ${meta.recipientTitle}</p>
-<p class="center">بـ <strong>${courtName}</strong></p>
-
-<br/>
-
-<!-- ═══ الموضوع ═══ -->
-<p>الموضوع: <u>${meta.subject}</u></p>
-
-<br/>
-
-<!-- ═══ جسم الطلب ═══ -->
+<!-- ═══ الجسم: مقدمة مشتركة + خاصية الطلب + ختام ═══ -->
 <div class="body-section">
+  <p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) ${clientIntro}، ولي عظيم الشرف أن أحيطكم علما بأننا كُلِّفنا ${clientMandateSuffix} في الملف عدد <strong>${d.caseNumber || "......."}</strong>${sessionSuffix}.</p>
+  <br/>
   ${meta.bodyTemplate(d, extras)}
+  <br/>
+  <p><strong>وفي انتظار ذلك تقبلوا سيدي ${meta.recipientTitle} فائق التقدير والاحترام.</strong></p>
 </div>
 
-<br/>
-<p>انتظاراً ذلك تقبلوا سيدي المحترم فائق التقدير والاحترام.</p>
-
-<!-- ═══ تحت سائر التحفظات + التوقيع — يسار الصفحة ═══ -->
-<div class="footer">
-  <p class="tahfad">تحت سائر التحفظات</p>
-  ${lawyerName ? `<p><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
-  ${lawyerPhone ? `<p>الهاتف: ${lawyerPhone}</p>` : ""}
-  ${lawyerFax ? `<p>الفاكس: ${lawyerFax}</p>` : ""}
-</div>
+<!-- ═══ تذييل: التوقيع (يمين) + تحت سائر التحفظات (يسار) ═══ -->
+<table width="100%" dir="rtl" style="margin-top:30pt;" cellpadding="0" cellspacing="0">
+  <tr>
+    <td style="vertical-align:top; text-align:right; width:45%;">
+      ${lawyerName ? `<p style="margin:0;"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
+      ${lawyerPhone ? `<p style="margin:2pt 0;">الهاتف: ${lawyerPhone}</p>` : ""}
+      ${lawyerFax ? `<p style="margin:2pt 0;">الفاكس: ${lawyerFax}</p>` : ""}
+    </td>
+    <td style="vertical-align:bottom; text-align:left; width:55%;">
+      <p style="font-weight:bold; border-bottom:2pt solid #000; padding-bottom:4pt; display:inline-block; margin:0;">تحت سائر التحفظات</p>
+    </td>
+  </tr>
+</table>
 
 </body>
 </html>`;
