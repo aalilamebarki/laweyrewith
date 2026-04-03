@@ -107,7 +107,7 @@ function buildInfoBoxDocxXml(
   const FRAME =
     `w:w="2800" w:hSpace="0" w:vSpace="0"` +
     ` w:wrap="notBeside" w:vAnchor="margin" w:hAnchor="margin"` +
-    ` w:x="right" w:y="0"`;
+    ` w:xAlign="right" w:y="0"`;
 
   // فقرة RTL داخل الإطار
   const line = (label: string, value: string) =>
