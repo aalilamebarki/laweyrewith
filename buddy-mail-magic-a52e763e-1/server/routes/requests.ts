@@ -358,16 +358,6 @@ function buildRequestHtml(
   const hasSession  = !!d.nextSessionDate;
   const hasJudgment = !!d.lastJudgmentDate;
 
-  let infoSessionRow = "";
-  if (hasSession) {
-    infoSessionRow = `<tr><td><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</td></tr>`;
-  } else if (hasJudgment) {
-    infoSessionRow = `<tr><td><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</td></tr>`;
-  }
-  const infoJudgRow = (d.lastJudgmentNumber && !hasSession)
-    ? `<tr><td><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</td></tr>`
-    : "";
-
   const clientIntro = d.clientName
     ? `السيد(ة): <strong>${d.clientName}</strong>`
     : "موكله(ا)";
@@ -400,26 +390,14 @@ function buildRequestHtml(
   .body-section { margin: 1em 0; text-align: justify; }
   .footer { margin-top: 2.5em; text-align: left; direction: ltr; }
   .tahfad { font-weight: bold; text-decoration: underline; }
-  /* ── مربع المعلومات ──────────────────────────────────── */
-  .info-box {
-    border: 1.5pt solid #000;
-    border-collapse: collapse;
-    margin-bottom: 14pt;
-    min-width: 220pt;
-    direction: rtl;
-  }
-  .info-box td {
-    padding: 5pt 12pt;
-    white-space: nowrap;
-    font-size: 12pt;
-    border-bottom: 0.5pt solid #ccc;
-  }
-  .info-box tr:last-child td { border-bottom: none; }
-  .lbl {
-    font-size: 14pt;
-    font-weight: bold;
-    text-decoration: underline;
-  }
+  /* ── جدول الرأس ──────────────────────────────────────── */
+  .hdr-table { width:100%; direction:rtl; margin-bottom:6pt; }
+  .hdr-info  { width:220pt; border:1.5pt solid #000; vertical-align:top; padding:5pt 12pt; }
+  .hdr-info p { margin:3pt 0; font-size:12pt; border-bottom:0.5pt solid #ccc; padding-bottom:3pt; }
+  .hdr-info p:last-child { border-bottom:none; }
+  .hdr-title { text-align:center; vertical-align:middle; padding:0 12pt; }
+  .hdr-title p { margin:4pt 0; }
+  .lbl { font-size:14pt; font-weight:bold; text-decoration:underline; }
   /* ── الرأسية ─────────────────────────────────────────── */
   .letterhead {
     text-align: center;
@@ -459,24 +437,23 @@ ${!hasTemplate && lawyerName ? `
 </div>
 ` : ""}
 
-<!-- ═══ جدول الرأس: مربع المعلومات (يمين) + عنوان الطلب (يسار) ═══ -->
-<table width="100%" dir="rtl" cellpadding="0" cellspacing="0" style="margin-bottom:4pt;">
+<!-- ═══ جدول الرأس المستوي: خلية المعلومات (يمين) + خلية العنوان (يسار) ═══ -->
+<table class="hdr-table" dir="rtl" cellpadding="0" cellspacing="0">
   <tr>
-    <td style="vertical-align:top; width:215pt; padding-left:14pt;">
-      <table class="info-box" cellpadding="0" cellspacing="0">
-        <tr><td><u><b class="lbl">المرجع</b></u>: ${refLabel}</td></tr>
-        ${d.caseType ? `<tr><td><u><b class="lbl">ملف</b></u>: ${d.caseType}</td></tr>` : ""}
-        ${d.caseNumber ? `<tr><td><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</td></tr>` : ""}
-        ${infoSessionRow}
-        ${infoJudgRow}
-      </table>
+    <td class="hdr-info">
+      <p><u><b class="lbl">المرجع</b></u>: ${refLabel}</p>
+      ${d.caseType    ? `<p><u><b class="lbl">ملف</b></u>: ${d.caseType}</p>` : ""}
+      ${d.caseNumber  ? `<p><u><b class="lbl">عدد</b></u>: ${d.caseNumber}</p>` : ""}
+      ${hasSession    ? `<p><u><b class="lbl">جلسة</b></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>` : ""}
+      ${!hasSession && hasJudgment ? `<p><u><b class="lbl">حكم بتاريخ</b></u>: ${formatDateAr(d.lastJudgmentDate)}</p>` : ""}
+      ${d.lastJudgmentNumber && !hasSession ? `<p><u><b class="lbl">رقم الحكم</b></u>: ${d.lastJudgmentNumber}</p>` : ""}
     </td>
-    <td style="vertical-align:middle; text-align:center; padding:0 10pt;">
-      <p style="font-weight:bold; font-size:13pt; margin:0 0 6pt;">طلب رامٍ إلى ${meta.subject}</p>
-      <p style="margin:4pt 0;">مرفوع إلى السيد:</p>
-      <p style="font-weight:bold; font-size:13pt; margin:4pt 0;">${meta.recipientTitle}</p>
-      <p style="margin:2pt 0;">بـ</p>
-      <p style="font-weight:bold; margin:0;">${courtName}</p>
+    <td class="hdr-title">
+      <p><b style="font-size:13pt;">طلب رامٍ إلى ${meta.subject}</b></p>
+      <p>مرفوع إلى السيد:</p>
+      <p><b style="font-size:13pt;">${meta.recipientTitle}</b></p>
+      <p>بـ</p>
+      <p><b>${courtName}</b></p>
     </td>
   </tr>
 </table>
