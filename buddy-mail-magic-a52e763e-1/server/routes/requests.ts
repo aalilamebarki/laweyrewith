@@ -129,39 +129,41 @@ function buildInfoBoxDocxXml(
     if (d.lastJudgmentNumber) paragraphs.push(line("رقم الحكم", d.lastJudgmentNumber));
   }
 
-  // عرض مربع النص: ~5.5cm = 1980000 EMU
+  // عرض: ~5.5cm = 1980000 EMU | الارتفاع: 200pt لكل سطر = ~300000 EMU لكل سطر
   const cx = 1980000;
+  const cy = Math.max(800000, paragraphs.length * 380000);
+
+  const A  = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
+  const WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 
   return (
     `<w:p>` +
     `<w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>` +
     `<w:r><w:drawing>` +
-    `<wp:anchor xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"` +
+    `<wp:anchor xmlns:wp="${WP}"` +
       ` behindDoc="0" distT="0" distB="0" distL="0" distR="0"` +
       ` simplePos="0" locked="0" layoutInCell="1" allowOverlap="0" relativeHeight="251658240">` +
       `<wp:simplePos x="0" y="0"/>` +
       `<wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH>` +
       `<wp:positionV relativeFrom="margin"><wp:posOffset>0</wp:posOffset></wp:positionV>` +
-      `<wp:extent cx="${cx}" cy="914400"/>` +
+      `<wp:extent cx="${cx}" cy="${cy}"/>` +
       `<wp:effectExtent l="0" t="0" r="0" b="0"/>` +
       `<wp:wrapNone/>` +
       `<wp:docPr id="101" name="InfoBox"/>` +
-      `<wp:cNvGraphicFramePr/>` +
-      `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">` +
-        `<a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
-          `<wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
-            `<wps:cNvCnPr/>` +
+      `<a:graphic xmlns:a="${A}">` +
+        `<a:graphicData uri="${WPS}">` +
+          `<wps:wsp xmlns:wps="${WPS}">` +
             `<wps:cNvSpPr txBox="1"/>` +
             `<wps:spPr>` +
-              `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="914400"/></a:xfrm>` +
+              `<a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>` +
               `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
-              `<a:noFill/>` +
-              `<a:ln><a:noFill/></a:ln>` +
+              `<a:noFill/><a:ln><a:noFill/></a:ln>` +
             `</wps:spPr>` +
             `<wps:txbx><w:txbxContent>` +
               paragraphs.join("") +
             `</w:txbxContent></wps:txbx>` +
-            `<wps:bodyPr rtlCol="1" anchor="t"><a:spAutoFit/></wps:bodyPr>` +
+            `<wps:bodyPr anchor="t"/>` +
           `</wps:wsp>` +
         `</a:graphicData>` +
       `</a:graphic>` +
@@ -257,6 +259,14 @@ async function mergeWithLetterhead(
         return `${bodyOpen}\n${fullContent}\n${tail}`;
       }
     );
+
+    // ── أضف xmlns:a للـ root إذا لم يكن موجوداً — مطلوب لـ DrawingML ──────────
+    if (!lhDocXml.includes('xmlns:a=')) {
+      lhDocXml = lhDocXml.replace(
+        /(<w:document\b)/,
+        `$1 xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"`
+      );
+    }
 
     // أصلح pgMar — أزل undefined وأضف قيماً صحيحة
     lhDocXml = lhDocXml.replace(/\s+w:(?:header|footer|gutter)="undefined"/g, "");
