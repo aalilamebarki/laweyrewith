@@ -49,7 +49,17 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'remove-crossorigin',
+      transformIndexHtml(html: string) {
+        return html
+          .replace(/<script([^>]*) crossorigin([^>]*)>/g, '<script$1$2>')
+          .replace(/<link([^>]*) crossorigin([^>]*)>/g, '<link$1$2>');
+      },
+    },
+  ],
   resolve: {
     dedupe: ["react", "react-dom"],
     alias: {
