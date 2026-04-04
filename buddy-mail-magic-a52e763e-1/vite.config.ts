@@ -58,38 +58,6 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/')) {
-            if (
-              id.includes('/react/') ||
-              id.includes('/react-dom/') ||
-              id.includes('/react-router') ||
-              id.includes('/scheduler/') ||
-              id.includes('/@remix-run/') ||
-              id.includes('/@radix-ui/') ||
-              id.includes('/lucide-react/') ||
-              id.includes('/framer-motion/') ||
-              id.includes('/class-variance-authority/') ||
-              id.includes('/clsx/') ||
-              id.includes('/tailwind-merge/')
-            ) {
-              return 'vendor';
-            }
-            if (
-              id.includes('/jspdf/') ||
-              id.includes('/jspdf-autotable/') ||
-              id.includes('/xlsx/') ||
-              id.includes('/docx/') ||
-              id.includes('/pdfjs-dist/') ||
-              id.includes('/qrcode/')
-            ) {
-              return 'documents';
-            }
-          }
-        },
-      },
-    },
+    chunkSizeWarningLimit: 1000,
   },
 });
