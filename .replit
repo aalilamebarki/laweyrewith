@@ -36,7 +36,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd buddy-mail-magic-a52e763e-1 && PORT=5000 ./node_modules/.bin/tsx --env-file=.env server/index.ts"
+args = "cd buddy-mail-magic-a52e763e-1 && npm run dev"
 waitForPort = 5000
 
 [[workflows.workflow]]
