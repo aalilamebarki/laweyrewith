@@ -61,39 +61,32 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (
-            id.includes('node_modules/react/') ||
-            id.includes('node_modules/react-dom/') ||
-            id.includes('node_modules/react-router')
-          ) {
-            return 'vendor';
-          }
-          if (
-            id.includes('node_modules/@radix-ui/') ||
-            id.includes('node_modules/lucide-react/') ||
-            id.includes('node_modules/framer-motion/') ||
-            id.includes('node_modules/class-variance-authority/') ||
-            id.includes('node_modules/clsx/') ||
-            id.includes('node_modules/tailwind-merge/')
-          ) {
-            return 'ui';
-          }
-          if (
-            id.includes('node_modules/recharts/') ||
-            id.includes('node_modules/leaflet/') ||
-            id.includes('node_modules/d3-')
-          ) {
-            return 'charts';
-          }
-          if (
-            id.includes('node_modules/jspdf/') ||
-            id.includes('node_modules/jspdf-autotable/') ||
-            id.includes('node_modules/xlsx/') ||
-            id.includes('node_modules/docx/') ||
-            id.includes('node_modules/pdfjs-dist/') ||
-            id.includes('node_modules/qrcode/')
-          ) {
-            return 'documents';
+          if (id.includes('node_modules/')) {
+            if (
+              id.includes('/react/') ||
+              id.includes('/react-dom/') ||
+              id.includes('/react-router') ||
+              id.includes('/scheduler/') ||
+              id.includes('/@remix-run/') ||
+              id.includes('/@radix-ui/') ||
+              id.includes('/lucide-react/') ||
+              id.includes('/framer-motion/') ||
+              id.includes('/class-variance-authority/') ||
+              id.includes('/clsx/') ||
+              id.includes('/tailwind-merge/')
+            ) {
+              return 'vendor';
+            }
+            if (
+              id.includes('/jspdf/') ||
+              id.includes('/jspdf-autotable/') ||
+              id.includes('/xlsx/') ||
+              id.includes('/docx/') ||
+              id.includes('/pdfjs-dist/') ||
+              id.includes('/qrcode/')
+            ) {
+              return 'documents';
+            }
           }
         },
       },
