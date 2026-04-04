@@ -33,8 +33,14 @@ A separate Next.js 14 App Router project at `blog-nextjs/` for SEO-optimized blo
 - **Notifications**: Web Push API via service worker (`/public/sw.js`) with VAPID keys
 - **Theme**: Light/dark mode toggle persisted in localStorage
 - **Error Handling**: Custom `ErrorBoundary` component with auto-reload for chunk load failures (common after deployments)
+- **Serving**: In production and the "Start application" workflow, the Express server on port 5000 serves the built `dist/` folder directly. The Vite dev server is only used during development (`npm run dev`).
 
-The Vite dev server proxies `/api` and `/scraper` paths to the Express backend on port 3001.
+### Deployment
+
+- **Target**: Autoscale on Replit
+- **Build**: `cd buddy-mail-magic-a52e763e-1 && npm run build`
+- **Run**: `cd buddy-mail-magic-a52e763e-1 && PORT=5000 node --env-file=.env --import tsx server/index.ts`
+- **Important**: The Replit dev domain (`*.worf.replit.dev`) returns HTTP 204 (empty body) for all JS/CSS asset requests from external browsers. The app must be deployed to the production domain (`*.replit.app`) to be accessible from external browsers.
 
 ### Backend (Express + TypeScript, port 3001)
 

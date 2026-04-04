@@ -38,9 +38,6 @@
       html, body { background-color: #ffffff; color: #0f172a; }
       body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif; }
       #root { min-height: 100vh; background-color: #ffffff; }
-      #diag-box { display:none; padding:16px; font-family:monospace; font-size:12px; direction:ltr;
-        color:#1e293b; background:#f8fafc; border:2px solid #94a3b8; margin:16px; border-radius:8px;
-        white-space:pre-wrap; line-height:1.6; max-height:80vh; overflow:auto; }
     </style>
     <script>
       try {
@@ -51,71 +48,11 @@
           document.body && (document.body.style.backgroundColor = '#0f172a');
         }
       } catch(e) {}
-
-      window.__appLoaded = false;
-      var diagLines = [];
-
-      function diagLog(msg) {
-        diagLines.push('[' + (Date.now() % 100000) + 'ms] ' + msg);
-        var box = document.getElementById('diag-box');
-        if (box) { box.textContent = diagLines.join('\n'); box.style.display = 'block'; }
-      }
-
-      window.addEventListener('error', function(e) {
-        diagLog('JS ERROR: ' + (e.message||'unknown') + ' @ ' + (e.filename||'') + ':' + e.lineno);
-        if (!window.__appLoaded) {
-          document.getElementById('root').innerHTML =
-            '<div id="diag-box" style="display:block;padding:16px;font-family:monospace;font-size:12px;direction:ltr;color:#7f1d1d;background:#fff1f1;border:2px solid #ef4444;margin:16px;border-radius:8px;white-space:pre-wrap">' +
-            'JS ERROR: ' + (e.message||'unknown') + '\n@ ' + (e.filename||'') + ':' + e.lineno +
-            '\n\nStack:\n' + (e.error && e.error.stack ? e.error.stack : 'N/A') + '</div>';
-        }
-      }, true);
-
-      window.addEventListener('unhandledrejection', function(e) {
-        diagLog('PROMISE REJECT: ' + String(e.reason));
-        if (!window.__appLoaded) {
-          document.getElementById('root').innerHTML =
-            '<div id="diag-box" style="display:block;padding:16px;font-family:monospace;font-size:12px;direction:ltr;color:#7f1d1d;background:#fff1f1;border:2px solid #ef4444;margin:16px;border-radius:8px;white-space:pre-wrap">' +
-            'PROMISE REJECT:\n' + String(e.reason) + '\n\nStack:\n' + (e.reason && e.reason.stack ? e.reason.stack : 'N/A') + '</div>';
-        }
-      });
-
-      diagLog('HTML loaded. UA: ' + navigator.userAgent.substring(0, 120));
-
-      (function runNetworkDiag() {
-        var files = [
-          '/@vite/client',
-          '/src/main.tsx',
-          '/node_modules/.vite/deps/react.js',
-          '/node_modules/.vite/deps/react-dom_client.js'
-        ];
-        files.forEach(function(url) {
-          var start = Date.now();
-          fetch(url).then(function(r) {
-            return r.text().then(function(body) {
-              diagLog('FETCH OK ' + url + ' → ' + r.status + ' (' + body.length + 'B, ' + r.headers.get('content-type') + ') in ' + (Date.now()-start) + 'ms');
-            });
-          }).catch(function(err) {
-            diagLog('FETCH FAIL ' + url + ' → ' + err.message + ' in ' + (Date.now()-start) + 'ms');
-          });
-        });
-      })();
-
-      setTimeout(function() {
-        var r = document.getElementById('root');
-        if (r && !window.__appLoaded) {
-          var box = document.createElement('div');
-          box.style.cssText = 'padding:16px;font-family:monospace;font-size:12px;direction:ltr;color:#92400e;background:#fffbeb;border:2px solid #f59e0b;margin:16px;border-radius:8px;white-space:pre-wrap';
-          box.textContent = 'React did not mount (8s timeout)\n\n' + diagLines.join('\n');
-          r.appendChild(box);
-        }
-      }, 8000);
     </script>
   </head>
 
   <body>
     <div id="root"></div>
-    <div id="diag-box"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
