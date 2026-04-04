@@ -1,6 +1,8 @@
 import pg from "pg";
+import { Pool as NeonPool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
 
-const { Pool } = pg;
+neonConfig.webSocketConstructor = ws;
 
 const DB_URL = process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL ?? "";
 
@@ -11,17 +13,26 @@ if (!DB_URL) {
   );
 }
 
+const useNeonServerless = process.env.USE_NEON_SERVERLESS !== "false";
+
 export const neonPool = DB_URL
-  ? new Pool({
-      connectionString: DB_URL,
-      ssl: { rejectUnauthorized: false },
-      max: 20,
-      min: 2,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-      statement_timeout: 30_000,
-      allowExitOnIdle: true,
-    })
+  ? useNeonServerless
+    ? new NeonPool({
+        connectionString: DB_URL,
+        max: 20,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 10_000,
+      })
+    : new pg.Pool({
+        connectionString: DB_URL,
+        ssl: { rejectUnauthorized: false },
+        max: 20,
+        min: 2,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 10_000,
+        statement_timeout: 30_000,
+        allowExitOnIdle: true,
+      })
   : null;
 
 if (neonPool) {
