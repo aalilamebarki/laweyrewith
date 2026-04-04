@@ -196,8 +196,22 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 });
 
 const distPath = path.resolve(__dirname, "../dist");
-app.use(express.static(distPath));
+app.use(
+  express.static(distPath, {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith("index.html")) {
+        res.set("Cache-Control", "no-store, must-revalidate");
+      }
+    },
+  })
+);
+
+app.all("/assets/{*path}", (_req, res) => {
+  res.status(404).send("Not found");
+});
+
 app.get("/{*path}", (_req, res) => {
+  res.set("Cache-Control", "no-store, must-revalidate");
   res.sendFile(path.join(distPath, "index.html"));
 });
 
