@@ -81,8 +81,8 @@ externalPort = 8000
 
 [deployment]
 deploymentTarget = "autoscale"
-run = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && PORT=5000 node --env-file=.env --import tsx server/index.ts"]
-build = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && npm run build"]
+run = ["npm", "run", "start"]
+build = ["npm", "run", "build"]
 
 [userenv]
 
