@@ -420,10 +420,13 @@ router.put("/notifications/mark-read", requireAuth, async (req, res) => {
     const userId = req.user!.userId;
     const { ids } = req.body;
     if (Array.isArray(ids) && ids.length > 0) {
-      const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const safeIds = ids.filter((id: any) => typeof id === "string" && (uuidRe.test(id) || /^\d+$/.test(id)));
+      if (safeIds.length === 0) return res.json({ success: true });
+      const placeholders = safeIds.map((_: any, i: number) => `$${i + 2}`).join(",");
       await dbQuery(
         `UPDATE notifications SET is_read = true WHERE user_id = $1 AND id IN (${placeholders})`,
-        [userId, ...ids]
+        [userId, ...safeIds]
       );
     } else {
       await dbQuery(`UPDATE notifications SET is_read = true WHERE user_id = $1`, [userId]);

@@ -25,6 +25,8 @@ export function securityHeaders(
       ? {
           "Strict-Transport-Security":
             "max-age=31536000; includeSubDomains; preload",
+          "Content-Security-Policy":
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://www.mahakim.ma https://*.neon.tech; frame-ancestors 'self'",
         }
       : {}),
   });

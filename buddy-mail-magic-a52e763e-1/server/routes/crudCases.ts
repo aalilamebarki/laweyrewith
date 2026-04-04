@@ -274,10 +274,13 @@ router.put("/clients/bulk-assign", async (req, res) => {
     const userId = req.user!.userId;
     const { ids } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
-    const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const safeIds = ids.filter((id: any) => typeof id === "string" && uuidRe.test(id));
+    if (safeIds.length === 0) return res.status(400).json({ error: "invalid ids" });
+    const placeholders = safeIds.map((_: any, i: number) => `$${i + 2}`).join(",");
     await dbQuery(
       `UPDATE clients SET user_id = $1 WHERE id IN (${placeholders}) AND user_id IS NULL`,
-      [userId, ...ids]
+      [userId, ...safeIds]
     );
     res.json({ success: true });
   } catch (err: any) {

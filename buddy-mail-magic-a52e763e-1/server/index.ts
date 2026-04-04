@@ -46,6 +46,8 @@ import { requireAuth } from "./middleware/auth.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
 import { shutdownPool, isDbAvailable, dbSelect, dbUpdate, dbQuery } from "./lib/neonDb.js";
 import {
+  authLimiter,
+  registerLimiter,
   documentConversionLimiter,
   feeStatementSaveLimiter,
   publicPdfLimiter,
@@ -131,6 +133,8 @@ app.get("/api/health", (_req, res) => {
 // ── Global security headers ───────────────────────────────────────────────
 app.use(securityHeaders);
 
+app.use("/api/auth/login", authLimiter);
+app.use("/api/auth/register", registerLimiter);
 app.use("/api/auth", authRouter);
 app.use("/api/gcal", gcalRouter);
 app.use("/api/mahakim", mahakimRouter);

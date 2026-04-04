@@ -1,10 +1,23 @@
-/**
- * Rate limiting middleware for sensitive financial routes.
- * Uses express-rate-limit with in-memory store.
- */
 import rateLimit from 'express-rate-limit';
 
 const windowMs = 15 * 60 * 1000;
+
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'محاولات كثيرة لتسجيل الدخول. حاول مرة أخرى بعد 15 دقيقة.' },
+  keyGenerator: (req) => req.ip || req.headers['x-forwarded-for'] as string || 'unknown',
+});
+
+export const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'محاولات كثيرة لإنشاء حساب. حاول مرة أخرى لاحقاً.' },
+});
 
 export const documentConversionLimiter = rateLimit({
   windowMs,
