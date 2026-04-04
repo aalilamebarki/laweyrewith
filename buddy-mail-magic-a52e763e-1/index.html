@@ -17,22 +17,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@mohamatazakia" />
 
-    <!-- DNS prefetch for external resources -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
     <link rel="dns-prefetch" href="https://images.unsplash.com" />
 
-    <!-- Preconnect to Google Fonts (critical for font loading) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!--
-      Font loading strategy:
-      1. Preload the most critical weight (400) for immediate text rendering
-      2. Load remaining weights non-blocking (media="print" trick)
-      3. font-display=swap provided by Google Fonts — prevents FOIT
-      4. noscript fallback ensures fonts load without JavaScript
-    -->
     <link rel="preload" as="style"
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" />
     <link rel="stylesheet"
@@ -43,9 +34,7 @@
         href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" />
     </noscript>
 
-    <!-- Accessibility: skip-to-content anchor -->
     <style>
-      /* Inline critical CSS to prevent layout shift during font load */
       html, body { background-color: #ffffff; color: #0f172a; }
       body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif; }
       #root { min-height: 100vh; background-color: #ffffff; }
@@ -59,6 +48,32 @@
           document.body && (document.body.style.backgroundColor = '#0f172a');
         }
       } catch(e) {}
+
+      window.__appLoaded = false;
+      window.addEventListener('error', function(e) {
+        if (!window.__appLoaded) {
+          document.getElementById('root').innerHTML =
+            '<div style="padding:20px;font-family:monospace;direction:ltr;color:red;background:#fff1f1;border:2px solid red;margin:20px;border-radius:8px">' +
+            '<b>JS Error:</b><br>' + (e.message||'unknown') + '<br><small>' + (e.filename||'') + ':' + e.lineno + '</small>' +
+            '<br><pre style="font-size:11px;overflow:auto;white-space:pre-wrap">' + (e.error && e.error.stack ? e.error.stack : '') + '</pre></div>';
+        }
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        if (!window.__appLoaded) {
+          document.getElementById('root').innerHTML =
+            '<div style="padding:20px;font-family:monospace;direction:ltr;color:red;background:#fff1f1;border:2px solid red;margin:20px;border-radius:8px">' +
+            '<b>Promise Error:</b><br>' + String(e.reason) + '</div>';
+        }
+      });
+      setTimeout(function() {
+        var r = document.getElementById('root');
+        if (r && !r.children.length) {
+          r.innerHTML =
+            '<div style="padding:20px;font-family:monospace;direction:ltr;color:#92400e;background:#fffbeb;border:2px solid #f59e0b;margin:20px;border-radius:8px">' +
+            '<b>React did not mount (8s timeout)</b><br>' +
+            'UA: ' + navigator.userAgent.substring(0,200) + '</div>';
+        }
+      }, 8000);
     </script>
   </head>
 
