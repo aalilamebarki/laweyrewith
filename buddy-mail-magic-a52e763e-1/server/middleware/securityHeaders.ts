@@ -15,12 +15,12 @@ export function securityHeaders(
 ): void {
   res.set({
     "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "SAMEORIGIN",
+    ...(IS_PROD ? { "X-Frame-Options": "SAMEORIGIN" } : {}),
     "X-XSS-Protection": "1; mode=block",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy":
       "camera=(), microphone=(), geolocation=(), interest-cohort=()",
-    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": IS_PROD ? "same-origin" : "cross-origin",
     ...(IS_PROD
       ? {
           "Strict-Transport-Security":
