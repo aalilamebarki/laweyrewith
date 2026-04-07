@@ -364,7 +364,10 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   المدرج بجلسة
   <span style="font-weight:700;">${esc(data.nextSessionDate ? formatDateArLong(data.nextSessionDate) : '')}</span>،
   التمس منكم بكل احترام وتقدير العمل على
-  <span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.
+  ${data.requestType === 'register_prosecution'
+    ? `<span style="font-weight:700;">تسجيل نيابتنا في الملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
+    : `<span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
+  }
 </div>
 
 <div style="margin-top:14px; font-size:14px; color:${DARK}; text-align:right; line-height:2; direction:rtl;">
