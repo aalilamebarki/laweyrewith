@@ -346,28 +346,34 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     <td width="38%" style="vertical-align:top; text-align:right; padding-left:8px;">
       <table cellspacing="0" cellpadding="0" style="font-size:13px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
         <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(N/Réf)</span>:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا:</td>
           <td style="vertical-align:top;">${esc(data.internalRef || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">N/Réf:</td>
         </tr>
         <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">ملف&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(Dossier)</span>:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">ملف:</td>
           <td style="vertical-align:top;">${esc(data.caseType || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">Dossier:</td>
         </tr>
         <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">عدد&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(N°)</span>:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">عدد:</td>
           <td style="vertical-align:top;">${esc(data.caseNumber || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">N°:</td>
         </tr>
         <tr>
           ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
-            ? `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">حكم عدد&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(Jugement N°)</span>:</td>
-               <td style="vertical-align:top;">${esc(data.lastJudgmentNumber || '—')}</td>`
-            : `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">الجلسة&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(Audience)</span>:</td>
-               <td style="vertical-align:top;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>`
+            ? `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">حكم عدد:</td>
+               <td style="vertical-align:top;">${esc(data.lastJudgmentNumber || '—')}</td>
+               <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">Jugement N°:</td>`
+            : `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">الجلسة:</td>
+               <td style="vertical-align:top;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+               <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">Audience:</td>`
           }
         </tr>
         ${data.judge ? `<tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">القاضي&nbsp;<span style="color:${ACCENT}; font-size:10.5px; font-weight:600;">(Juge)</span>:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">القاضي:</td>
           <td style="vertical-align:top;">${esc(data.judge)}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:6px; vertical-align:top; text-align:left; direction:ltr;">Juge:</td>
         </tr>` : ''}
       </table>
     </td>
