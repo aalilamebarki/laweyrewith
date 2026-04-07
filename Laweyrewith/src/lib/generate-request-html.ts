@@ -401,17 +401,15 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   تحت سائر التحفظات:
 </div>
 
-<!-- ══════════════ ADDRESS LINE ══════════════ -->
-${address || email
-  ? `<div style="margin-top:20px; border-top:1px solid ${BORDER}; padding-top:6px; font-size:10px; color:${MUTED}; text-align:center;">
-      ${address ? esc(address) : ''}${address && email ? ' · ' : ''}${email ? esc(email) : ''}
-    </div>`
-  : ''}
-
 </div><!-- #doc -->
 
 <!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
 <div id="security-footer">
+  ${address || email
+    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; padding-bottom:5px;">
+        ${address ? esc(address) : ''}${address && email ? ' · ' : ''}${email ? esc(email) : ''}
+      </div>`
+    : ''}
   <div style="border-top:2px solid ${ACCENT}; padding-top:6px;">
     <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
       <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
