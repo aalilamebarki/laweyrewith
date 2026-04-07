@@ -344,7 +344,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   <tr>
     <!-- RIGHT: bilingual reference info (plain text, no borders) -->
     <td width="38%" style="vertical-align:top; text-align:right; padding-left:8px;">
-      <table cellspacing="0" cellpadding="0" style="font-size:13px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
+      <table cellspacing="0" cellpadding="0" style="font-size:14px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا:</td>
           <td style="vertical-align:top;">${esc(data.internalRef || '—')}</td>
