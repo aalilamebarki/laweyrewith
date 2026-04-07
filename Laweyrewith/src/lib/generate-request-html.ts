@@ -283,186 +283,178 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 <head>
   <meta charset="UTF-8"/>
   <title>${esc(title)}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"/>
   <style>
-    @page { size:A4 portrait; margin:0; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:'Cairo',Arial,sans-serif; color:${DARK}; direction:rtl; background:${WHITE}; -webkit-font-smoothing:antialiased; }
-    #doc { width:210mm; min-height:271mm; padding-bottom:52mm; background-image:url("${guilloche}"); background-size:cover; background-repeat:no-repeat; }
-    #security-footer { position:fixed; bottom:0; left:0; right:0; width:210mm; background:${WHITE}; padding:0 12mm 5mm 12mm; z-index:999; }
+    @page { size:A4 portrait; }
+    * { box-sizing:border-box; margin:0; padding:0;
+        letter-spacing:0 !important; word-spacing:0 !important; }
+    body {
+      font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; font-size:12px;
+      color:${DARK}; direction:rtl; background:${WHITE};
+      -webkit-font-smoothing:antialiased;
+    }
+    #doc {
+      width:210mm; min-height:271mm; padding:13mm 14mm 42mm 14mm;
+      background-image: url("${guilloche}");
+      background-size: cover; background-repeat: no-repeat;
+      position: relative;
+    }
+    #security-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      width: 210mm;
+      background: ${WHITE};
+      padding: 0 14mm 6mm 14mm;
+      z-index: 999;
+    }
+    div, td, span, p { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; }
   </style>
 </head>
 <body>
 <div id="doc">
 
-<!-- ══════════════ HEADER — full-width navy band ══════════════ -->
-<div style="background:${NAVY}; padding:14px 18px 12px 18px; direction:rtl;">
-  <table width="100%" cellspacing="0" cellpadding="0">
-    <tr>
-      <!-- Arabic info -->
-      <td width="38%" style="vertical-align:middle; text-align:right;">
-        ${lawyerAr
-          ? `<div style="font-size:16px; font-weight:800; color:#ffffff; line-height:1.4;">الأستاذ ${esc(lawyerAr)}</div>
-             <div style="font-size:11px; color:#a8c4e0; margin-top:3px;">${esc(barLineAr)}</div>
-             ${phone ? `<div style="font-size:10.5px; color:#7fa8c8; margin-top:2px; direction:ltr; text-align:right;">${esc(phone)}</div>` : ''}`
-          : `<div style="font-size:12px; color:#7fa8c8;">— يرجى ربط الترويسة —</div>`}
-      </td>
-      <!-- Icon center -->
-      <td width="24%" style="text-align:center; vertical-align:middle;">
-        <div style="filter:brightness(0) invert(1) opacity(0.9);">
-          ${legalIconSvg(lawyerAr || 'محامي')}
-        </div>
-      </td>
-      <!-- French info -->
-      <td width="38%" style="vertical-align:middle; text-align:left; direction:ltr;">
-        ${lawyerFr
-          ? `<div style="font-size:16px; font-weight:800; color:#ffffff; line-height:1.4;">Maître ${esc(lawyerFr)}</div>
-             <div style="font-size:11px; color:#a8c4e0; margin-top:3px;">${esc(barLineFr)}</div>
-             ${phone ? `<div style="font-size:10.5px; color:#7fa8c8; margin-top:2px;">Tél : ${esc(phone)}</div>` : ''}`
-          : `<div style="font-size:12px; color:#7fa8c8;">— En-tête non lié —</div>`}
-      </td>
-    </tr>
-  </table>
-</div>
+<!-- ══════════════ HEADER — lawyer info + icon ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0">
+  <tr>
+    <td width="38%" style="text-align:right; vertical-align:top; padding-bottom:10px;">
+      ${lawyerAr
+        ? `<div style="font-size:15px; font-weight:700; color:${DARK};">الأستاذ ${esc(lawyerAr)}</div>
+           <div style="font-size:12px; color:${ACCENT}; margin-top:4px;">${esc(barLineAr)}</div>
+           ${phone ? `<div style="font-size:12px; color:${MUTED}; margin-top:3px; text-align:right;">رقم الهاتف:&nbsp;<span style="direction:ltr; unicode-bidi:embed; display:inline-block;">${esc(phone)}</span></div>` : ''}`
+        : `<div style="font-size:12px; color:${MUTED};">— يرجى ربط الترويسة —</div>`}
+    </td>
+    <td width="24%" style="text-align:center; vertical-align:middle; padding:4px 0 10px 0;">
+      ${legalIconSvg(lawyerAr || 'محامي')}
+    </td>
+    <td width="38%" style="text-align:left; direction:ltr; vertical-align:top; padding-bottom:10px;">
+      ${lawyerFr
+        ? `<div style="font-size:15px; font-weight:700; color:${DARK};">Maître ${esc(lawyerFr)}</div>
+           <div style="font-size:12px; color:${ACCENT}; margin-top:4px;">${esc(barLineFr)}</div>
+           ${phone ? `<div style="font-size:12px; color:${MUTED}; margin-top:3px; direction:ltr;">Tél : ${esc(phone)}</div>` : ''}`
+        : `<div style="font-size:12px; color:${MUTED};">— En-tête non lié —</div>`}
+    </td>
+  </tr>
+</table>
 
-<!-- ══════════════ ACCENT STRIPE ══════════════ -->
-<div style="height:4px; background:linear-gradient(to left, ${ACCENT}, #c9a84c, ${ACCENT});"></div>
+<!-- ══════════════ ACCENT SEPARATOR ══════════════ -->
+<div style="border-top:2px solid ${ACCENT}; margin-bottom:14px;"></div>
 
-<!-- ══════════════ CONTENT ══════════════ -->
-<div style="padding:10mm 14mm 0 14mm;">
-
-<!-- Date + Reference row -->
+<!-- ══════════════ TITLE ROW: info box (right) + title (center) + recipient (left) ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
   <tr>
-    <td style="text-align:right; font-size:12px; color:${MUTED}; direction:rtl;">
-      <span style="font-weight:700; color:${DARK};">المرجع:</span>
-      <span style="font-family:monospace; color:${ACCENT}; font-weight:700; margin-right:4px;">${esc(data.internalRef || '—')}</span>
+    <!-- RIGHT: reference info box -->
+    <td width="28%" style="vertical-align:top; text-align:right; padding-left:8px;">
+      <table cellspacing="0" cellpadding="0" style="font-size:13px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا:</td>
+          <td style="vertical-align:top;">${esc(data.internalRef || '—')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">ملف:</td>
+          <td style="vertical-align:top;">${esc(data.caseType || '—')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">عدد:</td>
+          <td style="vertical-align:top;">${esc(data.caseNumber || '—')}</td>
+        </tr>
+        <tr>
+          ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
+            ? `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">حكم عدد:</td>
+               <td style="vertical-align:top;">${esc(data.lastJudgmentNumber || '—')}</td>`
+            : `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">الجلسة:</td>
+               <td style="vertical-align:top;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>`
+          }
+        </tr>
+        ${data.judge ? `<tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">القاضي:</td>
+          <td style="vertical-align:top;">${esc(data.judge)}</td>
+        </tr>` : ''}
+      </table>
     </td>
-    <td style="text-align:left; font-size:12px; color:${MUTED}; direction:ltr;">
-      ${arDate}
+    <!-- CENTER + LEFT: title on two lines -->
+    <td width="72%" style="vertical-align:middle; padding:0 8px;">
+      <div style="text-align:center; font-size:16px; font-weight:bold; color:#000000; margin-bottom:6px;">
+        طلب رامٍ إلى ${esc(title.replace(/^طلب\s*/,''))} مرفوع إلى
+      </div>
+      <div style="text-align:left; font-size:16px; font-weight:bold; color:#000000;">
+        ${esc(recipientFull)}
+      </div>
     </td>
   </tr>
 </table>
 
-<!-- ══════════════ TITLE BOX ══════════════ -->
-<div style="background:${BG}; border:1.5px solid ${BORDER}; border-right:4px solid ${NAVY}; border-radius:6px; padding:14px 18px 12px 14px; margin-bottom:14px; direction:rtl;">
-  <div style="font-size:11px; font-weight:700; color:${ACCENT}; letter-spacing:1px; margin-bottom:6px; text-transform:uppercase;">وثيقة قانونية رسمية</div>
-  <div style="font-size:18px; font-weight:800; color:${NAVY}; line-height:1.6; text-align:center; margin-bottom:8px;">
-    طلب رامٍ إلى ${esc(title.replace(/^طلب\s*/,''))}
-  </div>
-  <div style="border-top:1px solid ${BORDER}; padding-top:8px; margin-top:4px;">
-    <table width="100%" cellspacing="0" cellpadding="0">
-      <tr>
-        <td style="font-size:12px; color:${MUTED}; text-align:right; direction:rtl; white-space:nowrap; padding-left:8px;">مرفوع إلى:</td>
-        <td style="font-size:14px; font-weight:700; color:${DARK}; text-align:right; direction:rtl;">${esc(recipientFull)}</td>
-      </tr>
-    </table>
-  </div>
+
+<!-- ══════════════ BODY — صيغة الطلب ══════════════ -->
+<div style="margin-top:18px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
+  <span style="font-weight:700;">${esc(data.clientName || '')}</span>${(data.clientName || '').includes('،') ? '، ومن معه،' : '،'}
+  ضد
+  <span style="font-weight:700;">${data.opponents?.length ? data.opponents.map(o => esc(o.name)).join(' و') : '—'}</span>،
+  في الملف
+  <span style="font-weight:700;">${esc(data.caseType || '')}</span>
+  عدد
+  <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
+  المدرج بجلسة
+  <span style="font-weight:700;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</span>؛
+  <br/>
+  التمس منكم — بكل احترام وتقدير — العمل على
+  ${data.requestType === 'register_prosecution'
+    ? `<span style="font-weight:700;">تسجيل نيابتنا في الملف، مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
+    : `<span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
+  }
 </div>
 
-<!-- ══════════════ INFO CARD + BODY LAYOUT ══════════════ -->
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:16px;">
-  <tr>
-    <!-- RIGHT: info card -->
-    <td width="30%" style="vertical-align:top; padding-left:12px;">
-      <div style="background:${NAVY}; border-radius:6px 6px 0 0; padding:6px 12px;">
-        <span style="font-size:10px; font-weight:700; color:#a8c4e0; letter-spacing:0.5px;">بيانات الملف</span>
-      </div>
-      <div style="border:1.5px solid ${NAVY}; border-top:none; border-radius:0 0 6px 6px; overflow:hidden; direction:rtl;">
-        ${[
-          { label: 'نوع الملف', val: data.caseType || '—' },
-          { label: 'عدد الملف', val: data.caseNumber || '—' },
-          (data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
-            ? { label: 'حكم عدد', val: data.lastJudgmentNumber || '—' }
-            : { label: 'الجلسة', val: nextSessionDate ? formatDateArLong(nextSessionDate) : '—' },
-          ...(data.judge ? [{ label: 'القاضي', val: data.judge }] : []),
-        ].map((r, i) => `
-        <div style="display:flex; justify-content:space-between; align-items:center;
-             background:${i % 2 === 0 ? WHITE : BG};
-             padding:6px 10px; border-bottom:1px solid ${BORDER};">
-          <span style="font-size:10.5px; font-weight:700; color:${ACCENT}; white-space:nowrap;">${r.label}</span>
-          <span style="font-size:10.5px; color:${DARK}; text-align:right; margin-right:6px; font-weight:${r.label === 'عدد الملف' ? '700' : '400'};">${esc(r.val)}</span>
-        </div>`).join('')}
-      </div>
-    </td>
-    <!-- LEFT: body text -->
-    <td width="70%" style="vertical-align:top; padding-top:2px;">
-      <div style="font-size:15.5px; color:${DARK}; text-align:right; line-height:2.3; direction:rtl;">
-        في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
-        <span style="font-weight:700;">${esc(data.clientName || '')}</span>${(data.clientName || '').includes('،') ? '، ومن معه،' : '،'}
-        ضد
-        <span style="font-weight:700;">${data.opponents?.length ? data.opponents.map((o: {name:string}) => esc(o.name)).join(' و') : '—'}</span>،
-        في الملف
-        <span style="font-weight:700;">${esc(data.caseType || '')}</span>
-        عدد
-        <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
-        المدرج بجلسة
-        <span style="font-weight:700; color:${NAVY};">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</span>؛
-        <br/>
-        التمس منكم — بكل احترام وتقدير — العمل على
-        ${data.requestType === 'register_prosecution'
-          ? `<span style="font-weight:700; color:${NAVY};">تسجيل نيابتنا في الملف، مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
-          : `<span style="font-weight:700; color:${NAVY};">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
-        }
-      </div>
-      <div style="margin-top:18px; font-size:15.5px; color:${DARK}; text-align:right; line-height:2.3; direction:rtl;">
-        في انتظار ذلك، تقبلوا — سيدي الرئيس — فائق التقدير والاحترام.
-      </div>
-    </td>
-  </tr>
-</table>
+<div style="margin-top:16px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  في انتظار ذلك، تقبلوا — سيدي الرئيس — فائق التقدير والاحترام.
+</div>
 
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
-<div style="margin-top:10px; padding:8px 14px; background:${BG}; border-right:3px solid ${ACCENT}; border-radius:4px; direction:rtl;">
-  <span style="font-size:12px; font-weight:700; color:${DARK};">تحت سائر التحفظات</span>
+<div style="margin-top:18px; text-align:left; font-size:13px; color:${DARK}; font-weight:700; direction:ltr;">
+  تحت سائر التحفظات:
 </div>
 
-</div><!-- content -->
 </div><!-- #doc -->
 
 <!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
 <div id="security-footer">
-  <div style="border:1.5px solid ${NAVY}; border-radius:8px; overflow:hidden; box-shadow:0 1px 6px rgba(26,58,92,0.12);">
-    <!-- Top bar -->
-    <table width="100%" cellspacing="0" cellpadding="0" style="background:${NAVY};">
+  <!-- Security bar -->
+  <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
+    <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
       <tr>
         <td style="padding:4px 12px; text-align:right; direction:rtl;">
-          <span style="color:#a8c4e0; font-size:7.5px; font-weight:700; letter-spacing:0.5px;">شريط التحقق الأمني</span>
-        </td>
-        <td style="padding:4px 12px; text-align:center;">
-          <span style="color:#c9a84c; font-size:7px; font-weight:700;">✦ محاماة ذكية ✦</span>
+          <span style="color:${WHITE}; font-size:8px; font-weight:700;">شريط التحقق الأمني</span>
         </td>
         <td style="padding:4px 12px; text-align:left; direction:ltr;">
-          <span style="color:#7fa8c8; font-size:7px;">${esc(data.caseNumber || '')}</span>
+          <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">${esc(data.caseNumber || '')}</span>
         </td>
       </tr>
     </table>
-    <!-- QR + seal row -->
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse; background:${WHITE};">
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
       <tr>
-        <td width="80" style="text-align:center; padding:7px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-          <img src="${sealQrUrl}" width="56" height="56" alt="Seal QR" style="display:block; margin:0 auto;"/>
-          <div style="font-size:6px; color:${MUTED}; margin-top:2px; font-weight:600;">رمز التوثيق</div>
+        <td width="80" style="text-align:center; padding:8px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR" style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
         </td>
-        <td style="text-align:center; padding:7px 12px; vertical-align:middle;">
-          <div style="font-size:7px; color:${MUTED}; font-weight:700; direction:rtl; margin-bottom:2px;">ختم التحقق الرقمي</div>
-          <div style="font-family:monospace; font-size:8px; color:${ACCENT}; word-break:break-all; text-align:center; padding:3px 6px; background:${BG}; border-radius:3px;">${seal}</div>
-          <div style="font-size:6px; color:#b0bcc8; direction:rtl; margin-top:3px;">وثيقة صادرة إلكترونياً — محاماة ذكية</div>
+        <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
+          <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">ختم التحقق الرقمي</div>
+          <div style="font-family:monospace; font-size:8.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
+          <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
+          <div style="font-size:6px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
         </td>
-        <td width="80" style="text-align:center; padding:7px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-          <img src="${qrDataUrl}" width="56" height="56" alt="Verify QR" style="display:block; margin:0 auto;"/>
-          <div style="font-size:6px; color:${MUTED}; margin-top:2px; font-weight:600;">رابط التحقق</div>
+        <td width="80" style="text-align:center; padding:8px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR" style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
         </td>
       </tr>
     </table>
-    ${address || email ? `
-    <!-- Address bar -->
-    <div style="background:${BG}; border-top:1px solid ${BORDER}; padding:5px 14px; text-align:center; direction:rtl;">
-      ${address ? `<span style="font-size:11px; font-weight:700; color:${DARK};">📍 ${esc(address)}</span>` : ''}
-      ${address && email ? `<span style="color:${ACCENT}; margin:0 10px; font-size:11px;">|</span>` : ''}
-      ${email ? `<span style="font-size:11px; font-weight:700; color:${ACCENT};">✉ ${esc(email)}</span>` : ''}
-    </div>` : ''}
   </div>
+  <!-- Separator + address -->
+  ${address || email ? `
+  <div style="border-top:2px solid ${ACCENT}; margin-top:7px; padding-top:6px; text-align:center; direction:rtl;">
+    ${address ? `<span style="font-size:12px; font-weight:700; color:${DARK}; letter-spacing:0.3px;">📍 ${esc(address)}</span>` : ''}
+    ${address && email ? `<span style="color:${ACCENT}; margin:0 8px;">|</span>` : ''}
+    ${email ? `<span style="font-size:12px; font-weight:700; color:${ACCENT};">✉ ${esc(email)}</span>` : ''}
+  </div>` : ''}
 </div>
 
 </body>
