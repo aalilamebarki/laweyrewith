@@ -364,37 +364,24 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 
 
 <!-- ══════════════ BODY — صيغة الطلب ══════════════ -->
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:18px; border-collapse:collapse;">
-  <tr>
-    <td style="width:28px; vertical-align:top; padding-top:3px; text-align:center;">
-      <span style="display:inline-block; width:22px; height:22px; line-height:22px; border-radius:50%; background:${ACCENT}; color:#fff; font-size:12px; font-weight:700; text-align:center;">١</span>
-    </td>
-    <td style="font-size:16px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
-      في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) في الملف
-      <span style="font-weight:700;">${esc(data.caseType || '')}</span>
-      عدد
-      <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>
-      المدرج بجلسة
-      <span style="font-weight:700;">${esc(data.nextSessionDate ? formatDateArLong(data.nextSessionDate) : '')}</span>،
-      التمس منكم بكل احترام وتقدير العمل على
-      ${data.requestType === 'register_prosecution'
-        ? `<span style="font-weight:700;">تسجيل نيابتنا في الملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
-        : `<span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
-      }
-    </td>
-  </tr>
-</table>
+<div style="margin-top:18px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)، في الملف
+  <span style="font-weight:700;">${esc(data.caseType || '')}</span>
+  عدد
+  <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
+  المدرج بجلسة
+  <span style="font-weight:700;">${esc(data.nextSessionDate ? formatDateArLong(data.nextSessionDate) : '')}</span>؛
+  <br/>
+  التمس منكم — بكل احترام وتقدير — العمل على
+  ${data.requestType === 'register_prosecution'
+    ? `<span style="font-weight:700;">تسجيل نيابتنا في الملف، مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
+    : `<span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
+  }
+</div>
 
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:12px; border-collapse:collapse;">
-  <tr>
-    <td style="width:28px; vertical-align:top; padding-top:3px; text-align:center;">
-      <span style="display:inline-block; width:22px; height:22px; line-height:22px; border-radius:50%; background:${ACCENT}; color:#fff; font-size:12px; font-weight:700; text-align:center;">٢</span>
-    </td>
-    <td style="font-size:16px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
-      في انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام.
-    </td>
-  </tr>
-</table>
+<div style="margin-top:16px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  في انتظار ذلك، تقبلوا — سيدي الرئيس — فائق التقدير والاحترام.
+</div>
 
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
 <div style="margin-top:18px; text-align:left; font-size:13px; color:${DARK}; font-weight:700; direction:ltr;">
