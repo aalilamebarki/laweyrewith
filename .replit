@@ -62,6 +62,10 @@ externalPort = 3000
 localPort = 5002
 externalPort = 3002
 
+[[ports]]
+localPort = 5003
+externalPort = 3003
+
 [deployment]
 deploymentTarget = "vm"
 run = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx --env-file=.env server/index.ts"]
