@@ -95,6 +95,17 @@ router.post("/cases", async (req, res) => {
       }
     }
 
+    // ── توليد المرجع الداخلي تلقائياً إن لم يُدخَل ──
+    if (!req.body.internal_ref) {
+      const year = new Date().getFullYear();
+      const countRow = await dbSelectOne<{ total: number }>(
+        `SELECT COUNT(*)::int AS total FROM cases WHERE assigned_to = $1 AND EXTRACT(YEAR FROM created_at) = $2`,
+        [userId, year]
+      );
+      const seq = ((countRow?.total ?? 0) + 1).toString().padStart(3, '0');
+      req.body.internal_ref = `${seq}/${year}`;
+    }
+
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
     const row = await dbInsert("cases", data);

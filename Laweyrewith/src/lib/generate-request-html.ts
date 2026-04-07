@@ -344,16 +344,32 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   <tr>
     <!-- RIGHT: reference info box -->
     <td width="28%" style="vertical-align:top; text-align:right; padding-left:8px;">
-      <div style="padding:8px 10px; font-size:14px; color:${DARK}; line-height:2;">
-        <div><span style="font-weight:700;">مرجعنا:</span> ${esc(data.internalRef || '')}</div>
-        <div><span style="font-weight:700;">ملف:</span> ${esc(data.caseType || '')}</div>
-        <div><span style="font-weight:700;">عدد:</span> ${esc(data.caseNumber || '')}</div>
-        ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
-          ? `<div><span style="font-weight:700;">حكم عدد:</span> ${esc(data.lastJudgmentNumber || '')}</div>`
-          : `<div><span style="font-weight:700;">الجلسة:</span> ${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</div>`
-        }
-        ${data.judge ? `<div><span style="font-weight:700;">القاضي المقرر:</span> ${esc(data.judge)}</div>` : ''}
-      </div>
+      <table cellspacing="0" cellpadding="0" style="font-size:13px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا:</td>
+          <td style="vertical-align:top;">${esc(data.internalRef || '—')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">ملف:</td>
+          <td style="vertical-align:top;">${esc(data.caseType || '—')}</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">عدد:</td>
+          <td style="vertical-align:top;">${esc(data.caseNumber || '—')}</td>
+        </tr>
+        <tr>
+          ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
+            ? `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">حكم عدد:</td>
+               <td style="vertical-align:top;">${esc(data.lastJudgmentNumber || '—')}</td>`
+            : `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">الجلسة:</td>
+               <td style="vertical-align:top;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>`
+          }
+        </tr>
+        ${data.judge ? `<tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">القاضي:</td>
+          <td style="vertical-align:top;">${esc(data.judge)}</td>
+        </tr>` : ''}
+      </table>
     </td>
     <!-- CENTER + LEFT: title on two lines -->
     <td width="72%" style="vertical-align:middle; padding:0 8px;">
