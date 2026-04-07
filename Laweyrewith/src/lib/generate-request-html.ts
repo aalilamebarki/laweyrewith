@@ -379,8 +379,8 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     </td>
     <!-- LEFT: title on two lines, fully left-aligned -->
     <td width="62%" style="vertical-align:middle; padding:0 8px; text-align:left; direction:rtl;">
-      <div style="font-size:16px; font-weight:700; color:${DARK};">طلب إلى ${esc(recipientPrefix)}</div>
-      <div style="font-size:16px; font-weight:700; color:${DARK}; margin-top:4px;">${esc(data.court || 'المحكمة')}</div>
+      <div style="font-size:20px; font-weight:700; color:${DARK};">طلب إلى ${esc(recipientPrefix)}</div>
+      <div style="font-size:20px; font-weight:700; color:${DARK}; margin-top:4px;">${esc(data.court || 'المحكمة')}</div>
     </td>
   </tr>
 </table>
