@@ -202,6 +202,12 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const recipientFull = buildRecipient(data.requestType, data.court);
   const arDate = formatDateArLong(data.date);
 
+  // تصفية تاريخ الجلسة — لا يُقبل تاريخ ماضٍ
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rawSession = data.nextSessionDate || '';
+  const sessionValid = rawSession && new Date(rawSession) >= today;
+  const nextSessionDate = sessionValid ? rawSession : '';
+
   const guilloche = guillochePattern(`${ACCENT}18`);
 
   // ── QR + Security seal ───────────────────────────────────────────────────────
@@ -218,7 +224,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   if (data.court) infoRowsData.push({ label: 'المحكمة', val: data.court });
   if (data.caseType) infoRowsData.push({ label: 'طبيعة النزاع', val: data.caseType });
   if (data.judge) infoRowsData.push({ label: 'القاضي المقرر', val: data.judge });
-  if (data.nextSessionDate) infoRowsData.push({ label: 'الجلسة', val: formatDateArLong(data.nextSessionDate) + (data.nextSessionRoom ? ` — ${data.nextSessionRoom}` : '') });
+  if (nextSessionDate) infoRowsData.push({ label: 'الجلسة', val: formatDateArLong(nextSessionDate) + (data.nextSessionRoom ? ` — ${data.nextSessionRoom}` : '') });
 
   const infoRows = infoRowsData.map((r, i) => `
   <tr style="background:${i % 2 === 0 ? WHITE : BG};">
@@ -271,7 +277,6 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     </table>`;
   }
 
-  const bodyHtml = buildBodyHtml(data);
 
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -345,7 +350,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
         <div><span style="font-weight:700;">عدد:</span> ${esc(data.caseNumber || '')}</div>
         ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
           ? `<div><span style="font-weight:700;">حكم عدد:</span> ${esc(data.lastJudgmentNumber || '')}</div>`
-          : `<div><span style="font-weight:700;">الجلسة:</span> ${esc(data.nextSessionDate ? formatDateArLong(data.nextSessionDate) : '')}</div>`
+          : `<div><span style="font-weight:700;">الجلسة:</span> ${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</div>`
         }
         ${data.judge ? `<div><span style="font-weight:700;">القاضي المقرر:</span> ${esc(data.judge)}</div>` : ''}
       </div>
@@ -374,7 +379,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   عدد
   <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
   المدرج بجلسة
-  <span style="font-weight:700;">${esc(data.nextSessionDate ? formatDateArLong(data.nextSessionDate) : '')}</span>؛
+  <span style="font-weight:700;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</span>؛
   <br/>
   التمس منكم — بكل احترام وتقدير — العمل على
   ${data.requestType === 'register_prosecution'
