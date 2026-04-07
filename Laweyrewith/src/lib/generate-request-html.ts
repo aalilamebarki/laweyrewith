@@ -199,7 +199,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const barLineFr = city ? `Avocat au Barreau de ${city}` : (titleFr || 'Avocat');
 
   const title = REQUEST_TITLES[data.requestType];
-  const recipientFull = buildRecipient(data.requestType, data.court);
+  const recipientPrefix = RECIPIENT_TITLES[data.requestType].prefix;
   const arDate = formatDateArLong(data.date);
 
   // تصفية تاريخ الجلسة — لا يُقبل تاريخ ماضٍ
@@ -339,77 +339,85 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 <!-- ══════════════ ACCENT SEPARATOR ══════════════ -->
 <div style="border-top:2px solid ${ACCENT}; margin-bottom:14px;"></div>
 
-<!-- ══════════════ TITLE ROW: info box (right) + title (center) + recipient (left) ══════════════ -->
-<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:10px;">
-  <tr>
-    <!-- RIGHT: reference info box -->
-    <td width="28%" style="vertical-align:top; text-align:right; padding-left:8px;">
-      <table cellspacing="0" cellpadding="0" style="font-size:13px; color:${DARK}; line-height:1.9; direction:rtl; width:100%;">
-        <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">مرجعنا:</td>
-          <td style="vertical-align:top;">${esc(data.internalRef || '—')}</td>
-        </tr>
-        <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">ملف:</td>
-          <td style="vertical-align:top;">${esc(data.caseType || '—')}</td>
-        </tr>
-        <tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">عدد:</td>
-          <td style="vertical-align:top;">${esc(data.caseNumber || '—')}</td>
-        </tr>
-        <tr>
-          ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
-            ? `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">حكم عدد:</td>
-               <td style="vertical-align:top;">${esc(data.lastJudgmentNumber || '—')}</td>`
-            : `<td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">الجلسة:</td>
-               <td style="vertical-align:top;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>`
-          }
-        </tr>
-        ${data.judge ? `<tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:6px; vertical-align:top;">القاضي:</td>
-          <td style="vertical-align:top;">${esc(data.judge)}</td>
-        </tr>` : ''}
-      </table>
-    </td>
-    <!-- CENTER + LEFT: title on two lines -->
-    <td width="72%" style="vertical-align:middle; padding:0 8px;">
-      <div style="text-align:center; font-size:16px; font-weight:bold; color:#000000; margin-bottom:6px;">
-        طلب رامٍ إلى ${esc(title.replace(/^طلب\s*/,''))} مرفوع إلى
-      </div>
-      <div style="text-align:left; font-size:16px; font-weight:bold; color:#000000;">
-        ${esc(recipientFull)}
-      </div>
-    </td>
+<!-- ══════════════ BILINGUAL INFO BOX ══════════════ -->
+<table width="100%" cellspacing="0" cellpadding="0"
+       style="margin-bottom:18px; border:1.5px solid ${ACCENT}; border-radius:6px; border-collapse:separate; overflow:hidden;">
+  <tr style="background:${NAVY};">
+    <td style="padding:5px 10px; text-align:right; color:${WHITE}; font-weight:700; font-size:10.5px; width:22%; direction:rtl;">العربية</td>
+    <td style="padding:5px 10px; text-align:center; color:${WHITE}; font-weight:700; font-size:10.5px; width:56%; border-right:1px solid rgba(255,255,255,0.2); border-left:1px solid rgba(255,255,255,0.2);">القيمة / Valeur</td>
+    <td style="padding:5px 10px; text-align:left; color:${WHITE}; font-weight:700; font-size:10.5px; width:22%; direction:ltr;">Français</td>
   </tr>
+  <tr style="background:${WHITE};">
+    <td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; border-bottom:1px solid ${BORDER}; direction:rtl;">مرجعنا</td>
+    <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-bottom:1px solid ${BORDER}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(data.internalRef || '—')}</td>
+    <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; border-bottom:1px solid ${BORDER}; direction:ltr;">N/Réf</td>
+  </tr>
+  <tr style="background:${BG};">
+    <td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; border-bottom:1px solid ${BORDER}; direction:rtl;">ملف</td>
+    <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-bottom:1px solid ${BORDER}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(data.caseType || '—')}</td>
+    <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; border-bottom:1px solid ${BORDER}; direction:ltr;">Dossier</td>
+  </tr>
+  <tr style="background:${WHITE};">
+    <td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; border-bottom:1px solid ${BORDER}; direction:rtl;">عدد</td>
+    <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-bottom:1px solid ${BORDER}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(data.caseNumber || '—')}</td>
+    <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; border-bottom:1px solid ${BORDER}; direction:ltr;">N°</td>
+  </tr>
+  <tr style="background:${BG};">
+    ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
+      ? `<td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; border-bottom:1px solid ${BORDER}; direction:rtl;">حكم عدد</td>
+         <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-bottom:1px solid ${BORDER}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(data.lastJudgmentNumber || '—')}</td>
+         <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; border-bottom:1px solid ${BORDER}; direction:ltr;">Jugement N°</td>`
+      : `<td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; border-bottom:1px solid ${BORDER}; direction:rtl;">الجلسة</td>
+         <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-bottom:1px solid ${BORDER}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+         <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; border-bottom:1px solid ${BORDER}; direction:ltr;">Audience</td>`
+    }
+  </tr>
+  ${data.judge ? `<tr style="background:${WHITE};">
+    <td style="padding:6px 10px; text-align:right; font-weight:600; font-size:11.5px; color:${DARK}; direction:rtl;">القاضي</td>
+    <td style="padding:6px 10px; text-align:center; font-size:12px; color:${DARK}; border-right:1px solid ${BORDER}; border-left:1px solid ${BORDER};">${esc(data.judge)}</td>
+    <td style="padding:6px 10px; text-align:left; font-weight:600; font-size:11px; color:${ACCENT}; direction:ltr;">Juge</td>
+  </tr>` : ''}
 </table>
 
+<!-- ══════════════ TITLE — fully left-aligned ══════════════ -->
+<div style="text-align:left; direction:rtl; margin-bottom:4px;">
+  <div style="font-size:16px; font-weight:700; color:${DARK};">طلب إلى ${esc(recipientPrefix)}</div>
+  <div style="font-size:16px; font-weight:700; color:${DARK}; margin-top:2px;">${esc(data.court || 'المحكمة')}</div>
+</div>
 
-<!-- ══════════════ BODY — صيغة الطلب ══════════════ -->
-<div style="margin-top:18px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
-  في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
-  <span style="font-weight:700;">${esc(data.clientName || '')}</span>${(data.clientName || '').includes('،') ? '، ومن معه،' : '،'}
-  ضد
-  <span style="font-weight:700;">${data.opponents?.length ? data.opponents.map(o => esc(o.name)).join(' و') : '—'}</span>،
-  في الملف
-  <span style="font-weight:700;">${esc(data.caseType || '')}</span>
+<!-- ══════════════ SUBJECT — centered ══════════════ -->
+<div style="text-align:center; margin:16px 0 12px 0; direction:rtl;">
+  <span style="font-size:15px; font-weight:700; color:${NAVY};">الموضوع:</span>
+  <span style="font-size:15px; font-weight:700; color:${DARK}; text-decoration:underline; margin-right:6px;">${esc(title)}</span>
+</div>
+
+<!-- ══════════════ ACCENT LINE ══════════════ -->
+<div style="width:60%; margin:0 auto 16px auto; border-top:1.5px solid ${ACCENT};"></div>
+
+<!-- ══════════════ BODY — فقرات الطلب ══════════════ -->
+<div style="margin-top:10px; font-size:15px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد
+  <span style="font-weight:700;">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
+  للدفاع عنه(ها) بالملف
+  <span style="font-weight:700;">${esc(data.caseType || '—')}</span>
   عدد
-  <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
-  المدرج بجلسة
-  <span style="font-weight:700;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</span>؛
-  <br/>
-  التمس منكم — بكل احترام وتقدير — العمل على
+  <span style="font-weight:700;">${esc(data.caseNumber || '—')}</span>.
+</div>
+
+<div style="margin-top:12px; font-size:15px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على
   ${data.requestType === 'register_prosecution'
-    ? `<span style="font-weight:700;">تسجيل نيابتنا في الملف، مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
+    ? `<span style="font-weight:700;">تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
     : `<span style="font-weight:700;">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
   }
 </div>
 
-<div style="margin-top:16px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
-  في انتظار ذلك، تقبلوا — سيدي الرئيس — فائق التقدير والاحترام.
+<div style="margin-top:14px; font-size:15px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
+  وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>
 
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
-<div style="margin-top:18px; text-align:left; font-size:13px; color:${DARK}; font-weight:700; direction:ltr;">
+<div style="margin-top:22px; text-align:right; font-size:14px; color:${DARK}; font-weight:700; text-decoration:underline; direction:rtl;">
   تحت سائر التحفظات:
 </div>
 
