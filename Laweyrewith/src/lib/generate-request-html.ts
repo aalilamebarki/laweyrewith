@@ -386,9 +386,9 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </table>
 
 <!-- ══════════════ SUBJECT — centered ══════════════ -->
-<div style="text-align:center; margin:16px 0 12px 0; direction:rtl;">
-  <span style="font-size:15px; font-weight:700; color:${NAVY};">الموضوع:</span>
-  <span style="font-size:15px; font-weight:700; color:${DARK}; text-decoration:underline; margin-right:6px;">${esc(title)}</span>
+<div style="text-align:center; margin:24px 0 14px 0; direction:rtl;">
+  <span style="font-size:17px; font-weight:700; color:${NAVY};">الموضوع:</span>
+  <span style="font-size:17px; font-weight:700; color:${DARK}; border-bottom:2px solid ${DARK}; padding-bottom:4px; margin-right:6px;">${esc(title)}</span>
 </div>
 
 <!-- ══════════════ ACCENT LINE ══════════════ -->
