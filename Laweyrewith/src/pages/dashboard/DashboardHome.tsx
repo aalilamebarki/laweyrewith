@@ -1,0 +1,159 @@
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { useAuth, AppRole } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
+import { Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { format } from 'date-fns';
+import { ar } from 'date-fns/locale';
+import TraineeDashboard from '@/components/dashboard/TraineeDashboard';
+import ProceduresClerkDashboard from '@/components/dashboard/ProceduresClerkDashboard';
+import AccountantDashboard from '@/components/dashboard/AccountantDashboard';
+import DirectorDashboard from '@/components/dashboard/DirectorDashboard';
+import ClerkDashboard from '@/components/dashboard/ClerkDashboard';
+
+interface SessionCountData {
+  todaySessions: number;
+  activeCases: number;
+  needsAttention: number;
+}
+
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return 'صباح الخير';
+  if (h < 17) return 'مساء الخير';
+  return 'مساء النور';
+}
+
+function getRoleTitle(role: AppRole | null): string {
+  if (role === 'director' || role === 'partner') return 'الأستاذ';
+  if (role === 'clerk' || role === 'content_writer' || role === 'trainee' || role === 'procedures_clerk' || role === 'accountant') return 'السيد';
+  return '';
+}
+
+interface GreetingHeaderProps {
+  role: AppRole | null;
+  userName: string;
+  summaryData: SessionCountData | null;
+  onNewCase: () => void;
+  onNeedsSync: () => void;
+}
+
+const GreetingHeader = ({ role, userName, summaryData, onNewCase, onNeedsSync }: GreetingHeaderProps) => {
+  const greeting = getGreeting();
+  const roleTitle = getRoleTitle(role);
+  const dateStr = format(new Date(), 'EEEE، d MMMM yyyy', { locale: ar });
+  const showStats = role === 'director' || role === 'partner' || role === 'clerk';
+  const showNewCase = role === 'director' || role === 'partner' || role === 'clerk';
+  const needsAttention = summaryData?.needsAttention ?? 0;
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <p className="text-sm text-primary font-medium">{dateStr}</p>
+        </div>
+        <h1 className="text-3xl font-bold text-foreground tracking-tight">
+          {greeting}،{' '}
+          {roleTitle && <>{roleTitle}{' '}</>}
+          <span className="text-primary">{userName}</span>
+        </h1>
+        {showStats && summaryData && (
+          <p className="text-base text-muted-foreground mt-2">
+            لديك{' '}
+            <span className="font-semibold text-foreground">{summaryData.todaySessions}</span>
+            {' '}جلسة اليوم و
+            <span className="font-semibold text-foreground"> {summaryData.activeCases}</span>
+            {' '}ملف نشط
+          </p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3 shrink-0">
+        {needsAttention > 0 && (role === 'director' || role === 'partner' || role === 'clerk') && (
+          <Button
+            size="default"
+            variant="outline"
+            className="gap-2 text-amber-600 border-amber-300 hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30 text-sm"
+            onClick={onNeedsSync}
+            data-testid="btn-needs-sync"
+          >
+            <RefreshCw className="h-4 w-4" />
+            {needsAttention} تحتاج مزامنة
+          </Button>
+        )}
+        {showNewCase && (
+          <Button
+            size="default"
+            className="gap-2 text-sm shadow-sm shadow-primary/20"
+            onClick={onNewCase}
+            data-testid="btn-new-case"
+          >
+            <Plus className="h-4 w-4" />
+            ملف جديد
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const DashboardHome = () => {
+  const { user, role } = useAuth();
+  const navigate = useNavigate();
+
+  const showSummary = role === 'director' || role === 'partner' || role === 'clerk';
+
+  const { data: summaryData } = useQuery<SessionCountData | null>({
+    queryKey: ['dashboard_summary', user?.id],
+    queryFn: async (): Promise<SessionCountData | null> => {
+      if (!user?.id) return null;
+      const stats = await apiGet<Record<string, number>>('/api/crud/dashboard-stats');
+      return {
+        todaySessions: stats.todaySessions ?? 0,
+        activeCases: stats.activeCases ?? 0,
+        needsAttention: stats.needsAttention ?? 0,
+      };
+    },
+    enabled: !!user?.id && showSummary,
+    staleTime: 3 * 60 * 1000,
+  });
+
+  const userName = user?.user_metadata?.full_name ?? user?.email?.split('@')[0] ?? 'المستخدم';
+
+  const renderRoleDashboard = () => {
+    switch (role) {
+      case 'director':
+        return <DirectorDashboard />;
+      case 'partner':
+        return <DirectorDashboard isPartner />;
+      case 'clerk':
+      case 'content_writer':
+        return <ClerkDashboard />;
+      case 'trainee':
+        return <TraineeDashboard />;
+      case 'procedures_clerk':
+        return <ProceduresClerkDashboard />;
+      case 'accountant':
+        return <AccountantDashboard />;
+      default:
+        return <ClerkDashboard />;
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="dashboard-home">
+      <GreetingHeader
+        role={role}
+        userName={userName}
+        summaryData={summaryData ?? null}
+        onNewCase={() => navigate('/dashboard/cases')}
+        onNeedsSync={() => navigate('/dashboard/cases')}
+      />
+      {renderRoleDashboard()}
+    </div>
+  );
+};
+
+export default DashboardHome;

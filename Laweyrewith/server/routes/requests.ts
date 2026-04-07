@@ -1,0 +1,1144 @@
+/**
+ * /api/requests
+ *
+ * GET  /prefill/:caseId  — إرجاع البيانات المُعبَّأة مسبقاً من الملف
+ * POST /preview          — معاينة HTML
+ * POST /generate         — إنشاء ملف Word (docx)
+ */
+import express from "express";
+import { createRequire } from "module";
+import { dbSelectOne } from "../lib/neonDb.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const UPLOADS_ROOT = path.resolve(__dirname, "../../uploads");
+
+const require = createRequire(import.meta.url);
+const HTMLtoDOCX = require("html-to-docx") as (
+  html: string,
+  header: null,
+  options: Record<string, unknown>,
+  footer: string
+) => Promise<Buffer>;
+const JSZip = require("jszip") as typeof import("jszip");
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export type RequestType =
+  | "register_prosecution"
+  | "notify_judgment"
+  | "execute_judgment"
+  | "provisional_registration"
+  | "additional_time"
+  | "copy_judgment";
+
+interface RequestMeta {
+  label: string;
+  subject: string;
+  recipientTitle: string;
+  recipientType: "judicial" | "administrative";
+  bodyTemplate: (d: PrefillData, extras: Record<string, string>) => string;
+}
+
+interface PrefillData {
+  caseNumber: string;
+  caseType: string;
+  court: string;
+  city: string;
+  judge: string;
+  nextSessionDate: string;
+  nextSessionRoom: string;
+  lastJudgmentDate: string;
+  lastJudgmentText: string;
+  lastJudgmentNumber: string;
+  clientName: string;
+  clientRole: string;
+  clientAddress: string;
+  opponents: { name: string; role: string; address: string }[];
+  lawyerName: string;
+  lawyerBarNameAr: string;
+  lawyerAddress: string;
+  lawyerEmail: string;
+  lawyerPhone: string;
+  lawyerFax: string;
+  internalRef: string;
+  todayDate: string;
+}
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+
+const VALID_EMPTY_FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>
+</w:ftr>`;
+
+const DOCX_OPTIONS = {
+  orientation: "portrait",
+  margins: { top: 1418, right: 1814, bottom: 1418, left: 1814 },
+  font: "Arial",
+  fontSize: 24,
+  complexScriptsFont: "Arial",
+  table: { row: { cantSplit: true } },
+  footer: false,
+  pageNumber: false,
+  decodeUnicode: true,
+};
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function extractCity(court: string): string {
+  if (!court) return "";
+  const m = court.match(/ب([^\s]+(?:\s[^\s]+)*)$/);
+  if (m) return m[1].trim();
+  const parts = court.trim().split(/\s+/);
+  return parts[parts.length - 1] || "";
+}
+
+function formatDateAr(dateStr: string | null | undefined): string {
+  if (!dateStr) return "";
+  try {
+    const iso = dateStr.includes("T") || dateStr.includes(" ")
+      ? dateStr
+      : `${dateStr}T00:00:00`;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("ar-MA", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
+function todayAr(): string {
+  return new Date().toLocaleDateString("ar-MA", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function escXml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+// ─── repackDocx ──────────────────────────────────────────────────────────────
+
+async function repackDocx(rawBuf: Buffer): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(rawBuf);
+
+  if (zip.file("word/footer1.xml")) {
+    zip.file("word/footer1.xml", VALID_EMPTY_FOOTER);
+  }
+
+  const docEntry = zip.file("word/document.xml");
+  if (docEntry) {
+    let xml = await docEntry.async("text");
+    xml = xml
+      .replace(/\s+w:header="undefined"/g, "")
+      .replace(/\s+w:footer="undefined"/g, "")
+      .replace(/\s+w:gutter="undefined"/g, "");
+    xml = xml.replace(
+      /<w:pgMar[^/]*\/>/g,
+      '<w:pgMar w:top="1418" w:right="1814" w:bottom="1418" w:left="1814" w:header="709" w:footer="709" w:gutter="0"/>'
+    );
+    if (/<w:sectPr\b/.test(xml) && !/<w:sectPr[\s\S]*?<w:bidi\s*\/?>/.test(xml)) {
+      xml = xml.replace(/(<w:sectPr\b[^>]*>)/, "$1<w:bidi/>");
+    }
+    zip.file("word/document.xml", xml);
+  }
+
+  const stylesEntry = zip.file("word/styles.xml");
+  if (stylesEntry) {
+    let stylesXml = await stylesEntry.async("text");
+    if (!/<w:pPrDefault>[\s\S]*?<w:bidi/.test(stylesXml)) {
+      const defaultPPr = `<w:pPrDefault><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:line="${LINE_SPACING}" w:lineRule="auto"/></w:pPr></w:pPrDefault>`;
+      const defaultRPr = `<w:rPrDefault><w:rPr><w:rFonts w:ascii="${FONT_BODY}" w:hAnsi="${FONT_BODY}" w:cs="${FONT_CS}"/><w:sz w:val="${SZ_BODY}"/><w:szCs w:val="${SZ_BODY}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr></w:rPrDefault>`;
+      if (/<w:docDefaults>/.test(stylesXml)) {
+        if (!/<w:pPrDefault>/.test(stylesXml)) {
+          stylesXml = stylesXml.replace(/<\/w:docDefaults>/, `${defaultPPr}</w:docDefaults>`);
+        }
+      } else {
+        stylesXml = stylesXml.replace(
+          /(<w:styles\b[^>]*>)/,
+          `$1<w:docDefaults>${defaultRPr}${defaultPPr}</w:docDefaults>`
+        );
+      }
+      zip.file("word/styles.xml", stylesXml);
+    }
+  }
+
+  return zip.generateAsync({
+    type: "nodebuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+}
+
+// ─── DOCX Native Paragraph Builders ──────────────────────────────────────────
+
+/** تنسيق التاريخ كـ YYYY/MM/DD */
+function formatDateYMD(dateStr?: string | null): string {
+  if (!dateStr) {
+    const n = new Date();
+    return `${n.getFullYear()}/${String(n.getMonth()+1).padStart(2,"0")}/${String(n.getDate()).padStart(2,"0")}`;
+  }
+  try {
+    const iso = dateStr.includes("T") || dateStr.includes(" ") ? dateStr : `${dateStr}T00:00:00`;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return dateStr;
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}`;
+  } catch { return dateStr; }
+}
+
+const FONT_BODY = "Sakkal Majalla";
+const FONT_CS = "Sakkal Majalla";
+const SZ_BODY = "28";
+const SZ_TITLE = "32";
+const SZ_DATE = "24";
+const SZ_INFO = "22";
+const LINE_SPACING = "360";
+
+function rFonts(): string {
+  return `<w:rFonts w:ascii="${FONT_BODY}" w:hAnsi="${FONT_BODY}" w:cs="${FONT_CS}"/>`;
+}
+
+function pPrBase(jc: string = "right", spacingAfter: string = "200"): string {
+  return `<w:bidi/><w:jc w:val="${jc}"/><w:spacing w:line="${LINE_SPACING}" w:lineRule="auto" w:before="0" w:after="${spacingAfter}"/>`;
+}
+
+function rPrBase(sz: string, opts: { bold?: boolean; underline?: boolean } = {}): string {
+  return [
+    rFonts(),
+    opts.bold ? "<w:b/><w:bCs/>" : "",
+    opts.underline ? '<w:u w:val="single"/>' : "",
+    `<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`,
+    "<w:rtl/>",
+    '<w:lang w:bidi="ar-MA"/>',
+  ].filter(Boolean).join("");
+}
+
+function docxP(
+  text: string,
+  opts: { bold?: boolean; underline?: boolean; jc?: "right"|"center"|"left"; sz?: string; indRight?: number; spacingAfter?: string } = {}
+): string {
+  const sz = opts.sz ?? SZ_BODY;
+  const jc = opts.jc ?? "right";
+  const indXml = opts.indRight ? `<w:ind w:right="${opts.indRight}"/>` : "";
+  return `<w:p><w:pPr>${pPrBase(jc, opts.spacingAfter ?? "200")}${indXml}</w:pPr><w:r><w:rPr>${rPrBase(sz, opts)}</w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p>`;
+}
+
+function docxEmpty(sz: string = "200"): string {
+  return `<w:p><w:pPr>${pPrBase("right", sz)}</w:pPr></w:p>`;
+}
+
+function docxPLabel(label: string, value: string): string {
+  return `<w:p><w:pPr>${pPrBase("right", "200")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_BODY, { bold: true, underline: true })}</w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr>${rPrBase(SZ_BODY)}</w:rPr><w:t xml:space="preserve">${escXml(value)}</w:t></w:r></w:p>`;
+}
+
+function buildInfoTextBox(d: PrefillData): string {
+  const szBox = "30";
+  const ip = (label: string, val: string) => !val ? "" :
+    `<w:p><w:pPr><w:bidi w:val="1"/><w:jc w:val="right"/><w:spacing w:line="320" w:lineRule="auto" w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(val)}</w:t></w:r></w:p>`;
+
+  const sessionVal = d.nextSessionDate ? formatDateYMD(d.nextSessionDate) : "";
+  const judgeVal = d.judge || "";
+
+  const infoItems = [
+    ip("مرجعنا: ", d.internalRef || ""),
+    ip("ملف: ", d.caseType || ""),
+    ip("عدد: ", d.caseNumber || ""),
+    sessionVal ? ip("جلسة: ", sessionVal) : "",
+    judgeVal ? ip("ق.م/غرفة: ", judgeVal) : "",
+  ].filter(Boolean);
+  const infoParagraphs = infoItems.join("");
+
+  const boxWidthEmu = 2500000;
+  const boxHeightEmu = Math.max(infoItems.length * 300000, 1200000);
+
+  return `<w:p><w:pPr>${pPrBase("right", "0")}</w:pPr><w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="114300" distL="114300" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" wp14:anchorId="1A2B3C4D"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${boxWidthEmu}" cy="${boxHeightEmu}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/><wp:docPr id="100" name="InfoBox"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr><wps:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="${boxWidthEmu}" cy="${boxHeightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="0"><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${infoParagraphs}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shape id="InfoBox" style="position:absolute;margin-left:0;margin-top:0;width:${Math.round(boxWidthEmu/12700)}pt;height:${Math.round(boxHeightEmu/12700)}pt;z-index:251659264;mso-position-horizontal:right;mso-position-horizontal-relative:margin" type="#_x0000_t202" filled="f" stroked="f"><v:textbox style="mso-fit-shape-to-text:t"><w:txbxContent>${infoParagraphs}</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
+}
+
+function buildDocxDateLine(d: PrefillData): string {
+  const city = d.city || extractCity(d.court) || "";
+  const dateYMD = formatDateYMD(d.todayDate);
+  const dateText = city ? `${city} في: ${dateYMD}` : `في: ${dateYMD}`;
+  return `<w:p><w:pPr>${pPrBase("right", "200")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_DATE, { underline: true })}</w:rPr><w:t xml:space="preserve">${escXml(dateText)}</w:t></w:r></w:p>`;
+}
+
+function docxPClientIntro(role: string, clientName: string): string {
+  const rolePart = role ? `(${role}) ` : "";
+  const prefix = `في إطار الدفاع عن حقوق ومصالح موكلي ${rolePart}السيد(ة) `;
+  return `<w:p><w:pPr>${pPrBase("right", "200")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_BODY)}</w:rPr><w:t xml:space="preserve">${escXml(prefix)}</w:t></w:r><w:r><w:rPr>${rPrBase(SZ_BODY, { bold: true, underline: true })}</w:rPr><w:t xml:space="preserve">${escXml(clientName)}</w:t></w:r><w:r><w:rPr>${rPrBase(SZ_BODY)}</w:rPr><w:t>.</w:t></w:r></w:p>`;
+}
+
+function htmlBodyToDocxXml(html: string): string[] {
+  const result: string[] = [];
+  const pRe = /<p([^>]*)>([\s\S]*?)<\/p>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = pRe.exec(html)) !== null) {
+    const attrs = m[1];
+    const inner = m[2];
+    if (!inner.trim()) { result.push(docxEmpty()); continue; }
+    const indM = attrs.match(/margin-right\s*:\s*([\d.]+)\s*em/i);
+    const indRight = indM ? Math.round(parseFloat(indM[1]) * 720) : 0;
+    const indXml = indRight ? `<w:ind w:right="${indRight}"/>` : "";
+    const runParts = inner.split(/(<strong>[\s\S]*?<\/strong>)/gi);
+    const runsXml = runParts.map(part => {
+      const sm = part.match(/^<strong>([\s\S]*?)<\/strong>$/i);
+      const txt = sm
+        ? sm[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+        : part.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+      if (!txt) return "";
+      return `<w:r><w:rPr>${rPrBase(SZ_BODY, { bold: !!sm })}</w:rPr><w:t xml:space="preserve">${escXml(txt)}</w:t></w:r>`;
+    }).filter(Boolean).join("");
+    if (!runsXml) { result.push(docxEmpty()); continue; }
+    result.push(`<w:p><w:pPr>${pPrBase("right", "200")}${indXml}</w:pPr>${runsXml}</w:p>`);
+  }
+  return result;
+}
+
+function buildRequestDocxXml(
+  meta: RequestMeta,
+  d: PrefillData,
+  extras: Record<string, string>
+): string {
+  const clientName = d.clientName || "";
+  const clientRole = d.clientRole || "";
+  const courtName = d.court || "";
+
+  const firstNameOfClient = clientName.split(" ")[0];
+  const subjectValue = firstNameOfClient
+    ? `طلب ${firstNameOfClient} الى ${meta.subject}`
+    : `طلب الى ${meta.subject}`;
+
+  const titleP = `<w:p><w:pPr>${pPrBase("center", "120")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_TITLE, { bold: true })}</w:rPr><w:t xml:space="preserve">${escXml(`طلب إلى السيد ${meta.recipientTitle}`)}</w:t></w:r></w:p>`;
+  const courtP = courtName
+    ? `<w:p><w:pPr>${pPrBase("center", "240")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_TITLE, { bold: true })}</w:rPr><w:t xml:space="preserve">${escXml(courtName)}</w:t></w:r></w:p>`
+    : docxEmpty("240");
+
+  const infoLines: string[] = [];
+  if (d.internalRef) infoLines.push(docxPLabel("مرجعنا: ", d.internalRef));
+  if (d.caseType) infoLines.push(docxPLabel("ملف: ", d.caseType));
+  if (d.caseNumber) infoLines.push(docxPLabel("عدد: ", d.caseNumber));
+  if (d.nextSessionDate) infoLines.push(docxPLabel("جلسة: ", formatDateYMD(d.nextSessionDate)));
+  if (d.judge) infoLines.push(docxPLabel("ق.م/غرفة: ", d.judge));
+
+  return infoLines.filter(Boolean).join("\n");
+}
+
+async function detectLetterheadFont(zip: any): Promise<{ ascii: string; cs: string; sz: string }> {
+  const fallback = { ascii: "Arial", cs: "Arial", sz: SZ_BODY };
+  try {
+    const stylesEntry = zip.file("word/styles.xml");
+    if (stylesEntry) {
+      const xml = await stylesEntry.async("text");
+      const csMatch = xml.match(/<w:rFonts[^>]*w:cs="([^"]+)"/);
+      const asciiMatch = xml.match(/<w:rFonts[^>]*w:ascii="([^"]+)"/);
+      const szMatch = xml.match(/<w:szCs\s+w:val="(\d+)"/);
+      if (csMatch) fallback.cs = csMatch[1];
+      if (asciiMatch) fallback.ascii = asciiMatch[1];
+      if (szMatch) fallback.sz = szMatch[1];
+    }
+    const docEntry = zip.file("word/document.xml");
+    if (docEntry) {
+      const xml = await docEntry.async("text");
+      const allCs = xml.match(/w:cs="([^"]+)"/g);
+      if (allCs && allCs.length > 0) {
+        const fontCounts: Record<string, number> = {};
+        for (const m of allCs) {
+          const name = m.match(/w:cs="([^"]+)"/)?.[1];
+          if (name) fontCounts[name] = (fontCounts[name] || 0) + 1;
+        }
+        const sorted = Object.entries(fontCounts).sort((a, b) => b[1] - a[1]);
+        if (sorted[0]) fallback.cs = sorted[0][0];
+      }
+      const allAscii = xml.match(/w:ascii="([^"]+)"/g);
+      if (allAscii && allAscii.length > 0) {
+        const fontCounts: Record<string, number> = {};
+        for (const m of allAscii) {
+          const name = m.match(/w:ascii="([^"]+)"/)?.[1];
+          if (name) fontCounts[name] = (fontCounts[name] || 0) + 1;
+        }
+        const sorted = Object.entries(fontCounts).sort((a, b) => b[1] - a[1]);
+        if (sorted[0]) fallback.ascii = sorted[0][0];
+      }
+    }
+  } catch (e) {
+    console.error("[detectLetterheadFont]", (e as Error).message);
+  }
+  console.log(`[detectFont] ascii=${fallback.ascii} cs=${fallback.cs} sz=${fallback.sz}`);
+  return fallback;
+}
+
+async function insertIntoLetterhead(
+  templateBuf: Buffer,
+  requestXml: string
+): Promise<Buffer> {
+  const zip = await JSZip.loadAsync(templateBuf);
+  const entry = zip.file("word/document.xml");
+  if (!entry) throw new Error("ملف الرأسية غير صالح: لا يحتوي على word/document.xml");
+
+  const detectedFont = await detectLetterheadFont(zip);
+
+  let finalXml = requestXml
+    .replace(/w:ascii="[^"]+"/g, `w:ascii="${detectedFont.ascii}"`)
+    .replace(/w:hAnsi="[^"]+"/g, `w:hAnsi="${detectedFont.ascii}"`)
+    .replace(/w:cs="[^"]+"/g, `w:cs="${detectedFont.cs}"`);
+
+  let docXml = await entry.async("text");
+
+  docXml = docXml.replace(
+    /(<w:body>)([\s\S]*?)(<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>|<\/w:body>)/,
+    (_full, bodyOpen, bodyContent, tail) => {
+      let cleaned = bodyContent.trim();
+
+      // Keep only up to end of last table (header), strip all paragraphs after it
+      const lastTblIdx = cleaned.lastIndexOf("</w:tbl>");
+      if (lastTblIdx !== -1) {
+        cleaned = cleaned.slice(0, lastTblIdx + "</w:tbl>".length);
+      }
+
+      return `${bodyOpen}${cleaned}\n${finalXml}\n${tail}`;
+    }
+  );
+
+  if (/<w:sectPr\b/.test(docXml) && !/<w:sectPr[\s\S]*?<w:bidi\s*\/?>/.test(docXml)) {
+    docXml = docXml.replace(/(<w:sectPr\b[^>]*>)/, "$1<w:bidi/>");
+  }
+
+  const nsMap: Record<string, string> = {
+    'xmlns:mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
+    'xmlns:wp': 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+    'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+    'xmlns:wps': 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape',
+    'xmlns:v': 'urn:schemas-microsoft-com:vml',
+    'xmlns:o': 'urn:schemas-microsoft-com:office:office',
+  };
+  for (const [attr, uri] of Object.entries(nsMap)) {
+    if (!docXml.includes(attr + '=')) {
+      docXml = docXml.replace(/(<w:document\b)/, `$1 ${attr}="${uri}"`);
+    }
+  }
+  if (docXml.includes('mc:AlternateContent') && !docXml.includes('mc:Ignorable')) {
+    docXml = docXml.replace(/(<w:document\b[^>]*)>/, '$1 mc:Ignorable="w14 wp14">');
+  }
+
+  const defaultPPr = `<w:pPrDefault><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:line="${LINE_SPACING}" w:lineRule="auto"/></w:pPr></w:pPrDefault>`;
+  const defaultRPr = `<w:rPrDefault><w:rPr><w:rFonts w:ascii="${detectedFont.ascii}" w:hAnsi="${detectedFont.ascii}" w:cs="${detectedFont.cs}"/><w:sz w:val="${detectedFont.sz}"/><w:szCs w:val="${detectedFont.sz}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr></w:rPrDefault>`;
+
+  const stylesEntry = zip.file("word/styles.xml");
+  if (stylesEntry) {
+    let stylesXml = await stylesEntry.async("text");
+    if (/<w:docDefaults>/.test(stylesXml)) {
+      if (!/<w:pPrDefault>/.test(stylesXml)) {
+        stylesXml = stylesXml.replace(/<\/w:docDefaults>/, `${defaultPPr}</w:docDefaults>`);
+      } else if (!/<w:pPrDefault>[\s\S]*?<w:bidi/.test(stylesXml)) {
+        stylesXml = stylesXml.replace(/<w:pPrDefault>[\s\S]*?<\/w:pPrDefault>/, defaultPPr);
+      }
+      if (!/<w:rPrDefault>/.test(stylesXml)) {
+        stylesXml = stylesXml.replace(/<w:docDefaults>/, `<w:docDefaults>${defaultRPr}`);
+      }
+    } else {
+      stylesXml = stylesXml.replace(
+        /(<w:styles\b[^>]*>)/,
+        `$1<w:docDefaults>${defaultRPr}${defaultPPr}</w:docDefaults>`
+      );
+    }
+    zip.file("word/styles.xml", stylesXml);
+  }
+
+  zip.file("word/document.xml", docXml);
+
+  return zip.generateAsync({
+    type: "nodebuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+}
+
+// ─── buildInfoBoxDocxXml ─────────────────────────────────────────────────────
+
+function buildInfoBoxDocxXml(d: PrefillData, _extras: Record<string, string>): string {
+  const frameAttrs =
+    'w:w="2800" w:hSpace="0" w:vSpace="0" w:wrap="notBeside" ' +
+    'w:vAnchor="margin" w:hAnchor="margin" w:xAlign="right" w:y="0"';
+
+  const ref = d.internalRef || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
+
+  function framePara(label: string, value: string): string {
+    if (!value) return "";
+    return `<w:p>
+  <w:pPr>
+    <w:framePr ${frameAttrs}/>
+    <w:bidi/>
+    <w:jc w:val="right"/>
+    <w:spacing w:before="0" w:after="80"/>
+  </w:pPr>
+  <w:r><w:rPr><w:b/><w:bCs/><w:u w:val="single"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:rtl/></w:rPr><w:t xml:space="preserve">${escXml(label)}: </w:t></w:r>
+  <w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:rtl/></w:rPr><w:t>${escXml(value)}</w:t></w:r>
+</w:p>`;
+  }
+
+  const lines: string[] = [];
+  lines.push(framePara("المرجع", ref));
+  if (d.caseType)  lines.push(framePara("ملف", d.caseType));
+  if (d.caseNumber) lines.push(framePara("عدد", d.caseNumber));
+  if (d.nextSessionDate) {
+    const sessionVal = formatDateAr(d.nextSessionDate) + (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "");
+    lines.push(framePara("جلسة", sessionVal));
+  } else if (d.lastJudgmentDate) {
+    lines.push(framePara("حكم بتاريخ", formatDateAr(d.lastJudgmentDate)));
+    if (d.lastJudgmentNumber) lines.push(framePara("رقم الحكم", d.lastJudgmentNumber));
+  }
+
+  return lines.filter(Boolean).join("\n");
+}
+
+// ─── mergeWithLetterhead ─────────────────────────────────────────────────────
+
+async function mergeWithLetterhead(
+  contentBuf: Buffer,
+  templateSource: string | Buffer,
+  infoBoxXml = ""
+): Promise<Buffer> {
+  try {
+    let letterheadBuf: Buffer;
+    if (Buffer.isBuffer(templateSource)) {
+      letterheadBuf = templateSource;
+    } else {
+      const fullPath = path.resolve(
+        UPLOADS_ROOT,
+        "letterhead-templates",
+        path.basename(templateSource)
+      );
+      if (!fullPath.startsWith(UPLOADS_ROOT) || !fs.existsSync(fullPath)) {
+        return repackDocx(contentBuf);
+      }
+      letterheadBuf = fs.readFileSync(fullPath);
+    }
+
+    const lhZip = await JSZip.loadAsync(letterheadBuf);
+    const contentZip = await JSZip.loadAsync(contentBuf);
+
+    const contentDocXml = await contentZip.file("word/document.xml")!.async("text");
+    const bodyMatch = contentDocXml.match(/<w:body>([\s\S]*?)<\/w:body>/);
+    if (!bodyMatch) return repackDocx(contentBuf);
+
+    let contentParagraphs = bodyMatch[1]
+      .replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, "")
+      .trim();
+
+    // Remove all table borders (so they don't appear in the letterhead)
+    const noBorder =
+      "<w:tblBorders>" +
+      '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      "</w:tblBorders>";
+    const noCellBorder =
+      "<w:tcBorders>" +
+      '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+      "</w:tcBorders>";
+
+    contentParagraphs = contentParagraphs
+      .replace(/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/g, noBorder)
+      .replace(/<w:tcBorders>[\s\S]*?<\/w:tcBorders>/g, noCellBorder);
+
+    // Add noBorder to tblPr that don't already have tblBorders
+    contentParagraphs = contentParagraphs.replace(
+      /(<w:tblPr>(?![\s\S]*?<w:tblBorders)[\s\S]*?)(<\/w:tblPr>)/g,
+      `$1${noBorder}$2`
+    );
+
+    contentParagraphs = contentParagraphs
+      .replace(/<w:trHeight[^/]*\/>/g, "")
+      .replace(/<w:trHeight[\s\S]*?<\/w:trHeight>/g, "")
+      .replace(/w:type="fixed"/g, 'w:type="autofit"')
+      .replace(/<w:tblInd[^/]*\/>/g, '<w:tblInd w:w="0" w:type="dxa"/>')
+      .replace(/<w:tblCellSpacing[^/]*\/>/g, "");
+
+    // Remove leading empty paragraphs
+    const leadingEmptyRe =
+      /^(\s*<w:p(?:\s[^>]*)?>(?:(?!<w:t|<w:drawing)[^])*?<\/w:p>\s*)+/;
+    contentParagraphs = contentParagraphs.replace(leadingEmptyRe, "");
+
+    let lhDocXml = await lhZip.file("word/document.xml")!.async("text");
+
+    const fullContent = infoBoxXml
+      ? `${infoBoxXml}\n${contentParagraphs}`
+      : contentParagraphs;
+
+    lhDocXml = lhDocXml.replace(
+      /(<w:body>)([\s\S]*?)(<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>|<\/w:body>)/,
+      (_full, bodyOpen, existingBody, tail) => {
+        // نُبقي محتوى الرأسية الأصلي ونُلحق محتوى الطلب بعده
+        const existing = existingBody.replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, "").trim();
+        const separator = '<w:p><w:pPr><w:bidi/></w:pPr></w:p>';
+        const combined = existing
+          ? `${existing}\n${separator}\n${fullContent}`
+          : fullContent;
+        return `${bodyOpen}\n${combined}\n${tail}`;
+      }
+    );
+
+    if (!lhDocXml.includes("xmlns:a=")) {
+      lhDocXml = lhDocXml.replace(
+        /(<w:document\b)/,
+        `$1 xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"`
+      );
+    }
+
+    lhDocXml = lhDocXml.replace(/\s+w:(?:header|footer|gutter)="undefined"/g, "");
+    lhZip.file("word/document.xml", lhDocXml);
+
+    if (lhZip.file("word/footer1.xml")) {
+      lhZip.file("word/footer1.xml", VALID_EMPTY_FOOTER);
+    }
+
+    return lhZip.generateAsync({
+      type: "nodebuffer",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
+  } catch (err) {
+    console.error("[mergeWithLetterhead] error:", (err as Error).message);
+    return repackDocx(contentBuf);
+  }
+}
+
+// ─── buildRequestHtml ────────────────────────────────────────────────────────
+
+function buildRequestHtml(
+  meta: RequestMeta,
+  d: PrefillData,
+  extras: Record<string, string>,
+  hasTemplate: boolean
+): string {
+  const lawyerName = d.lawyerName || "";
+  const city = d.city || extractCity(d.court) || "";
+  const dateStr = d.todayDate || todayAr();
+
+  // شريط الرأسية النصية
+  const barLine = d.lawyerBarNameAr
+    ? `المحامي بهيئة المحامين ب${d.lawyerBarNameAr}`
+    : city
+    ? `المحامي بـ${city}`
+    : "المحامي";
+
+  const addressParts = [d.lawyerAddress, city].filter(Boolean);
+  const addressLine = addressParts.join(" — ");
+
+  const contactParts: string[] = [];
+  if (d.lawyerPhone) contactParts.push(`الهاتف: ${d.lawyerPhone}`);
+  if (d.lawyerFax)   contactParts.push(`الفاكس: ${d.lawyerFax}`);
+  if (d.lawyerEmail) contactParts.push(`البريد: ${d.lawyerEmail}`);
+  const contactLine = contactParts.join("  |  ");
+
+  // محكمة الاستقبال
+  const courtName = d.court || "";
+
+  // اسم الموكل والخصوم
+  const clientDesc = d.clientName
+    ? `<strong>${d.clientName}</strong>${d.clientAddress ? ` — ${d.clientAddress}` : ""}`
+    : "";
+  const opponentNames = (d.opponents ?? []).map((o) => o.name).filter(Boolean).join(" و");
+
+  // المرجع
+  const ref = d.internalRef || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8"/>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 12pt;
+      direction: rtl;
+      text-align: right;
+      line-height: 1.8;
+      margin: 0;
+      padding: 16px;
+      background: #e8e8e8;
+      color: #000;
+    }
+    p { margin: 0.15em 0; }
+    strong { font-weight: bold; }
+    u { text-decoration: underline; }
+    .page {
+      background: #fff;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 2cm 2cm 2.5cm 2cm;
+      box-shadow: 0 4px 18px rgba(0,0,0,.20);
+    }
+    .letterhead {
+      text-align: center;
+      border-bottom: 2px solid #000;
+      padding-bottom: 10pt;
+      margin-bottom: 18pt;
+    }
+    .lh-name    { font-size: 16pt; font-weight: bold; margin: 0; }
+    .lh-bar     { font-size: 11pt; margin: 3pt 0; }
+    .lh-address { font-size: 10pt; margin: 2pt 0; }
+    .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
+    .info-box { float: left; width: 42%; text-align: right; font-size: 11pt; line-height: 1.6; }
+    .info-box p { margin: 2pt 0; }
+    .clearfix::after { content: ""; display: table; clear: both; }
+    @media print {
+      @page { size: A4 portrait; margin: 2cm; }
+      body { background: #fff; padding: 0; }
+      .page { box-shadow: none; width: 100%; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+${!hasTemplate && lawyerName ? `
+<div class="letterhead">
+  <p class="lh-name">الأستاذ ${lawyerName}</p>
+  <p class="lh-bar">${barLine}</p>
+  ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
+  ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
+</div>` : ""}
+
+${!hasTemplate ? `
+<div class="info-box">
+  <p><u><strong>المرجع</strong></u>: ${ref}</p>
+  ${d.caseType   ? `<p><u><strong>ملف</strong></u>: ${d.caseType}</p>` : ""}
+  ${d.caseNumber ? `<p><u><strong>عدد</strong></u>: ${d.caseNumber}</p>` : ""}
+  ${d.nextSessionDate
+    ? `<p><u><strong>جلسة</strong></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
+    : d.lastJudgmentDate
+    ? `<p><u><strong>حكم بتاريخ</strong></u>: ${formatDateAr(d.lastJudgmentDate)}</p>${d.lastJudgmentNumber ? `<p><u><strong>رقم الحكم</strong></u>: ${d.lastJudgmentNumber}</p>` : ""}`
+    : ""}
+</div>
+<div class="clearfix"></div>
+<br/>` : ""}
+
+<p style="text-align:right">${city}، في: ${dateStr}</p>
+<br/>
+
+<p>السيد: <strong>${meta.recipientTitle}</strong></p>
+<p style="margin-right: 2em">لدى ${courtName}</p>
+<br/>
+
+<p style="text-align:center; text-decoration:underline; font-weight:bold">تحيته وبعد،</p>
+<br/>
+
+<p><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
+
+<p><u><strong>المرجع</strong></u>:${d.caseType ? ` ملف ${d.caseType}` : ""}${d.caseNumber ? ` عدد ${d.caseNumber}` : ""}${d.court ? ` لدى ${d.court}` : ""}${d.clientRole && d.clientName ? ` — ${d.clientRole}: <strong>${d.clientName}</strong>` : (d.clientName ? ` الموكل: <strong>${d.clientName}</strong>` : "")}${opponentNames ? ` في مواجهة: <strong>${opponentNames}</strong>` : ""}</p>
+<br/>
+
+${lawyerName ? `<p>يتشرف الأستاذ <strong>${lawyerName}</strong>، ${barLine}، أن يُحيط علمكم سيدي أنه ينوب عن موكله ${clientDesc} في القضية موضوع الإشارة.</p>
+<br/>` : ""}
+
+${meta.bodyTemplate(d, extras)}
+
+<br/>
+<p>وتفضلوا سيدي بقبول فائق الاحترام والتقدير.</p>
+<br/>
+<p style="text-align:right">${city}، في: ${dateStr}</p>
+<br/><br/>
+${lawyerName ? `<p style="text-align:right"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
+
+</div>
+</body>
+</html>`;
+}
+
+// ─── REQUEST_META ─────────────────────────────────────────────────────────────
+
+const REQUEST_META: Record<RequestType, RequestMeta> = {
+  register_prosecution: {
+    label: "طلب تسجيل النيابة",
+    subject: "تسجيل نيابة مع مهلة قصد الاطلاع وإعداد الدفاع",
+    recipientTitle: "رئيس المحكمة",
+    recipientType: "judicial",
+    bodyTemplate(d, _extras) {
+      const opponents = d.opponents ?? [];
+      const lines: string[] = [];
+      lines.push(
+        `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير العمل على تسجيل نيابتنا${opponents.length ? " في مواجهة:" : " مع مهلة قصد الاطلاع وإعداد الدفاع."}</p>`
+      );
+      for (const op of opponents) {
+        lines.push(`<p style="margin-right:1.5em">- <strong>${op.name}</strong></p>`);
+      }
+      if (opponents.length > 0) {
+        lines.push(`<p>مع مهلة قصد الاطلاع وإعداد الدفاع.</p>`);
+      }
+      lines.push(`<p>واعلامنا بكل ما يصح قانوناً .</p>`);
+      return lines.join("\n");
+    },
+  },
+
+  notify_judgment: {
+    label: "طلب تبليغ حكم",
+    subject: "تبليغ الحكم الصادر إلى الطرف الخصم",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const opponents = d.opponents ?? [];
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const lines: string[] = [];
+      lines.push(
+        `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير العمل على تبليغ الحكم الصادر بتاريخ <strong>${jDate}</strong> إلى${opponents.length ? ":" : " الطرف الخصم."}</p>`
+      );
+      for (const op of opponents) {
+        lines.push(
+          `<p style="margin-right:1.5em">- <strong>${op.name}</strong>${op.address ? ` — ${op.address}` : ""}</p>`
+        );
+      }
+      return lines.join("\n");
+    },
+  },
+
+  execute_judgment: {
+    label: "طلب صيغة التنفيذ",
+    subject: "استصدار صيغة التنفيذ",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const opponents = d.opponents ?? [];
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const lines: string[] = [];
+      lines.push(
+        `<p>في الملف المشار إليه أعلاه، وبعد صدور الحكم بتاريخ <strong>${jDate}</strong> وأصبح قابلاً للتنفيذ، نلتمس منكم بكل احترام وتقدير استصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري${opponents.length ? " ضد:" : "."}</p>`
+      );
+      for (const op of opponents) {
+        lines.push(`<p style="margin-right:1.5em">- <strong>${op.name}</strong></p>`);
+      }
+      return lines.join("\n");
+    },
+  },
+
+  provisional_registration: {
+    label: "طلب تقييد احتياطي",
+    subject: "إجراء التقييد الاحتياطي",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(_d, extras) {
+      const { propertyRef, notes } = extras;
+      const lines: string[] = [];
+      lines.push(
+        `<p>في الملف المشار إليه أعلاه، وخشية من أي تصرف في العقار${propertyRef ? ` ذي المرجع <strong>${propertyRef}</strong>` : ""} قبل صدور الحكم النهائي، نلتمس منكم بكل احترام وتقدير العمل على إجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>`
+      );
+      if (notes) {
+        lines.push(`<p>${notes}</p>`);
+      }
+      return lines.join("\n");
+    },
+  },
+
+  additional_time: {
+    label: "طلب مهلة إضافية",
+    subject: "منح مهلة إضافية للإدلاء بمذكرة",
+    recipientTitle: "رئيس المحكمة",
+    recipientType: "judicial",
+    bodyTemplate(d, extras) {
+      const { reason } = extras;
+      const sessionPart = d.nextSessionDate
+        ? ` المبرمج للبت فيه بجلسة <strong>${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</strong>`
+        : "";
+      const lines: string[] = [];
+      lines.push(
+        `<p>في الملف المشار إليه أعلاه${sessionPart}، نلتمس منكم بكل احترام وتقدير التكرم بمنحنا مهلة إضافية للإدلاء بمذكراتنا وحججنا.</p>`
+      );
+      if (reason) {
+        lines.push(`<p>${reason}</p>`);
+      }
+      return lines.join("\n");
+    },
+  },
+
+  copy_judgment: {
+    label: "طلب نسخة حكم",
+    subject: "الحصول على نسخة من الحكم",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = extras.judgmentNumber || d.lastJudgmentNumber;
+
+      const copyTypes: string[] = [];
+      if (extras.copyNormal !== "false") copyTypes.push("نسخة عادية");
+      if (extras.copyExecutable === "true") copyTypes.push("نسخة تنفيذية");
+      if (extras.copyNotification === "true") copyTypes.push("نسخة تبليغية");
+      if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
+
+      return `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${jNum ? ` رقم <strong>${jNum}</strong>` : ""} الصادر بتاريخ <strong>${jDate}</strong>.</p>`;
+    },
+  },
+};
+
+// ─── Router ──────────────────────────────────────────────────────────────────
+
+const router = express.Router();
+
+// ── GET /api/requests/prefill/:caseId ────────────────────────────────────────
+router.get("/prefill/:caseId", async (req, res) => {
+  const userId = (req as any).user!.userId;
+  const { caseId } = req.params;
+  console.log(`[prefill] userId=${userId} caseId=${caseId}`);
+
+  try {
+    // 1) بيانات الملف + الموكل
+    const caseRow = await dbSelectOne<any>(
+      `SELECT c.id, c.case_number, c.case_type, c.court,
+              c.client_id, c.assigned_to, c.opposing_party, c.opposing_party_address,
+              c.mahakim_judge, c.internal_ref, c.status,
+              cl.full_name  AS client_full_name,
+              cl.address    AS client_address,
+              cl.phone      AS client_phone
+       FROM cases c
+       LEFT JOIN clients cl ON cl.id = c.client_id
+       WHERE c.id = $1 AND c.assigned_to = $2`,
+      [caseId, userId]
+    );
+    if (!caseRow) {
+      console.warn(`[prefill] case not found: id=${caseId} user=${userId}`);
+      return res.status(404).json({ error: "الملف غير موجود" });
+    }
+    console.log(`[prefill] case found: ${caseRow.case_number} court=${caseRow.court}`);
+
+    // 2) بيانات المحامي
+    let lawyerName = "";
+    try {
+      const lr = await dbSelectOne<{ full_name: string }>(
+        `SELECT full_name FROM auth_users WHERE id = $1`, [userId]
+      );
+      lawyerName = lr?.full_name || "";
+    } catch (e: any) { console.warn("[prefill] lawyer query skip:", e.message); }
+
+    // 3) الجلسة القادمة
+    let nextSessionDate = "", nextSessionRoom = "";
+    try {
+      const ns = await dbSelectOne<{ session_date: string; court_room: string }>(
+        `SELECT session_date, court_room FROM court_sessions
+         WHERE case_id = $1 AND session_date >= CURRENT_DATE
+         ORDER BY session_date ASC LIMIT 1`, [caseId]
+      );
+      nextSessionDate = ns?.session_date || "";
+      nextSessionRoom = ns?.court_room || "";
+    } catch (e: any) { console.warn("[prefill] session query skip:", e.message); }
+
+    // 4) آخر حكم
+    let lastJudgmentDate = "", lastJudgmentText = "", lastJudgmentNumber = "";
+    try {
+      const lp = await dbSelectOne<{ action_date: string; decision: string }>(
+        `SELECT action_date, decision FROM case_procedures
+         WHERE case_id = $1 AND decision IS NOT NULL AND decision != ''
+         ORDER BY action_date DESC LIMIT 1`, [caseId]
+      );
+      lastJudgmentDate = lp?.action_date || "";
+      lastJudgmentText = lp?.decision || "";
+      if (lp?.decision) {
+        const numMatch = lp.decision.match(/(?<!\d)(\d{1,5})(?:\/(\d{4}|\d{2}))?(?!\d)/);
+        if (numMatch) {
+          const n = numMatch[1];
+          if (!(n.startsWith("19") || n.startsWith("20")) || n.length !== 4) {
+            lastJudgmentNumber = numMatch[0];
+          }
+        }
+      }
+    } catch (e: any) { console.warn("[prefill] procedure query skip:", e.message); }
+
+    const data: PrefillData = {
+      caseNumber:       caseRow.case_number || "",
+      caseType:         caseRow.case_type || "",
+      court:            caseRow.court || "",
+      city:             extractCity(caseRow.court || ""),
+      judge:            caseRow.mahakim_judge || "",
+      nextSessionDate,
+      nextSessionRoom,
+      lastJudgmentDate,
+      lastJudgmentText,
+      lastJudgmentNumber,
+      clientName:       caseRow.client_full_name || "",
+      clientRole:       "",
+      clientAddress:    caseRow.client_address || "",
+      opponents: caseRow.opposing_party
+        ? [{ name: caseRow.opposing_party, role: "خصم", address: caseRow.opposing_party_address || "" }]
+        : [],
+      lawyerName,
+      lawyerBarNameAr:  "",
+      lawyerAddress:    "",
+      lawyerEmail:      "",
+      lawyerPhone:      "",
+      lawyerFax:        "",
+      internalRef:      caseRow.internal_ref || "",
+      todayDate:        new Date().toISOString().slice(0, 10),
+    };
+
+    console.log(`[prefill] ✅ OK: client=${data.clientName} court=${data.court} judge=${data.judge}`);
+    return res.json({ data });
+  } catch (err: any) {
+    console.error("[prefill] ❌ FAIL:", err.message, err.stack?.slice(0, 200));
+    return res.status(500).json({ error: "خطأ داخلي: " + err.message });
+  }
+});
+
+// ── POST /api/requests/preview ────────────────────────────────────────────────
+router.post("/preview", async (req, res) => {
+  const userId = (req as any).user!.userId;
+  const { caseId, requestType, prefillData, extras = {}, letterheadId } = req.body as {
+    caseId: string;
+    requestType: RequestType;
+    prefillData: PrefillData;
+    extras: Record<string, string>;
+    letterheadId?: string;
+  };
+
+  if (!requestType || !REQUEST_META[requestType]) {
+    return res.status(400).json({ error: "نوع الطلب غير صحيح" });
+  }
+
+  const caseRow = await dbSelectOne<any>(
+    `SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`,
+    [caseId, userId]
+  );
+  if (!caseRow) return res.status(403).json({ error: "Forbidden" });
+
+  try {
+    let finalPrefill = { ...prefillData };
+    let templatePath: string | null = null;
+
+    if (letterheadId) {
+      const lh = await dbSelectOne<any>(
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email, template_path
+         FROM letterheads WHERE id = $1 AND user_id = $2`,
+        [letterheadId, userId]
+      );
+      if (lh) {
+        if (lh.lawyer_name) finalPrefill.lawyerName     = lh.lawyer_name;
+        if (lh.bar_name_ar) finalPrefill.lawyerBarNameAr = lh.bar_name_ar;
+        if (lh.address)     finalPrefill.lawyerAddress   = lh.address;
+        if (lh.city)        finalPrefill.city            = lh.city;
+        if (lh.phone)       finalPrefill.lawyerPhone     = lh.phone;
+        if (lh.fax)         finalPrefill.lawyerFax       = lh.fax;
+        if (lh.email)       finalPrefill.lawyerEmail     = lh.email;
+        if (lh.template_path) templatePath = lh.template_path;
+      }
+    }
+
+    const meta = REQUEST_META[requestType];
+    const html = buildRequestHtml(meta, finalPrefill, extras, !!templatePath);
+    return res.json({ html });
+  } catch (err: any) {
+    return res.status(500).json({ error: "فشل توليد المعاينة", detail: err.message });
+  }
+});
+
+// ── POST /api/requests/generate ──────────────────────────────────────────────
+router.post("/generate", async (req, res) => {
+  const userId = (req as any).user!.userId;
+  const { caseId, requestType, prefillData, extras = {}, letterheadId, templateBase64 } = req.body as {
+    caseId: string;
+    requestType: RequestType;
+    prefillData: PrefillData;
+    extras: Record<string, string>;
+    letterheadId?: string;
+    templateBase64?: string;
+  };
+
+  if (!caseId || !requestType || !REQUEST_META[requestType]) {
+    return res.status(400).json({ error: "بيانات غير مكتملة" });
+  }
+
+  const caseRow = await dbSelectOne<any>(
+    `SELECT id, case_number FROM cases WHERE id = $1 AND assigned_to = $2`,
+    [caseId, userId]
+  );
+  if (!caseRow) return res.status(403).json({ error: "Forbidden" });
+
+  try {
+    let finalPrefill = { ...prefillData };
+
+    // جلب بيانات المحامي من سجل الرأسية
+    if (letterheadId) {
+      const lh = await dbSelectOne<any>(
+        `SELECT lawyer_name, bar_name_ar, address, city, phone, fax, email
+         FROM letterheads WHERE id = $1 AND user_id = $2`,
+        [letterheadId, userId]
+      );
+      if (lh) {
+        if (lh.lawyer_name) finalPrefill.lawyerName     = lh.lawyer_name;
+        if (lh.bar_name_ar) finalPrefill.lawyerBarNameAr = lh.bar_name_ar;
+        if (lh.address)     finalPrefill.lawyerAddress   = lh.address;
+        if (lh.city)        finalPrefill.city            = lh.city;
+        if (lh.phone)       finalPrefill.lawyerPhone     = lh.phone;
+        if (lh.fax)         finalPrefill.lawyerFax       = lh.fax;
+        if (lh.email)       finalPrefill.lawyerEmail     = lh.email;
+      }
+    }
+
+    // القالب المُرسَل من الواجهة (من Supabase Storage) كـ base64
+    const templateBuf: Buffer | null = templateBase64
+      ? Buffer.from(templateBase64, "base64")
+      : null;
+
+    const meta = REQUEST_META[requestType];
+
+    let buffer: Buffer;
+
+    if (templateBuf) {
+      // ── النهج الأمثل: إدراج نص الطلب مباشرة في ملف الرأسية .docx ──────────
+      // لا نستخدم html-to-docx أبداً — نكتب الـ XML مباشرة داخل ملف الرأسية
+      try {
+        const requestXml = buildRequestDocxXml(meta, finalPrefill, extras);
+        buffer = await insertIntoLetterhead(templateBuf, requestXml);
+      } catch (insertErr: any) {
+        console.error("[requests/generate] insertIntoLetterhead FAILED:", insertErr.message);
+        throw insertErr;
+      }
+    } else {
+      // ── بدون رأسية: تحويل HTML → DOCX (النهج الاحتياطي) ────────────────────
+      const html = buildRequestHtml(meta, finalPrefill, extras, false);
+      const htmlForDocx = html
+        .replace(/<style[\s\S]*?<\/style>/gi, "")
+        .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
+      let rawBuffer: Buffer;
+      try {
+        rawBuffer = await HTMLtoDOCX(htmlForDocx, null, DOCX_OPTIONS, "<p></p>");
+      } catch (htmlErr: any) {
+        console.error("[requests/generate] HTMLtoDOCX FAILED:", htmlErr.message);
+        throw htmlErr;
+      }
+      buffer = await repackDocx(rawBuffer);
+    }
+
+    const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
+    const filename = `${meta.label} — ${safeNum}.docx`;
+
+    return res.json({
+      base64: buffer.toString("base64"),
+      filename,
+      size: buffer.length,
+    });
+  } catch (err: any) {
+    console.error("[requests/generate]", err.message);
+    return res.status(500).json({ error: "فشل توليد الملف", detail: err.message });
+  }
+});
+
+export default router;

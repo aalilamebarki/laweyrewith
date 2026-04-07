@@ -3,8 +3,6 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "cd buddy-mail-magic-a52e763e-1 && npm run build",
-    "start": "cd buddy-mail-magic-a52e763e-1 && PORT=5000 node --env-file=.env --import tsx server/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -12,7 +10,9 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.2",
-    "express-rate-limit": "^8.3.1"
+    "@replit/connectors-sdk": "^0.3.0",
+    "express-rate-limit": "^8.3.1",
+    "tweetnacl": "^1.0.3",
+    "tweetnacl-sealedbox-js": "^1.2.0"
   }
 }

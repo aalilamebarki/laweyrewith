@@ -1,0 +1,764 @@
+/**
+ * Web Font Strategy:
+ *  - IBM Plex Sans Arabic: loaded non-blocking via index.html (font-display: swap via Google Fonts &display=swap)
+ *  - Fallback stack ensures text is always visible (no FOIT)
+ *  - Critical subset loaded first via <link rel="preload"> in index.html
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221 83% 53%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 221 83% 53%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 221 83% 53%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Premium Legal Palette */
+    --legal-navy: 220 60% 15%;
+    --legal-gold: 38 78% 52%;
+    --legal-emerald: 160 84% 24%;
+    --legal-burgundy: 345 60% 35%;
+    --legal-slate: 215 25% 55%;
+    --legal-cream: 40 33% 96%;
+    --legal-amber: 30 85% 55%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 217 91% 60%;
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217 91% 60%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --legal-navy: 220 50% 22%;
+    --legal-gold: 38 78% 58%;
+    --legal-emerald: 160 70% 35%;
+    --legal-burgundy: 345 50% 45%;
+    --legal-slate: 215 20% 60%;
+    --legal-cream: 40 20% 92%;
+    --legal-amber: 30 80% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    direction: rtl;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    direction: rtl;
+    text-align: right;
+  }
+
+  #root {
+    direction: rtl;
+  }
+
+  input,
+  textarea,
+  select {
+    direction: rtl;
+    text-align: right;
+  }
+
+  /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */
+  input[dir="ltr"],
+  textarea[dir="ltr"],
+  select[dir="ltr"] {
+    direction: ltr;
+    text-align: left;
+  }
+}
+
+/* TipTap Editor Styles */
+.tiptap {
+  outline: none;
+  min-height: 200px;
+  padding: 1rem;
+}
+
+.tiptap p {
+  margin-bottom: 0.75rem;
+}
+
+.tiptap h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.tiptap h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.tiptap ul,
+.tiptap ol {
+  padding-right: 0;
+  padding-left: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.tiptap ul {
+  list-style-type: disc;
+}
+
+.tiptap ol {
+  list-style-type: decimal;
+}
+
+.tiptap blockquote {
+  border-right: 3px solid hsl(var(--primary));
+  padding-right: 1rem;
+  margin-right: 0;
+  margin-bottom: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.tiptap a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  margin: 1rem 0;
+}
+
+.tiptap table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.tiptap table td,
+.tiptap table th {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem;
+  text-align: right;
+}
+
+.tiptap table th {
+  background-color: hsl(var(--muted));
+  font-weight: 600;
+}
+
+.tiptap mark {
+  background-color: hsl(var(--warning) / 0.3);
+  padding: 0.1rem 0.2rem;
+  border-radius: 0.2rem;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: right;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap blockquote {
+  border-right: 3px solid hsl(var(--primary));
+  border-left: none;
+  padding-right: 1rem;
+  padding-left: 0;
+}
+
+/* ═══ PREMIUM ARTICLE CONTENT STYLING ═══ */
+
+/* ─── Global RTL list fix: bullets on the LEFT side ─── */
+ul.list-disc, ol.list-decimal {
+  padding-right: 0;
+  padding-left: 1.5rem;
+}
+
+/* Custom bullet points with gradient markers */
+.legal-article-content ul {
+  list-style: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.legal-article-content ul li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.legal-article-content ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.75em;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(135deg, hsl(var(--legal-navy)), hsl(var(--legal-gold)));
+  border-radius: 2px;
+  transform: rotate(45deg);
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+
+.legal-article-content ul li:hover::before {
+  transform: rotate(45deg) scale(1.3);
+  background: linear-gradient(135deg, hsl(var(--legal-gold)), hsl(var(--legal-emerald)));
+}
+
+/* Ordered lists with custom counters */
+.legal-article-content ol {
+  list-style: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  counter-reset: legal-counter;
+}
+
+.legal-article-content ol li {
+  counter-increment: legal-counter;
+  position: relative;
+  padding-left: 2.5rem;
+}
+
+.legal-article-content ol li::before {
+  content: counter(legal-counter);
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: white;
+  background: linear-gradient(135deg, hsl(var(--legal-navy)), hsl(var(--legal-navy) / 0.8));
+  border-radius: 6px;
+  box-shadow: 0 2px 6px hsl(var(--legal-navy) / 0.2);
+  transition: all 0.3s ease;
+}
+
+.legal-article-content ol li:hover::before {
+  transform: scale(1.1);
+  box-shadow: 0 3px 10px hsl(var(--legal-navy) / 0.3);
+}
+
+/* H2 premium underline */
+.legal-article-content h2 {
+  position: relative;
+  padding-bottom: 0.75rem;
+}
+
+.legal-article-content h2::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 60px;
+  height: 3px;
+  background: linear-gradient(90deg, hsl(var(--legal-gold)), hsl(var(--legal-navy)));
+  border-radius: 2px;
+}
+
+/* Enhanced blockquotes */
+.legal-article-content blockquote {
+  position: relative;
+  overflow: hidden;
+}
+
+.legal-article-content blockquote::before {
+  content: '❝';
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  font-size: 3rem;
+  color: hsl(var(--legal-gold) / 0.15);
+  font-family: serif;
+  line-height: 1;
+}
+
+/* Tables with premium styling */
+.legal-article-content table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px hsl(var(--foreground) / 0.05);
+  margin: 1.5rem 0;
+}
+
+.legal-article-content table thead {
+  background: linear-gradient(135deg, hsl(var(--legal-navy)), hsl(var(--legal-navy) / 0.85));
+}
+
+.legal-article-content table th {
+  color: white !important;
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 0.75rem 1rem;
+  text-align: right;
+  border: none !important;
+  letter-spacing: 0.01em;
+}
+
+.legal-article-content table td {
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  border-bottom: 1px solid hsl(var(--border) / 0.5);
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  transition: background 0.2s ease;
+}
+
+.legal-article-content table tbody tr:hover td {
+  background: hsl(var(--legal-navy) / 0.03);
+}
+
+.legal-article-content table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Links with animated underline */
+.legal-article-content a {
+  position: relative;
+  border-bottom: none !important;
+}
+
+.legal-article-content a::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  right: 0;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, hsl(var(--legal-gold)), hsl(var(--legal-navy)));
+  transition: width 0.3s ease;
+  border-radius: 1px;
+}
+
+.legal-article-content a:hover::after {
+  width: 100%;
+}
+
+/* Code blocks */
+.legal-article-content code {
+  background: linear-gradient(135deg, hsl(var(--muted)), hsl(var(--muted) / 0.7)) !important;
+  border: 1px solid hsl(var(--border) / 0.4);
+  font-size: 0.8rem !important;
+}
+
+/* Selection highlight */
+.legal-article-content ::selection {
+  background: hsl(var(--legal-gold) / 0.25);
+  color: hsl(var(--foreground));
+}
+
+/* Focus reading mode */
+.focus-reading .legal-article-content p {
+  font-size: 1.12rem !important;
+  line-height: 2.2 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Print styles */
+@media print {
+  .legal-article-content {
+    font-size: 12pt !important;
+    color: black !important;
+  }
+  .legal-article-content h2::after {
+    display: none;
+  }
+}
+
+/* Fix touch interactions in Radix popovers/dropdowns on mobile */
+[data-radix-popper-content-wrapper] {
+  touch-action: auto !important;
+  pointer-events: auto !important;
+}
+
+[data-radix-popper-content-wrapper] * {
+  touch-action: auto !important;
+}
+
+[data-radix-popper-content-wrapper] [cmdk-list] {
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+}
+
+/* Calendar touch support inside popovers */
+[data-radix-popper-content-wrapper] .rdp,
+[data-radix-popper-content-wrapper] .rdp-month,
+[data-radix-popper-content-wrapper] .rdp-table,
+[data-radix-popper-content-wrapper] .rdp-day,
+[data-radix-popper-content-wrapper] .rdp-nav_button,
+[data-radix-popper-content-wrapper] .rdp-caption {
+  touch-action: manipulation !important;
+  pointer-events: auto !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Legal AI Prose */
+.legal-prose {
+  font-size: 0.875rem;
+  line-height: 1.9;
+  color: hsl(var(--foreground) / 0.85);
+}
+
+.legal-prose ol {
+  list-style: none;
+  counter-reset: legal-counter;
+  padding-right: 0;
+  margin-right: 0;
+}
+
+.legal-prose ol > li {
+  counter-increment: legal-counter;
+  padding-right: 1.25rem;
+}
+
+.legal-prose ol > li::before {
+  content: counter(legal-counter) ".";
+  font-weight: 700;
+  color: hsl(var(--primary));
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.legal-prose ul {
+  list-style: none;
+  padding-right: 0;
+  margin-right: 0;
+}
+
+.legal-prose ul > li {
+  padding-right: 1rem;
+}
+
+/* Responsive DOCX preview */
+.docx-preview-shell {
+  direction: ltr;
+  background: hsl(var(--muted) / 0.45);
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+.docx-preview-shell .docx-wrapper {
+  width: max-content;
+  min-width: 100%;
+  padding: 0.875rem !important;
+}
+
+.docx-preview-shell .docx {
+  margin: 0 auto;
+  background: hsl(var(--card));
+  box-shadow: 0 18px 40px hsl(var(--foreground) / 0.08);
+}
+
+.docx-preview-shell table {
+  max-width: 100%;
+}
+
+.docx-preview-shell img {
+  max-width: 100%;
+  height: auto;
+}
+
+.docx-preview-fallback {
+  direction: rtl;
+  line-height: 1.9;
+  word-break: break-word;
+}
+
+.docx-preview-fallback table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.docx-preview-state {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ── Scrollbar hide ─────────────────────────────────── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Dialog / Sheet improvements ─────────────────────── */
+[role="dialog"] .dialog-footer,
+[data-radix-popper-content-wrapper] {
+  z-index: 100;
+}
+
+/* ── تحسينات لوحة التحكم ─────────────────────────────── */
+.dashboard-card-hover {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.dashboard-card-hover:hover {
+  transform: translateY(-1px);
+}
+
+/* Smooth page transitions */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+[data-testid="dashboard-home"] {
+  animation: fadeSlideIn 0.2s ease both;
+}
+
+/* Table row hover */
+.table-row-hover:hover {
+  background-color: hsl(var(--muted) / 0.5);
+}
+
+/* Sidebar active indicator */
+.sidebar-active {
+  position: relative;
+}
+.sidebar-active::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 60%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: hsl(var(--primary));
+}
+
+@media (max-width: 767px) {
+  .docx-preview-shell .docx-wrapper {
+    width: 100%;
+    min-width: 100%;
+    padding: 0.5rem !important;
+  }
+
+  .docx-preview-shell .docx {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .docx-preview-shell .docx-wrapper {
+    padding: 1rem !important;
+  }
+}
+
+@media (min-width: 1280px) {
+  .docx-preview-shell .docx-wrapper {
+    padding: 1.5rem !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GEO / SEO Article Enhancements
+═══════════════════════════════════════════════════════════ */
+
+/* Entity links inside article body — distinct from regular links */
+.legal-article-content .entity-link {
+  @apply text-primary font-medium no-underline border-b border-primary/30;
+  text-decoration-skip-ink: auto;
+  transition: border-color 0.2s, color 0.2s;
+}
+.legal-article-content .entity-link:hover {
+  @apply border-primary text-primary;
+  text-decoration: none;
+}
+
+/* GEO micro-structure: lead sentence emphasis */
+.legal-article-content .geo-lead {
+  @apply font-semibold text-foreground;
+}
+
+/* CLS prevention: reserve space for article cover image before load */
+.article-cover-skeleton {
+  aspect-ratio: 16 / 9;
+  background: hsl(var(--muted));
+  border-radius: var(--radius);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Reading mode: smoother focus experience */
+.focus-reading .print\\:hidden {
+  opacity: 0.15;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.focus-reading:hover .print\\:hidden {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Table of Contents active state ── */
+.toc-item-active {
+  @apply text-primary font-semibold;
+  border-inline-end: 2px solid hsl(var(--primary));
+}
+
+/* ── Skip-to-content link (Accessibility) ── */
+.skip-to-content {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-[9999];
+  @apply bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold;
+  @apply shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-foreground;
+}
+
+/* ── Speakable content markers (GEO: voice search optimisation) ── */
+[data-speakable="true"] {
+  scroll-margin-top: 5rem;
+}
+
+/* ── Article summary box (Executive Summary) ── */
+.article-summary-box {
+  container-type: inline-size;
+}
+
+/* ── Improved prose tables for mobile ── */
+.legal-article-content table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Print styles ── */
+@media print {
+  .legal-article-content {
+    font-size: 12pt;
+    line-height: 1.6;
+    color: #000;
+  }
+  .legal-article-content a::after {
+    content: " (" attr(href) ")";
+    font-size: 9pt;
+    color: #555;
+  }
+  .entity-link::after {
+    content: none !important;
+  }
+}

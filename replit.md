@@ -4,24 +4,13 @@
 
 A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management (invoices and fee statements), AI-powered legal consultation, a legal knowledge blog, and automated court data synchronization from the Moroccan courts portal (mahakim.ma). The interface is fully RTL (right-to-left) Arabic with a role-based access control system.
 
-The main application lives in the `buddy-mail-magic-a52e763e-1/` subdirectory. The root `main.py` is a placeholder and not part of the main application.
+The main application lives in the `Laweyrewith/` subdirectory (renamed from `buddy-mail-magic-a52e763e-1`). The root `main.py` is a placeholder and not part of the main application.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
 
 ## System Architecture
-
-### Blog (Next.js 14, port 3002)
-
-A separate Next.js 14 App Router project at `blog-nextjs/` for SEO-optimized blog delivery.
-
-- **Framework**: Next.js 14 App Router with SSG + ISR (Incremental Static Regeneration)
-- **Fetching**: Server-side only — fetches from Express backend at `http://localhost:3001`
-- **Caching**: Blog list revalidates every 5 min; article pages every 10 min
-- **SEO**: Full JSON-LD (Article, FAQ, Breadcrumb schemas), OpenGraph, Twitter Card, canonical URLs
-- **Styling**: Tailwind CSS v3 + @tailwindcss/typography for Arabic RTL prose
-- **Workflow**: `Blog Next.js` on port 3002
 
 ### Frontend (Vite + React, port 5000)
 
@@ -33,14 +22,8 @@ A separate Next.js 14 App Router project at `blog-nextjs/` for SEO-optimized blo
 - **Notifications**: Web Push API via service worker (`/public/sw.js`) with VAPID keys
 - **Theme**: Light/dark mode toggle persisted in localStorage
 - **Error Handling**: Custom `ErrorBoundary` component with auto-reload for chunk load failures (common after deployments)
-- **Serving**: In production and the "Start application" workflow, the Express server on port 5000 serves the built `dist/` folder directly. The Vite dev server is only used during development (`npm run dev`).
 
-### Deployment
-
-- **Target**: Autoscale on Replit
-- **Build**: `cd buddy-mail-magic-a52e763e-1 && npm run build`
-- **Run**: `cd buddy-mail-magic-a52e763e-1 && PORT=5000 node --env-file=.env --import tsx server/index.ts`
-- **Important**: The Replit dev domain (`*.worf.replit.dev`) returns HTTP 204 (empty body) for all JS/CSS asset requests from external browsers. The app must be deployed to the production domain (`*.replit.app`) to be accessible from external browsers.
+The Vite dev server proxies `/api` and `/scraper` paths to the Express backend on port 3001.
 
 ### Backend (Express + TypeScript, port 3001)
 
@@ -52,13 +35,24 @@ A separate Next.js 14 App Router project at `blog-nextjs/` for SEO-optimized blo
 - **Key route groups**:
   - `/api/mahakim/*` — court case sync from mahakim.ma portal
   - `/api/cassation/*` — Court of Cassation rulings scraping, OCR, and management
-  - `/api/admin/*` — deploy webhook (git pull + restart)
+  - `/api/admin/*` — manual release publishing system with developer panel, license-based update deployment (developer publishes releases via `POST /publish-release` with `DEV_KEY`, users see update notification only after publish, apply update via `POST /deploy` with license key → git pull + build + PM2 restart), release CRUD, license CRUD management. Key files: `data/releases.json` (published releases), `data/installed_version.json` (current version), `data/licenses.json` (licenses)
   - `/api/push/*` — Web Push subscription management
   - `/api/tasks/*` — task management, deadlines, automation rules
   - `/api/rag/*` — AI-powered legal consultation with RAG (Retrieval-Augmented Generation)
+  - `/api/ai-settings/*` — AI provider configuration (status, test-key, update-key, remove-key) — director role only
   - `/api/search` — global search across cases, clients, sessions, documents
   - `/api/court-stats` — court statistics (case/session counts per court)
   - `/api/health` — health check with Morocco business hours awareness
+
+### AI Provider System
+
+- **Multi-provider**: Supports Google Gemini (default) and OpenAI — configurable from the dashboard at `/dashboard/ai-settings`
+- **Provider module**: `server/lib/aiProvider.ts` — centralized config, env management, key testing
+- **Embedding service**: `server/lib/embeddingService.ts` — calls Gemini `text-embedding-004` or OpenAI `text-embedding-3-small` for semantic search
+- **Chat models**: Gemini `gemini-2.5-pro` or OpenAI `gpt-4o` — used for consultations, document generation, translations
+- **Env vars**: `AI_PROVIDER` (`gemini`|`openai`), `AI_API_KEY` — set via dashboard or `.env` file
+- **Backward compat**: Falls back to `LOVABLE_API_KEY` if `AI_API_KEY` is not set (legacy support)
+- **Dashboard page**: `src/pages/dashboard/AISettings.tsx` — provider selection cards, key management, connection status, affected services list
 
 ### Database (Supabase PostgreSQL)
 
@@ -183,7 +177,20 @@ Sessions can be synced to Google Calendar via Supabase Edge Functions. The `gcal
 
 ### PM2
 - Process manager for production deployment of both Express and Python scraper
-- Config in `ecosystem.config.js`
+- Config in `ecosystem.config.cjs` (CommonJS format required due to `"type": "module"` in package.json)
+
+### CloudPanel Deployment (laweyrewith.growhubtips.com)
+- **Server**: Oracle Cloud ARM64 (aarch64), Ubuntu 24.04, IP `141.147.32.195`
+- **SSH User**: `aaliilambarki`, port 22
+- **Project Path**: `/home/aaliilambarki/htdocs/laweyrewith.growhubtips.com/Laweyrewith/`
+- **Node.js**: v22 via nvm (`~/.nvm/versions/node/v22.22.1/`)
+- **Process Manager**: PM2 with `ecosystem.config.cjs` reading `.env` vars
+- **App Port**: 3001 (CloudPanel reverse proxy handles HTTPS → port 3001)
+- **GitHub Repo**: `https://github.com/aalilamebarki/Laweyrewith.git` (branch: main)
+- **Auto-deploy**: GitHub Actions workflow (`.github/workflows/deploy.yml`) — triggers on push to main, SSHes into server, pulls code, installs deps with `--legacy-peer-deps`, builds frontend with Vite, restarts PM2
+- **GitHub Secrets**: `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY` configured for Actions
+- **Important**: Server is ARM64 — `node_modules` must be installed on the server (not copied from x86); use `--legacy-peer-deps` for npm install due to react-leaflet peer conflicts
+- **Alternative deploy**: Webhook script at `scripts/deploy-webhook.js` (port 9000) for GitHub webhook-based deployments
 
 ### Court Map Page (`/court-map`)
 - **Public interactive page** showing the full Moroccan judicial hierarchy
