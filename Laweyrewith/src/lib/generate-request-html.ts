@@ -405,43 +405,44 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 
 <!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
 <div id="security-footer">
-  ${address || email
-    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; padding-bottom:5px;">
-        ${address ? esc(address) : ''}${address && email ? ' · ' : ''}${email ? esc(email) : ''}
-      </div>`
-    : ''}
-  <div style="border-top:2px solid ${ACCENT}; padding-top:6px;">
-    <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
-      <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
-        <tr>
-          <td style="padding:4px 12px; text-align:right; direction:rtl;">
-            <span style="color:${WHITE}; font-size:8px; font-weight:700;">شريط التحقق الأمني</span>
-          </td>
-          <td style="padding:4px 12px; text-align:left; direction:ltr;">
-            <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">${esc(data.caseNumber || '')}</span>
-          </td>
-        </tr>
-      </table>
-      <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-        <tr>
-          <td width="80" style="text-align:center; padding:8px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-            <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR" style="display:block; margin:0 auto;"/>
-            <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
-          </td>
-          <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
-            <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">ختم التحقق الرقمي</div>
-            <div style="font-family:monospace; font-size:8.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
-            <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
-            <div style="font-size:6px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
-          </td>
-          <td width="80" style="text-align:center; padding:8px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-            <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR" style="display:block; margin:0 auto;"/>
-            <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
-          </td>
-        </tr>
-      </table>
-    </div>
+  <!-- Security bar -->
+  <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
+    <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
+      <tr>
+        <td style="padding:4px 12px; text-align:right; direction:rtl;">
+          <span style="color:${WHITE}; font-size:8px; font-weight:700;">شريط التحقق الأمني</span>
+        </td>
+        <td style="padding:4px 12px; text-align:left; direction:ltr;">
+          <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">${esc(data.caseNumber || '')}</span>
+        </td>
+      </tr>
+    </table>
+    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+      <tr>
+        <td width="80" style="text-align:center; padding:8px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR" style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
+        </td>
+        <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
+          <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">ختم التحقق الرقمي</div>
+          <div style="font-family:monospace; font-size:8.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
+          <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
+          <div style="font-size:6px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
+        </td>
+        <td width="80" style="text-align:center; padding:8px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+          <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR" style="display:block; margin:0 auto;"/>
+          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
+        </td>
+      </tr>
+    </table>
   </div>
+  <!-- Separator + address -->
+  ${address || email ? `
+  <div style="border-top:2px solid ${ACCENT}; margin-top:7px; padding-top:6px; text-align:center; direction:rtl;">
+    ${address ? `<span style="font-size:12px; font-weight:700; color:${DARK}; letter-spacing:0.3px;">📍 ${esc(address)}</span>` : ''}
+    ${address && email ? `<span style="color:${ACCENT}; margin:0 8px;">|</span>` : ''}
+    ${email ? `<span style="font-size:12px; font-weight:700; color:${ACCENT};">✉ ${esc(email)}</span>` : ''}
+  </div>` : ''}
 </div>
 
 </body>
