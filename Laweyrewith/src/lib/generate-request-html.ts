@@ -417,7 +417,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </div>
 
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
-<div style="margin-top:22px; text-align:left; font-size:14px; color:${DARK}; font-weight:700; text-decoration:underline; direction:rtl;">
+<div style="margin-top:22px; text-align:right; font-size:14px; color:${DARK}; font-weight:700; text-decoration:underline; direction:ltr;">
   تحت سائر التحفظات:
 </div>
 
