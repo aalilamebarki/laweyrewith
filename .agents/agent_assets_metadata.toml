@@ -6,3 +6,9 @@ id = "POdtMLe9U9YRdxinWbhWr"
 uri = "file://buddy-mail-magic-a52e763e-1/docs/بيان-الاتعاب-وصف-كامل.md"
 type = "text"
 title = "بيان الاتعاب — وصف تقني وعملي كامل"
+
+[[outputs]]
+id = "Epe3fiJsJ-RBL94mttsR9"
+uri = "file://Laweyrewith/PROJECT_DESCRIPTION.md"
+type = "text"
+title = "وصف مشروع محاماة ذكية"

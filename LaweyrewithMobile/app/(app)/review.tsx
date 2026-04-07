@@ -1,0 +1,294 @@
+import React, { useState, useCallback } from "react";
+import {
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  StyleSheet, Platform, Alert, ActivityIndicator, Image,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
+import * as Print from "expo-print";
+import { getToken, getServerUrl } from "@/lib/api";
+import { useColors } from "@/hooks/useColors";
+
+type UploadStep = "idle" | "pdf" | "ocr" | "upload" | "done" | "error";
+
+export default function ReviewScreen() {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ case_id?: string; case_title?: string; pages?: string }>();
+
+  const pages: string[] = params.pages ? JSON.parse(params.pages) : [];
+  const [docTitle, setDocTitle] = useState(`مسح ضوئي - ${new Date().toLocaleDateString("ar-MA")}`);
+  const [ocrText, setOcrText] = useState("");
+  const [step, setStep] = useState<UploadStep>("idle");
+  const [progress, setProgress] = useState(0);
+  const [pdfUri, setPdfUri] = useState<string | null>(null);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const STEP_LABELS: Record<UploadStep, string> = {
+    idle:   "",
+    pdf:    "جاري إنشاء ملف PDF...",
+    ocr:    "جاري استخراج النص...",
+    upload: "جاري رفع المستند...",
+    done:   "تم بنجاح!",
+    error:  "حدث خطأ",
+  };
+
+  const buildPdf = useCallback(async (): Promise<string> => {
+    const imgTags = pages
+      .map(uri => `<img src="${uri}" style="width:100%;page-break-after:always;" />`)
+      .join("\n");
+    const html = `
+      <html dir="rtl"><body style="margin:0;padding:0;background:#fff;">
+        ${imgTags}
+      </body></html>
+    `;
+    const { uri } = await Print.printToFileAsync({ html, base64: false });
+    return uri;
+  }, [pages]);
+
+  const multipartPost = useCallback(async (path: string, fields: Record<string, string>, fileField: string, fileUri: string, fileType: string, fileName: string) => {
+    const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
+    if (!serverUrl) throw new Error("لم يتم إعداد عنوان الخادم");
+
+    const formData = new FormData();
+    formData.append(fileField, { uri: fileUri, type: fileType, name: fileName } as any);
+    Object.entries(fields).forEach(([k, v]) => formData.append(k, v));
+
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const response = await fetch(`${serverUrl}${path}`, {
+      method: "POST",
+      body: formData,
+      headers,
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error((data as any)?.error || `خطأ ${response.status}`);
+    }
+    return response.json();
+  }, []);
+
+  const runOcr = useCallback(async (imageUri: string): Promise<string> => {
+    try {
+      const data = await multipartPost("/api/mobile/ocr", {}, "image", imageUri, "image/jpeg", "scan.jpg") as { text?: string };
+      return data?.text || "";
+    } catch {
+      return "";
+    }
+  }, [multipartPost]);
+
+  const handleUpload = useCallback(async () => {
+    if (!params.case_id) {
+      Alert.alert("خطأ", "لم يتم تحديد الملف القضائي");
+      return;
+    }
+    if (pages.length === 0) {
+      Alert.alert("تنبيه", "لا توجد صفحات مضافة");
+      return;
+    }
+
+    try {
+      setStep("pdf");
+      setProgress(20);
+      const uri = await buildPdf();
+      setPdfUri(uri);
+
+      setStep("ocr");
+      setProgress(45);
+      let text = ocrText;
+      if (!text && pages.length > 0) {
+        text = await runOcr(pages[0]);
+        if (text) setOcrText(text);
+      }
+
+      setStep("upload");
+      setProgress(70);
+
+      const fields: Record<string, string> = {
+        case_id: params.case_id!,
+        title: docTitle,
+      };
+      if (text) fields["extracted_text"] = text;
+
+      await multipartPost("/api/mobile/upload-document", fields, "file", uri, "application/pdf", "scan.pdf");
+
+      setProgress(100);
+      setStep("done");
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+      setTimeout(() => {
+        router.replace("/(app)");
+      }, 1800);
+    } catch (err: any) {
+      setStep("error");
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("فشل الرفع", err.message || "تحقق من الاتصال وأعد المحاولة");
+    }
+  }, [pages, docTitle, ocrText, params.case_id, buildPdf, runOcr]);
+
+  const isProcessing = ["pdf", "ocr", "upload"].includes(step);
+
+  return (
+    <View style={[styles.container, { backgroundColor: c.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: c.surface, borderBottomColor: c.border }]}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Ionicons name="arrow-forward" size={22} color={c.textSecondary} />
+        </TouchableOpacity>
+        <Text style={[styles.headerTitle, { color: c.textPrimary }]}>مراجعة المستند</Text>
+        <View style={{ width: 36 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 24 }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Case info */}
+        {params.case_title ? (
+          <View style={[styles.caseCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <Ionicons name="briefcase-outline" size={18} color={c.primary} />
+            <Text style={[styles.caseText, { color: c.textSecondary }]}>الملف: </Text>
+            <Text style={[styles.caseTitle, { color: c.textPrimary }]} numberOfLines={1}>{params.case_title}</Text>
+          </View>
+        ) : null}
+
+        {/* Pages preview */}
+        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>الصفحات ({pages.length})</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pagesRow}>
+          {pages.map((uri, idx) => (
+            <View key={idx} style={styles.pageWrap}>
+              <Image source={{ uri }} style={[styles.pageThumb, { borderColor: c.border }]} />
+              <Text style={[styles.pageNum, { color: c.textMuted }]}>ص {idx + 1}</Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        {/* Title */}
+        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>عنوان المستند</Text>
+        <View style={[styles.inputWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <TextInput
+            style={[styles.titleInput, { color: c.textPrimary }]}
+            value={docTitle}
+            onChangeText={setDocTitle}
+            placeholder="اسم الملف..."
+            placeholderTextColor={c.textMuted}
+            textAlign="right"
+          />
+        </View>
+
+        {/* OCR text */}
+        <View style={styles.ocrHeader}>
+          <Text style={[styles.sectionTitle, { color: c.textSecondary, marginBottom: 0 }]}>النص المستخرج</Text>
+          <Text style={[styles.ocrHint, { color: c.textMuted }]}>يُرفع تلقائياً أو يمكن تعديله</Text>
+        </View>
+        <View style={[styles.ocrWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <TextInput
+            style={[styles.ocrInput, { color: c.textPrimary }]}
+            value={ocrText}
+            onChangeText={setOcrText}
+            multiline
+            placeholder="سيتم استخراج النص تلقائياً عند الرفع، أو يمكنك إدخاله هنا..."
+            placeholderTextColor={c.textMuted}
+            textAlign="right"
+            textAlignVertical="top"
+          />
+        </View>
+
+        {/* Progress bar */}
+        {isProcessing && (
+          <View style={[styles.progressWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={styles.progressRow}>
+              <ActivityIndicator size="small" color={c.primary} />
+              <Text style={[styles.progressLabel, { color: c.textSecondary }]}>{STEP_LABELS[step]}</Text>
+            </View>
+            <View style={[styles.progressTrack, { backgroundColor: c.border }]}>
+              <View style={[styles.progressFill, { backgroundColor: c.primary, width: `${progress}%` as any }]} />
+            </View>
+          </View>
+        )}
+
+        {step === "done" && (
+          <View style={[styles.successBanner, { backgroundColor: "#10b98120", borderColor: "#10b981" }]}>
+            <Ionicons name="checkmark-circle" size={22} color="#10b981" />
+            <Text style={{ color: "#10b981", fontWeight: "700", fontSize: 15 }}>تم رفع المستند بنجاح!</Text>
+          </View>
+        )}
+
+        {/* Upload button */}
+        <TouchableOpacity
+          style={[styles.uploadBtn, { backgroundColor: isProcessing || step === "done" ? c.primaryDark : c.primary, opacity: isProcessing ? 0.6 : 1 }]}
+          onPress={handleUpload}
+          disabled={isProcessing || step === "done"}
+          activeOpacity={0.8}
+        >
+          {isProcessing ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <>
+              <Ionicons name="cloud-upload-outline" size={20} color="#fff" />
+              <Text style={styles.uploadBtnText}>رفع المستند</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  headerTitle: { fontSize: 18, fontWeight: "700" },
+  scroll: { padding: 20, gap: 4 },
+  caseCard: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 8,
+    marginBottom: 16,
+  },
+  caseText: { fontSize: 13 },
+  caseTitle: { fontSize: 13, fontWeight: "600", flex: 1, textAlign: "right" },
+  sectionTitle: { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8, textAlign: "right" },
+  pagesRow: { gap: 10, marginBottom: 16 },
+  pageWrap: { alignItems: "center", gap: 4 },
+  pageThumb: { width: 72, height: 96, borderRadius: 8, borderWidth: 1 },
+  pageNum: { fontSize: 11 },
+  inputWrap: { borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 16 },
+  titleInput: { fontSize: 15, minHeight: 40 },
+  ocrHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  ocrHint: { fontSize: 11 },
+  ocrWrap: { borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 16 },
+  ocrInput: { fontSize: 14, lineHeight: 22, minHeight: 120 },
+  progressWrap: { borderRadius: 12, borderWidth: 1, padding: 14, gap: 10, marginBottom: 16 },
+  progressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
+  progressLabel: { fontSize: 13, fontWeight: "500" },
+  progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
+  progressFill: { height: 6, borderRadius: 3 },
+  successBanner: { flexDirection: "row-reverse", alignItems: "center", gap: 10, padding: 14, borderRadius: 12, borderWidth: 1, marginBottom: 16 },
+  uploadBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    height: 54,
+    gap: 10,
+    marginTop: 8,
+  },
+  uploadBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+});

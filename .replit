@@ -27,13 +27,13 @@ args = "Backend Server"
 name = "Start application"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd buddy-mail-magic-a52e763e-1 && npm run dev"
-waitForPort = 5000
-
 [workflows.workflow.metadata]
 outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd Laweyrewith && npm run dev"
+waitForPort = 5000
 
 [[workflows.workflow]]
 name = "Backend Server"
@@ -44,8 +44,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd buddy-mail-magic-a52e763e-1 && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
-waitForPort = 3001
+args = "cd Laweyrewith && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
 
 [[ports]]
 localPort = 3001
@@ -62,14 +61,6 @@ externalPort = 3000
 [[ports]]
 localPort = 5002
 externalPort = 3002
-
-[[ports]]
-localPort = 5003
-externalPort = 3003
-
-[[ports]]
-localPort = 8000
-externalPort = 8000
 
 [deployment]
 deploymentTarget = "vm"
