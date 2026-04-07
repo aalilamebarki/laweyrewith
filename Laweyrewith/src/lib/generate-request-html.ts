@@ -365,7 +365,11 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 
 <!-- ══════════════ BODY — صيغة الطلب ══════════════ -->
 <div style="margin-top:18px; font-size:16px; color:${DARK}; text-align:right; line-height:2.2; direction:rtl;">
-  في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)، في الملف
+  في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
+  <span style="font-weight:700;">${esc(data.clientName || '')}</span>${(data.clientName || '').includes('،') ? '، ومن معه،' : '،'}
+  ضد
+  <span style="font-weight:700;">${data.opponents?.length ? data.opponents.map(o => esc(o.name)).join(' و') : '—'}</span>،
+  في الملف
   <span style="font-weight:700;">${esc(data.caseType || '')}</span>
   عدد
   <span style="font-weight:700;">${esc(data.caseNumber || '')}</span>،
