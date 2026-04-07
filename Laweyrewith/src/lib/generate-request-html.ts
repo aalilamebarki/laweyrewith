@@ -289,10 +289,18 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
       -webkit-font-smoothing:antialiased;
     }
     #doc {
-      width:210mm; min-height:271mm; padding:13mm 14mm 18mm 14mm;
+      width:210mm; min-height:271mm; padding:13mm 14mm 42mm 14mm;
       background-image: url("${guilloche}");
       background-size: cover; background-repeat: no-repeat;
       position: relative;
+    }
+    #security-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      width: 210mm;
+      background: ${WHITE};
+      padding: 0 14mm 6mm 14mm;
+      z-index: 999;
     }
     div, td, span, p { font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; }
   </style>
@@ -361,7 +369,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     <td style="width:28px; vertical-align:top; padding-top:3px; text-align:center;">
       <span style="display:inline-block; width:22px; height:22px; line-height:22px; border-radius:50%; background:${ACCENT}; color:#fff; font-size:12px; font-weight:700; text-align:center;">١</span>
     </td>
-    <td style="font-size:14px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
+    <td style="font-size:16px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
       في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) في الملف
       <span style="font-weight:700;">${esc(data.caseType || '')}</span>
       عدد
@@ -382,7 +390,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     <td style="width:28px; vertical-align:top; padding-top:3px; text-align:center;">
       <span style="display:inline-block; width:22px; height:22px; line-height:22px; border-radius:50%; background:${ACCENT}; color:#fff; font-size:12px; font-weight:700; text-align:center;">٢</span>
     </td>
-    <td style="font-size:14px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
+    <td style="font-size:16px; color:${DARK}; text-align:right; line-height:2; direction:rtl; padding-right:8px;">
       في انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام.
     </td>
   </tr>
@@ -393,48 +401,51 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   تحت سائر التحفظات:
 </div>
 
-<!-- ══════════════ FOOTER ══════════════ -->
-<div style="border-top:2px solid ${ACCENT}; margin-top:20px; padding-top:7px;">
-  ${address || email
-    ? `<div style="font-size:10px; color:${MUTED}; text-align:center; margin-bottom:4px;">
-        ${address ? esc(address) : ''}${address && email ? ' · ' : ''}${email ? esc(email) : ''}
-      </div>`
-    : ''}
+<!-- ══════════════ ADDRESS LINE ══════════════ -->
+${address || email
+  ? `<div style="margin-top:20px; border-top:1px solid ${BORDER}; padding-top:6px; font-size:10px; color:${MUTED}; text-align:center;">
+      ${address ? esc(address) : ''}${address && email ? ' · ' : ''}${email ? esc(email) : ''}
+    </div>`
+  : ''}
 
-  <!-- Security bar -->
-  <div style="border:2px solid ${ACCENT}; border-radius:8px; margin-top:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
-    <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
-      <tr>
-        <td style="padding:4px 12px; text-align:right; direction:rtl;">
-          <span style="color:${WHITE}; font-size:8px; font-weight:700;">شريط التحقق الأمني</span>
-        </td>
-        <td style="padding:4px 12px; text-align:left; direction:ltr;">
-          <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">${esc(data.caseNumber || '')}</span>
-        </td>
-      </tr>
-    </table>
-    <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-      <tr>
-        <td width="80" style="text-align:center; padding:8px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-          <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR" style="display:block; margin:0 auto;"/>
-          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
-        </td>
-        <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
-          <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">ختم التحقق الرقمي</div>
-          <div style="font-family:monospace; font-size:8.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
-          <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
-          <div style="font-size:6px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
-        </td>
-        <td width="80" style="text-align:center; padding:8px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
-          <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR" style="display:block; margin:0 auto;"/>
-          <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
-        </td>
-      </tr>
-    </table>
+</div><!-- #doc -->
+
+<!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
+<div id="security-footer">
+  <div style="border-top:2px solid ${ACCENT}; padding-top:6px;">
+    <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
+      <table width="100%" cellspacing="0" cellpadding="0" style="background:${ACCENT}; border-radius:6px 6px 0 0;">
+        <tr>
+          <td style="padding:4px 12px; text-align:right; direction:rtl;">
+            <span style="color:${WHITE}; font-size:8px; font-weight:700;">شريط التحقق الأمني</span>
+          </td>
+          <td style="padding:4px 12px; text-align:left; direction:ltr;">
+            <span style="color:${WHITE}; font-size:7.5px; opacity:0.85;">${esc(data.caseNumber || '')}</span>
+          </td>
+        </tr>
+      </table>
+      <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+        <tr>
+          <td width="80" style="text-align:center; padding:8px 10px; border-right:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+            <img src="${sealQrUrl}" width="64" height="64" alt="Seal QR" style="display:block; margin:0 auto;"/>
+            <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رمز التوثيق</div>
+          </td>
+          <td style="text-align:center; padding:8px 10px; vertical-align:middle; direction:ltr;">
+            <div style="font-size:7px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:3px;">ختم التحقق الرقمي</div>
+            <div style="font-family:monospace; font-size:8.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
+            <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
+            <div style="font-size:6px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
+          </td>
+          <td width="80" style="text-align:center; padding:8px 10px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
+            <img src="${qrDataUrl}" width="64" height="64" alt="Verify QR" style="display:block; margin:0 auto;"/>
+            <div style="font-size:6px; color:${MUTED}; margin-top:3px; font-weight:600;">رابط التحقق</div>
+          </td>
+        </tr>
+      </table>
+    </div>
   </div>
 </div>
 
-</div><!-- #doc -->
 </body>
 </html>`;
 }
