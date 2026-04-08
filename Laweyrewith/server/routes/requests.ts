@@ -1323,14 +1323,21 @@ router.post("/generate", async (req, res) => {
         const docEntry = lhZip.file("word/document.xml");
         if (docEntry) {
           let docXml = await docEntry.async("text");
-          // استخراج w:sectPr (إعدادات الصفحة) مع حذف بقية المحتوى
-          const sectPrMatch = docXml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/);
-          const sectPr = sectPrMatch ? sectPrMatch[0] : "";
-          // بناء جدول المعلومات المخصَّص لنوع الطلب
+
+          // ── استخراج آخر w:sectPr (إعدادات الصفحة الرئيسية) ──────────────────
+          const allSectPr = [...docXml.matchAll(/<w:sectPr[\s\S]*?<\/w:sectPr>/g)];
+          const sectPr = allSectPr.length ? allSectPr[allSectPr.length - 1][0] : "";
+
+          // ── بناء جدول المعلومات المخصَّص لنوع الطلب ──────────────────────────
           const infoTable = buildInfoBoxDocxXml(finalPrefill, extras, requestType);
+
+          // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
+          const emptyPara = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
+
+          // ── استبدال كامل محتوى الجسم بالجدول مباشرةً بدون أي فراغات قبله ────
           docXml = docXml.replace(
-            /(<w:body>)[\s\S]*?(<\/w:body>)/,
-            `$1\n${infoTable}\n<w:p><w:pPr><w:bidi/></w:pPr></w:p>\n${sectPr}\n$2`
+            /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
+            `$1${infoTable}${emptyPara}${sectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
