@@ -6,6 +6,7 @@
  * POST /generate         — إنشاء ملف Word (docx)
  */
 import express from "express";
+import crypto from "crypto";
 import { createRequire } from "module";
 import { dbSelectOne } from "../lib/neonDb.js";
 import fs from "fs";
@@ -91,6 +92,83 @@ const DOCX_OPTIONS = {
   pageNumber: false,
   decodeUnicode: true,
 };
+
+// ─── Security seal (SHA-256) ─────────────────────────────────────────────────
+
+function computeSecuritySealServer(caseNumber: string, internalRef: string, date: string): string {
+  const raw = [caseNumber, "0", internalRef || caseNumber, (date || "").slice(0, 10)].join("|");
+  const hex = crypto.createHash("sha256").update(raw, "utf8").digest("hex").toUpperCase();
+  return hex.slice(0, 24).match(/.{4}/g)!.join("-");
+}
+
+function buildSecurityFooterXml(caseNumber: string, seal: string): string {
+  const ACCENT = "1B3A5C";
+  const title = "شريط التحقق الأمني";
+  const sealLabel = "ختم التحقق الرقمي";
+  const docLabel = "وثيقة صادرة إلكترونياً";
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="5000" w:type="pct"/>
+      <w:jc w:val="center"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="12" w:space="0" w:color="${ACCENT}"/>
+        <w:left w:val="single" w:sz="12" w:space="0" w:color="${ACCENT}"/>
+        <w:bottom w:val="single" w:sz="12" w:space="0" w:color="${ACCENT}"/>
+        <w:right w:val="single" w:sz="12" w:space="0" w:color="${ACCENT}"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${ACCENT}"/>
+      </w:tblBorders>
+    </w:tblPr>
+    <w:tblGrid><w:gridCol w:w="4000"/><w:gridCol w:w="6000"/></w:tblGrid>
+    <w:tr>
+      <w:trPr><w:trHeight w:val="300"/></w:trPr>
+      <w:tc>
+        <w:tcPr><w:gridSpan w:val="2"/><w:shd w:val="clear" w:color="auto" w:fill="${ACCENT}"/><w:vAlign w:val="center"/></w:tcPr>
+        <w:p>
+          <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="FFFFFF"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>
+            <w:t xml:space="preserve">${escXml(title)}  —  ${escXml(caseNumber)}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+    </w:tr>
+    <w:tr>
+      <w:tc>
+        <w:tcPr><w:vAlign w:val="center"/></w:tcPr>
+        <w:p>
+          <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${ACCENT}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr>
+            <w:t xml:space="preserve">${escXml(sealLabel)}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+      <w:tc>
+        <w:tcPr><w:vAlign w:val="center"/></w:tcPr>
+        <w:p>
+          <w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr>
+          <w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:color w:val="${ACCENT}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>
+            <w:t xml:space="preserve">${escXml(seal)}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+    </w:tr>
+    <w:tr>
+      <w:trPr><w:trHeight w:val="200"/></w:trPr>
+      <w:tc>
+        <w:tcPr><w:gridSpan w:val="2"/><w:vAlign w:val="center"/></w:tcPr>
+        <w:p>
+          <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+          <w:r><w:rPr><w:rtl/><w:color w:val="999999"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr>
+            <w:t xml:space="preserve">${escXml(docLabel)}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+    </w:tr>
+  </w:tbl>
+</w:ftr>`;
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -1430,10 +1508,58 @@ router.post("/generate", async (req, res) => {
 
           const starLine = buildStarSeparatorXml();
 
+          // ── إدراج شريط التحقق الأمني في الفوتر ────────────────────────────────
+          const seal = computeSecuritySealServer(
+            finalPrefill.caseNumber || "",
+            finalPrefill.internalRef || finalPrefill.caseNumber || "",
+            finalPrefill.date || ""
+          );
+          const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal);
+          lhZip.file("word/footer2.xml", securityFooterXml);
+
+          const relsEntry = lhZip.file("word/_rels/document.xml.rels");
+          if (relsEntry) {
+            let relsXml = await relsEntry.async("text");
+            if (!relsXml.includes("footer2.xml")) {
+              relsXml = relsXml.replace(
+                "</Relationships>",
+                `<Relationship Id="rIdSecFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/></Relationships>`
+              );
+              lhZip.file("word/_rels/document.xml.rels", relsXml);
+            }
+          }
+
+          let finalSectPr = sectPr;
+          if (!finalSectPr.includes("rIdSecFooter")) {
+            finalSectPr = finalSectPr.replace(
+              "</w:sectPr>",
+              `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
+            );
+          }
+
+          if (!docXml.includes("xmlns:r=")) {
+            docXml = docXml.replace(
+              "<w:document",
+              `<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
+            );
+          }
+
+          const ctEntry = lhZip.file("[Content_Types].xml");
+          if (ctEntry) {
+            let ctXml = await ctEntry.async("text");
+            if (!ctXml.includes("footer2.xml")) {
+              ctXml = ctXml.replace(
+                "</Types>",
+                `<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
+              );
+              lhZip.file("[Content_Types].xml", ctXml);
+            }
+          }
+
           // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${sectPr}$2`
+            `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${finalSectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
