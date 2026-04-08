@@ -272,11 +272,14 @@ export async function callMahakimAPI(payload: {
   const affaire = card.affaire || card.typeAffaire || card.type || "DC";
 
   // الخطوة 3: جلب الأطراف والقرارات والملفات المرتبطة بالتوازي
-  const [parties, decisions, relatedRaw] = await Promise.all([
+  const [partiesRaw0, decisionsRaw0, relatedRaw] = await Promise.all([
     getCaseParties(dossierId, affaire).catch(() => []),
     getCaseDecisions(dossierId, affaire).catch(() => []),
     getRelatedCases(dossierId, affaire).catch(() => []),
   ]);
+  // تأكد من أن القيم دائماً arrays (البوابة قد تُرجع object أو null أحياناً)
+  const parties = Array.isArray(partiesRaw0) ? partiesRaw0 : [];
+  const decisions = Array.isArray(decisionsRaw0) ? decisionsRaw0 : [];
 
   // الخطوة 4: تحديد تاريخ الجلسة القادمة والوقت المصاحب
   // نقارن بالتاريخ فقط (بدون وقت) لتضمين جلسات اليوم
@@ -547,8 +550,8 @@ export async function saveScraperResult(
 ) {
   const token = accessToken || undefined;
   const card = scraperResult.case_card || {};
-  const procedures: any[] = scraperResult.procedures || [];
-  const partiesRaw: string[] = scraperResult.parties || [];
+  const procedures: any[] = Array.isArray(scraperResult.procedures) ? scraperResult.procedures : [];
+  const partiesRaw: string[] = Array.isArray(scraperResult.parties) ? scraperResult.parties : [];
 
   const todayStr = new Date().toISOString().split("T")[0];
   let nextSessionDate: string | null = scraperResult.next_session_date || null;
