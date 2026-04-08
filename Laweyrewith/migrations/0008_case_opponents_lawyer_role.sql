@@ -1,0 +1,2 @@
+ALTER TABLE case_opponents
+  ADD COLUMN IF NOT EXISTS lawyer_role TEXT DEFAULT NULL;

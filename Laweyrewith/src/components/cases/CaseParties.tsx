@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2, UserX, Loader2, ShieldCheck } from 'lucide-react';
+import { Scale, Plus, Pencil, Trash2, Phone, MapPin, Star, UserCheck, UserPlus, Search, ChevronDown, ChevronUp, Building2, UserX, Loader2, ShieldCheck, Users, Swords, X, CheckCheck } from 'lucide-react';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -24,6 +24,7 @@ export type Party = {
   phone?: string | null;
   address?: string | null;
   sort_order: number;
+  lawyer_role?: 'client' | 'opponent' | 'joined_party_by_lawyer' | null;
 };
 
 type Client = {
@@ -274,6 +275,11 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   // ── إلغاء تعيين طرف كموكل ──
   const [unlinkClientConfirm, setUnlinkClientConfirm] = useState(false);
   const [partyToUnlink, setPartyToUnlink] = useState<Party | null>(null);
+
+  // ── وضع التحديد المتعدد ──
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [batchSaving, setBatchSaving] = useState(false);
 
   // ── بحث داخل الأطراف المجلوبة ──
   const [partiesSearch, setPartiesSearch] = useState('');
@@ -655,6 +661,62 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     } catch { toast.error('خطأ في إلغاء الموكل'); }
   };
 
+  const toggleSelection = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === parties.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(parties.map(p => p.id)));
+    }
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  };
+
+  const batchAssignRole = async (role: 'client' | 'opponent' | 'joined_party_by_lawyer') => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBatchSaving(true);
+    try {
+      await apiPut('/api/crud/case-opponents/batch-role', { ids, lawyer_role: role });
+      const labels: Record<string, string> = {
+        client: 'موكلين',
+        opponent: 'خصوم',
+        joined_party_by_lawyer: 'مدخلين في الدعوى',
+      };
+      toast.success(`تم تعيين ${ids.length} طرف كـ${labels[role]}`);
+      exitSelectionMode();
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'خطأ في تعيين الأدوار');
+    }
+    setBatchSaving(false);
+  };
+
+  const batchClearRole = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setBatchSaving(true);
+    try {
+      await apiPut('/api/crud/case-opponents/batch-role', { ids, lawyer_role: null });
+      toast.success(`تم إزالة التصنيف عن ${ids.length} طرف`);
+      exitSelectionMode();
+      onRefresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'خطأ في إزالة التصنيف');
+    }
+    setBatchSaving(false);
+  };
+
   const handleLinkExistingClient = async () => {
     if (!matchedClient || !selectedPartyForClient) return;
     setSavingClient(true);
@@ -775,9 +837,21 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               أطراف القضية
               <Badge variant="outline" className="text-xs font-normal">{parties.length} طرف</Badge>
             </CardTitle>
-            <Button size="sm" onClick={openAdd} className="gap-1">
-              <Plus className="h-4 w-4" /> إضافة طرف
-            </Button>
+            <div className="flex items-center gap-2">
+              {parties.length >= 2 && !selectionMode && (
+                <Button size="sm" variant="outline" onClick={() => setSelectionMode(true)} className="gap-1 text-xs">
+                  <CheckCheck className="h-3.5 w-3.5" /> تحديد
+                </Button>
+              )}
+              {selectionMode && (
+                <Button size="sm" variant="ghost" onClick={exitSelectionMode} className="gap-1 text-xs text-muted-foreground">
+                  <X className="h-3.5 w-3.5" /> إلغاء التحديد
+                </Button>
+              )}
+              <Button size="sm" onClick={openAdd} className="gap-1">
+                <Plus className="h-4 w-4" /> إضافة طرف
+              </Button>
+            </div>
           </div>
           {parties.length >= 5 && (
             <div className="relative mt-2">
@@ -875,7 +949,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                   <div className="space-y-2">
                     {members.map(p => {
                       const isPartyClient = isClient(p);
-                      // تمييز نص البحث داخل الاسم
+                      const isSelected = selectedIds.has(p.id);
                       const highlightName = (name: string) => {
                         if (!searchQuery) return <span>{name}</span>;
                         const idx = name.indexOf(searchQuery);
@@ -888,39 +962,69 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                           </span>
                         );
                       };
+                      const lawyerRoleBadge = p.lawyer_role ? (
+                        <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 border", {
+                          'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700': p.lawyer_role === 'client',
+                          'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-700': p.lawyer_role === 'opponent',
+                          'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-700': p.lawyer_role === 'joined_party_by_lawyer',
+                        })}>
+                          {p.lawyer_role === 'client' ? 'موكلي' : p.lawyer_role === 'opponent' ? 'خصم' : 'مدخل'}
+                        </Badge>
+                      ) : null;
+                      const selectionCheckbox = selectionMode ? (
+                        <div
+                          className={cn(
+                            "flex items-center justify-center h-5 w-5 rounded border-2 shrink-0 cursor-pointer transition-colors mt-0.5",
+                            isSelected
+                              ? "bg-primary border-primary text-primary-foreground"
+                              : "border-muted-foreground/40 hover:border-primary"
+                          )}
+                          onClick={(e) => { e.stopPropagation(); toggleSelection(p.id); }}
+                        >
+                          {isSelected && <CheckCheck className="h-3 w-3" />}
+                        </div>
+                      ) : null;
                       return isPartyClient ? (
-                        /* ══════════════════════════════════════════
-                           بطاقة الموكل — تمييز بصري قوي
-                           ══════════════════════════════════════════ */
-                        <div key={p.id} className="rounded-lg border-2 border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/40 overflow-hidden">
-                          {/* شريط العنوان */}
+                        <div
+                          key={p.id}
+                          className={cn(
+                            "rounded-lg border-2 overflow-hidden transition-colors",
+                            selectionMode && isSelected
+                              ? "border-primary bg-primary/5"
+                              : "border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/40"
+                          )}
+                          onClick={selectionMode ? () => toggleSelection(p.id) : undefined}
+                          style={selectionMode ? { cursor: 'pointer' } : undefined}
+                        >
                           <div className="flex items-center justify-between px-3 py-1.5 bg-amber-100 dark:bg-amber-900/50 border-b border-amber-300 dark:border-amber-700">
                             <div className="flex items-center gap-1.5">
+                              {selectionCheckbox}
                               <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                               <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wide">موكلي في هذا الملف</span>
                             </div>
-                            <div className="flex items-center gap-0.5">
-                              <Button
-                                variant="ghost" size="sm"
-                                className="h-6 px-1.5 text-[10px] gap-1 text-amber-700 hover:text-amber-900 hover:bg-amber-200 dark:text-amber-300 dark:hover:bg-amber-800"
-                                title="تعديل بيانات الموكل"
-                                onClick={openInlineClientEdit}
-                              >
-                                <Pencil className="h-3 w-3" />
-                                <span>تعديل</span>
-                              </Button>
-                              <Button
-                                variant="ghost" size="sm"
-                                className="h-6 px-1.5 text-[10px] gap-1 text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
-                                title="إلغاء تعيينه كموكل"
-                                onClick={() => confirmUnlinkClient(p)}
-                              >
-                                <UserX className="h-3 w-3" />
-                                <span>إلغاء</span>
-                              </Button>
-                            </div>
+                            {!selectionMode && (
+                              <div className="flex items-center gap-0.5">
+                                <Button
+                                  variant="ghost" size="sm"
+                                  className="h-6 px-1.5 text-[10px] gap-1 text-amber-700 hover:text-amber-900 hover:bg-amber-200 dark:text-amber-300 dark:hover:bg-amber-800"
+                                  title="تعديل بيانات الموكل"
+                                  onClick={openInlineClientEdit}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  <span>تعديل</span>
+                                </Button>
+                                <Button
+                                  variant="ghost" size="sm"
+                                  className="h-6 px-1.5 text-[10px] gap-1 text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
+                                  title="إلغاء تعيينه كموكل"
+                                  onClick={() => confirmUnlinkClient(p)}
+                                >
+                                  <UserX className="h-3 w-3" />
+                                  <span>إلغاء</span>
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                          {/* محتوى البطاقة */}
                           <div className="flex items-start justify-between p-3 gap-2">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
@@ -929,6 +1033,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                                 <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>
                                   {p.role_label || getPartyTypeLabel(type.value, caseCode)}
                                 </Badge>
+                                {lawyerRoleBadge}
                               </div>
                               {(p.phone || p.address) && (
                                 <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-amber-700 dark:text-amber-400">
@@ -937,21 +1042,31 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                                 </div>
                               )}
                             </div>
-                            {/* تعديل سجل الطرف (ليس بيانات الموكل) */}
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-600 hover:text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-800" title="تعديل سجل الطرف" onClick={() => openEdit(p)}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
+                            {!selectionMode && (
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-amber-600 hover:text-amber-800 hover:bg-amber-100 dark:hover:bg-amber-800" title="تعديل سجل الطرف" onClick={() => openEdit(p)}>
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                       ) : (
-                        /* ══════════════════════════════════════════
-                           بطاقة طرف عادي
-                           ══════════════════════════════════════════ */
-                        <div key={p.id} className="flex items-start justify-between p-3 rounded-lg border gap-2 hover:bg-muted/30 transition-colors">
+                        <div
+                          key={p.id}
+                          className={cn(
+                            "flex items-start justify-between p-3 rounded-lg border gap-2 transition-colors",
+                            selectionMode && isSelected
+                              ? "border-primary bg-primary/5"
+                              : "hover:bg-muted/30"
+                          )}
+                          onClick={selectionMode ? () => toggleSelection(p.id) : undefined}
+                          style={selectionMode ? { cursor: 'pointer' } : undefined}
+                        >
+                          {selectionCheckbox}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <p className="font-medium text-sm">{highlightName(p.name)}</p>
                               <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0", type.color)}>{p.role_label || getPartyTypeLabel(type.value, caseCode)}</Badge>
+                              {lawyerRoleBadge}
                             </div>
                             {(p.phone || p.address) && (
                               <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -960,20 +1075,22 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                               </div>
                             )}
                           </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <Button variant="ghost" size="sm"
-                              className="h-7 px-2 text-[10px] gap-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-                              onClick={() => openClientDialog(p)} title="تعيين كموكل">
-                              <UserCheck className="h-3.5 w-3.5" />
-                              <span className="hidden sm:inline">موكل</span>
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(p.id, p.name)}>
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
+                          {!selectionMode && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Button variant="ghost" size="sm"
+                                className="h-7 px-2 text-[10px] gap-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                                onClick={() => openClientDialog(p)} title="تعيين كموكل">
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">موكل</span>
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(p)}>
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(p.id, p.name)}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -981,6 +1098,72 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                 </div>
               ))}
             </div>
+          )}
+          {selectionMode && selectedIds.size > 0 && (
+            <div className="mt-4 p-3 rounded-lg border-2 border-primary/30 bg-primary/5 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium flex items-center gap-1.5">
+                  <Users className="h-4 w-4 text-primary" />
+                  تم تحديد {selectedIds.size} طرف
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button
+                    size="sm" variant="ghost"
+                    className="h-7 text-xs gap-1"
+                    onClick={toggleSelectAll}
+                  >
+                    {selectedIds.size === parties.length ? 'إلغاء تحديد الكل' : 'تحديد الكل'}
+                  </Button>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
+                  disabled={batchSaving}
+                  onClick={() => batchAssignRole('client')}
+                >
+                  <UserCheck className="h-3.5 w-3.5" />
+                  {batchSaving ? 'جاري الحفظ...' : 'تعيين كموكلين'}
+                </Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs h-8"
+                  disabled={batchSaving}
+                  onClick={() => batchAssignRole('opponent')}
+                >
+                  <Swords className="h-3.5 w-3.5" />
+                  {batchSaving ? 'جاري الحفظ...' : 'تعيين كخصوم'}
+                </Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs h-8"
+                  disabled={batchSaving}
+                  onClick={() => batchAssignRole('joined_party_by_lawyer')}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {batchSaving ? 'جاري الحفظ...' : 'تعيين كمدخلين في الدعوى'}
+                </Button>
+                {parties.some(p => selectedIds.has(p.id) && p.lawyer_role) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5 text-xs h-8 text-muted-foreground"
+                    disabled={batchSaving}
+                    onClick={batchClearRole}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    إزالة التصنيف
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {selectionMode && selectedIds.size === 0 && (
+            <p className="mt-3 text-xs text-muted-foreground text-center">
+              اضغط على الأطراف لتحديدهم، ثم اختر الإجراء المطلوب
+            </p>
           )}
         </CardContent>
       </Card>

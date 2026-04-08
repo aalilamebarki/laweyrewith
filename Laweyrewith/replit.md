@@ -80,6 +80,10 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `PUT /api/tasks/automation-rules/:id` — update rule
   - `DELETE /api/tasks/automation-rules/:id` — delete rule
   - `GET /api/tasks/team-members` — office team members
+- **Case Opponents Batch Role API**: `server/routes/crudCases.ts`
+  - `PUT /api/crud/case-opponents/batch-role` — batch update `lawyer_role` for multiple parties (client/opponent/joined_party_by_lawyer/null)
+  - DB column: `case_opponents.lawyer_role` (migration: `0008_case_opponents_lawyer_role.sql`)
+  - `lawyer_role` is separate from `party_type` (court-assigned role preserved from mahakim.ma)
 - **Custom Request Templates API**: `server/routes/customTemplates.ts`
   - `GET /api/custom-templates` — list user's saved templates
   - `POST /api/custom-templates` — create template (name, recipient_title, subject, body_text, attachments)

@@ -494,6 +494,30 @@ router.put("/case-opponents/:id", async (req, res) => {
   }
 });
 
+router.put("/case-opponents/batch-role", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { ids, lawyer_role } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
+    const validRoles = ['client', 'opponent', 'joined_party_by_lawyer', null];
+    if (!validRoles.includes(lawyer_role)) return res.status(400).json({ error: "Invalid lawyer_role" });
+    const placeholders = ids.map((_, i) => `$${i + 2}`).join(',');
+    const ownerCheck = await dbQuery(
+      `SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id IN (${placeholders}) AND c.assigned_to = $1`,
+      [userId, ...ids]
+    );
+    if (ownerCheck.rows.length !== ids.length) return res.status(403).json({ error: "Forbidden" });
+    await dbQuery(
+      `UPDATE case_opponents SET lawyer_role = $1 WHERE id = ANY($2::uuid[])`,
+      [lawyer_role, ids]
+    );
+    res.json({ success: true, updated: ids.length });
+  } catch (err: any) {
+    console.error("[crud-cases] batch-role error:", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.delete("/case-opponents/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
