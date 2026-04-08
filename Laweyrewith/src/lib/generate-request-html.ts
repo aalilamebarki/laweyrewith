@@ -403,57 +403,57 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
       <table cellspacing="0" cellpadding="0" style="font-size:12px; color:${DARK}; line-height:1.7; direction:rtl; width:100%;">
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">مرجعنا:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.internalRef || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.internalRef || '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">N/Réf:</td>
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">ملف:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.caseType || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.caseType || '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Dossier:</td>
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">عدد:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.caseNumber || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(data.caseNumber || '—')}</span></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">N°:</td>
         </tr>
         ${GROUP_A.includes(data.requestType) ? `
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">الجلسة:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Audience:</td>
         </tr>
         ${data.judge ? `<tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${rapporteurAr}:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge)}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge)}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${rapporteurFr}:</td>
         </tr>` : ''}
         ` : ''}
         ${GROUP_B.includes(data.requestType) ? `
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber || '—')}</span></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">تاريخ الحكم:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Date Jug.:</td>
         </tr>
         ` : ''}
         ${GROUP_C.includes(data.requestType) ? `
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber || '—')}</span></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">تاريخ الحكم:</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Date Jug.:</td>
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${data.judge ? `${rapporteurAr}:` : 'الغرفة:'}</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${data.judge ? `${rapporteurFr}:` : 'Chambre:'}</td>
         </tr>
         ` : ''}
@@ -461,16 +461,16 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
         <tr>
           ${judgmentNumber
             ? `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber)}</td>
+               <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber)}</span></td>
                <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>`
             : `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">آخر إجراء:</td>
-               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+               <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
                <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Dern. acte:</td>`
           }
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${data.judge ? `${rapporteurAr}:` : (chamberName ? 'الغرفة:' : `${rapporteurAr}:`)}</td>
-          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${data.judge ? `${rapporteurFr}:` : (chamberName ? 'Chambre:' : `${rapporteurFr}:`)}</td>
         </tr>
         ` : ''}
@@ -485,13 +485,13 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </table>
 
 <!-- ══════════════ SUBJECT — centered ══════════════ -->
-<div style="text-align:center; margin:20px 0 4px 0; direction:rtl;">
+<div style="text-align:center; margin:28px 0 14px 0; direction:rtl;">
   <span style="font-size:15px; font-weight:700; color:${NAVY};">الموضوع:</span>
   <span style="font-size:15px; font-weight:700; color:${DARK}; border-bottom:2px solid ${ACCENT}; padding-bottom:3px; margin-right:6px;">${esc(title)}</span>
 </div>
 
 <!-- ══════════════ DECORATIVE LINE ══════════════ -->
-<div style="display:flex; align-items:center; margin:10px 0 12px 0; direction:ltr;">
+<div style="display:flex; align-items:center; margin:10px 0 14px 0; direction:ltr;">
   <div style="flex:1; height:0; border-top:1px dashed ${ACCENT};"></div>
   <div style="margin:0 6px; color:${ACCENT}; font-size:9px; line-height:1;">&#10041;</div>
   <div style="flex:1; height:0; border-top:1px solid ${ACCENT};"></div>
