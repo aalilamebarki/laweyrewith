@@ -340,7 +340,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 <div style="border-top:2px solid ${ACCENT}; margin-bottom:14px;"></div>
 
 <!-- ══════════════ DATE — right-aligned ══════════════ -->
-<div style="text-align:right; direction:rtl; margin-bottom:18px;">
+<div style="text-align:left; direction:ltr; margin-bottom:18px;">
   <span style="font-size:13px; color:${MUTED};">بتاريخ:</span>
   <span style="font-size:13px; font-weight:600; color:${DARK};">${esc(arDate)}</span>
 </div>
