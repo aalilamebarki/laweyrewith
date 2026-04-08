@@ -556,12 +556,21 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
   وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>
 
+${['cert_no_appeal_opposition', 'cert_no_appeal_cassation'].includes(data.requestType) ? `
+<!-- ══════════════ المرفقات — شهادات عدم الطعن ══════════════ -->
+<div style="margin-top:10px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
+  <div style="font-weight:700; color:${NAVY}; margin-bottom:3px; text-decoration:underline;">المرفقات:</div>
+  <div style="margin-bottom:2px;">- نسخة من الحكم</div>
+  ${!/جنح|جنائ|زجر/i.test(data.caseType || '') ? `<div style="margin-bottom:2px;">- شواهد التسليم</div>` : ''}
+  ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:2px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
+</div>` : ''}
+
 ${data.requestType === 'cert_appeals_status' ? `
 <!-- ══════════════ المرفقات — شهادة استئنافات ══════════════ -->
 <div style="margin-top:10px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
   <div style="font-weight:700; color:${NAVY}; margin-bottom:3px; text-decoration:underline;">المرفقات:</div>
   <div style="margin-bottom:2px;">- نسخة مطابقة للأصل من شواهد التسليم</div>
-  ${extras.notes ? `<div style="margin-bottom:2px;">- ${esc(extras.notes)}</div>` : ''}
+  ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:2px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
 </div>` : ''}
 
 ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `

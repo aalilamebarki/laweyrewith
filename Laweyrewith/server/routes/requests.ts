@@ -943,12 +943,21 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
       const jNum = d.lastJudgmentNumber || '';
+      const isCriminal = /جنح|جنائ|زجر/i.test(d.caseType || '');
       const lines: string[] = [];
       lines.push(
         `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
+      lines.push(`<p>- نسخة من الحكم</p>`);
+      if (!isCriminal) lines.push(`<p>- شواهد التسليم</p>`);
+      if (extras.otherAttachments) {
+        for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
+          lines.push(`<p>- ${escXml(line.trim())}</p>`);
+        }
+      }
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
@@ -962,12 +971,21 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
       const jNum = d.lastJudgmentNumber || '';
+      const isCriminal = /جنح|جنائ|زجر/i.test(d.caseType || '');
       const lines: string[] = [];
       lines.push(
         `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
+      lines.push(`<p>- نسخة من الحكم</p>`);
+      if (!isCriminal) lines.push(`<p>- شواهد التسليم</p>`);
+      if (extras.otherAttachments) {
+        for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
+          lines.push(`<p>- ${escXml(line.trim())}</p>`);
+        }
+      }
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
@@ -1025,6 +1043,11 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
       lines.push(`<p>- نسخة مطابقة للأصل من شواهد التسليم</p>`);
+      if (extras.otherAttachments) {
+        for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
+          lines.push(`<p>- ${escXml(line.trim())}</p>`);
+        }
+      }
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },

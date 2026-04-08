@@ -188,6 +188,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-emerald-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
       { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
@@ -200,6 +201,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-cyan-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
       { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
@@ -234,6 +236,8 @@ const REQUEST_CARDS: RequestCard[] = [
     recipient: "رئيس كتابة الضبط",
     color: "text-rose-600",
     extraFields: [
+      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
       { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
