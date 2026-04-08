@@ -562,11 +562,12 @@ function buildInfoBoxDocxXml(
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
 
+  // ترتيب الأعمدة في XML: الفرنسي أولاً (يظهر يساراً) ← القيمة ← العربي أخيراً (يظهر يميناً)
   const rowsXml = rows.map(([ar, val, fr]) =>
     `<w:tr>` +
-    cell(ar,  COL_AR,  "right",  true,  true)  +
-    cell(val, COL_VAL, "center", false, true)  +
     cell(fr,  COL_FR,  "left",   true,  false) +
+    cell(val, COL_VAL, "right",  false, true)  +
+    cell(ar,  COL_AR,  "right",  true,  true)  +
     `</w:tr>`
   ).join("\n");
 
@@ -580,7 +581,7 @@ function buildInfoBoxDocxXml(
     `</w:tblBorders>` +
     `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>` +
     `</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="${COL_AR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_FR}"/></w:tblGrid>` +
+    `<w:tblGrid><w:gridCol w:w="${COL_FR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
     rowsXml +
     `</w:tbl>`;
 }
