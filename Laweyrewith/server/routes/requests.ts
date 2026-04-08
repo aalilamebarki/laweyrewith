@@ -482,7 +482,7 @@ function buildInfoBoxDocxXml(
 ): string {
   const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
   const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
-  const rapporteurFr = isAppealCourt ? "Cons. Rapporteur" : "Juge Rapporteur";
+  const rapporteurFr = isAppealCourt ? "Cons. Rapp." : "J. Rapp.";
 
   const jDateRaw = extras.judgmentDate || d.lastJudgmentDate || "";
   const jDateFmt = jDateRaw ? formatDateAr(jDateRaw) : "";
