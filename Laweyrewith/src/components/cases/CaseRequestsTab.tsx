@@ -614,8 +614,6 @@ export function CaseRequestsTab({ caseId }: Props) {
         a.remove();
         URL.revokeObjectURL(url);
       } else {
-        // توليد HTML الجسم بنفس نصوص وتنسيق PDF (wordMode يحذف الترويسة ورمز QR)
-        const bodyHtml = await generateRequestHtml({ ...buildHtmlData(), wordMode: true });
         const templateBase64 = await fetchTemplateBase64();
 
         const res = await fetch("/api/requests/generate", {
@@ -628,7 +626,6 @@ export function CaseRequestsTab({ caseId }: Props) {
             extras,
             letterheadId,
             templateBase64,
-            bodyHtml,
           }),
         });
         const json = await res.json().catch(() => null);

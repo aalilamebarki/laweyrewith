@@ -750,16 +750,8 @@ ${!hasTemplate && lawyerName ? `
 
 <p style="text-align:center; font-weight:bold"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
 
-<p><u><strong>المرجع</strong></u>:${d.caseType ? ` ملف ${d.caseType}` : ""}${d.caseNumber ? ` عدد ${d.caseNumber}` : ""}${d.court ? ` لدى ${d.court}` : ""}${d.clientRole && d.clientName ? ` — ${d.clientRole}: <strong>${d.clientName}</strong>` : (d.clientName ? ` الموكل: <strong>${d.clientName}</strong>` : "")}${opponentNames ? ` في مواجهة: <strong>${opponentNames}</strong>` : ""}</p>
-<br/>
-
-${lawyerName ? `<p>يتشرف الأستاذ <strong>${lawyerName}</strong>، ${barLine}، أن يُحيط علمكم سيدي أنه ينوب عن موكله ${clientDesc} في القضية موضوع الإشارة.</p>
-<br/>` : ""}
-
 ${meta.bodyTemplate(d, extras)}
 
-<br/>
-<p>وتفضلوا سيدي بقبول فائق الاحترام والتقدير.</p>
 <br/><br/>
 ${lawyerName ? `<p style="text-align:right"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
 
@@ -780,16 +772,17 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const opponents = d.opponents ?? [];
       const lines: string[] = [];
       lines.push(
-        `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير العمل على تسجيل نيابتنا${opponents.length ? " في مواجهة:" : " مع مهلة قصد الاطلاع وإعداد الدفاع."}</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${escXml(d.clientName || '—')}</strong>${(d.clientName || '').includes('،') ? ' ومن معه' : ''} للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
-      for (const op of opponents) {
-        lines.push(`<p style="margin-right:1.5em">- <strong>${op.name}</strong></p>`);
-      }
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
       if (opponents.length > 0) {
-        lines.push(`<p>مع مهلة قصد الاطلاع وإعداد الدفاع.</p>`);
+        lines.push(`<p>في مواجهة:</p>`);
+        for (const op of opponents) {
+          lines.push(`<p style="margin-right:1.5em">- <strong>${escXml(op.name)}</strong></p>`);
+        }
       }
-      lines.push(`<p>واعلامنا بكل ما يصح قانوناً .</p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       return lines.join("\n");
     },
   },
@@ -875,15 +868,17 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     subject: "إجراء التقييد الاحتياطي",
     recipientTitle: "المحافظ على الأملاك العقارية",
     recipientType: "administrative",
-    bodyTemplate(_d, extras) {
+    bodyTemplate(d, extras) {
       const { propertyRef, notes } = extras;
       const lines: string[] = [];
       lines.push(
-        `<p>في الملف المشار إليه أعلاه، وخشية من أي تصرف في العقار${propertyRef ? ` ذي المرجع <strong>${propertyRef}</strong>` : ""} قبل صدور الحكم النهائي، نلتمس منكم بكل احترام وتقدير العمل على إجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>`
+        `<p>يشرفني سيدي المحافظ أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${escXml(d.clientName || '—')}</strong>${(d.clientName || '').includes('،') ? ' ومن معه' : ''} للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
-      if (notes) {
-        lines.push(`<p>${notes}</p>`);
-      }
+      lines.push(
+        `<p>لذلك نلتمس منكم سيدي المحافظ بكل احترام وتقدير العمل على <strong>إجراء تقييد احتياطي على الملف المذكور${propertyRef ? ` ذي المرجع <strong>${propertyRef}</strong>` : ""} حفاظاً على حقوق موكلي(تي).</strong></p>`
+      );
+      if (notes) lines.push(`<p>${escXml(notes)}</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي المحافظ فائق التقدير والاحترام!</p>`);
       return lines.join("\n");
     },
   },
@@ -900,11 +895,13 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
         : "";
       const lines: string[] = [];
       lines.push(
-        `<p>في الملف المشار إليه أعلاه${sessionPart}، نلتمس منكم بكل احترام وتقدير التكرم بمنحنا مهلة إضافية للإدلاء بمذكراتنا وحججنا.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${escXml(d.clientName || '—')}</strong>${(d.clientName || '').includes('،') ? ' ومن معه' : ''} للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
-      if (reason) {
-        lines.push(`<p>${reason}</p>`);
-      }
+      lines.push(
+        `<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير <strong>منحنا مهلة إضافية قصد الاطلاع على وثائق الملف وإعداد الدفاع</strong>${sessionPart}.</p>`
+      );
+      if (reason) lines.push(`<p>${escXml(reason)}</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       return lines.join("\n");
     },
   },
@@ -925,8 +922,12 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
 
       const lines: string[] = [];
-      lines.push(`<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${jNum ? ` رقم <strong>${jNum}</strong>` : ""} الصادر بتاريخ <strong>${jDate}</strong>.</p>`);
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على <strong>تمكيننا من ${escXml(copyTypes.join(" و"))} من الحكم المذكور.</strong></p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       return lines.join("\n");
     },
   },
