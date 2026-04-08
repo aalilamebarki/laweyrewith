@@ -687,13 +687,39 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     if (ids.length === 0) return;
     setBatchSaving(true);
     try {
-      await apiPut('/api/crud/case-opponents/batch-role', { ids, lawyer_role: role });
-      const labels: Record<string, string> = {
-        client: 'موكلين',
-        opponent: 'خصوم',
-        joined_party_by_lawyer: 'مدخلين في الدعوى',
-      };
-      toast.success(`تم تعيين ${ids.length} طرف كـ${labels[role]}`);
+      if (role === 'client') {
+        // نظام الربط الذكي: إنشاء سجلات الموكلين تلقائياً مع منع التكرار
+        const result = await apiPut<{
+          success: boolean;
+          assigned: number;
+          skipped: number;
+          created_clients: number;
+          linked_clients: number;
+          skipped_names: string[];
+        }>('/api/crud/case-opponents/batch-link-clients', { ids, case_id: caseId });
+
+        const parts: string[] = [];
+        if (result.assigned > 0) parts.push(`${result.assigned} موكل`);
+        if (result.created_clients > 0) parts.push(`${result.created_clients} سجل جديد في قاعدة الموكلين`);
+        if (result.linked_clients > 0) parts.push(`${result.linked_clients} مرتبط بسجل موجود`);
+
+        if (result.assigned === 0 && result.skipped > 0) {
+          toast.warning(`جميع الأطراف المحددة (${result.skipped}) موجودون مسبقاً كموكلين في هذا الملف`);
+        } else if (parts.length > 0) {
+          toast.success(
+            `✓ تم تعيين ${parts.join(' | ')}` +
+            (result.skipped > 0 ? ` · تجاهل ${result.skipped} مكرر` : '')
+          );
+        }
+      } else {
+        // للخصوم والمدخلين: مسار مباشر
+        const labels: Record<string, string> = {
+          opponent: 'خصوم',
+          joined_party_by_lawyer: 'مدخلين في الدعوى',
+        };
+        await apiPut('/api/crud/case-opponents/batch-role', { ids, lawyer_role: role });
+        toast.success(`تم تعيين ${ids.length} طرف كـ${labels[role]}`);
+      }
       exitSelectionMode();
       onRefresh();
     } catch (err: any) {

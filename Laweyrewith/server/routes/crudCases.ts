@@ -478,6 +478,158 @@ router.post("/case-opponents", async (req, res) => {
   }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// تطبيع الاسم العربي — مطابق للمنطق في CaseParties.tsx
+// ═══════════════════════════════════════════════════════════════════════════════
+function normalizeAr(s: string): string {
+  let t = (s || '')
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0640\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/gu, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/[\u0649\u0620\u06CC]/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/[\u0624\u0626]/g, '')
+    .replace(/\u0621/g, '')
+    .trim()
+    .toLowerCase();
+  for (const p of ['بنت', 'بن', 'ابن', 'ابو', 'ابي', 'ام']) {
+    t = t.replace(new RegExp(`${p}(?=[\\u0600-\\u06FF])`, 'g'), `${p} `);
+  }
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ربط مجموعة أطراف كموكلين مع إنشاء سجلات في جدول clients تلقائياً
+// مع منع التكرار داخل الملف وداخل جدول الموكلين
+// ═══════════════════════════════════════════════════════════════════════════════
+router.put("/case-opponents/batch-link-clients", async (req, res) => {
+  try {
+    // 1. اختبار الاتصال بقاعدة البيانات
+    await dbQuery("SELECT 1");
+
+    const userId = req.user!.userId;
+    const { ids, case_id } = req.body;
+
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
+    if (!case_id) return res.status(400).json({ error: "case_id required" });
+
+    // 2. التحقق من ملكية الملف
+    const caseRow = await dbSelectOne(
+      `SELECT id, client_id FROM cases WHERE id = $1 AND assigned_to = $2`,
+      [case_id, userId]
+    );
+    if (!caseRow) return res.status(403).json({ error: "Forbidden" });
+
+    // 3. التحقق من أن الأطراف تنتمي لهذا الملف
+    const ownerCheck = await dbQuery(
+      `SELECT id FROM case_opponents WHERE id = ANY($1::uuid[]) AND case_id = $2`,
+      [ids, case_id]
+    );
+    if (ownerCheck.rows.length !== ids.length) return res.status(403).json({ error: "بعض الأطراف لا تنتمي لهذا الملف" });
+
+    // 4. جلب الأطراف المحددة
+    const selectedResult = await dbQuery(
+      `SELECT id, name, phone, address, party_type, lawyer_role FROM case_opponents WHERE id = ANY($1::uuid[])`,
+      [ids]
+    );
+    const selected = selectedResult.rows;
+
+    // 5. جلب الموكلين الموجودين في الملف (للكشف عن التكرار)
+    const existingClientsResult = await dbQuery(
+      `SELECT id, name FROM case_opponents WHERE case_id = $1 AND lawyer_role = 'client'`,
+      [case_id]
+    );
+    const existingInCase = existingClientsResult.rows as { id: string; name: string }[];
+
+    // 6. جلب قاعدة الموكلين للمستخدم (للمطابقة ومنع تكرار الإنشاء)
+    const userClientsResult = await dbQuery(
+      `SELECT id, full_name, phone, address FROM clients WHERE user_id = $1`,
+      [userId]
+    );
+    const userClients = userClientsResult.rows as { id: string; full_name: string; phone: string | null; address: string | null }[];
+
+    // 7. معالجة كل طرف بذكاء
+    const stats = { assigned: 0, skipped: 0, created_clients: 0, linked_clients: 0, skipped_names: [] as string[] };
+    let firstClientId: string | null = caseRow.client_id as string | null;
+
+    for (const party of selected) {
+      const norm = normalizeAr(party.name);
+
+      // منع التكرار: هل يوجد موكل آخر (ليس نفسه) بنفس الاسم المطبَّع في الملف؟
+      const alreadyClientInCase = existingInCase.some(ec => ec.id !== party.id && normalizeAr(ec.name) === norm);
+      if (alreadyClientInCase) {
+        stats.skipped++;
+        stats.skipped_names.push(party.name);
+        continue;
+      }
+
+      // مطابقة موكل موجود في قاعدة البيانات
+      let clientId: string;
+      const matched = userClients.find(c => normalizeAr(c.full_name) === norm);
+
+      if (matched) {
+        clientId = matched.id;
+        stats.linked_clients++;
+      } else {
+        // إنشاء سجل موكل جديد
+        const newClient = await dbInsert("clients", {
+          full_name: party.name.trim(),
+          phone: party.phone || null,
+          address: party.address || null,
+          user_id: userId,
+        });
+        clientId = newClient.id;
+        stats.created_clients++;
+        // إضافته لمصفوفة المحلية لمنع إنشاء مكرر في نفس الدفعة
+        userClients.push({ id: clientId, full_name: party.name, phone: party.phone, address: party.address });
+      }
+
+      // تحديث الطرف: تعيين lawyer_role
+      await dbQuery(
+        `UPDATE case_opponents SET lawyer_role = 'client' WHERE id = $1`,
+        [party.id]
+      );
+
+      // إضافة للقائمة المحلية لمنع التكرار في نفس الدفعة
+      existingInCase.push({ id: party.id, name: party.name });
+
+      if (!firstClientId) firstClientId = clientId;
+      stats.assigned++;
+    }
+
+    // 8. تحديث client_id في الملف إذا لم يكن محدداً
+    if (firstClientId && !caseRow.client_id) {
+      await dbQuery(`UPDATE cases SET client_id = $1 WHERE id = $2`, [firstClientId, case_id]);
+    }
+
+    // 9. حساب وتحديث الخصم في الملف
+    const allPartiesResult = await dbQuery(
+      `SELECT id, name, party_type, lawyer_role FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`,
+      [case_id]
+    );
+    const allParties = allPartiesResult.rows;
+    const clientParty = allParties.find(p => p.lawyer_role === 'client');
+    if (clientParty) {
+      const opposingType = clientParty.party_type === 'plaintiff' ? 'defendant' : 'plaintiff';
+      const opponents = allParties.filter(p => p.party_type === opposingType && p.name?.trim());
+      if (opponents.length > 0) {
+        const first = opponents[0].name.trim();
+        const label = opponents.length === 1 ? first : `${first.split(' ').slice(0, 2).join(' ')} ومن معهم`;
+        await dbQuery(
+          `UPDATE cases SET opposing_party = $1 WHERE id = $2 AND (opposing_party IS NULL OR opposing_party = '')`,
+          [label, case_id]
+        );
+      }
+    }
+
+    console.log(`[batch-link-clients] ملف ${case_id}: ${stats.assigned} موكل، ${stats.created_clients} سجل جديد، ${stats.linked_clients} مرتبط، ${stats.skipped} مكرر`);
+    res.json({ success: true, ...stats });
+  } catch (err: any) {
+    console.error("[batch-link-clients] خطأ:", err.message);
+    res.status(500).json({ error: "Internal error: " + err.message });
+  }
+});
+
 router.put("/case-opponents/batch-role", async (req, res) => {
   try {
     const userId = req.user!.userId;
