@@ -1274,30 +1274,36 @@ router.post("/generate", async (req, res) => {
 
     let buffer: Buffer;
 
+    // ── جسم الطلب: HTML موحَّد لكلا الحالتين (مع/بدون رأسية) ──────────────
+    // hasTemplate=true يُسقط قسم الترويسة من HTML (الترويسة تأتي من القالب .docx)
+    const hasTemplate = !!templateBuf;
+    const htmlBody = buildRequestHtml(meta, finalPrefill, extras, hasTemplate);
+    const htmlForDocx = htmlBody
+      .replace(/<style[\s\S]*?<\/style>/gi, "")
+      .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
+
+    let rawBuffer: Buffer;
+    try {
+      rawBuffer = await HTMLtoDOCX(htmlForDocx, null, DOCX_OPTIONS, "<p></p>");
+    } catch (htmlErr: any) {
+      console.error("[requests/generate] HTMLtoDOCX FAILED:", htmlErr.message);
+      throw htmlErr;
+    }
+    const contentBuf = await repackDocx(rawBuffer);
+
     if (templateBuf) {
-      // ── النهج الأمثل: إدراج نص الطلب مباشرة في ملف الرأسية .docx ──────────
-      // لا نستخدم html-to-docx أبداً — نكتب الـ XML مباشرة داخل ملف الرأسية
+      // ── دمج جسم الطلب مع قالب الترويسة الأصلي (.docx المرفوع) ────────────
+      // الترويسة تبقى كما هي — يُضاف جسم الطلب بعدها مباشرةً
       try {
-        const requestXml = buildRequestDocxXml(meta, finalPrefill, extras);
-        buffer = await insertIntoLetterhead(templateBuf, requestXml);
-      } catch (insertErr: any) {
-        console.error("[requests/generate] insertIntoLetterhead FAILED:", insertErr.message);
-        throw insertErr;
+        const infoBoxXml = buildInfoBoxDocxXml(finalPrefill, extras);
+        buffer = await mergeWithLetterhead(contentBuf, templateBuf, infoBoxXml);
+      } catch (mergeErr: any) {
+        console.error("[requests/generate] mergeWithLetterhead FAILED:", mergeErr.message);
+        // fallback: إرجاع DOCX بدون دمج
+        buffer = contentBuf;
       }
     } else {
-      // ── بدون رأسية: تحويل HTML → DOCX (النهج الاحتياطي) ────────────────────
-      const html = buildRequestHtml(meta, finalPrefill, extras, false);
-      const htmlForDocx = html
-        .replace(/<style[\s\S]*?<\/style>/gi, "")
-        .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
-      let rawBuffer: Buffer;
-      try {
-        rawBuffer = await HTMLtoDOCX(htmlForDocx, null, DOCX_OPTIONS, "<p></p>");
-      } catch (htmlErr: any) {
-        console.error("[requests/generate] HTMLtoDOCX FAILED:", htmlErr.message);
-        throw htmlErr;
-      }
-      buffer = await repackDocx(rawBuffer);
+      buffer = contentBuf;
     }
 
     const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");

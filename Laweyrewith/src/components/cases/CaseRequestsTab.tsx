@@ -544,8 +544,24 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (!validateAddresses()) return;
     setDownloadingPdf(true);
     try {
-      const html = await generateRequestHtml(buildHtmlData());
       const token = localStorage.getItem("auth_token") || "";
+
+      let html: string;
+      if (dialogCard.type === "custom_request") {
+        // الطلبات المخصصة: توليد HTML من الواجهة
+        html = await generateRequestHtml(buildHtmlData());
+      } else {
+        // الطلبات القياسية: استخدام نفس HTML الخادم (مطابق لملف Word)
+        const previewRes = await fetch("/api/requests/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+          body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill ?? {}, extras, letterheadId }),
+        });
+        const previewJson = await previewRes.json().catch(() => null);
+        if (!previewRes.ok || !previewJson?.html) throw new Error(previewJson?.error || "فشل توليد المعاينة");
+        html = previewJson.html;
+      }
+
       const pdfRes = await fetch("/api/html-to-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
