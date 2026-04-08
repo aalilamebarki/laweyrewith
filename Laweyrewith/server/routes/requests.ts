@@ -472,41 +472,117 @@ async function insertIntoLetterhead(
 }
 
 // ─── buildInfoBoxDocxXml ─────────────────────────────────────────────────────
+// جدول ثلاثي الأعمدة: عربي يمين | القيمة وسط | فرنسي يسار
+// مُخصَّص لكل نوع طلب على حِدَة (كما في PDF)
 
-function buildInfoBoxDocxXml(d: PrefillData, _extras: Record<string, string>): string {
-  const frameAttrs =
-    'w:w="2800" w:hSpace="0" w:vSpace="0" w:wrap="notBeside" ' +
-    'w:vAnchor="margin" w:hAnchor="margin" w:xAlign="right" w:y="0"';
+function buildInfoBoxDocxXml(
+  d: PrefillData,
+  extras: Record<string, string>,
+  requestType: string
+): string {
+  const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
+  const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
+  const rapporteurFr = isAppealCourt ? "Cons. Rapporteur" : "Juge Rapporteur";
 
-  const ref = d.internalRef || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
+  const jDateRaw = extras.judgmentDate || d.lastJudgmentDate || "";
+  const jDateFmt = jDateRaw ? formatDateAr(jDateRaw) : "";
+  const judgmentNumber = extras.judgmentNumber || d.lastJudgmentNumber || "";
 
-  function framePara(label: string, value: string): string {
-    if (!value) return "";
-    return `<w:p>
-  <w:pPr>
-    <w:framePr ${frameAttrs}/>
-    <w:bidi/>
-    <w:jc w:val="right"/>
-    <w:spacing w:before="0" w:after="80"/>
-  </w:pPr>
-  <w:r><w:rPr><w:b/><w:bCs/><w:u w:val="single"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:rtl/></w:rPr><w:t xml:space="preserve">${escXml(label)}: </w:t></w:r>
-  <w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/><w:rtl/></w:rPr><w:t>${escXml(value)}</w:t></w:r>
-</w:p>`;
+  const nextSessionDate = d.nextSessionDate || "";
+  const sessionFmt = nextSessionDate
+    ? formatDateAr(nextSessionDate) + (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "")
+    : "";
+
+  function dayOfWeekArLocal(ds: string): string {
+    if (!ds) return "";
+    try {
+      const dt = new Date(ds);
+      if (isNaN(dt.getTime())) return "";
+      return ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][dt.getDay()] || "";
+    } catch { return ""; }
+  }
+  const chamberName = jDateRaw ? `غرفة ${dayOfWeekArLocal(jDateRaw)}` : "";
+  const ref = d.internalRef
+    || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
+
+  const GROUP_A = ["register_prosecution", "provisional_registration", "additional_time"];
+  const GROUP_B = ["notify_judgment", "execute_judgment"];
+  const GROUP_C = ["copy_judgment", "cert_judgment_ruling", "cert_no_appeal_opposition",
+                   "cert_no_appeal_cassation", "cert_appeals_status"];
+
+  // صفوف الجدول: [تسمية عربية, القيمة, تسمية فرنسية]
+  const rows: [string, string, string][] = [
+    ["مرجعنا:", ref, "N/Réf:"],
+    ["ملف:", d.caseType || "—", "Dossier:"],
+    ["عدد:", d.caseNumber || "—", "N°:"],
+  ];
+
+  if (GROUP_A.includes(requestType)) {
+    rows.push(["الجلسة:", sessionFmt || "—", "Audience:"]);
+    if (d.judge) rows.push([`${rapporteurAr}:`, d.judge, `${rapporteurFr}:`]);
+  } else if (GROUP_B.includes(requestType)) {
+    rows.push(["حكم عدد:", judgmentNumber || "—", "Jugement N°:"]);
+    rows.push(["تاريخ الحكم:", jDateFmt || "—", "Date Jug.:"]);
+  } else if (GROUP_C.includes(requestType)) {
+    rows.push(["حكم عدد:", judgmentNumber || "—", "Jugement N°:"]);
+    rows.push(["تاريخ الحكم:", jDateFmt || "—", "Date Jug.:"]);
+    const rapLabel = d.judge ? `${rapporteurAr}:` : "الغرفة:";
+    const rapFr    = d.judge ? `${rapporteurFr}:` : "Chambre:";
+    rows.push([rapLabel, d.judge || chamberName || "—", rapFr]);
+  } else if (requestType === "cert_case_status") {
+    if (judgmentNumber) {
+      rows.push(["حكم عدد:", judgmentNumber, "Jugement N°:"]);
+    } else {
+      rows.push(["آخر إجراء:", sessionFmt || "—", "Dern. acte:"]);
+    }
+    const rapLabel = d.judge ? `${rapporteurAr}:` : (chamberName ? "الغرفة:" : `${rapporteurAr}:`);
+    const rapFr    = d.judge ? `${rapporteurFr}:` : (chamberName ? "Chambre:" : `${rapporteurFr}:`);
+    rows.push([rapLabel, d.judge || chamberName || "—", rapFr]);
   }
 
-  const lines: string[] = [];
-  lines.push(framePara("المرجع", ref));
-  if (d.caseType)  lines.push(framePara("ملف", d.caseType));
-  if (d.caseNumber) lines.push(framePara("عدد", d.caseNumber));
-  if (d.nextSessionDate) {
-    const sessionVal = formatDateAr(d.nextSessionDate) + (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "");
-    lines.push(framePara("جلسة", sessionVal));
-  } else if (d.lastJudgmentDate) {
-    lines.push(framePara("حكم بتاريخ", formatDateAr(d.lastJudgmentDate)));
-    if (d.lastJudgmentNumber) lines.push(framePara("رقم الحكم", d.lastJudgmentNumber));
+  // بناء XML الجدول
+  const COL_AR  = 1500; // عمود التسمية العربية
+  const COL_VAL = 2000; // عمود القيمة
+  const COL_FR  = 1500; // عمود التسمية الفرنسية
+  const SZ = "20";      // حجم الخط (10pt)
+  const FONT = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
+  const NO_BORDER =
+    '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+    '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+    '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
+    '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
+
+  function cell(text: string, width: number, align: "right"|"left"|"center", bold: boolean, rtl: boolean): string {
+    const bidiPr  = rtl ? "<w:bidi/>" : "";
+    const rtlRun  = rtl ? "<w:rtl/>"  : "";
+    const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
+    return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders><w:noWrap/></w:tcPr>` +
+      `<w:p><w:pPr><w:jc w:val="${align}"/>${bidiPr}<w:spacing w:before="0" w:after="40"/></w:pPr>` +
+      `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
+      `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
 
-  return lines.filter(Boolean).join("\n");
+  const rowsXml = rows.map(([ar, val, fr]) =>
+    `<w:tr>` +
+    cell(ar,  COL_AR,  "right",  true,  true)  +
+    cell(val, COL_VAL, "center", false, true)  +
+    cell(fr,  COL_FR,  "left",   true,  false) +
+    `</w:tr>`
+  ).join("\n");
+
+  return `<w:tbl>` +
+    `<w:tblPr>` +
+    `<w:tblW w:w="${COL_AR + COL_VAL + COL_FR}" w:type="dxa"/>` +
+    `<w:jc w:val="right"/>` +
+    `<w:tblBorders>${NO_BORDER}` +
+    `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
+    `<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
+    `</w:tblBorders>` +
+    `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>` +
+    `</w:tblPr>` +
+    `<w:tblGrid><w:gridCol w:w="${COL_AR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_FR}"/></w:tblGrid>` +
+    rowsXml +
+    `</w:tbl>`;
 }
 
 // ─── mergeWithLetterhead ─────────────────────────────────────────────────────
@@ -1241,19 +1317,20 @@ router.post("/generate", async (req, res) => {
     let buffer: Buffer;
 
     if (templateBuf) {
-      // ── عندما توجد ترويسة: إرجاع الترويسة مع تفريغ جسم الصفحة تماماً ───────
-      // نحافظ فقط على الرأسية/التذييل وإعدادات الصفحة (w:sectPr) ونمسح أي محتوى
+      // ── ترويسة موجودة: تفريغ الجسم + حقن جدول المعلومات (3 أعمدة) ──────────
       try {
         const lhZip = await JSZip.loadAsync(templateBuf);
         const docEntry = lhZip.file("word/document.xml");
         if (docEntry) {
           let docXml = await docEntry.async("text");
-          // استخراج w:sectPr وحفظه، ثم تفريغ الجسم بالكامل
+          // استخراج w:sectPr (إعدادات الصفحة) مع حذف بقية المحتوى
           const sectPrMatch = docXml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/);
           const sectPr = sectPrMatch ? sectPrMatch[0] : "";
+          // بناء جدول المعلومات المخصَّص لنوع الطلب
+          const infoTable = buildInfoBoxDocxXml(finalPrefill, extras, requestType);
           docXml = docXml.replace(
             /(<w:body>)[\s\S]*?(<\/w:body>)/,
-            `$1\n<w:p><w:pPr><w:bidi/></w:pPr></w:p>\n${sectPr}\n$2`
+            `$1\n${infoTable}\n<w:p><w:pPr><w:bidi/></w:pPr></w:p>\n${sectPr}\n$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
