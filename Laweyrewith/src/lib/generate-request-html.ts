@@ -531,6 +531,13 @@ ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
   ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:2px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
 </div>` : ''}
 
+${extras.notes ? `
+<!-- ══════════════ ملاحظات إضافية ══════════════ -->
+<div style="margin-top:8px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
+  <span style="font-weight:700; color:${NAVY};">ملاحظة:</span>
+  <span style="margin-right:4px;">${esc(extras.notes)}</span>
+</div>` : ''}
+
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
 <div style="margin-top:12px; text-align:left; font-size:12px; color:${DARK}; font-weight:700; text-decoration:underline; direction:ltr;">
   تحت سائر التحفظات:

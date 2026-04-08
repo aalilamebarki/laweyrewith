@@ -780,7 +780,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     subject: "تسجيل نيابة مع مهلة قصد الاطلاع وإعداد الدفاع",
     recipientTitle: "رئيس المحكمة",
     recipientType: "judicial",
-    bodyTemplate(d, _extras) {
+    bodyTemplate(d, extras) {
       const opponents = d.opponents ?? [];
       const lines: string[] = [];
       lines.push(
@@ -793,6 +793,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
         lines.push(`<p>مع مهلة قصد الاطلاع وإعداد الدفاع.</p>`);
       }
       lines.push(`<p>واعلامنا بكل ما يصح قانوناً .</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },
@@ -927,7 +928,10 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       if (extras.copyNotification === "true") copyTypes.push("نسخة تبليغية");
       if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
 
-      return `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${jNum ? ` رقم <strong>${jNum}</strong>` : ""} الصادر بتاريخ <strong>${jDate}</strong>.</p>`;
+      const lines: string[] = [];
+      lines.push(`<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${jNum ? ` رقم <strong>${jNum}</strong>` : ""} الصادر بتاريخ <strong>${jDate}</strong>.</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
+      return lines.join("\n");
     },
   },
 
@@ -945,6 +949,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },
@@ -963,6 +968,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },
@@ -981,6 +987,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بمنطوق الحكم الصادر في الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },
@@ -990,13 +997,14 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     subject: "الحصول على شهادة ضبطية بوضعية الملف",
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
-    bodyTemplate(d) {
+    bodyTemplate(d, extras) {
       const lines: string[] = [];
       lines.push(
         `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },
@@ -1006,13 +1014,14 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     subject: "الحصول على شهادة ضبطية بوضعية استئنافات الملف",
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
-    bodyTemplate(d) {
+    bodyTemplate(d, extras) {
       const lines: string[] = [];
       lines.push(
         `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية استئنافات الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
   },

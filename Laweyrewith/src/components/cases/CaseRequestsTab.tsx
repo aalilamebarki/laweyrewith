@@ -98,7 +98,9 @@ const REQUEST_CARDS: RequestCard[] = [
     icon: Scale,
     recipient: "رئيس المحكمة",
     color: "text-violet-600",
-    extraFields: [],
+    extraFields: [
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
+    ],
   },
   {
     type: "notify_judgment",
@@ -174,6 +176,7 @@ const REQUEST_CARDS: RequestCard[] = [
           { key: "copyNotification", label: "نسخة تبليغية" },
         ],
       },
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
   {
@@ -185,6 +188,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-emerald-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
   {
@@ -196,6 +200,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-cyan-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
   {
@@ -207,6 +212,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-indigo-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
     ],
   },
   {
@@ -216,7 +222,9 @@ const REQUEST_CARDS: RequestCard[] = [
     icon: FolderSearch,
     recipient: "رئيس كتابة الضبط",
     color: "text-amber-600",
-    extraFields: [],
+    extraFields: [
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
+    ],
   },
   {
     type: "cert_appeals_status",
@@ -225,7 +233,9 @@ const REQUEST_CARDS: RequestCard[] = [
     icon: FolderUp,
     recipient: "رئيس كتابة الضبط",
     color: "text-rose-600",
-    extraFields: [],
+    extraFields: [
+      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
+    ],
   },
 ];
 
