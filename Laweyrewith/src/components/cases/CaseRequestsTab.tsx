@@ -606,17 +606,65 @@ export function CaseRequestsTab({ caseId }: Props) {
                 <span>تعذّر تحميل بيانات الملف — سيُولَّد الطلب بحقول فارغة</span>
               </div>
             )}
-            {/* ملخص بيانات الملف */}
-            {prefill && !loadingPrefill && (
+            {/* ملخص بيانات الملف — مخصص حسب نوع الطلب */}
+            {prefill && !loadingPrefill && dialogCard && (
               <div className="rounded-lg bg-muted/50 border p-3 space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground mb-2">بيانات الملف (تُعبَّأ تلقائياً)</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                   <div><span className="text-muted-foreground">رقم الملف: </span><span className="font-medium font-mono">{prefill.caseNumber || "—"}</span></div>
+                  <div><span className="text-muted-foreground">نوع الملف: </span><span className="font-medium">{prefill.caseType || "—"}</span></div>
                   <div><span className="text-muted-foreground">المحكمة: </span><span className="font-medium">{prefill.court || "—"}</span></div>
-                  {prefill.judge && <div><span className="text-muted-foreground">القاضي: </span><span className="font-medium">{prefill.judge}</span></div>}
-                  {prefill.nextSessionDate && <div><span className="text-muted-foreground">الجلسة: </span><span className="font-medium">{prefill.nextSessionDate}</span></div>}
                   <div><span className="text-muted-foreground">الموكل: </span><span className="font-medium">{prefill.clientName || "—"}</span></div>
-                  {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+
+                  {dialogCard.type === "register_prosecution" && (
+                    <>
+                      {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+                      {prefill.judge && <div><span className="text-muted-foreground">القاضي: </span><span className="font-medium">{prefill.judge}</span></div>}
+                    </>
+                  )}
+
+                  {dialogCard.type === "additional_time" && (
+                    <>
+                      {prefill.judge && <div><span className="text-muted-foreground">القاضي: </span><span className="font-medium">{prefill.judge}</span></div>}
+                      {prefill.nextSessionDate && <div><span className="text-muted-foreground">الجلسة القادمة: </span><span className="font-medium">{prefill.nextSessionDate}{prefill.nextSessionRoom ? ` — ${prefill.nextSessionRoom}` : ""}</span></div>}
+                    </>
+                  )}
+
+                  {dialogCard.type === "provisional_registration" && (
+                    <>
+                      {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+                    </>
+                  )}
+
+                  {["notify_judgment", "execute_judgment", "copy_judgment"].includes(dialogCard.type) && (
+                    <>
+                      {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+                      {prefill.lastJudgmentDate && <div><span className="text-muted-foreground">تاريخ الحكم: </span><span className="font-medium">{prefill.lastJudgmentDate}</span></div>}
+                      {prefill.lastJudgmentText && <div className="col-span-2"><span className="text-muted-foreground">منطوق الحكم: </span><span className="font-medium">{prefill.lastJudgmentText}</span></div>}
+                    </>
+                  )}
+
+                  {["cert_no_appeal_opposition", "cert_no_appeal_cassation", "cert_judgment_ruling"].includes(dialogCard.type) && (
+                    <>
+                      {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+                      {prefill.lastJudgmentDate && <div><span className="text-muted-foreground">تاريخ الحكم: </span><span className="font-medium">{prefill.lastJudgmentDate}</span></div>}
+                      {prefill.lastJudgmentText && <div className="col-span-2"><span className="text-muted-foreground">منطوق الحكم: </span><span className="font-medium">{prefill.lastJudgmentText}</span></div>}
+                    </>
+                  )}
+
+                  {dialogCard.type === "cert_case_status" && (
+                    <>
+                      {prefill.judge && <div><span className="text-muted-foreground">القاضي: </span><span className="font-medium">{prefill.judge}</span></div>}
+                      {prefill.nextSessionDate && <div><span className="text-muted-foreground">الجلسة القادمة: </span><span className="font-medium">{prefill.nextSessionDate}</span></div>}
+                    </>
+                  )}
+
+                  {dialogCard.type === "cert_appeals_status" && (
+                    <>
+                      {prefill.opponents.length > 0 && <div><span className="text-muted-foreground">الخصم: </span><span className="font-medium">{prefill.opponents[0].name}</span></div>}
+                      {prefill.lastJudgmentDate && <div><span className="text-muted-foreground">تاريخ الحكم: </span><span className="font-medium">{prefill.lastJudgmentDate}</span></div>}
+                    </>
+                  )}
                 </div>
               </div>
             )}
