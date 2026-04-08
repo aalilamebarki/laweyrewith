@@ -737,9 +737,9 @@ function bodyHtmlToDocxXml(html: string): string {
 }
 
 function buildStarSeparatorXml(): string {
-  const stars = "*".repeat(73);
+  const stars = "*".repeat(52);
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
