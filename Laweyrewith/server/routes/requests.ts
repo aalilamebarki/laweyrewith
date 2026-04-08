@@ -79,6 +79,16 @@ const VALID_EMPTY_FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes
   <w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>
 </w:ftr>`;
 
+const STAR_FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p>
+    <w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+    <w:r><w:rPr><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>
+      <w:t xml:space="preserve">${"*".repeat(45)}</w:t>
+    </w:r>
+  </w:p>
+</w:ftr>`;
+
 const DOCX_OPTIONS = {
   orientation: "portrait",
   margins: { top: 1418, right: 1814, bottom: 1418, left: 1814 },
