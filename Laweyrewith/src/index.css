@@ -146,6 +146,11 @@
     text-align: right;
   }
 
+  .case-number-rtl {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */
   input[dir="ltr"],
   textarea[dir="ltr"],

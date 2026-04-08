@@ -231,9 +231,7 @@ const Cases = () => {
                       <Scale className="h-3 w-3 text-muted-foreground shrink-0" />
                       {caseNum ? (
                         <span
-                          dir="ltr"
-                          className="text-xs font-mono font-semibold text-foreground tracking-wider"
-                          style={{ direction: 'ltr', unicodeBidi: 'plaintext' }}
+                          className="text-xs font-mono font-semibold text-foreground tracking-wider case-number-rtl"
                         >
                           {caseNum}
                         </span>
@@ -354,7 +352,7 @@ const Cases = () => {
                       <TableCell>{getOpposingLabel(c)}</TableCell>
                       <TableCell>{c.case_type || '—'}</TableCell>
                       <TableCell>{c.court || '—'}</TableCell>
-                      <TableCell className="text-right font-mono text-sm" dir="ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
+                      <TableCell className="text-right font-mono text-sm case-number-rtl">{displayCaseNumber(c.case_number) || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <StatusBadge status={c.status} />

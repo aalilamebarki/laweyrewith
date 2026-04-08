@@ -141,7 +141,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
             </Button>
 
             <p className="text-[10px] text-muted-foreground bg-amber-50 dark:bg-amber-950/30 rounded p-2">
-              💡 رقم الملف المضمّن: <strong dir="ltr">{caseNumber}</strong> — سيبحث تلقائياً عن هذا الملف في قاعدة البيانات
+              💡 رقم الملف المضمّن: <strong className="case-number-rtl">{caseNumber}</strong> — سيبحث تلقائياً عن هذا الملف في قاعدة البيانات
             </p>
           </div>
         </DialogContent>

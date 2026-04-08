@@ -231,7 +231,7 @@ const FeeStatements = () => {
                         {s.fee_statement_cases && s.fee_statement_cases.length > 0 ? (
                           <div className="space-y-0.5">
                             {s.fee_statement_cases.slice(0, 3).map(fc => (
-                              <p key={fc.id} className="text-xs text-foreground font-medium" dir="ltr">
+                              <p key={fc.id} className="text-xs text-foreground font-medium case-number-rtl">
                                 {fc.cases?.case_number || '—'}
                                 {fc.cases?.court && <span className="text-muted-foreground text-[10px] mr-1">— {fc.cases.court}</span>}
                               </p>

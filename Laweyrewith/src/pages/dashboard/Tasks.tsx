@@ -376,7 +376,7 @@ const Tasks = () => {
                   <SelectItem value="none">بدون ملف</SelectItem>
                   {casesList.map((c: any) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.title} {c.case_number ? `(${c.case_number})` : ''}
+                      {c.title} {c.case_number ? <span className="case-number-rtl">({c.case_number})</span> : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>

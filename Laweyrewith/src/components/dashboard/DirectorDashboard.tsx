@@ -419,7 +419,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                           {s.session_time && <span dir="ltr" className="font-mono bg-muted/60 px-2 py-0.5 rounded text-xs">{s.session_time}</span>}
                           {s.court_room && <span>· {s.court_room}</span>}
                           {s.cases?.court && <span className="truncate">· {s.cases.court}</span>}
-                          {s.cases?.case_number && <span dir="ltr" className="text-xs text-muted-foreground/60">#{s.cases.case_number}</span>}
+                          {s.cases?.case_number && <span className="text-xs text-muted-foreground/60 case-number-rtl">#{s.cases.case_number}</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -477,7 +477,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-xs text-muted-foreground truncate" dir="ltr" style={{ direction: 'ltr', textAlign: 'right' }}>{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-xs text-muted-foreground truncate case-number-rtl">{c.case_number ?? c.court ?? '—'}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {ctBadge && (

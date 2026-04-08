@@ -105,7 +105,7 @@ export default function LegalRequests() {
           >
             <Gavel className={cn("h-3.5 w-3.5 shrink-0", selectedCaseId === c.id ? "text-primary" : "text-muted-foreground")} />
             <div className="min-w-0 flex-1 flex items-center gap-2">
-              <span className={cn("font-mono text-xs truncate", selectedCaseId === c.id ? "font-bold" : "font-semibold")}>
+              <span className={cn("font-mono text-xs truncate case-number-rtl", selectedCaseId === c.id ? "font-bold" : "font-semibold")}>
                 {c.case_number}
               </span>
               {c.client_name && (
@@ -144,7 +144,7 @@ export default function LegalRequests() {
           <Gavel className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 text-sm truncate">
             {selectedCase
-              ? <span className="font-mono font-bold">{selectedCase.case_number}</span>
+              ? <span className="font-mono font-bold case-number-rtl">{selectedCase.case_number}</span>
               : <span className="text-muted-foreground">اختر ملفاً...</span>}
           </span>
           <ChevronDown className={cn("h-4 w-4 text-muted-foreground shrink-0 transition-transform", mobilePickerOpen && "rotate-180")} />
@@ -228,7 +228,7 @@ export default function LegalRequests() {
                   <Gavel className="h-4 w-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-sm font-bold text-foreground leading-none">{selectedCase?.case_number}</p>
+                  <p className="font-mono text-sm font-bold text-foreground leading-none case-number-rtl">{selectedCase?.case_number}</p>
                   {selectedCase?.client_name && (
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{selectedCase.client_name}</p>
                   )}

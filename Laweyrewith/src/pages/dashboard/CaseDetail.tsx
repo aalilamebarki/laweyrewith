@@ -540,9 +540,7 @@ const CaseDetail = () => {
             <div className="flex items-center gap-1.5 bg-primary/5 border border-primary/15 rounded-lg px-2.5 py-1">
               <Scale className="h-3.5 w-3.5 text-primary shrink-0" />
               <span
-                dir="ltr"
-                className="text-sm font-mono font-semibold text-primary tracking-wider"
-                style={{ direction: 'ltr', textAlign: 'right', unicodeBidi: 'plaintext' }}
+                className="text-sm font-mono font-semibold text-primary tracking-wider case-number-rtl"
               >
                 {displayCaseNumber(caseData.case_number) || '—'}
               </span>
@@ -799,7 +797,7 @@ const CaseDetail = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5" dir="rtl">
-                      <span className="font-mono font-semibold text-primary" dir="ltr">{displayCaseNumber(caseData.case_number)}</span>
+                      <span className="font-mono font-semibold text-primary case-number-rtl">{displayCaseNumber(caseData.case_number)}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>

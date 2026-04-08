@@ -836,7 +836,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               <div className="rounded-lg bg-muted/50 border p-3 space-y-1.5">
                 <p className="text-xs font-medium text-muted-foreground mb-2">بيانات الملف (تُعبَّأ تلقائياً)</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                  <div><span className="text-muted-foreground">رقم الملف: </span><span className="font-medium font-mono">{prefill.caseNumber || "—"}</span></div>
+                  <div><span className="text-muted-foreground">رقم الملف: </span><span className="font-medium font-mono case-number-rtl">{prefill.caseNumber || "—"}</span></div>
                   <div><span className="text-muted-foreground">نوع الملف: </span><span className="font-medium">{prefill.caseType || "—"}</span></div>
                   <div><span className="text-muted-foreground">المحكمة: </span><span className="font-medium">{prefill.court || "—"}</span></div>
                   <div><span className="text-muted-foreground">الموكل: </span><span className="font-medium">{prefill.clientName || "—"}</span></div>

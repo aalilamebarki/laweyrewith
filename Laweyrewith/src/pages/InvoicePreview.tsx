@@ -242,7 +242,7 @@ const InvoicePreview = () => {
                             {row.labelFr}
                           </span>
                         </div>
-                        <span className="doc-font" style={{ fontSize: 11, color: '#1e1e1e', padding: '4px 8px' }}>
+                        <span className={`doc-font ${row.labelFr === 'N° Dossier' ? 'case-number-rtl' : ''}`} style={{ fontSize: 11, color: '#1e1e1e', padding: '4px 8px' }}>
                           {row.value}
                         </span>
                       </div>

@@ -324,7 +324,7 @@ const ClerkDashboard = () => {
                           {s.session_time && <span dir="ltr" className="font-mono bg-muted/60 px-1.5 py-0.5 rounded text-[10px]">{s.session_time}</span>}
                           {s.court_room && <span>· {s.court_room}</span>}
                           {s.cases?.court && <span className="truncate">· {s.cases.court}</span>}
-                          {s.cases?.case_number && <span dir="ltr" className="text-[10px] text-muted-foreground/60">#{s.cases.case_number}</span>}
+                          {s.cases?.case_number && <span className="text-[10px] text-muted-foreground/60 case-number-rtl">#{s.cases.case_number}</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -381,7 +381,7 @@ const ClerkDashboard = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-[10px] text-muted-foreground truncate" dir="ltr" style={{ direction: 'ltr', textAlign: 'right' }}>{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-[10px] text-muted-foreground truncate case-number-rtl">{c.case_number ?? c.court ?? '—'}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Circle className={cn('h-1.5 w-1.5 rounded-full fill-current', s.cls)} />

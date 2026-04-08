@@ -157,7 +157,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
                         {f.caseTitle}
                       </span>
                       {f.caseNumber && (
-                        <span className="text-[9px] text-muted-foreground/70 font-mono shrink-0" dir="ltr">
+                        <span className="text-[9px] text-muted-foreground/70 font-mono shrink-0 case-number-rtl">
                           {f.caseNumber}
                         </span>
                       )}
