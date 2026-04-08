@@ -571,6 +571,7 @@ ${['cert_no_appeal_opposition', 'cert_no_appeal_cassation'].includes(data.reques
   <div style="font-weight:700; color:${NAVY}; margin-bottom:3px; text-decoration:underline;">المرفقات:</div>
   <div style="margin-bottom:2px;">- نسخة من الحكم</div>
   ${!/جنح|جنائ|زجر/i.test(data.caseType || '') ? `<div style="margin-bottom:2px;">- شواهد التسليم</div>` : ''}
+  ${data.requestType === 'cert_no_appeal_cassation' ? `<div style="margin-bottom:2px;">- شهادة بعدم التعرض أو الاستئناف</div>` : ''}
   ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:2px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
 </div>` : ''}
 
