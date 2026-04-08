@@ -111,6 +111,7 @@ const Letterheads = () => {
   const [parsedStructure, setParsedStructure] = useState<unknown>(null);
   const [draftRestored, setDraftRestored] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const FILE_INPUT_ID = 'letterhead-file-input';
   const previewRef = useRef<DocxPreviewHandle>(null);
 
   const setField = (key: keyof LetterheadFormFields, value: string) =>
@@ -261,7 +262,8 @@ const Letterheads = () => {
       setTemplateFile(null);
       setPendingTemplatePath(draftBeforeUpload.pendingTemplatePath);
       setPendingTemplateName(draftBeforeUpload.pendingTemplateName);
-      toast({ title: 'خطأ في رفع الملف', description: error.message, variant: 'destructive' });
+      const msg = error instanceof Error ? error.message : 'حدث خطأ غير متوقع';
+      toast({ title: 'خطأ في رفع الملف', description: msg, variant: 'destructive' });
     } finally {
       setUploadingTemplate(false);
     }
@@ -435,13 +437,13 @@ const Letterheads = () => {
   return (
     <div className="space-y-6">
       <input
+        id={FILE_INPUT_ID}
         ref={fileInputRef}
         type="file"
         accept=".docx"
         onChange={handleTemplateChange}
-        className="hidden"
+        className="sr-only"
         tabIndex={-1}
-        aria-hidden="true"
       />
 
       <div className="flex items-center justify-between">
@@ -578,14 +580,15 @@ const Letterheads = () => {
               </div>
 
               <Button
-                type="button"
                 variant="outline"
-                onClick={triggerFilePicker}
                 disabled={uploadingTemplate}
-                className="w-full gap-2"
+                className="w-full gap-2 cursor-pointer"
+                asChild
               >
-                <Upload className="h-4 w-4" />
-                {uploadingTemplate ? 'جاري الرفع...' : 'اختر ملف (.docx)'}
+                <label htmlFor={FILE_INPUT_ID}>
+                  <Upload className="h-4 w-4" />
+                  {uploadingTemplate ? 'جاري الرفع...' : 'اختر ملف (.docx)'}
+                </label>
               </Button>
 
               {uploadingTemplate && (
