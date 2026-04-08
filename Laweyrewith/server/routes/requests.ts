@@ -705,8 +705,10 @@ function buildRequestHtml(
     .lh-bar     { font-size: 11pt; margin: 3pt 0; }
     .lh-address { font-size: 10pt; margin: 2pt 0; }
     .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
-    .info-box { float: left; width: 42%; text-align: right; font-size: 11pt; line-height: 1.6; }
+    .info-box { width: 42%; text-align: right; font-size: 11pt; line-height: 1.6; }
     .info-box p { margin: 2pt 0; }
+    .info-box-left  { float: left; }
+    .info-box-right { float: right; }
     .clearfix::after { content: ""; display: table; clear: both; }
     @media print {
       @page { size: A4 portrait; margin: 2cm; }
@@ -726,8 +728,7 @@ ${!hasTemplate && lawyerName ? `
   ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
 </div>` : ""}
 
-${!hasTemplate ? `
-<div class="info-box">
+<div class="info-box ${hasTemplate ? "info-box-right" : "info-box-left"}">
   <p><u><strong>المرجع</strong></u>: ${ref}</p>
   ${d.caseType   ? `<p><u><strong>ملف</strong></u>: ${d.caseType}</p>` : ""}
   ${d.caseNumber ? `<p><u><strong>عدد</strong></u>: ${d.caseNumber}</p>` : ""}
@@ -738,9 +739,6 @@ ${!hasTemplate ? `
     : ""}
 </div>
 <div class="clearfix"></div>
-<br/>` : ""}
-
-<p style="text-align:right">${city}، في: ${dateStr}</p>
 <br/>
 
 <p>السيد: <strong>${meta.recipientTitle}</strong></p>
@@ -750,7 +748,7 @@ ${!hasTemplate ? `
 <p style="text-align:center; text-decoration:underline; font-weight:bold">تحيته وبعد،</p>
 <br/>
 
-<p><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
+<p style="text-align:center; font-weight:bold"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
 
 <p><u><strong>المرجع</strong></u>:${d.caseType ? ` ملف ${d.caseType}` : ""}${d.caseNumber ? ` عدد ${d.caseNumber}` : ""}${d.court ? ` لدى ${d.court}` : ""}${d.clientRole && d.clientName ? ` — ${d.clientRole}: <strong>${d.clientName}</strong>` : (d.clientName ? ` الموكل: <strong>${d.clientName}</strong>` : "")}${opponentNames ? ` في مواجهة: <strong>${opponentNames}</strong>` : ""}</p>
 <br/>
@@ -762,8 +760,6 @@ ${meta.bodyTemplate(d, extras)}
 
 <br/>
 <p>وتفضلوا سيدي بقبول فائق الاحترام والتقدير.</p>
-<br/>
-<p style="text-align:right">${city}، في: ${dateStr}</p>
 <br/><br/>
 ${lawyerName ? `<p style="text-align:right"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
 
