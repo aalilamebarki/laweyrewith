@@ -544,7 +544,7 @@ function buildInfoBoxDocxXml(
   const COL_AR  = 1500; // عمود التسمية العربية
   const COL_VAL = 2000; // عمود القيمة
   const COL_FR  = 1500; // عمود التسمية الفرنسية
-  const SZ = "20";      // حجم الخط (10pt)
+  const SZ = "24";      // حجم الخط (12pt)
   const FONT = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
   const NO_BORDER =
     '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
@@ -556,7 +556,7 @@ function buildInfoBoxDocxXml(
     const rtlRun  = rtl ? "<w:rtl/>"  : "";
     const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
-      `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="${align}"/><w:spacing w:before="0" w:after="40"/></w:pPr>` +
+      `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="${align}"/><w:spacing w:before="40" w:after="40"/></w:pPr>` +
       `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
