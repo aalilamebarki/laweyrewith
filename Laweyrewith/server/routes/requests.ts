@@ -705,16 +705,15 @@ function buildRequestHtml(
     .lh-bar     { font-size: 11pt; margin: 3pt 0; }
     .lh-address { font-size: 10pt; margin: 2pt 0; }
     .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
-    .info-tbl { width: auto; border-collapse: collapse; font-size: 10.5pt; float: right; margin-left: 14pt; margin-top: 0; }
-    .info-tbl td { border: 1px solid #555; padding: 3pt 6pt; vertical-align: middle; }
-    .info-tbl .ar  { text-align: right; font-weight: bold; background: #f5f5f5; white-space: nowrap; }
-    .info-tbl .val { text-align: center; white-space: nowrap; }
-    .info-tbl .fr  { text-align: left; direction: ltr; color: #444; white-space: nowrap; }
-    .title-block { float: left; text-align: right; margin-top: 0; }
-    .title-block p { margin: 0; padding: 0; }
-    .title-to   { font-size: 11pt; font-weight: bold; }
-    .title-name { font-size: 13pt; font-weight: bold; }
-    .clearfix::after { content: ""; display: table; clear: both; }
+    .layout-row { width: 100%; border: none; border-collapse: collapse; margin-bottom: 10pt; }
+    .layout-row td { border: none; vertical-align: middle; padding: 0; }
+    .info-tbl { border-collapse: collapse; font-size: 10.5pt; }
+    .info-tbl td { border: 1px solid #555; padding: 3pt 7pt; vertical-align: middle; }
+    .info-tbl .ar  { text-align: right; font-weight: bold; background: #f2f2f2; white-space: nowrap; }
+    .info-tbl .val { text-align: center; white-space: nowrap; min-width: 80pt; }
+    .info-tbl .fr  { text-align: left; direction: ltr; color: #555; white-space: nowrap; }
+    .title-cell { text-align: right; padding-right: 18pt; }
+    .title-cell p { margin: 0; padding: 2pt 0; }
     @media print {
       @page { size: A4 portrait; margin: 2cm; }
       body { background: #fff; padding: 0; }
@@ -729,23 +728,28 @@ function buildRequestHtml(
   ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
   ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
 </div>` : ""}
+<table class="layout-row">
+<tr>
+<td style="vertical-align:top; text-align:right; width:1%;">
 <table class="info-tbl">
-  <tr><td class="ar">المرجع</td><td class="val">${escXml(ref)}</td><td class="fr">Réf.</td></tr>
-  ${d.caseType   ? `<tr><td class="ar">نوع الملف</td><td class="val">${escXml(d.caseType)}</td><td class="fr">Type</td></tr>` : ""}
-  ${d.caseNumber ? `<tr><td class="ar">عدد الملف</td><td class="val">${escXml(d.caseNumber)}</td><td class="fr">N° Dossier</td></tr>` : ""}
-  ${d.nextSessionDate
-    ? `<tr><td class="ar">الجلسة</td><td class="val">${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? "<br/>" + escXml(d.nextSessionRoom) : ""}</td><td class="fr">Audience</td></tr>`
-    : d.lastJudgmentDate
-    ? `<tr><td class="ar">حكم بتاريخ</td><td class="val">${formatDateAr(d.lastJudgmentDate)}</td><td class="fr">Jugement du</td></tr>${d.lastJudgmentNumber ? `<tr><td class="ar">رقم الحكم</td><td class="val">${escXml(d.lastJudgmentNumber)}</td><td class="fr">N° Jugement</td></tr>` : ""}`
-    : ""}
+<tr><td class="ar">المرجع</td><td class="val">${escXml(ref)}</td><td class="fr">Réf.</td></tr>
+${d.caseType   ? `<tr><td class="ar">نوع الملف</td><td class="val">${escXml(d.caseType)}</td><td class="fr">Type</td></tr>` : ""}
+${d.caseNumber ? `<tr><td class="ar">عدد الملف</td><td class="val">${escXml(d.caseNumber)}</td><td class="fr">N° Dossier</td></tr>` : ""}
+${d.nextSessionDate
+  ? `<tr><td class="ar">الجلسة</td><td class="val">${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " - " + escXml(d.nextSessionRoom) : ""}</td><td class="fr">Audience</td></tr>`
+  : d.lastJudgmentDate
+  ? `<tr><td class="ar">حكم بتاريخ</td><td class="val">${formatDateAr(d.lastJudgmentDate)}</td><td class="fr">Jugement du</td></tr>${d.lastJudgmentNumber ? `<tr><td class="ar">رقم الحكم</td><td class="val">${escXml(d.lastJudgmentNumber)}</td><td class="fr">N° Jugement</td></tr>` : ""}`
+  : ""}
 </table>
-<div class="title-block">
-  <p class="title-to">طلب مرفوع إلى</p>
-  <p class="title-name">${escXml(meta.recipientTitle)}${courtName ? `<br/>لدى ${escXml(courtName)}` : ""}</p>
-</div>
-<div class="clearfix"></div>
-<br/>
-<p style="text-align:center; font-weight:bold; text-decoration:underline"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
+</td>
+<td class="title-cell" style="vertical-align:middle;">
+<p style="font-size:11pt; font-weight:normal;">طلب مرفوع إلى</p>
+<p style="font-size:13pt; font-weight:bold;">${escXml(meta.recipientTitle)}</p>
+${courtName ? `<p style="font-size:11pt; font-weight:bold;">لدى ${escXml(courtName)}</p>` : ""}
+</td>
+</tr>
+</table>
+<p style="text-align:center; font-weight:bold; text-decoration:underline; margin-top:6pt;"><u><strong>الموضوع</strong></u>: ${escXml(meta.subject)}</p>
 <br/>
 
 ${meta.bodyTemplate(d, extras)}
