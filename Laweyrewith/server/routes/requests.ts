@@ -705,7 +705,7 @@ function buildRequestHtml(
     .lh-bar     { font-size: 11pt; margin: 3pt 0; }
     .lh-address { font-size: 10pt; margin: 2pt 0; }
     .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
-    .info-tbl { width: 46%; border-collapse: collapse; font-size: 10.5pt; }
+    .info-tbl { width: auto; border-collapse: collapse; font-size: 10.5pt; }
     .info-tbl td { border: 1px solid #555; padding: 3pt 6pt; vertical-align: middle; }
     .info-tbl .ar  { text-align: right; font-weight: bold; background: #f5f5f5; white-space: nowrap; }
     .info-tbl .val { text-align: center; }
