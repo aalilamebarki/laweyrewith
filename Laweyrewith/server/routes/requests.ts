@@ -613,6 +613,55 @@ function buildRequestTitleXml(recipientTitle: string, courtName: string): string
   return xml;
 }
 
+function bodyHtmlToDocxXml(html: string, lawyerName: string): string {
+  const FONT = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
+  const SZ = "28";
+
+  function convertRuns(content: string): string {
+    const parts = content.split(/(<strong>[\s\S]*?<\/strong>|<u>[\s\S]*?<\/u>)/g);
+    return parts.map(part => {
+      if (!part || !part.replace(/<[^>]+>/g, '').trim()) return '';
+      const isBold = part.startsWith('<strong>');
+      const isUnderline = part.startsWith('<u>');
+      const text = part.replace(/<\/?(?:strong|u|br\s*\/?)>/g, '').replace(/<[^>]+>/g, '');
+      if (!text) return '';
+      const bold = isBold ? '<w:b/><w:bCs/>' : '';
+      const underline = isUnderline ? '<w:u w:val="single"/>' : '';
+      return `<w:r><w:rPr>${bold}${underline}${FONT}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
+        `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
+    }).join('');
+  }
+
+  const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/g;
+  let xml = '';
+  let m;
+  while ((m = pRegex.exec(html)) !== null) {
+    const inner = m[1].trim();
+    if (!inner || inner === '<br/>' || inner === '<br>') {
+      xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`;
+      continue;
+    }
+    const isIndented = m[0].includes('margin-right');
+    const indent = isIndented ? '<w:ind w:right="720"/>' : '';
+    const runs = convertRuns(inner);
+    if (runs) {
+      xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="right"/>${indent}<w:spacing w:before="60" w:after="60"/></w:pPr>${runs}</w:p>`;
+    }
+  }
+
+  if (html.includes('<br/>') && !html.includes('<p>')) {
+    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`;
+  }
+
+  if (lawyerName) {
+    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
+      `<w:r><w:rPr><w:b/><w:bCs/>${FONT}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
+      `<w:t xml:space="preserve">${escXml(lawyerName)}</w:t></w:r></w:p>`;
+  }
+
+  return xml;
+}
+
 function buildStarSeparatorXml(): string {
   const stars = "★".repeat(1) + " " + "*".repeat(70);
   const FONT_TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
@@ -1379,10 +1428,18 @@ router.post("/generate", async (req, res) => {
             `<w:r><w:rPr><w:b/><w:bCs/>${FONT_SUBJ}<w:rtl/><w:sz w:val="32"/><w:szCs w:val="32"/><w:u w:val="single"/></w:rPr>` +
             `<w:t xml:space="preserve">${escXml(subjectText)}</w:t></w:r></w:p>`;
 
-          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + خط نجوم ────────
+          // ── فقرات الطلب من bodyTemplate ────────────────────────────────────────
+          const bodyHtmlContent = meta.bodyTemplate
+            ? meta.bodyTemplate(finalPrefill, extras)
+            : "";
+          const bodyXml = bodyHtmlContent
+            ? bodyHtmlToDocxXml(bodyHtmlContent, finalPrefill.lawyerName || "")
+            : "";
+
+          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${titleXml}${subjectXml}${starLine}${emptyPara}${sectPr}$2`
+            `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${sectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
