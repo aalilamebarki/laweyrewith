@@ -705,10 +705,13 @@ function buildRequestHtml(
     .lh-bar     { font-size: 11pt; margin: 3pt 0; }
     .lh-address { font-size: 10pt; margin: 2pt 0; }
     .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
-    .info-box { width: 42%; text-align: right; font-size: 11pt; line-height: 1.6; }
-    .info-box p { margin: 2pt 0; }
-    .info-box-left  { float: left; }
-    .info-box-right { float: right; }
+    .info-tbl { width: 46%; border-collapse: collapse; font-size: 10.5pt; }
+    .info-tbl td { border: 1px solid #555; padding: 3pt 6pt; vertical-align: middle; }
+    .info-tbl .ar  { text-align: right; font-weight: bold; background: #f5f5f5; white-space: nowrap; }
+    .info-tbl .val { text-align: center; }
+    .info-tbl .fr  { text-align: left; direction: ltr; color: #444; white-space: nowrap; }
+    .info-float-right { float: right; margin-left: 12pt; margin-bottom: 8pt; }
+    .info-float-left  { float: left;  margin-right: 12pt; margin-bottom: 8pt; }
     .clearfix::after { content: ""; display: table; clear: both; }
     @media print {
       @page { size: A4 portrait; margin: 2cm; }
@@ -718,24 +721,23 @@ function buildRequestHtml(
   </style>
 </head>
 <body>
-<div class="page">
-${!hasTemplate && lawyerName ? `<div class="letterhead">
+<div class="page">${!hasTemplate && lawyerName ? `<div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
   <p class="lh-bar">${barLine}</p>
   ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
   ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
-</div>` : ""}<div class="info-box ${hasTemplate ? "info-box-right" : "info-box-left"}">
-  <p><u><strong>المرجع</strong></u>: ${ref}</p>
-  ${d.caseType   ? `<p><u><strong>ملف</strong></u>: ${d.caseType}</p>` : ""}
-  ${d.caseNumber ? `<p><u><strong>عدد</strong></u>: ${d.caseNumber}</p>` : ""}
+</div>` : ""}
+<table class="info-tbl ${hasTemplate ? "info-float-right" : "info-float-left"}">
+  <tr><td class="ar">المرجع</td><td class="val">${escXml(ref)}</td><td class="fr">Réf.</td></tr>
+  ${d.caseType   ? `<tr><td class="ar">نوع الملف</td><td class="val">${escXml(d.caseType)}</td><td class="fr">Type</td></tr>` : ""}
+  ${d.caseNumber ? `<tr><td class="ar">عدد الملف</td><td class="val">${escXml(d.caseNumber)}</td><td class="fr">N° Dossier</td></tr>` : ""}
   ${d.nextSessionDate
-    ? `<p><u><strong>جلسة</strong></u>: ${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " — " + d.nextSessionRoom : ""}</p>`
+    ? `<tr><td class="ar">الجلسة</td><td class="val">${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? "<br/>" + escXml(d.nextSessionRoom) : ""}</td><td class="fr">Audience</td></tr>`
     : d.lastJudgmentDate
-    ? `<p><u><strong>حكم بتاريخ</strong></u>: ${formatDateAr(d.lastJudgmentDate)}</p>${d.lastJudgmentNumber ? `<p><u><strong>رقم الحكم</strong></u>: ${d.lastJudgmentNumber}</p>` : ""}`
+    ? `<tr><td class="ar">حكم بتاريخ</td><td class="val">${formatDateAr(d.lastJudgmentDate)}</td><td class="fr">Jugement du</td></tr>${d.lastJudgmentNumber ? `<tr><td class="ar">رقم الحكم</td><td class="val">${escXml(d.lastJudgmentNumber)}</td><td class="fr">N° Jugement</td></tr>` : ""}`
     : ""}
-</div>
+</table>
 <div class="clearfix"></div>
-<br/>
 
 <p style="text-align:center; font-weight:bold; font-size:14pt">طلب إلى ${meta.recipientTitle}${courtName ? ` / لدى ${courtName}` : ""}</p>
 <br/>
