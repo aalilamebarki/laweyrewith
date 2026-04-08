@@ -1240,40 +1240,29 @@ router.post("/generate", async (req, res) => {
 
     let buffer: Buffer;
 
-    // ── جسم الطلب: يُفضَّل HTML الوارد من الواجهة (wordMode) لمطابقة شكل PDF ──
-    // وإلا يُولَّد من buildRequestHtml كاحتياط
-    const hasTemplate = !!templateBuf;
-    const rawHtml = bodyHtml || buildRequestHtml(meta, finalPrefill, extras, hasTemplate);
-    const htmlForDocx = rawHtml
-      .replace(/<style[\s\S]*?<\/style>/gi, "")
-      .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
-
-    let rawBuffer: Buffer;
-    try {
-      rawBuffer = await HTMLtoDOCX(htmlForDocx, null, DOCX_OPTIONS, "<p></p>");
-    } catch (htmlErr: any) {
-      console.error("[requests/generate] HTMLtoDOCX FAILED:", htmlErr.message);
-      throw htmlErr;
-    }
-    const contentBuf = await repackDocx(rawBuffer);
-
     if (templateBuf) {
-      // ── دمج جسم الطلب مع قالب الترويسة الأصلي (.docx المرفوع) ────────────
-      // الترويسة تبقى كما هي — يُضاف جسم الطلب بعدها مباشرةً
-      try {
-        const infoBoxXml = buildInfoBoxDocxXml(finalPrefill, extras);
-        buffer = await mergeWithLetterhead(contentBuf, templateBuf, infoBoxXml);
-      } catch (mergeErr: any) {
-        console.error("[requests/generate] mergeWithLetterhead FAILED:", mergeErr.message);
-        // fallback: إرجاع DOCX بدون دمج
-        buffer = contentBuf;
-      }
+      // ── عندما توجد ترويسة: الملف هو الترويسة فقط بدون أي محتوى إضافي ──────
+      buffer = templateBuf;
     } else {
-      buffer = contentBuf;
+      // ── بدون ترويسة: توليد محتوى الطلب من HTML ──────────────────────────────
+      const rawHtml = bodyHtml || buildRequestHtml(meta, finalPrefill, extras, false);
+      const htmlForDocx = rawHtml
+        .replace(/<style[\s\S]*?<\/style>/gi, "")
+        .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
+
+      let rawBuffer: Buffer;
+      try {
+        rawBuffer = await HTMLtoDOCX(htmlForDocx, null, DOCX_OPTIONS, "<p></p>");
+      } catch (htmlErr: any) {
+        console.error("[requests/generate] HTMLtoDOCX FAILED:", htmlErr.message);
+        throw htmlErr;
+      }
+      buffer = await repackDocx(rawBuffer);
     }
 
-    const safeNum = (finalPrefill.caseNumber || "").replace(/[/\\:]/g, "-");
-    const filename = `${meta.label} — ${safeNum}.docx`;
+    const safeNum    = (finalPrefill.caseNumber || "").replace(/[/\\:*?"<>|]/g, "-");
+    const safeClient = (finalPrefill.clientName  || "").replace(/[/\\:*?"<>|]/g, "-");
+    const filename   = `${meta.label} — ${safeClient} — ${safeNum}.docx`;
 
     return res.json({
       base64: buffer.toString("base64"),
