@@ -1492,10 +1492,12 @@ router.post("/generate", async (req, res) => {
           // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
           const emptyPara = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
 
-          // ── سطر الموضوع أسفل الجدول والعنوان ────────────────────────────────
+          // ── سطر الموضوع — وسط الصفحة، مسطر، في سطر لوحده ─────────────────
           const subjectText = `الموضوع : ${meta.subject}`;
-          const subjectXml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="100"/></w:pPr>` +
-            `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="32"/><w:szCs w:val="32"/><w:u w:val="single"/></w:rPr>` +
+          const subjectSpacer = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/><w:rPr><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr></w:pPr></w:p>`;
+          const subjectXml = subjectSpacer +
+            `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="120" w:after="60"/></w:pPr>` +
+            `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="28"/><w:szCs w:val="28"/><w:u w:val="single"/></w:rPr>` +
             `<w:t xml:space="preserve">${escXml(subjectText)}</w:t></w:r></w:p>`;
 
           // ── فقرات الطلب من bodyTemplate ────────────────────────────────────────
