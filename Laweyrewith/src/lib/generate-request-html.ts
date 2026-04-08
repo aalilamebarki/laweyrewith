@@ -42,7 +42,8 @@ type RequestType =
   | 'cert_no_appeal_cassation'
   | 'cert_judgment_ruling'
   | 'cert_case_status'
-  | 'cert_appeals_status';
+  | 'cert_appeals_status'
+  | 'custom_request';
 
 interface Opponent { name: string; role?: string; address?: string; }
 
@@ -57,6 +58,14 @@ interface LetterheadData {
   city?: string;
   phone?: string;
   email?: string;
+}
+
+export interface CustomTemplateData {
+  name: string;
+  recipient_title: string;
+  subject: string;
+  body_text: string;
+  attachments: string[];
 }
 
 export interface RequestHtmlData {
@@ -79,6 +88,7 @@ export interface RequestHtmlData {
   date: string;
   extras: Record<string, string>;
   letterhead?: LetterheadData | null;
+  customTemplate?: CustomTemplateData | null;
 }
 
 const REQUEST_TITLES: Record<RequestType, string> = {
@@ -93,6 +103,7 @@ const REQUEST_TITLES: Record<RequestType, string> = {
   cert_judgment_ruling: 'طلب شهادة ضبطية بمنطوق حكم',
   cert_case_status: 'طلب شهادة ضبطية بوضعية الملف',
   cert_appeals_status: 'طلب شهادة ضبطية بوضعية استئنافات الملف',
+  custom_request: '',
 };
 
 const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> = {
@@ -107,6 +118,7 @@ const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> 
   cert_judgment_ruling: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
   cert_case_status: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
   cert_appeals_status: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  custom_request: { prefix: '', suffix: '' },
 };
 
 function extractCityFromCourt(court: string): string {
@@ -223,8 +235,9 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const barLineAr = city ? `المحامي بهيئة المحامين بـ${cityInAr}` : (titleAr || 'المحامي');
   const barLineFr = city ? `Avocat au Barreau de ${city}` : (titleFr || 'Avocat');
 
-  const title = REQUEST_TITLES[data.requestType];
-  const recipientPrefix = RECIPIENT_TITLES[data.requestType].prefix;
+  const ct = data.customTemplate;
+  const title = data.requestType === 'custom_request' && ct ? ct.subject : REQUEST_TITLES[data.requestType];
+  const recipientPrefix = data.requestType === 'custom_request' && ct ? ct.recipient_title : RECIPIENT_TITLES[data.requestType].prefix;
   const arDate = formatDateArLong(data.date);
 
   // تصفية تاريخ الجلسة — لا يُقبل تاريخ ماضٍ
@@ -488,7 +501,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     <!-- LEFT: title on two lines, fully left-aligned -->
     <td width="62%" style="vertical-align:middle; padding:0 10px; text-align:left; direction:rtl;">
       <div style="font-size:17px; font-weight:700; color:${NAVY}; line-height:1.5;">طلب إلى ${esc(recipientPrefix)}</div>
-      <div style="font-size:17px; font-weight:700; color:${NAVY}; margin-top:2px; line-height:1.5;">${esc(data.requestType === 'provisional_registration' ? (data.court ? `بـ${extractCityFromCourt(data.court)}` : '') : (data.court || 'المحكمة'))}</div>
+      <div style="font-size:17px; font-weight:700; color:${NAVY}; margin-top:2px; line-height:1.5;">${esc(data.requestType === 'custom_request' ? '' : data.requestType === 'provisional_registration' ? (data.court ? `بـ${extractCityFromCourt(data.court)}` : '') : (data.court || 'المحكمة'))}</div>
     </td>
   </tr>
 </table>
@@ -509,7 +522,16 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </div>
 
 <!-- ══════════════ BODY — فقرات الطلب ══════════════ -->
-${(data.requestType === 'register_prosecution' || data.requestType === 'additional_time')
+${data.requestType === 'custom_request' && ct ? `
+<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
+  ${ct.body_text.split('\n').map(line => line.trim()).filter(line => line).map(line => `<p style="margin:0 0 6px;">${esc(line)}</p>`).join('\n  ')}
+</div>
+${ct.attachments && ct.attachments.length > 0 ? `
+<div style="margin-top:10px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
+  <div style="font-weight:700; color:${NAVY}; margin-bottom:3px; text-decoration:underline;">المرفقات:</div>
+  ${ct.attachments.map(a => `<div style="margin-bottom:2px;">- ${esc(a)}</div>`).join('\n  ')}
+</div>` : ''}`
+: `${(data.requestType === 'register_prosecution' || data.requestType === 'additional_time')
   ? `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
   يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة)
   <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
@@ -563,7 +585,8 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
 
 <div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
   وفي انتظار ذلك تقبلوا ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} فائق التقدير والاحترام!
-</div>
+</div>`
+}
 
 ${['cert_no_appeal_opposition', 'cert_no_appeal_cassation'].includes(data.requestType) ? `
 <!-- ══════════════ المرفقات — شهادات عدم الطعن ══════════════ -->

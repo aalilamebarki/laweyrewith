@@ -593,3 +593,15 @@ export interface TaskAutomationRule {
   created_at: string | null;
   updated_at: string | null;
 }
+
+export interface CustomRequestTemplate {
+  id: string;
+  user_id: string;
+  name: string;
+  recipient_title: string;
+  subject: string;
+  body_text: string;
+  attachments: string[];
+  created_at: string | null;
+  updated_at: string | null;
+}

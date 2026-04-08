@@ -34,6 +34,7 @@ import licenseRouter from "./routes/license.js";
 import setupRouter from "./routes/setup.js";
 import licenseAdminRouter from "./routes/licenseAdmin.js";
 import mobileRouter from "./routes/mobile.js";
+import customTemplatesRouter from "./routes/customTemplates.js";
 import { runSessionReminders } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -162,6 +163,7 @@ app.use("/api/license", licenseRouter);
 app.use("/api/setup", setupRouter);
 app.use("/api/admin/licenses", licenseAdminRouter);
 app.use("/api/mobile", mobileRouter);
+app.use("/api/custom-templates", requireAuth, customTemplatesRouter);
 
 app.use("/", sitemapRouter);
 

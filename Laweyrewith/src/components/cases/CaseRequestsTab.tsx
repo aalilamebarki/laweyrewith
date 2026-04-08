@@ -23,12 +23,14 @@ import {
   FileDown, Scale, Bell, Gavel, BookLock, Clock, Copy,
   Loader2, ChevronLeft, FileText, Eye, Printer,
   ShieldCheck, ShieldX, FileSearch, FolderSearch, FolderUp,
+  FilePlus2, Trash2, Plus,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { useLetterheadOptions } from "@/hooks/useInvoices";
 import { storageFrom } from "@/lib/storageClient";
 import { generateRequestHtml, type RequestHtmlData } from "@/lib/generate-request-html";
+import type { CustomRequestTemplate } from "../../../shared/schema";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,7 +45,8 @@ type RequestType =
   | "cert_no_appeal_cassation"
   | "cert_judgment_ruling"
   | "cert_case_status"
-  | "cert_appeals_status";
+  | "cert_appeals_status"
+  | "custom_request";
 
 interface PrefillData {
   caseNumber: string;
@@ -267,6 +270,18 @@ export function CaseRequestsTab({ caseId }: Props) {
   const [previewHtml, setPreviewHtml]       = useState<string | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
+  const [customTemplates, setCustomTemplates] = useState<CustomRequestTemplate[]>([]);
+  const [customDialogOpen, setCustomDialogOpen] = useState(false);
+  const [customMode, setCustomMode] = useState<"pick" | "create">("pick");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+  const [newTplName, setNewTplName] = useState("");
+  const [newTplRecipient, setNewTplRecipient] = useState("");
+  const [newTplSubject, setNewTplSubject] = useState("");
+  const [newTplBody, setNewTplBody] = useState("");
+  const [newTplAttachments, setNewTplAttachments] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [activeCustomTemplate, setActiveCustomTemplate] = useState<CustomRequestTemplate | null>(null);
+
   // اختيار الترويسة الأولى تلقائياً
   useEffect(() => {
     if (letterheads.length > 0 && !letterheadId) {
@@ -292,6 +307,70 @@ export function CaseRequestsTab({ caseId }: Props) {
       .finally(() => setLoadingPrefill(false));
   }, [caseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    const token = localStorage.getItem("auth_token") || "";
+    fetch("/api/custom-templates", { headers: { Authorization: token ? `Bearer ${token}` : "" } })
+      .then(r => r.json())
+      .then(data => { if (Array.isArray(data)) setCustomTemplates(data); })
+      .catch(() => {});
+  }, []);
+
+  async function loadCustomTemplates() {
+    const token = localStorage.getItem("auth_token") || "";
+    const res = await fetch("/api/custom-templates", { headers: { Authorization: token ? `Bearer ${token}` : "" } });
+    const data = await res.json();
+    if (Array.isArray(data)) setCustomTemplates(data);
+  }
+
+  async function handleSaveTemplate() {
+    if (!newTplName.trim() || !newTplRecipient.trim() || !newTplSubject.trim()) {
+      toast({ variant: "destructive", title: "حقول إلزامية", description: "يرجى ملء اسم القالب والجهة والموضوع" });
+      return;
+    }
+    setSavingTemplate(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      const attachments = newTplAttachments.split('\n').map(l => l.trim()).filter(l => l);
+      const res = await fetch("/api/custom-templates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+        body: JSON.stringify({ name: newTplName, recipient_title: newTplRecipient, subject: newTplSubject, body_text: newTplBody, attachments }),
+      });
+      if (!res.ok) throw new Error("فشل حفظ القالب");
+      await loadCustomTemplates();
+      toast({ title: "تم الحفظ", description: `تم حفظ قالب "${newTplName}" بنجاح` });
+      setCustomMode("pick");
+      setNewTplName(""); setNewTplRecipient(""); setNewTplSubject(""); setNewTplBody(""); setNewTplAttachments("");
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ", description: err.message });
+    } finally {
+      setSavingTemplate(false);
+    }
+  }
+
+  async function handleDeleteTemplate(id: string) {
+    const token = localStorage.getItem("auth_token") || "";
+    await fetch(`/api/custom-templates/${id}`, { method: "DELETE", headers: { Authorization: token ? `Bearer ${token}` : "" } });
+    await loadCustomTemplates();
+    if (selectedTemplateId === id) setSelectedTemplateId("");
+  }
+
+  function openCustomRequestDialog(tpl: CustomRequestTemplate) {
+    setActiveCustomTemplate(tpl);
+    const card: RequestCard = {
+      type: "custom_request" as RequestType,
+      label: tpl.name,
+      description: tpl.subject,
+      icon: FilePlus2,
+      recipient: tpl.recipient_title,
+      color: "text-purple-600",
+    };
+    setExtras({ court: prefill?.court || "", date: prefill?.todayDate || new Date().toISOString().slice(0, 10) });
+    setDialogCard(card);
+    setPreviewHtml(null);
+    setCustomDialogOpen(false);
+  }
+
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   function buildDefaultExtras(card: RequestCard): Record<string, string> {
@@ -313,6 +392,7 @@ export function CaseRequestsTab({ caseId }: Props) {
   }
 
   function openDialog(card: RequestCard) {
+    setActiveCustomTemplate(null);
     setExtras(buildDefaultExtras(card));
     setDialogCard(card);
     setPreviewHtml(null);
@@ -366,6 +446,51 @@ export function CaseRequestsTab({ caseId }: Props) {
     return true;
   }
 
+  function buildHtmlData(): RequestHtmlData {
+    const selectedLh = letterheads.find((lh) => lh.id === letterheadId);
+    return {
+      requestType: dialogCard!.type,
+      caseNumber: prefill?.caseNumber || "",
+      caseType: prefill?.caseType || "",
+      court: prefill?.court || extras.court || "",
+      city: prefill?.city || selectedLh?.city || "",
+      judge: prefill?.judge || "",
+      nextSessionDate: prefill?.nextSessionDate || "",
+      nextSessionRoom: prefill?.nextSessionRoom || "",
+      lastJudgmentDate: prefill?.lastJudgmentDate || "",
+      lastJudgmentNumber: prefill?.lastJudgmentNumber || "",
+      clientName: prefill?.clientName || "",
+      clientRole: prefill?.clientRole || "",
+      clientAddress: extras.clientAddress || prefill?.clientAddress || "",
+      opponents: (prefill?.opponents || []).map((op, i) =>
+        i === 0 && extras.opponentAddress ? { ...op, address: extras.opponentAddress } : op
+      ),
+      lawyerName: prefill?.lawyerName || selectedLh?.lawyer_name || "",
+      internalRef: prefill?.internalRef || "",
+      date: extras.date || prefill?.todayDate || new Date().toISOString().slice(0, 10),
+      extras,
+      letterhead: selectedLh ? {
+        lawyer_name: selectedLh.lawyer_name,
+        name_fr: selectedLh.name_fr || undefined,
+        title_ar: selectedLh.title_ar || undefined,
+        title_fr: selectedLh.title_fr || undefined,
+        bar_name_ar: selectedLh.bar_name_ar || undefined,
+        bar_name_fr: selectedLh.bar_name_fr || undefined,
+        address: selectedLh.address || undefined,
+        city: selectedLh.city || undefined,
+        phone: selectedLh.phone || undefined,
+        email: selectedLh.email || undefined,
+      } : null,
+      customTemplate: activeCustomTemplate ? {
+        name: activeCustomTemplate.name,
+        recipient_title: activeCustomTemplate.recipient_title,
+        subject: activeCustomTemplate.subject,
+        body_text: activeCustomTemplate.body_text,
+        attachments: Array.isArray(activeCustomTemplate.attachments) ? activeCustomTemplate.attachments : [],
+      } : null,
+    };
+  }
+
   async function handlePreview() {
     if (!dialogCard) return;
     if (!letterheadId) {
@@ -375,16 +500,22 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (!validateAddresses()) return;
     setPreviewing(true);
     try {
-      const token = localStorage.getItem("auth_token") || "";
-      const res = await fetch("/api/requests/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
-        body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill ?? {}, extras, letterheadId }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json) throw new Error(json?.error || "فشل تحميل المعاينة");
-      setPreviewHtml(json.html);
-      setPreviewOpen(true);
+      if (dialogCard.type === "custom_request") {
+        const html = await generateRequestHtml(buildHtmlData());
+        setPreviewHtml(html);
+        setPreviewOpen(true);
+      } else {
+        const token = localStorage.getItem("auth_token") || "";
+        const res = await fetch("/api/requests/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+          body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill ?? {}, extras, letterheadId }),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json) throw new Error(json?.error || "فشل تحميل المعاينة");
+        setPreviewHtml(json.html);
+        setPreviewOpen(true);
+      }
     } catch (err: any) {
       toast({ variant: "destructive", title: "خطأ", description: err.message });
     } finally {
@@ -412,44 +543,7 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (!validateAddresses()) return;
     setDownloadingPdf(true);
     try {
-      const selectedLh = letterheads.find((lh) => lh.id === letterheadId);
-
-      const htmlData: RequestHtmlData = {
-        requestType: dialogCard.type,
-        caseNumber: prefill?.caseNumber || "",
-        caseType: prefill?.caseType || "",
-        court: prefill?.court || extras.court || "",
-        city: prefill?.city || selectedLh?.city || "",
-        judge: prefill?.judge || "",
-        nextSessionDate: prefill?.nextSessionDate || "",
-        nextSessionRoom: prefill?.nextSessionRoom || "",
-        lastJudgmentDate: prefill?.lastJudgmentDate || "",
-        lastJudgmentNumber: prefill?.lastJudgmentNumber || "",
-        clientName: prefill?.clientName || "",
-        clientRole: prefill?.clientRole || "",
-        clientAddress: extras.clientAddress || prefill?.clientAddress || "",
-        opponents: (prefill?.opponents || []).map((op, i) =>
-          i === 0 && extras.opponentAddress ? { ...op, address: extras.opponentAddress } : op
-        ),
-        lawyerName: prefill?.lawyerName || selectedLh?.lawyer_name || "",
-        internalRef: prefill?.internalRef || "",
-        date: extras.date || prefill?.todayDate || new Date().toISOString().slice(0, 10),
-        extras,
-        letterhead: selectedLh ? {
-          lawyer_name: selectedLh.lawyer_name,
-          name_fr: selectedLh.name_fr || undefined,
-          title_ar: selectedLh.title_ar || undefined,
-          title_fr: selectedLh.title_fr || undefined,
-          bar_name_ar: selectedLh.bar_name_ar || undefined,
-          bar_name_fr: selectedLh.bar_name_fr || undefined,
-          address: selectedLh.address || undefined,
-          city: selectedLh.city || undefined,
-          phone: selectedLh.phone || undefined,
-          email: selectedLh.email || undefined,
-        } : null,
-      };
-
-      const html = await generateRequestHtml(htmlData);
+      const html = await generateRequestHtml(buildHtmlData());
       const token = localStorage.getItem("auth_token") || "";
       const pdfRes = await fetch("/api/html-to-pdf", {
         method: "POST",
@@ -485,39 +579,56 @@ export function CaseRequestsTab({ caseId }: Props) {
     try {
       const token = localStorage.getItem("auth_token") || "";
 
-      // تحميل ملف Word للرأسية من Supabase Storage إذا وُجد
-      const templateBase64 = await fetchTemplateBase64();
+      if (dialogCard.type === "custom_request") {
+        const html = await generateRequestHtml(buildHtmlData());
+        const docxRes = await fetch("/api/html-to-docx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+          body: JSON.stringify({ html }),
+        });
+        if (!docxRes.ok) throw new Error("فشل تحويل الملف إلى Word");
+        const blob = await docxRes.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${dialogCard.label}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } else {
+        const templateBase64 = await fetchTemplateBase64();
 
-      const res = await fetch("/api/requests/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
-        body: JSON.stringify({
-          caseId,
-          requestType: dialogCard.type,
-          prefillData: prefill ?? {},
-          extras,
-          letterheadId,
-          templateBase64,
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok || !json) throw new Error(json?.error || "فشل إنشاء الملف");
+        const res = await fetch("/api/requests/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+          body: JSON.stringify({
+            caseId,
+            requestType: dialogCard.type,
+            prefillData: prefill ?? {},
+            extras,
+            letterheadId,
+            templateBase64,
+          }),
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json) throw new Error(json?.error || "فشل إنشاء الملف");
 
-      // فك ترميز base64 → Uint8Array → Blob → تحميل
-      const raw = atob(json.base64 as string);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      const blob = new Blob([bytes], {
-        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = (json.filename as string) || `${dialogCard.label}.docx`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+        const raw = atob(json.base64 as string);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        const blob = new Blob([bytes], {
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = (json.filename as string) || `${dialogCard.label}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
 
       toast({ title: "تم إنشاء الطلب", description: `تم تحميل "${dialogCard.label}" بنجاح` });
       setDialogCard(null);
@@ -576,11 +687,121 @@ export function CaseRequestsTab({ caseId }: Props) {
             </button>
           );
         })}
+
+        {/* كارد طلب مخصص */}
+        <button
+          type="button"
+          className="text-right w-full"
+          onClick={() => { setCustomDialogOpen(true); setCustomMode(customTemplates.length > 0 ? "pick" : "create"); }}
+          disabled={loadingPrefill || generating}
+        >
+          <Card className="hover:border-purple-400/50 hover:shadow-sm transition-all cursor-pointer group h-full border-dashed border-purple-300">
+            <CardContent className="p-4 flex items-start gap-3">
+              <div className="mt-0.5 shrink-0 text-purple-600">
+                <FilePlus2 className="h-5 w-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-semibold text-sm">طلب آخر</span>
+                  <Badge variant="outline" className="text-[10px] px-1.5 h-4 shrink-0 border-purple-300 text-purple-600">
+                    مخصص
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">إنشاء طلب مخصص أو اختيار من القوالب المحفوظة</p>
+              </div>
+              <ChevronLeft className="h-4 w-4 text-muted-foreground/40 shrink-0 mt-0.5 group-hover:text-purple-500 transition-colors" />
+            </CardContent>
+          </Card>
+        </button>
       </div>
 
       <p className="text-[11px] text-muted-foreground text-center pt-1">
         تُولَّد الطلبات تلقائياً بناءً على بيانات الملف ويمكن تعديلها قبل التحميل
       </p>
+
+      {/* نافذة اختيار / إنشاء قالب مخصص */}
+      <Dialog open={customDialogOpen} onOpenChange={setCustomDialogOpen}>
+        <DialogContent className="max-w-lg" dir="rtl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <FilePlus2 className="h-4 w-4 text-purple-600" />
+              {customMode === "pick" ? "اختر قالب طلب" : "إنشاء قالب طلب جديد"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-1 max-h-[65vh] overflow-y-auto px-1">
+            {customMode === "pick" ? (
+              <>
+                {customTemplates.length === 0 ? (
+                  <div className="text-center py-8 text-sm text-muted-foreground">
+                    <FilePlus2 className="h-10 w-10 mx-auto mb-3 text-muted-foreground/30" />
+                    <p>لا توجد قوالب محفوظة بعد</p>
+                    <p className="text-xs mt-1">أنشئ قالباً جديداً لتتمكن من إعادة استخدامه مع أي ملف</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {customTemplates.map((tpl) => (
+                      <div key={tpl.id} className="flex items-center gap-2 rounded-lg border p-3 hover:bg-muted/50 transition-colors">
+                        <button type="button" className="flex-1 text-right" onClick={() => openCustomRequestDialog(tpl)}>
+                          <div className="font-semibold text-sm">{tpl.name}</div>
+                          <div className="text-xs text-muted-foreground mt-0.5">{tpl.recipient_title} — {tpl.subject}</div>
+                        </button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50 shrink-0" onClick={() => handleDeleteTemplate(tpl.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">اسم القالب <span className="text-red-500">*</span></Label>
+                  <Input dir="rtl" className="h-8 text-sm" value={newTplName} onChange={e => setNewTplName(e.target.value)} placeholder="مثال: تظلم إداري" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">الجهة المرفوع إليها الطلب <span className="text-red-500">*</span></Label>
+                  <Input dir="rtl" className="h-8 text-sm" value={newTplRecipient} onChange={e => setNewTplRecipient(e.target.value)} placeholder="مثال: السيد الوالي" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">موضوع الطلب <span className="text-red-500">*</span></Label>
+                  <Input dir="rtl" className="h-8 text-sm" value={newTplSubject} onChange={e => setNewTplSubject(e.target.value)} placeholder="مثال: تظلم إداري في شأن..." />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">نص الطلب</Label>
+                  <Textarea dir="rtl" rows={6} className="text-sm resize-none" value={newTplBody} onChange={e => setNewTplBody(e.target.value)} placeholder="اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">المرفقات (كل مرفق في سطر)</Label>
+                  <Textarea dir="rtl" rows={3} className="text-sm resize-none" value={newTplAttachments} onChange={e => setNewTplAttachments(e.target.value)} placeholder="نسخة من البطاقة الوطنية&#10;نسخة من عقد الملكية&#10;..." />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2 flex-row-reverse flex-wrap">
+            {customMode === "pick" ? (
+              <>
+                <Button type="button" onClick={() => setCustomMode("create")} className="gap-1.5">
+                  <Plus className="h-4 w-4" />
+                  إنشاء قالب جديد
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setCustomDialogOpen(false)}>إلغاء</Button>
+              </>
+            ) : (
+              <>
+                <Button type="button" onClick={handleSaveTemplate} disabled={savingTemplate} className="gap-1.5">
+                  {savingTemplate ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+                  {savingTemplate ? "جاري الحفظ..." : "حفظ القالب"}
+                </Button>
+                {customTemplates.length > 0 && (
+                  <Button type="button" variant="secondary" onClick={() => setCustomMode("pick")}>العودة للقوالب</Button>
+                )}
+                <Button type="button" variant="outline" onClick={() => setCustomDialogOpen(false)}>إلغاء</Button>
+              </>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* نافذة الطلب */}
       <Dialog open={!!dialogCard} onOpenChange={(open) => !open && setDialogCard(null)}>

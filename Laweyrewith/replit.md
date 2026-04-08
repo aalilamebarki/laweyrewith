@@ -80,6 +80,12 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - `PUT /api/tasks/automation-rules/:id` — update rule
   - `DELETE /api/tasks/automation-rules/:id` — delete rule
   - `GET /api/tasks/team-members` — office team members
+- **Custom Request Templates API**: `server/routes/customTemplates.ts`
+  - `GET /api/custom-templates` — list user's saved templates
+  - `POST /api/custom-templates` — create template (name, recipient_title, subject, body_text, attachments)
+  - `PUT /api/custom-templates/:id` — update template
+  - `DELETE /api/custom-templates/:id` — delete template
+  - DB table: `custom_request_templates` (migration: `0007_custom_request_templates.sql`)
 - **Cron jobs**: Session reminders (every 30min), Auto sync (hourly), Retry sync (every 30min), Task reminders & deadline checks (every 60min)
 - **Key libs**: `server/lib/pushService.ts`, `server/lib/sessionReminders.ts`, `server/lib/gcalAutoSync.ts`, `server/lib/notificationDispatcher.ts`, `server/lib/embeddingService.ts`, `server/lib/taskAutomation.ts`, `server/lib/taskReminders.ts`
 - **DB tables**: `push_subscriptions`, `session_reminders_sent`, `notification_preferences`, `tasks`, `task_comments`, `legal_deadlines`, `task_automation_rules`
