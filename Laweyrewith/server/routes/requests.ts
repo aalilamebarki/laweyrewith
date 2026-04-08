@@ -1376,7 +1376,7 @@ router.post("/generate", async (req, res) => {
           const subjectText = `الموضوع : ${meta.subject}`;
           const FONT_SUBJ = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
           const subjectXml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="100"/></w:pPr>` +
-            `<w:r><w:rPr><w:b/><w:bCs/>${FONT_SUBJ}<w:rtl/><w:sz w:val="28"/><w:szCs w:val="28"/><w:u w:val="single"/></w:rPr>` +
+            `<w:r><w:rPr><w:b/><w:bCs/>${FONT_SUBJ}<w:rtl/><w:sz w:val="32"/><w:szCs w:val="32"/><w:u w:val="single"/></w:rPr>` +
             `<w:t xml:space="preserve">${escXml(subjectText)}</w:t></w:r></w:p>`;
 
           // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + خط نجوم ────────
