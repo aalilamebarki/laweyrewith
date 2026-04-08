@@ -562,12 +562,13 @@ function buildInfoBoxDocxXml(
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
 
-  // ترتيب الأعمدة في XML: الفرنسي أولاً (يظهر يساراً) ← القيمة ← العربي أخيراً (يظهر يميناً)
+  // مع bidiVisual: العمود الأول في XML يظهر على اليمين، الأخير على اليسار
+  // ترتيب XML: عربي أولاً (→ يظهر يميناً) ← قيمة ← فرنسي أخيراً (→ يظهر يساراً)
   const rowsXml = rows.map(([ar, val, fr]) =>
     `<w:tr>` +
-    cell(fr,  COL_FR,  "left",   true,  false) +
-    cell(val, COL_VAL, "right",  false, true)  +
     cell(ar,  COL_AR,  "right",  true,  true)  +
+    cell(val, COL_VAL, "right",  false, true)  +
+    cell(fr,  COL_FR,  "left",   true,  false) +
     `</w:tr>`
   ).join("\n");
 
@@ -575,13 +576,14 @@ function buildInfoBoxDocxXml(
     `<w:tblPr>` +
     `<w:tblW w:w="${COL_AR + COL_VAL + COL_FR}" w:type="dxa"/>` +
     `<w:jc w:val="right"/>` +
+    `<w:bidiVisual/>` +
     `<w:tblBorders>${NO_BORDER}` +
     `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
     `<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
     `</w:tblBorders>` +
     `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="60" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar>` +
     `</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="${COL_FR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
+    `<w:tblGrid><w:gridCol w:w="${COL_AR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_FR}"/></w:tblGrid>` +
     rowsXml +
     `</w:tbl>`;
 }
