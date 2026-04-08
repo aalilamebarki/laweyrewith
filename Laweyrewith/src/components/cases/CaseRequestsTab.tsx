@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
@@ -769,7 +770,13 @@ export function CaseRequestsTab({ caseId }: Props) {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">نص الطلب</Label>
-                  <Textarea dir="rtl" rows={6} className="text-sm resize-none" value={newTplBody} onChange={e => setNewTplBody(e.target.value)} placeholder="اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر" />
+                  <RichTextEditor
+                    value={newTplBody}
+                    onChange={setNewTplBody}
+                    placeholder="اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر"
+                    dir="rtl"
+                    minHeight="140px"
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">المرفقات (كل مرفق في سطر)</Label>

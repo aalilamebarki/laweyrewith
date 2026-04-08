@@ -524,7 +524,9 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 <!-- ══════════════ BODY — فقرات الطلب ══════════════ -->
 ${data.requestType === 'custom_request' && ct ? `
 <div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  ${ct.body_text.split('\n').map(line => line.trim()).filter(line => line).map(line => `<p style="margin:0 0 6px;">${esc(line)}</p>`).join('\n  ')}
+  ${ct.body_text && ct.body_text.trim().startsWith('<')
+    ? ct.body_text
+    : ct.body_text.split('\n').map((line: string) => line.trim()).filter((line: string) => line).map((line: string) => `<p style="margin:0 0 6px;">${esc(line)}</p>`).join('\n  ')}
 </div>
 ${ct.attachments && ct.attachments.length > 0 ? `
 <div style="margin-top:10px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
