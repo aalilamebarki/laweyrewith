@@ -691,18 +691,21 @@ function buildRequestTitleXml(recipientTitle: string, courtName: string): string
 }
 
 function bodyHtmlToDocxXml(html: string): string {
-  const SZ = "28";
+  const SZ = "24";
 
   function convertRuns(content: string): string {
-    const parts = content.split(/(<strong>[\s\S]*?<\/strong>|<u>[\s\S]*?<\/u>)/g);
+    const combined = content.replace(/<strong>\s*<u>([\s\S]*?)<\/u>\s*<\/strong>/g, '{{BU}}$1{{/BU}}')
+                            .replace(/<u>\s*<strong>([\s\S]*?)<\/strong>\s*<\/u>/g, '{{BU}}$1{{/BU}}');
+    const parts = combined.split(/({{BU}}[\s\S]*?{{\/BU}}|<strong>[\s\S]*?<\/strong>|<u>[\s\S]*?<\/u>)/g);
     return parts.map(part => {
-      if (!part || !part.replace(/<[^>]+>/g, '').trim()) return '';
+      if (!part || !part.replace(/<[^>]+>/g, '').replace(/\{\{\/?\w+\}\}/g, '').trim()) return '';
+      const isBoldUnderline = part.startsWith('{{BU}}');
       const isBold = part.startsWith('<strong>');
       const isUnderline = part.startsWith('<u>');
-      const text = part.replace(/<\/?(?:strong|u|br\s*\/?)>/g, '').replace(/<[^>]+>/g, '');
+      const text = part.replace(/<\/?(?:strong|u|br\s*\/?)>/g, '').replace(/<[^>]+>/g, '').replace(/\{\{\/?\w+\}\}/g, '');
       if (!text) return '';
-      const bold = isBold ? '<w:b/><w:bCs/>' : '';
-      const underline = isUnderline ? '<w:u w:val="single"/>' : '';
+      const bold = (isBold || isBoldUnderline) ? '<w:b/><w:bCs/>' : '';
+      const underline = (isUnderline || isBoldUnderline) ? '<w:u w:val="single"/>' : '';
       return `<w:r><w:rPr>${bold}${underline}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
         `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
     }).join('');
@@ -714,22 +717,24 @@ function bodyHtmlToDocxXml(html: string): string {
   while ((m = pRegex.exec(html)) !== null) {
     const inner = m[1].trim();
     if (!inner || inner === '<br/>' || inner === '<br>') {
-      xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`;
+      xml += `<w:p><w:pPr><w:bidi/><w:spacing w:before="40" w:after="40"/></w:pPr></w:p>`;
       continue;
     }
     const isIndented = m[0].includes('margin-right');
-    const indent = isIndented ? '<w:ind w:right="720"/>' : '';
+    const isList = inner.trimStart().startsWith('-');
+    const indent = isIndented ? '<w:ind w:right="720"/>' : (isList ? '<w:ind w:right="400"/>' : '');
+    const align = isList ? 'right' : 'both';
     const runs = convertRuns(inner);
     if (runs) {
-      xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="right"/>${indent}<w:spacing w:before="60" w:after="60"/></w:pPr>${runs}</w:p>`;
+      xml += `<w:p><w:pPr><w:bidi/><w:jc w:val="${align}"/>${indent}<w:spacing w:before="80" w:after="80" w:line="360" w:lineRule="auto"/></w:pPr>${runs}</w:p>`;
     }
   }
 
   if (html.includes('<br/>') && !html.includes('<p>')) {
-    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`;
+    xml += `<w:p><w:pPr><w:bidi/><w:spacing w:before="40" w:after="40"/></w:pPr></w:p>`;
   }
 
-  xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
+  xml += `<w:p><w:pPr><w:bidi/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
     `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/><w:u w:val="single"/></w:rPr>` +
     `<w:t xml:space="preserve">تحت سائر التحفظات</w:t></w:r></w:p>`;
 
