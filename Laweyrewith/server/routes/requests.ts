@@ -553,11 +553,10 @@ function buildInfoBoxDocxXml(
     '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
 
   function cell(text: string, width: number, align: "right"|"left"|"center", bold: boolean, rtl: boolean): string {
-    const bidiPr  = rtl ? "<w:bidi/>" : '<w:bidi w:val="0"/>';
     const rtlRun  = rtl ? "<w:rtl/>"  : "";
     const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
-      `<w:p><w:pPr>${bidiPr}<w:spacing w:before="0" w:after="40"/><w:ind w:left="0" w:right="0"/><w:jc w:val="${align}"/></w:pPr>` +
+      `<w:p><w:pPr><w:jc w:val="${align}"/><w:spacing w:before="0" w:after="40"/></w:pPr>` +
       `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
