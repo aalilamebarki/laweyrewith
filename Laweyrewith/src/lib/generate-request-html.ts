@@ -428,14 +428,6 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>
 
-<!-- ══════════════ SIGNATURE AREA ══════════════ -->
-<div style="margin-top:30px; text-align:left; direction:ltr; padding:0 6px;">
-  <div style="display:inline-block; text-align:center; direction:rtl;">
-    <div style="font-size:13px; color:${MUTED}; margin-bottom:6px;">التوقيع والطابع</div>
-    <div style="width:140px; height:1px; background:${BORDER}; margin:0 auto;"></div>
-  </div>
-</div>
-
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
 <div style="margin-top:20px; text-align:left; font-size:14px; color:${DARK}; font-weight:700; text-decoration:underline; direction:ltr;">
   تحت سائر التحفظات:
