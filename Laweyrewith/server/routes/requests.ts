@@ -589,7 +589,7 @@ function buildInfoBoxDocxXml(
 
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
   const FONT_AR = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
-  const SZ_TITLE = "28";
+  const SZ_TITLE = "32";
   const isAppeal = /استئناف|النقض/i.test(courtName);
   let displayTitle = recipientTitle;
   if (isAppeal && recipientTitle === "رئيس المحكمة") {
