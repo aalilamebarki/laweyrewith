@@ -1419,7 +1419,6 @@ router.post("/generate", async (req, res) => {
           // ── بناء جدول المعلومات المخصَّص لنوع الطلب ──────────────────────────
           const infoTable = buildInfoBoxDocxXml(finalPrefill, extras, requestType);
           const titleXml = buildRequestTitleXml(meta.recipientTitle, finalPrefill.court || "");
-          const starLine = buildStarSeparatorXml();
 
           // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
           const emptyPara = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
@@ -1438,12 +1437,63 @@ router.post("/generate", async (req, res) => {
             ? bodyHtmlToDocxXml(bodyHtmlContent)
             : "";
 
-          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
+          // ── إدراج بانر الأمان (النجوم) في الفوتر ──────────────────────────────
+          lhZip.file("word/footer2.xml", STAR_FOOTER_XML);
+
+          const relsEntry = lhZip.file("word/_rels/document.xml.rels");
+          if (relsEntry) {
+            let relsXml = await relsEntry.async("text");
+            if (!relsXml.includes("footer2.xml")) {
+              relsXml = relsXml.replace(
+                "</Relationships>",
+                `<Relationship Id="rIdStarFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/></Relationships>`
+              );
+              lhZip.file("word/_rels/document.xml.rels", relsXml);
+            }
+          }
+
+          // ── إضافة مرجع الفوتر في sectPr ──────────────────────────────────────
+          let finalSectPr = sectPr;
+          if (!finalSectPr.includes("rIdStarFooter")) {
+            finalSectPr = finalSectPr.replace(
+              "<w:sectPr",
+              `<w:sectPr`
+            );
+            if (finalSectPr.includes("</w:sectPr>")) {
+              finalSectPr = finalSectPr.replace(
+                "</w:sectPr>",
+                `<w:footerReference w:type="default" r:id="rIdStarFooter"/></w:sectPr>`
+              );
+            }
+          }
+
+          // ── إضافة xmlns:r إن لم يكن موجوداً ──────────────────────────────────
+          if (!docXml.includes("xmlns:r=")) {
+            docXml = docXml.replace(
+              "<w:document",
+              `<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
+            );
+          }
+
+          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + فقرات ──────────────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${sectPr}$2`
+            `$1${infoTable}${titleXml}${subjectXml}${bodyXml}${emptyPara}${finalSectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
+
+          // ── تحديث [Content_Types].xml ────────────────────────────────────────
+          const ctEntry = lhZip.file("[Content_Types].xml");
+          if (ctEntry) {
+            let ctXml = await ctEntry.async("text");
+            if (!ctXml.includes("footer2.xml")) {
+              ctXml = ctXml.replace(
+                "</Types>",
+                `<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
+              );
+              lhZip.file("[Content_Types].xml", ctXml);
+            }
+          }
         }
         buffer = await lhZip.generateAsync({
           type: "nodebuffer",
