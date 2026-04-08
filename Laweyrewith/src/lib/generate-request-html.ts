@@ -239,6 +239,27 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     if (copyTypes.length === 0) copyTypes.push('نسخة عادية');
   }
 
+  const isAppealCourt = /استئناف|النقض/i.test(data.court || '');
+  const rapporteurAr = isAppealCourt ? 'المستشار المقرر' : 'القاضي المقرر';
+  const rapporteurFr = isAppealCourt ? 'Cons. Rapporteur' : 'Juge Rapporteur';
+
+  const jDateRaw = extras.judgmentDate || data.lastJudgmentDate || '';
+  const jDateFmt = jDateRaw ? formatDateArLong(jDateRaw) : '—';
+
+  function dayOfWeekAr(ds: string): string {
+    if (!ds) return '';
+    try {
+      const d = new Date(ds);
+      if (isNaN(d.getTime())) return '';
+      return ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][d.getDay()] || '';
+    } catch { return ''; }
+  }
+  const chamberName = jDateRaw ? `غرفة ${dayOfWeekAr(jDateRaw)}` : '';
+
+  const GROUP_A: RequestType[] = ['register_prosecution', 'provisional_registration', 'additional_time'];
+  const GROUP_B: RequestType[] = ['notify_judgment', 'execute_judgment'];
+  const GROUP_C: RequestType[] = ['copy_judgment', 'cert_judgment_ruling', 'cert_no_appeal_opposition', 'cert_no_appeal_cassation', 'cert_appeals_status'];
+
   // ── QR + Security seal ───────────────────────────────────────────────────────
   const QRCode    = (await import('qrcode')).default;
   const sealInput = { invoice_number: data.caseNumber, amount: 0, signature_uuid: data.internalRef || data.caseNumber, created_at: data.date };
@@ -395,21 +416,64 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
           <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.caseNumber || '—')}</td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">N°:</td>
         </tr>
+        ${GROUP_A.includes(data.requestType) ? `
         <tr>
-          ${(data.requestType === 'execute_judgment' || data.requestType === 'copy_judgment' || data.requestType === 'notify_judgment')
-            ? `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.lastJudgmentNumber || '—')}</td>
-               <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>`
-            : `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">الجلسة:</td>
-               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
-               <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Audience:</td>`
-          }
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">الجلسة:</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Audience:</td>
         </tr>
         ${data.judge ? `<tr>
-          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">القاضي:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${rapporteurAr}:</td>
           <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge)}</td>
-          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Juge:</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${rapporteurFr}:</td>
         </tr>` : ''}
+        ` : ''}
+        ${GROUP_B.includes(data.requestType) ? `
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">تاريخ الحكم:</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Date Jug.:</td>
+        </tr>
+        ` : ''}
+        ${GROUP_C.includes(data.requestType) ? `
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">تاريخ الحكم:</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(jDateFmt)}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Date Jug.:</td>
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${data.judge ? `${rapporteurAr}:` : 'الغرفة:'}</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${data.judge ? `${rapporteurFr}:` : 'Chambre:'}</td>
+        </tr>
+        ` : ''}
+        ${data.requestType === 'cert_case_status' ? `
+        <tr>
+          ${judgmentNumber
+            ? `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
+               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(judgmentNumber)}</td>
+               <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>`
+            : `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">آخر إجراء:</td>
+               <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
+               <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Dern. acte:</td>`
+          }
+        </tr>
+        <tr>
+          <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">${data.judge ? `${rapporteurAr}:` : (chamberName ? 'الغرفة:' : `${rapporteurAr}:`)}</td>
+          <td style="vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(data.judge || chamberName || '—')}</td>
+          <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">${data.judge ? `${rapporteurFr}:` : (chamberName ? 'Chambre:' : `${rapporteurFr}:`)}</td>
+        </tr>
+        ` : ''}
       </table>
     </td>
     <!-- LEFT: title on two lines, fully left-aligned -->
@@ -491,6 +555,14 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
 <div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
   وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>
+
+${data.requestType === 'cert_appeals_status' ? `
+<!-- ══════════════ المرفقات — شهادة استئنافات ══════════════ -->
+<div style="margin-top:10px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
+  <div style="font-weight:700; color:${NAVY}; margin-bottom:3px; text-decoration:underline;">المرفقات:</div>
+  <div style="margin-bottom:2px;">- نسخة مطابقة للأصل من شواهد التسليم</div>
+  ${extras.notes ? `<div style="margin-bottom:2px;">- ${esc(extras.notes)}</div>` : ''}
+</div>` : ''}
 
 ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
 <!-- ══════════════ لفائدة / ضد ══════════════ -->

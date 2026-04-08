@@ -1015,12 +1015,16 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate(d, extras) {
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية استئنافات الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
+      lines.push(`<p>- نسخة مطابقة للأصل من شواهد التسليم</p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       return lines.join("\n");
     },
