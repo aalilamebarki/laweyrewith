@@ -722,41 +722,7 @@ function buildRequestHtml(
   </style>
 </head>
 <body>
-<div class="page">${!hasTemplate && lawyerName ? `<div class="letterhead">
-  <p class="lh-name">الأستاذ ${lawyerName}</p>
-  <p class="lh-bar">${barLine}</p>
-  ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
-  ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
-</div>` : ""}
-<table class="layout-row">
-<tr>
-<td style="vertical-align:top; text-align:right; width:1%;">
-<table class="info-tbl">
-<tr><td class="ar">المرجع</td><td class="val">${escXml(ref)}</td><td class="fr">Réf.</td></tr>
-${d.caseType   ? `<tr><td class="ar">نوع الملف</td><td class="val">${escXml(d.caseType)}</td><td class="fr">Type</td></tr>` : ""}
-${d.caseNumber ? `<tr><td class="ar">عدد الملف</td><td class="val">${escXml(d.caseNumber)}</td><td class="fr">N° Dossier</td></tr>` : ""}
-${d.nextSessionDate
-  ? `<tr><td class="ar">الجلسة</td><td class="val">${formatDateAr(d.nextSessionDate)}${d.nextSessionRoom ? " - " + escXml(d.nextSessionRoom) : ""}</td><td class="fr">Audience</td></tr>`
-  : d.lastJudgmentDate
-  ? `<tr><td class="ar">حكم بتاريخ</td><td class="val">${formatDateAr(d.lastJudgmentDate)}</td><td class="fr">Jugement du</td></tr>${d.lastJudgmentNumber ? `<tr><td class="ar">رقم الحكم</td><td class="val">${escXml(d.lastJudgmentNumber)}</td><td class="fr">N° Jugement</td></tr>` : ""}`
-  : ""}
-</table>
-</td>
-<td class="title-cell" style="vertical-align:middle;">
-<p style="font-size:11pt; font-weight:normal;">طلب مرفوع إلى</p>
-<p style="font-size:13pt; font-weight:bold;">${escXml(meta.recipientTitle)}</p>
-${courtName ? `<p style="font-size:11pt; font-weight:bold;">لدى ${escXml(courtName)}</p>` : ""}
-</td>
-</tr>
-</table>
-<p style="text-align:center; font-weight:bold; text-decoration:underline; margin-top:6pt;"><u><strong>الموضوع</strong></u>: ${escXml(meta.subject)}</p>
-<br/>
-
-${meta.bodyTemplate(d, extras)}
-
-<br/><br/>
-${lawyerName ? `<p style="text-align:right"><strong>الأستاذ ${lawyerName}</strong></p>` : ""}
-
+<div class="page">
 </div>
 </body>
 </html>`;
