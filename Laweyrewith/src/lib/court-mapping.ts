@@ -893,6 +893,16 @@ export function findAppellateByPrimary(primaryLabel: string): number {
 }
 
 /**
+ * هل رمز الملف من نوع تبليغي (إشعار تبليغ بالحكم / تبليغات)?
+ * النطاق: 65xx-68xx (مدني)، 73xx-76xx (إداري)، 84xx (تجاري)
+ */
+export function isNotificationCode(code: string | number): boolean {
+  const n = typeof code === "string" ? parseInt(code, 10) : code;
+  if (isNaN(n)) return false;
+  return (n >= 6500 && n <= 6899) || (n >= 7300 && n <= 7699) || (n >= 8400 && n <= 8499);
+}
+
+/**
  * Parse a composite case number string "numero/code/annee" into parts.
  */
 export function parseCaseNumber(composite: string): { numero: string; code: string; annee: string } {

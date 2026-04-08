@@ -1,11 +1,12 @@
 import { Router, Request, Response } from "express";
-import { CASE_CODE_MAP, getCategoryFromCode, COURT_HIERARCHY } from "../../src/lib/court-mapping.js";
+import { CASE_CODE_MAP, getCategoryFromCode, COURT_HIERARCHY, isNotificationCode } from "../../src/lib/court-mapping.js";
 import {
   getAppealCourts,
   getFirstInstanceCourts,
   searchCase,
   getCaseParties,
   getCaseDecisions,
+  getRelatedCases,
 } from "../lib/mahakim.js";
 import { dispatchNotification } from "../lib/notificationDispatcher.js";
 import { runAutomation } from "../lib/taskAutomation.js";
@@ -270,10 +271,11 @@ export async function callMahakimAPI(payload: {
   const dossierId = String(rawDossierId);
   const affaire = card.affaire || card.typeAffaire || card.type || "DC";
 
-  // الخطوة 3: جلب الأطراف والقرارات بالتوازي
-  const [parties, decisions] = await Promise.all([
+  // الخطوة 3: جلب الأطراف والقرارات والملفات المرتبطة بالتوازي
+  const [parties, decisions, relatedRaw] = await Promise.all([
     getCaseParties(dossierId, affaire).catch(() => []),
     getCaseDecisions(dossierId, affaire).catch(() => []),
+    getRelatedCases(dossierId, affaire).catch(() => []),
   ]);
 
   // الخطوة 4: تحديد تاريخ الجلسة القادمة والوقت المصاحب
@@ -344,6 +346,42 @@ export async function callMahakimAPI(payload: {
     "وقت الجلسة المقبلة": safeTimeStr(d.dateTimeNextAudience) || "",
   }));
 
+  // ── تحليل الملفات المرتبطة (تبليغية) من API ──
+  // يدعم صيغتين محتملتين للـ API:
+  //   { numeroCompletDossier: "2026660617" }       ← year+code+numero ملتصقة
+  //   { numDossier, codeAffaire, anneeDossier }     ← حقول منفصلة
+  const relatedCases: Array<{ caseNumber: string; courtName: string; dossierId?: string }> = [];
+  if (Array.isArray(relatedRaw) && relatedRaw.length > 0) {
+    for (const rc of relatedRaw) {
+      let relatedCaseNumber = "";
+      let relatedCourtName = rc.nomJuridiction || rc.nomJurid || "";
+      let relatedDossierId = rc.idDossierCivil ? String(rc.idDossierCivil) : undefined;
+
+      if (rc.numeroCompletDossier) {
+        // الصيغة الأولى: سلسلة 10 أرقام "YYYYCCCCNNN"
+        const full = String(rc.numeroCompletDossier);
+        if (full.length >= 8) {
+          const yr   = full.slice(0, 4);
+          const cd   = full.slice(4, 8);
+          const nm   = full.slice(8);
+          relatedCaseNumber = `${nm}/${cd}/${yr}`;
+        }
+      } else {
+        const num = rc.numDossier || rc.numeroDossier || rc.numero || "";
+        const cod = rc.codeAffaire || rc.typeAffaire || rc.affaire || rc.code || "";
+        const yr  = rc.anneeDossier || rc.annee || "";
+        if (num && cod && yr) relatedCaseNumber = `${num}/${cod}/${yr}`;
+      }
+
+      if (relatedCaseNumber) {
+        relatedCases.push({ caseNumber: relatedCaseNumber, courtName: relatedCourtName, dossierId: relatedDossierId });
+      }
+    }
+    if (relatedCases.length > 0) {
+      console.log(`[mahakim] 🔗 ${relatedCases.length} ملف مرتبط: ${relatedCases.map(r => r.caseNumber).join(', ')}`);
+    }
+  }
+
   return {
     status: "success",
     source: "mahakim_middleware_api",
@@ -374,6 +412,7 @@ export async function callMahakimAPI(payload: {
     next_session_date: nextSessionDate,
     next_session_time: nextSessionTime,
     next_session_room: card.lastJugement?.roomNumberProchaineAudience || null,
+    related_cases: relatedCases,
   };
 }
 
@@ -676,63 +715,75 @@ export async function saveScraperResult(
     }
   }
 
-  // ── 5. الجلسات ──
+  // ── 5. الجلسات ── (يُتخطّى للملفات التبليغية — ترتبط بالآجال القانونية لا الجلسات)
+  const currentCaseCodeRaw = parseCaseNumber(scraperResult.case_number || "").code;
+  const isThisNotificationCase = isNotificationCode(currentCaseCodeRaw);
+
   let sessionId: string | null = null;
   const today = new Date().toISOString().split("T")[0];
 
-  const existingSessions = await dbSelect(
-    "SELECT id, user_id, session_date::text, status FROM court_sessions WHERE case_id=$1",
-    [caseId]
-  );
-
-  if (!userId && existingSessions.length > 0) {
-    userId = existingSessions[0].user_id ?? undefined;
+  if (isThisNotificationCase) {
+    console.log(`[mahakim] ℹ️ ملف تبليغي (${currentCaseCodeRaw}) — تم تخطي إنشاء الجلسات`);
   }
 
-  const pastScheduled = existingSessions.filter(
-    (s: any) => s.session_date < today && s.status === "scheduled"
-  );
+  let existingSessions: any[] = [];
+  let pastScheduled: any[] = [];
 
-  if (pastScheduled.length > 0) {
-    await dbQuery(
-      "UPDATE court_sessions SET status='held' WHERE case_id=$1 AND session_date < $2 AND status='scheduled'",
-      [caseId, today]
+  if (!isThisNotificationCase) {
+    existingSessions = await dbSelect(
+      "SELECT id, user_id, session_date::text, status FROM court_sessions WHERE case_id=$1",
+      [caseId]
     );
-  }
 
-  if (nextSessionDate && userId) {
-    const sessionNotes = subject
-      ? `جلسة بشأن: ${subject}`
-      : "جلسة تلقائية من بوابة محاكم";
+    if (!userId && existingSessions.length > 0) {
+      userId = existingSessions[0].user_id ?? undefined;
+    }
 
-    const sessionData: Record<string, any> = {
-      case_id: caseId,
-      user_id: userId,
-      session_date: nextSessionDate,
-      required_action: "attend",
-      status: "scheduled",
-      notes: sessionNotes,
-    };
-    if (nextSessionTime) sessionData.session_time = nextSessionTime;
-    if (nextSessionRoom) sessionData.court_room = nextSessionRoom;
-
-    const existingSession = existingSessions.find(
-      (s: any) => s.session_date === nextSessionDate
+    pastScheduled = existingSessions.filter(
+      (s: any) => s.session_date < today && s.status === "scheduled"
     );
-    if (existingSession) {
-      const updateFields: Record<string, any> = { status: "scheduled" };
-      if (nextSessionTime) updateFields.session_time = nextSessionTime;
-      if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
-      await dbUpdate("court_sessions", { id: existingSession.id }, updateFields);
-      sessionId = existingSession.id;
-      console.log(`[session] ✅ تحديث جلسة موجودة — ${nextSessionDate} (ملف ${caseId})`);
-    } else {
-      const newSession = await dbInsert("court_sessions", sessionData);
-      sessionId = newSession?.id || null;
-      if (sessionId) {
-        console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
+
+    if (pastScheduled.length > 0) {
+      await dbQuery(
+        "UPDATE court_sessions SET status='held' WHERE case_id=$1 AND session_date < $2 AND status='scheduled'",
+        [caseId, today]
+      );
+    }
+
+    if (nextSessionDate && userId) {
+      const sessionNotes = subject
+        ? `جلسة بشأن: ${subject}`
+        : "جلسة تلقائية من بوابة محاكم";
+
+      const sessionData: Record<string, any> = {
+        case_id: caseId,
+        user_id: userId,
+        session_date: nextSessionDate,
+        required_action: "attend",
+        status: "scheduled",
+        notes: sessionNotes,
+      };
+      if (nextSessionTime) sessionData.session_time = nextSessionTime;
+      if (nextSessionRoom) sessionData.court_room = nextSessionRoom;
+
+      const existingSession = existingSessions.find(
+        (s: any) => s.session_date === nextSessionDate
+      );
+      if (existingSession) {
+        const updateFields: Record<string, any> = { status: "scheduled" };
+        if (nextSessionTime) updateFields.session_time = nextSessionTime;
+        if (nextSessionRoom) updateFields.court_room = nextSessionRoom;
+        await dbUpdate("court_sessions", { id: existingSession.id }, updateFields);
+        sessionId = existingSession.id;
+        console.log(`[session] ✅ تحديث جلسة موجودة — ${nextSessionDate} (ملف ${caseId})`);
       } else {
-        console.warn(`[session] ⚠️ لم تُحفظ الجلسة`);
+        const newSession = await dbInsert("court_sessions", sessionData);
+        sessionId = newSession?.id || null;
+        if (sessionId) {
+          console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
+        } else {
+          console.warn(`[session] ⚠️ لم تُحفظ الجلسة`);
+        }
       }
     }
   }
@@ -832,6 +883,145 @@ export async function saveScraperResult(
     }
   }
 
+  // ── 7. معالجة الملفات التبليغية المرتبطة بالملف الأصلي ──
+  // يُنفَّذ فقط للملفات الأصلية (غير التبليغية) التي لديها ملفات مرتبطة
+  let notificationCasesLinked = 0;
+  if (!isThisNotificationCase) {
+    const relatedCases: Array<{ caseNumber: string; courtName: string; dossierId?: string }> =
+      scraperResult.related_cases || [];
+    const notifRelated = relatedCases.filter(rc => {
+      const parsed = parseCaseNumber(rc.caseNumber);
+      return parsed ? isNotificationCode(parsed.code) : false;
+    });
+
+    if (notifRelated.length > 0) {
+      // جلب بيانات الملف الأصلي (assigned_to, client_id, court)
+      const origCase = await dbSelectOne(
+        "SELECT id, assigned_to, client_id, court, title FROM cases WHERE id=$1",
+        [caseId]
+      );
+
+      for (const rc of notifRelated) {
+        try {
+          const rcParsed = parseCaseNumber(rc.caseNumber);
+          const rcCaseType = (rcParsed ? CASE_CODE_MAP[rcParsed.code] : null) || "تبليغي";
+
+          // البحث عن الملف التبليغي في قاعدة البيانات بنفس المستخدم
+          const existing = await dbSelectOne(
+            `SELECT id, linked_case_id FROM cases WHERE case_number=$1 AND assigned_to=$2`,
+            [rc.caseNumber, origCase?.assigned_to]
+          );
+
+          let notifCaseId: string | null = null;
+
+          if (existing) {
+            // تحديث الربط إذا لم يكن مرتبطاً بعد
+            notifCaseId = existing.id;
+            if (!existing.linked_case_id) {
+              await dbUpdate("cases", { id: notifCaseId }, { linked_case_id: caseId });
+              console.log(`[notif-case] 🔗 ربط ملف تبليغي موجود ${rc.caseNumber} ← ${caseId}`);
+            }
+          } else {
+            // إنشاء ملف تبليغي جديد
+            const newCase = await dbInsert("cases", {
+              title: `تبليغ — ${rc.caseNumber}`,
+              case_number: rc.caseNumber,
+              case_type: rcCaseType,
+              court: rc.courtName || origCase?.court || "",
+              court_level: "first_instance",
+              status: "active",
+              assigned_to: origCase?.assigned_to || userId || null,
+              client_id: origCase?.client_id || null,
+              linked_case_id: caseId,
+            });
+            notifCaseId = newCase?.id || null;
+            if (notifCaseId) {
+              console.log(`[notif-case] ✨ ملف تبليغي جديد أُنشئ: ${rc.caseNumber} (id=${notifCaseId})`);
+            }
+          }
+
+          if (!notifCaseId) continue;
+
+          // ── نسخ أطراف الملف الأصلي إلى الملف التبليغي (بدون تكرار) ──
+          const origOpponents = await dbSelect(
+            "SELECT name, party_type, role_label FROM case_opponents WHERE case_id=$1",
+            [caseId]
+          );
+          const notifOpponents = await dbSelect(
+            "SELECT name FROM case_opponents WHERE case_id=$1",
+            [notifCaseId]
+          );
+          const existingNames = new Set(notifOpponents.map((o: any) => (o.name || "").trim().toLowerCase()));
+
+          let partiesCopied = 0;
+          for (const op of origOpponents) {
+            const normalizedName = (op.name || "").trim().toLowerCase();
+            if (!normalizedName || existingNames.has(normalizedName)) continue;
+            await dbInsert("case_opponents", {
+              case_id: notifCaseId,
+              name: op.name,
+              party_type: op.party_type,
+              role_label: op.role_label || null,
+              sort_order: partiesCopied,
+            }).catch(() => {});
+            existingNames.add(normalizedName);
+            partiesCopied++;
+          }
+          if (partiesCopied > 0) {
+            console.log(`[notif-case] 👥 ${partiesCopied} طرف نُسخ من الملف الأصلي → ${rc.caseNumber}`);
+          }
+
+          // ── إنشاء أجل قانوني مرتبط بالملف التبليغي ──
+          const existingDeadline = await dbSelectOne(
+            "SELECT id FROM legal_deadlines WHERE case_id=$1 AND deadline_type=$2",
+            [notifCaseId, "notification_linked"]
+          );
+          if (!existingDeadline && origCase?.assigned_to) {
+            // أجل التبليغ = 15 يوماً من اليوم (قابل للتعديل يدوياً لاحقاً)
+            const notifDate = new Date().toISOString().split("T")[0];
+            const deadlineDate = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+            const officeRow = await dbSelectOne(
+              "SELECT id FROM offices WHERE user_id=$1 LIMIT 1",
+              [origCase.assigned_to]
+            ).catch(() => null);
+
+            await dbInsert("legal_deadlines", {
+              case_id: notifCaseId,
+              office_id: officeRow?.id || null,
+              deadline_type: "notification_linked",
+              deadline_date: deadlineDate,
+              notification_date: notifDate,
+              days_total: 15,
+              status: "active",
+              notes: `أجل مرتبط بملف تبليغي ${rc.caseNumber} — الملف الأصلي: ${scraperResult.case_number || caseId}`,
+              created_by: origCase.assigned_to,
+            }).catch(() => {});
+            console.log(`[notif-case] ⏳ أجل قانوني أُنشئ للملف التبليغي ${rc.caseNumber}`);
+          }
+
+          // ── إرسال إشعار في الآجال القانونية ──
+          if (origCase?.assigned_to) {
+            const origCaseNum = scraperResult.case_number || caseId;
+            await dispatchNotification({
+              userId: origCase.assigned_to,
+              caseId: notifCaseId,
+              message: `📬 تم اكتشاف ملف تبليغي مرتبط: ${rc.caseNumber} (${rcCaseType}) — الملف الأصلي: ${origCaseNum}`,
+              type: "case_status_update",
+              pushTitle: "📬 ملف تبليغي مكتشف",
+              pushUrl: `/dashboard/legal-deadlines`,
+              pushTag: `notif-case-${notifCaseId}`,
+              triggerGcalSync: false,
+            }).catch((e: any) => console.warn("[notif-case] dispatch error:", e?.message));
+          }
+
+          notificationCasesLinked++;
+        } catch (rcErr: any) {
+          console.warn(`[notif-case] ⚠️ خطأ في معالجة ${rc.caseNumber}:`, rcErr.message);
+        }
+      }
+    }
+  }
+
   return {
     procedures_saved: procedures.length,
     opponents_saved: allPartiesToSave?.length ?? partiesRaw.length,
@@ -847,6 +1037,7 @@ export async function saveScraperResult(
     department,
     national_number: nationalNumber,
     last_judgment: lastJudgment,
+    notification_cases_linked: notificationCasesLinked,
   };
 }
 

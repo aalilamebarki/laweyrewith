@@ -61,8 +61,14 @@ router.get("/cases/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const row = await dbSelectOne(
-      `SELECT c.*, json_build_object('full_name', cl.full_name, 'phone', cl.phone, 'email', cl.email, 'cin', cl.cin, 'address', cl.address) as clients
-       FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+      `SELECT c.*,
+              json_build_object('full_name', cl.full_name, 'phone', cl.phone, 'email', cl.email, 'cin', cl.cin, 'address', cl.address) as clients,
+              CASE WHEN c.linked_case_id IS NOT NULL THEN
+                json_build_object('id', lc.id, 'case_number', lc.case_number, 'case_type', lc.case_type, 'court', lc.court, 'status', lc.status, 'title', lc.title)
+              ELSE NULL END as linked_case
+       FROM cases c
+       LEFT JOIN clients cl ON cl.id = c.client_id
+       LEFT JOIN cases lc ON lc.id = c.linked_case_id
        WHERE c.id = $1 AND c.assigned_to = $2`,
       [req.params.id, userId]
     );

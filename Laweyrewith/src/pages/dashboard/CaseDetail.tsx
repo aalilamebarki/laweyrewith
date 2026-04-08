@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
 import CaseRequestsTab from '@/components/cases/CaseRequestsTab';
-import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP } from '@/lib/court-mapping';
+import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP, isNotificationCode } from '@/lib/court-mapping';
 
 const getSessionStatus = (dateStr: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -118,6 +118,18 @@ const CaseDetail = () => {
   const [activeTab, setActiveTab] = useState('info');
   // IDs الموكلين الحقيقيين كما حددهم المحامي في تبويب الأطراف
   const [clientPartyIds, setClientPartyIds] = useState<Set<string>>(new Set());
+
+  // ── هل هذا ملف تبليغي؟ ──────────────────────────────────────────
+  const isNotificationCase = useMemo(() => {
+    if (!caseData) return false;
+    const cn = (caseData as any).case_number || '';
+    const code = parseCaseNumber(cn).code;
+    if (code && isNotificationCode(code)) return true;
+    const ct = (caseData as any).case_type || '';
+    return ct.includes('تبليغ');
+  }, [caseData]);
+
+  const linkedCase = useMemo(() => (caseData as any)?.linked_case || null, [caseData]);
 
   // ── إدارة الموكل (تعديل / تغيير / فصل) ──────────────────────────
   const [clientEditOpen, setClientEditOpen] = useState(false);
@@ -610,10 +622,12 @@ const CaseDetail = () => {
             <Scale className="h-3.5 w-3.5 hidden sm:block" />
             الأطراف {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="flex-1 text-xs py-2 gap-1">
-            <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
-            الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
-          </TabsTrigger>
+          {!isNotificationCase && (
+            <TabsTrigger value="sessions" className="flex-1 text-xs py-2 gap-1">
+              <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
+              الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="procedures" className="flex-1 text-xs py-2 gap-1">
             <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
             محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
@@ -630,6 +644,61 @@ const CaseDetail = () => {
 
         {/* ────────── TAB: تفاصيل ────────── */}
         <TabsContent value="info" className="mt-4 space-y-4">
+
+          {/* ── بطاقة الملف الأصلي (للملفات التبليغية) ── */}
+          {isNotificationCase && (
+            <Card className="border-amber-400 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700">
+              <CardHeader className="pb-2 pt-3 px-4">
+                <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300" dir="rtl">
+                  <span className="text-base">📬</span>
+                  ملف تبليغي
+                  {linkedCase && (
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-xs text-amber-700 dark:text-amber-400 underline mr-2"
+                      onClick={() => navigate(`/dashboard/cases/${linkedCase.id}`)}
+                    >
+                      ← الملف الأصلي: {linkedCase.case_number}
+                    </Button>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              {linkedCase && (
+                <CardContent className="px-4 pb-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" dir="rtl">
+                    <div>
+                      <p className="text-muted-foreground">رقم الملف الأصلي</p>
+                      <p className="font-medium">{linkedCase.case_number}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">نوع القضية</p>
+                      <p className="font-medium">{linkedCase.case_type || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">المحكمة</p>
+                      <p className="font-medium">{linkedCase.court || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">الحالة</p>
+                      <p className="font-medium">{linkedCase.status === 'active' ? 'نشط' : linkedCase.status === 'closed' ? 'مغلق' : linkedCase.status || '—'}</p>
+                    </div>
+                  </div>
+                </CardContent>
+              )}
+              <CardContent className="px-4 pb-3 pt-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs border-amber-400 text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:border-amber-700"
+                  onClick={() => navigate('/dashboard/legal-deadlines')}
+                >
+                  ⏳ عرض الآجال القانونية المرتبطة
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
             {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
