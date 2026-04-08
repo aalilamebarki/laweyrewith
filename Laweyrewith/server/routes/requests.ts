@@ -79,15 +79,6 @@ const VALID_EMPTY_FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes
   <w:p><w:pPr><w:jc w:val="center"/></w:pPr></w:p>
 </w:ftr>`;
 
-const STAR_FOOTER_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:p>
-    <w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-    <w:r><w:rPr><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>
-      <w:t xml:space="preserve">${"*".repeat(45)}</w:t>
-    </w:r>
-  </w:p>
-</w:ftr>`;
 
 const DOCX_OPTIONS = {
   orientation: "portrait",
@@ -1437,63 +1428,14 @@ router.post("/generate", async (req, res) => {
             ? bodyHtmlToDocxXml(bodyHtmlContent)
             : "";
 
-          // ── إدراج بانر الأمان (النجوم) في الفوتر ──────────────────────────────
-          lhZip.file("word/footer2.xml", STAR_FOOTER_XML);
+          const starLine = buildStarSeparatorXml();
 
-          const relsEntry = lhZip.file("word/_rels/document.xml.rels");
-          if (relsEntry) {
-            let relsXml = await relsEntry.async("text");
-            if (!relsXml.includes("footer2.xml")) {
-              relsXml = relsXml.replace(
-                "</Relationships>",
-                `<Relationship Id="rIdStarFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/></Relationships>`
-              );
-              lhZip.file("word/_rels/document.xml.rels", relsXml);
-            }
-          }
-
-          // ── إضافة مرجع الفوتر في sectPr ──────────────────────────────────────
-          let finalSectPr = sectPr;
-          if (!finalSectPr.includes("rIdStarFooter")) {
-            finalSectPr = finalSectPr.replace(
-              "<w:sectPr",
-              `<w:sectPr`
-            );
-            if (finalSectPr.includes("</w:sectPr>")) {
-              finalSectPr = finalSectPr.replace(
-                "</w:sectPr>",
-                `<w:footerReference w:type="default" r:id="rIdStarFooter"/></w:sectPr>`
-              );
-            }
-          }
-
-          // ── إضافة xmlns:r إن لم يكن موجوداً ──────────────────────────────────
-          if (!docXml.includes("xmlns:r=")) {
-            docXml = docXml.replace(
-              "<w:document",
-              `<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
-            );
-          }
-
-          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + فقرات ──────────────
+          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${titleXml}${subjectXml}${bodyXml}${emptyPara}${finalSectPr}$2`
+            `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${sectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
-
-          // ── تحديث [Content_Types].xml ────────────────────────────────────────
-          const ctEntry = lhZip.file("[Content_Types].xml");
-          if (ctEntry) {
-            let ctXml = await ctEntry.async("text");
-            if (!ctXml.includes("footer2.xml")) {
-              ctXml = ctXml.replace(
-                "</Types>",
-                `<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
-              );
-              lhZip.file("[Content_Types].xml", ctXml);
-            }
-          }
         }
         buffer = await lhZip.generateAsync({
           type: "nodebuffer",
