@@ -719,16 +719,12 @@ function buildRequestHtml(
 </head>
 <body>
 <div class="page">
-
-${!hasTemplate && lawyerName ? `
-<div class="letterhead">
+${!hasTemplate && lawyerName ? `<div class="letterhead">
   <p class="lh-name">الأستاذ ${lawyerName}</p>
   <p class="lh-bar">${barLine}</p>
   ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
   ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
-</div>` : ""}
-
-<div class="info-box ${hasTemplate ? "info-box-right" : "info-box-left"}">
+</div>` : ""}<div class="info-box ${hasTemplate ? "info-box-right" : "info-box-left"}">
   <p><u><strong>المرجع</strong></u>: ${ref}</p>
   ${d.caseType   ? `<p><u><strong>ملف</strong></u>: ${d.caseType}</p>` : ""}
   ${d.caseNumber ? `<p><u><strong>عدد</strong></u>: ${d.caseNumber}</p>` : ""}
