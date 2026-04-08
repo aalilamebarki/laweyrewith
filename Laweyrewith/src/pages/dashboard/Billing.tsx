@@ -592,7 +592,7 @@ const Billing = () => {
                                 )}
                               </div>
                             ) : (
-                              <p className="text-xs font-medium" dir="ltr">{caseNums}</p>
+                              <p className="text-xs font-medium case-number-rtl">{caseNums}</p>
                             )}
                           </div>
                         )}

@@ -57,7 +57,7 @@ function ExpandedRow({ row }: { row: AuditRow }) {
           <Detail label="الموكل (ع)"   value={row.client_name_ar ?? '—'} />
           <Detail label="Nom (Fr)"      value={row.client_name_fr ?? '—'} />
           <Detail label="CIN"           value={row.client_cin ?? '—'} mono />
-          <Detail label="رقم الملف"    value={row.case_number ?? '—'} />
+          <Detail label="رقم الملف"    value={row.case_number ?? '—'} mono rtl />
         </div>
         <div className="space-y-2">
           <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">التوثيق</p>
@@ -97,11 +97,11 @@ function ExpandedRow({ row }: { row: AuditRow }) {
   );
 }
 
-function Detail({ label, value, mono, small }: { label: string; value: string; mono?: boolean; small?: boolean }) {
+function Detail({ label, value, mono, small, rtl }: { label: string; value: string; mono?: boolean; small?: boolean; rtl?: boolean }) {
   return (
     <div className="flex gap-2 items-start">
       <span className="text-muted-foreground shrink-0 w-28">{label}:</span>
-      <span className={`${mono ? 'font-mono' : ''} ${small ? 'text-xs' : ''} text-foreground break-all`}>{value}</span>
+      <span className={`${mono ? 'font-mono' : ''} ${small ? 'text-xs' : ''} ${rtl ? 'case-number-rtl' : ''} text-foreground break-all`}>{value}</span>
     </div>
   );
 }

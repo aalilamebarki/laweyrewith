@@ -108,7 +108,11 @@ const UpcomingDeadlinesWidget = () => {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-foreground truncate">{d.deadline_type}</p>
                     <p className="text-[10px] text-muted-foreground truncate">
-                      {caseRef?.title ?? caseRef?.case_number ?? '—'}
+                      {caseRef?.title
+                        ? caseRef.title
+                        : caseRef?.case_number
+                          ? <span className="case-number-rtl font-mono">{caseRef.case_number}</span>
+                          : '—'}
                       {d.notes ? ` · ${d.notes}` : ''}
                     </p>
                   </div>

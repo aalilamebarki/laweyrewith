@@ -147,8 +147,9 @@
   }
 
   .case-number-rtl {
-    direction: ltr;
+    direction: rtl;
     unicode-bidi: isolate;
+    text-align: right;
   }
 
   /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */
