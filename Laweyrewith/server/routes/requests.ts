@@ -545,7 +545,6 @@ function buildInfoBoxDocxXml(
   const COL_VAL = 1800; // عمود القيمة
   const COL_FR  = 1200; // عمود التسمية الفرنسية
   const SZ = "22";      // حجم الخط (11pt)
-  const FONT = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
   const NO_BORDER =
     '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
     '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
@@ -557,7 +556,7 @@ function buildInfoBoxDocxXml(
     const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
       `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="${align}"/><w:spacing w:before="20" w:after="20"/></w:pPr>` +
-      `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
+      `<w:r><w:rPr>${boldEl}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
 
@@ -588,7 +587,6 @@ function buildInfoBoxDocxXml(
 }
 
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
-  const FONT_AR = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
   const SZ_TITLE = "32";
   const isAppeal = /استئناف|النقض/i.test(courtName);
   let displayTitle = recipientTitle;
@@ -601,20 +599,19 @@ function buildRequestTitleXml(recipientTitle: string, courtName: string): string
   const line2 = courtName || "";
 
   let xml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
-    `<w:r><w:rPr><w:b/><w:bCs/>${FONT_AR}<w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>` +
+    `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>` +
     `<w:t xml:space="preserve">${escXml(line1)}</w:t></w:r></w:p>`;
 
   if (line2) {
     xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
-      `<w:r><w:rPr><w:b/><w:bCs/>${FONT_AR}<w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>` +
+      `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>` +
       `<w:t xml:space="preserve">${escXml(line2)}</w:t></w:r></w:p>`;
   }
 
   return xml;
 }
 
-function bodyHtmlToDocxXml(html: string, lawyerName: string): string {
-  const FONT = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
+function bodyHtmlToDocxXml(html: string): string {
   const SZ = "28";
 
   function convertRuns(content: string): string {
@@ -627,7 +624,7 @@ function bodyHtmlToDocxXml(html: string, lawyerName: string): string {
       if (!text) return '';
       const bold = isBold ? '<w:b/><w:bCs/>' : '';
       const underline = isUnderline ? '<w:u w:val="single"/>' : '';
-      return `<w:r><w:rPr>${bold}${underline}${FONT}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
+      return `<w:r><w:rPr>${bold}${underline}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
         `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r>`;
     }).join('');
   }
@@ -653,21 +650,17 @@ function bodyHtmlToDocxXml(html: string, lawyerName: string): string {
     xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:spacing w:before="60" w:after="60"/></w:pPr></w:p>`;
   }
 
-  if (lawyerName) {
-    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
-      `<w:r><w:rPr><w:b/><w:bCs/>${FONT}<w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
-      `<w:t xml:space="preserve">${escXml(lawyerName)}</w:t></w:r></w:p>`;
-  }
+  xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
+    `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/><w:u w:val="single"/></w:rPr>` +
+    `<w:t xml:space="preserve">تحت سائر التحفظات</w:t></w:r></w:p>`;
 
   return xml;
 }
 
 function buildStarSeparatorXml(): string {
-  const stars = "★".repeat(1) + " " + "*".repeat(70);
-  const FONT_TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr>${FONT_TNR}<w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
-    `<w:t xml:space="preserve">${"*".repeat(75)}</w:t></w:r></w:p>`;
+    `<w:r><w:rPr><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
+    `<w:t xml:space="preserve">${"*".repeat(45)}</w:t></w:r></w:p>`;
 }
 
 // ─── mergeWithLetterhead ─────────────────────────────────────────────────────
@@ -1423,9 +1416,8 @@ router.post("/generate", async (req, res) => {
 
           // ── سطر الموضوع أسفل الجدول والعنوان ────────────────────────────────
           const subjectText = `الموضوع : ${meta.subject}`;
-          const FONT_SUBJ = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
           const subjectXml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="100"/></w:pPr>` +
-            `<w:r><w:rPr><w:b/><w:bCs/>${FONT_SUBJ}<w:rtl/><w:sz w:val="32"/><w:szCs w:val="32"/><w:u w:val="single"/></w:rPr>` +
+            `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="32"/><w:szCs w:val="32"/><w:u w:val="single"/></w:rPr>` +
             `<w:t xml:space="preserve">${escXml(subjectText)}</w:t></w:r></w:p>`;
 
           // ── فقرات الطلب من bodyTemplate ────────────────────────────────────────
@@ -1433,7 +1425,7 @@ router.post("/generate", async (req, res) => {
             ? meta.bodyTemplate(finalPrefill, extras)
             : "";
           const bodyXml = bodyHtmlContent
-            ? bodyHtmlToDocxXml(bodyHtmlContent, finalPrefill.lawyerName || "")
+            ? bodyHtmlToDocxXml(bodyHtmlContent)
             : "";
 
           // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
