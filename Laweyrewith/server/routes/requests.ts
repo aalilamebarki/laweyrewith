@@ -32,7 +32,12 @@ export type RequestType =
   | "execute_judgment"
   | "provisional_registration"
   | "additional_time"
-  | "copy_judgment";
+  | "copy_judgment"
+  | "cert_no_appeal_opposition"
+  | "cert_no_appeal_cassation"
+  | "cert_judgment_ruling"
+  | "cert_case_status"
+  | "cert_appeals_status";
 
 interface RequestMeta {
   label: string;
@@ -923,6 +928,92 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       if (copyTypes.length === 0) copyTypes.push("نسخة عادية");
 
       return `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير التكرم بتمكيننا من <strong>${copyTypes.join(" و")}</strong> من الحكم${jNum ? ` رقم <strong>${jNum}</strong>` : ""} الصادر بتاريخ <strong>${jDate}</strong>.</p>`;
+    },
+  },
+
+  cert_no_appeal_opposition: {
+    label: "طلب شهادة بعدم الطعن بالتعرض أو الاستئناف",
+    subject: "الحصول على شهادة بعدم الطعن بالتعرض أو الاستئناف",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
+      const lines: string[] = [];
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      return lines.join("\n");
+    },
+  },
+
+  cert_no_appeal_cassation: {
+    label: "طلب شهادة بعدم الطعن بالنقض",
+    subject: "الحصول على شهادة بعدم الطعن بالنقض",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
+      const lines: string[] = [];
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      return lines.join("\n");
+    },
+  },
+
+  cert_judgment_ruling: {
+    label: "طلب شهادة ضبطية بمنطوق حكم",
+    subject: "الحصول على شهادة ضبطية بمنطوق حكم",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d, extras) {
+      const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
+      const lines: string[] = [];
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بمنطوق الحكم الصادر في الملف المذكور.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      return lines.join("\n");
+    },
+  },
+
+  cert_case_status: {
+    label: "طلب شهادة ضبطية بوضعية الملف",
+    subject: "الحصول على شهادة ضبطية بوضعية الملف",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d) {
+      const lines: string[] = [];
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية الملف المذكور.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      return lines.join("\n");
+    },
+  },
+
+  cert_appeals_status: {
+    label: "طلب شهادة ضبطية بوضعية استئنافات الملف",
+    subject: "الحصول على شهادة ضبطية بوضعية استئنافات الملف",
+    recipientTitle: "رئيس كتابة الضبط",
+    recipientType: "administrative",
+    bodyTemplate(d) {
+      const lines: string[] = [];
+      lines.push(
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+      );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية استئنافات الملف المذكور.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      return lines.join("\n");
     },
   },
 };

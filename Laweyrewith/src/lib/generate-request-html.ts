@@ -37,7 +37,12 @@ type RequestType =
   | 'execute_judgment'
   | 'provisional_registration'
   | 'additional_time'
-  | 'copy_judgment';
+  | 'copy_judgment'
+  | 'cert_no_appeal_opposition'
+  | 'cert_no_appeal_cassation'
+  | 'cert_judgment_ruling'
+  | 'cert_case_status'
+  | 'cert_appeals_status';
 
 interface Opponent { name: string; role?: string; address?: string; }
 
@@ -83,6 +88,11 @@ const REQUEST_TITLES: Record<RequestType, string> = {
   provisional_registration: 'طلب تقييد احتياطي',
   additional_time: 'طلب مهلة إضافية',
   copy_judgment: 'طلب نسخة حكم',
+  cert_no_appeal_opposition: 'طلب شهادة بعدم الطعن بالتعرض أو الاستئناف',
+  cert_no_appeal_cassation: 'طلب شهادة بعدم الطعن بالنقض',
+  cert_judgment_ruling: 'طلب شهادة ضبطية بمنطوق حكم',
+  cert_case_status: 'طلب شهادة ضبطية بوضعية الملف',
+  cert_appeals_status: 'طلب شهادة ضبطية بوضعية استئنافات الملف',
 };
 
 const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> = {
@@ -92,6 +102,11 @@ const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> 
   provisional_registration: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
   additional_time: { prefix: 'السيد رئيس', suffix: '' },
   copy_judgment: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  cert_no_appeal_opposition: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  cert_no_appeal_cassation: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  cert_judgment_ruling: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  cert_case_status: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  cert_appeals_status: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
 };
 
 function buildRecipient(type: RequestType, court: string): string {
@@ -212,7 +227,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const guilloche = guillochePattern(`${ACCENT}18`);
 
   const extras = data.extras ?? {};
-  const isJudgmentType = ['notify_judgment', 'execute_judgment', 'copy_judgment'].includes(data.requestType);
+  const isJudgmentType = ['notify_judgment', 'execute_judgment', 'copy_judgment', 'cert_no_appeal_opposition', 'cert_no_appeal_cassation', 'cert_judgment_ruling'].includes(data.requestType);
   const judgmentDate = isJudgmentType ? formatDateArLong(extras.judgmentDate || data.lastJudgmentDate) : '';
   const judgmentNumber = data.lastJudgmentNumber || extras.judgmentNumber || '';
 
@@ -459,6 +474,16 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
     ? `<span style="font-weight:700; color:${NAVY};">منحنا مهلة إضافية قصد الاطلاع على وثائق الملف وإعداد الدفاع.</span>`
     : data.requestType === 'copy_judgment'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تمكيننا من ${esc(copyTypes.join(' و'))} من الحكم المذكور.</span>`
+    : data.requestType === 'cert_no_appeal_opposition'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</span>`
+    : data.requestType === 'cert_no_appeal_cassation'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</span>`
+    : data.requestType === 'cert_judgment_ruling'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة ضبطية بمنطوق الحكم الصادر في الملف المذكور.</span>`
+    : data.requestType === 'cert_case_status'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة ضبطية بوضعية الملف المذكور.</span>`
+    : data.requestType === 'cert_appeals_status'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة ضبطية بوضعية استئنافات الملف المذكور.</span>`
     : `العمل على <span style="font-weight:700; color:${NAVY};">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
   }
 </div>

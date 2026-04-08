@@ -1,6 +1,6 @@
 /**
  * CaseRequestsTab — تبويب الطلبات القانونية
- * يُولِّد ملفات Word لـ 6 أنواع من الطلبات القانونية لدى المحامين المغاربة
+ * يُولِّد ملفات Word لـ 11 نوعاً من الطلبات القانونية لدى المحامين المغاربة
  */
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +22,7 @@ import {
 import {
   FileDown, Scale, Bell, Gavel, BookLock, Clock, Copy,
   Loader2, ChevronLeft, FileText, Eye, Printer,
+  ShieldCheck, ShieldX, FileSearch, FolderSearch, FolderUp,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
@@ -37,7 +38,12 @@ type RequestType =
   | "execute_judgment"
   | "provisional_registration"
   | "additional_time"
-  | "copy_judgment";
+  | "copy_judgment"
+  | "cert_no_appeal_opposition"
+  | "cert_no_appeal_cassation"
+  | "cert_judgment_ruling"
+  | "cert_case_status"
+  | "cert_appeals_status";
 
 interface PrefillData {
   caseNumber: string;
@@ -169,6 +175,57 @@ const REQUEST_CARDS: RequestCard[] = [
         ],
       },
     ],
+  },
+  {
+    type: "cert_no_appeal_opposition",
+    label: "شهادة بعدم التعرض/الاستئناف",
+    description: "طلب شهادة بعدم الطعن بالتعرض أو الاستئناف",
+    icon: ShieldCheck,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-emerald-600",
+    extraFields: [
+      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+    ],
+  },
+  {
+    type: "cert_no_appeal_cassation",
+    label: "شهادة بعدم النقض",
+    description: "طلب شهادة بعدم الطعن بالتعرض أو النقض",
+    icon: ShieldX,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-cyan-600",
+    extraFields: [
+      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+    ],
+  },
+  {
+    type: "cert_judgment_ruling",
+    label: "شهادة بمنطوق حكم",
+    description: "طلب شهادة ضبطية بمنطوق حكم صادر",
+    icon: FileSearch,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-indigo-600",
+    extraFields: [
+      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+    ],
+  },
+  {
+    type: "cert_case_status",
+    label: "شهادة بوضعية الملف",
+    description: "طلب شهادة ضبطية بوضعية الملف",
+    icon: FolderSearch,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-amber-600",
+    extraFields: [],
+  },
+  {
+    type: "cert_appeals_status",
+    label: "شهادة بوضعية الاستئنافات",
+    description: "طلب شهادة ضبطية بوضعية استئنافات الملف",
+    icon: FolderUp,
+    recipient: "رئيس كتابة الضبط",
+    color: "text-rose-600",
+    extraFields: [],
   },
 ];
 
