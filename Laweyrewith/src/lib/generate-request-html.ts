@@ -398,10 +398,12 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </div>
 
 <!-- ══════════════ DECORATIVE LINE ══════════════ -->
-<div style="display:flex; align-items:center; margin:18px 0 20px 0;">
-  <div style="flex:1; height:1px; background:${BORDER};"></div>
-  <div style="margin:0 12px; color:${ACCENT}; font-size:10px;">&#9670;</div>
-  <div style="flex:1; height:1px; background:${BORDER};"></div>
+<div style="display:flex; align-items:center; margin:18px 0 20px 0; direction:ltr;">
+  <div style="flex:1; height:0; border-top:1px dashed ${ACCENT};"></div>
+  <div style="margin:0 8px; color:${ACCENT}; font-size:11px; line-height:1;">&#10041;</div>
+  <div style="flex:1; height:0; border-top:1px solid ${ACCENT};"></div>
+  <div style="margin:0 8px; color:${NAVY}; font-size:9px; line-height:1;">&#9876;</div>
+  <div style="flex:1; height:0; border-top:1px dashed ${ACCENT};"></div>
 </div>
 
 <!-- ══════════════ BODY — فقرات الطلب ══════════════ -->
