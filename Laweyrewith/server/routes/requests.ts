@@ -567,7 +567,7 @@ function buildInfoBoxDocxXml(
   const rowsXml = rows.map(([ar, val, fr]) =>
     `<w:tr>` +
     cell(ar,  COL_AR,  "right",  true,  true)  +
-    cell(val, COL_VAL, "right",  false, true)  +
+    cell(val, COL_VAL, "center", false, true)  +
     cell(fr,  COL_FR,  "left",   true,  false) +
     `</w:tr>`
   ).join("\n");
