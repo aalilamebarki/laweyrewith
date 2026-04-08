@@ -557,7 +557,7 @@ function buildInfoBoxDocxXml(
     const rtlRun  = rtl ? "<w:rtl/>"  : "";
     const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
-      `<w:p><w:pPr>${bidiPr}<w:jc w:val="${align}"/><w:spacing w:before="0" w:after="40"/></w:pPr>` +
+      `<w:p><w:pPr>${bidiPr}<w:spacing w:before="0" w:after="40"/><w:ind w:left="0" w:right="0"/><w:jc w:val="${align}"/></w:pPr>` +
       `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
