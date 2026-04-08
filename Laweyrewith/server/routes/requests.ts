@@ -705,13 +705,15 @@ function buildRequestHtml(
     .lh-bar     { font-size: 11pt; margin: 3pt 0; }
     .lh-address { font-size: 10pt; margin: 2pt 0; }
     .lh-contact { font-size: 10pt; margin: 2pt 0; direction: ltr; }
-    .info-tbl { width: auto; border-collapse: collapse; font-size: 10.5pt; }
+    .info-tbl { width: auto; border-collapse: collapse; font-size: 10.5pt; float: right; margin-left: 14pt; margin-top: 0; }
     .info-tbl td { border: 1px solid #555; padding: 3pt 6pt; vertical-align: middle; }
     .info-tbl .ar  { text-align: right; font-weight: bold; background: #f5f5f5; white-space: nowrap; }
-    .info-tbl .val { text-align: center; }
+    .info-tbl .val { text-align: center; white-space: nowrap; }
     .info-tbl .fr  { text-align: left; direction: ltr; color: #444; white-space: nowrap; }
-    .info-float-right { float: right; margin-left: 12pt; margin-bottom: 8pt; }
-    .info-float-left  { float: left;  margin-right: 12pt; margin-bottom: 8pt; }
+    .title-block { float: left; text-align: right; margin-top: 0; }
+    .title-block p { margin: 0; padding: 0; }
+    .title-to   { font-size: 11pt; font-weight: bold; }
+    .title-name { font-size: 13pt; font-weight: bold; }
     .clearfix::after { content: ""; display: table; clear: both; }
     @media print {
       @page { size: A4 portrait; margin: 2cm; }
@@ -727,7 +729,7 @@ function buildRequestHtml(
   ${addressLine ? `<p class="lh-address">${addressLine}</p>` : ""}
   ${contactLine ? `<p class="lh-contact">${contactLine}</p>` : ""}
 </div>` : ""}
-<table class="info-tbl ${hasTemplate ? "info-float-right" : "info-float-left"}">
+<table class="info-tbl">
   <tr><td class="ar">المرجع</td><td class="val">${escXml(ref)}</td><td class="fr">Réf.</td></tr>
   ${d.caseType   ? `<tr><td class="ar">نوع الملف</td><td class="val">${escXml(d.caseType)}</td><td class="fr">Type</td></tr>` : ""}
   ${d.caseNumber ? `<tr><td class="ar">عدد الملف</td><td class="val">${escXml(d.caseNumber)}</td><td class="fr">N° Dossier</td></tr>` : ""}
@@ -737,11 +739,12 @@ function buildRequestHtml(
     ? `<tr><td class="ar">حكم بتاريخ</td><td class="val">${formatDateAr(d.lastJudgmentDate)}</td><td class="fr">Jugement du</td></tr>${d.lastJudgmentNumber ? `<tr><td class="ar">رقم الحكم</td><td class="val">${escXml(d.lastJudgmentNumber)}</td><td class="fr">N° Jugement</td></tr>` : ""}`
     : ""}
 </table>
+<div class="title-block">
+  <p class="title-to">طلب مرفوع إلى</p>
+  <p class="title-name">${escXml(meta.recipientTitle)}${courtName ? `<br/>لدى ${escXml(courtName)}` : ""}</p>
+</div>
 <div class="clearfix"></div>
-
-<p style="text-align:center; font-weight:bold; font-size:14pt">طلب إلى ${meta.recipientTitle}${courtName ? ` / لدى ${courtName}` : ""}</p>
 <br/>
-
 <p style="text-align:center; font-weight:bold; text-decoration:underline"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
 <br/>
 
