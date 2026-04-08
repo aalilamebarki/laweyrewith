@@ -553,10 +553,9 @@ function buildInfoBoxDocxXml(
     '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
 
   function cell(text: string, width: number, align: "right"|"left"|"center", bold: boolean, rtl: boolean): string {
-    const bidiPr  = rtl ? "<w:bidi/>" : "";
+    const bidiPr  = rtl ? "<w:bidi/>" : '<w:bidi w:val="0"/>';
     const rtlRun  = rtl ? "<w:rtl/>"  : "";
     const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
-    // <w:bidi/> يجب أن يأتي قبل <w:jc/> في pPr حسب مخطط OOXML
     return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
       `<w:p><w:pPr>${bidiPr}<w:jc w:val="${align}"/><w:spacing w:before="0" w:after="40"/></w:pPr>` +
       `<w:r><w:rPr>${boldEl}${FONT}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
