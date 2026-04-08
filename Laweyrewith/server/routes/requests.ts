@@ -590,7 +590,14 @@ function buildInfoBoxDocxXml(
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
   const FONT_AR = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
   const SZ_TITLE = "28";
-  const line1 = `طلب مرفوع إلى السيد ${recipientTitle}`;
+  const isAppeal = /استئناف|النقض/i.test(courtName);
+  let displayTitle = recipientTitle;
+  if (isAppeal && recipientTitle === "رئيس المحكمة") {
+    displayTitle = "الرئيس الأول لمحكمة الاستئناف";
+  } else if (isAppeal && recipientTitle === "رئيس كتابة الضبط") {
+    displayTitle = "رئيس كتابة الضبط بمحكمة الاستئناف";
+  }
+  const line1 = `طلب مرفوع إلى السيد ${displayTitle}`;
   const line2 = courtName || "";
 
   let xml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
