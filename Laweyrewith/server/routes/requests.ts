@@ -737,9 +737,9 @@ function bodyHtmlToDocxXml(html: string): string {
 }
 
 function buildStarSeparatorXml(): string {
-  const stars = "*".repeat(63);
-  return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="both"/><w:spacing w:before="120" w:after="120"/><w:ind w:left="0" w:right="0"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="32"/><w:szCs w:val="32"/><w:spacing w:val="20"/></w:rPr>` +
+  const stars = "*".repeat(45);
+  return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
@@ -1556,6 +1556,36 @@ router.post("/generate", async (req, res) => {
                 `<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
               );
               lhZip.file("[Content_Types].xml", ctXml);
+            }
+          }
+
+          // ── إعدادات التوافق لحماية التنسيق عبر الأنظمة ──────────────────────
+          const compatXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+  <w:compat>
+    <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
+    <w:compatSetting w:name="doNotExpandShiftReturn" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>
+  </w:compat>
+  <w:embedTrueTypeFonts/>
+  <w:saveSubsetFonts/>
+</w:settings>`;
+          const existingSettings = lhZip.file("word/settings.xml");
+          if (existingSettings) {
+            let settXml = await existingSettings.async("text");
+            if (!settXml.includes("<w:embedTrueTypeFonts")) {
+              settXml = settXml.replace("</w:settings>", "<w:embedTrueTypeFonts/><w:saveSubsetFonts/></w:settings>");
+              lhZip.file("word/settings.xml", settXml);
+            }
+          } else {
+            lhZip.file("word/settings.xml", compatXml);
+            const ctE2 = lhZip.file("[Content_Types].xml");
+            if (ctE2) {
+              let ct2 = await ctE2.async("text");
+              if (!ct2.includes("settings.xml")) {
+                ct2 = ct2.replace("</Types>", `<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>`);
+                lhZip.file("[Content_Types].xml", ct2);
+              }
             }
           }
 
