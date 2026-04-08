@@ -1216,13 +1216,14 @@ router.post("/preview", async (req, res) => {
 // ── POST /api/requests/generate ──────────────────────────────────────────────
 router.post("/generate", async (req, res) => {
   const userId = (req as any).user!.userId;
-  const { caseId, requestType, prefillData, extras = {}, letterheadId, templateBase64 } = req.body as {
+  const { caseId, requestType, prefillData, extras = {}, letterheadId, templateBase64, bodyHtml } = req.body as {
     caseId: string;
     requestType: RequestType;
     prefillData: PrefillData;
     extras: Record<string, string>;
     letterheadId?: string;
     templateBase64?: string;
+    bodyHtml?: string;
   };
 
   if (!caseId || !requestType || !REQUEST_META[requestType]) {
@@ -1270,11 +1271,11 @@ router.post("/generate", async (req, res) => {
 
     let buffer: Buffer;
 
-    // ── جسم الطلب: HTML موحَّد لكلا الحالتين (مع/بدون رأسية) ──────────────
-    // hasTemplate=true يُسقط قسم الترويسة من HTML (الترويسة تأتي من القالب .docx)
+    // ── جسم الطلب: يُفضَّل HTML الوارد من الواجهة (wordMode) لمطابقة شكل PDF ──
+    // وإلا يُولَّد من buildRequestHtml كاحتياط
     const hasTemplate = !!templateBuf;
-    const htmlBody = buildRequestHtml(meta, finalPrefill, extras, hasTemplate);
-    const htmlForDocx = htmlBody
+    const rawHtml = bodyHtml || buildRequestHtml(meta, finalPrefill, extras, hasTemplate);
+    const htmlForDocx = rawHtml
       .replace(/<style[\s\S]*?<\/style>/gi, "")
       .replace(/(<t[dh][^>]*?style="[^"]*?)width\s*:\s*\d+(\.\d+)?%\s*;?\s*/gi, "$1");
 

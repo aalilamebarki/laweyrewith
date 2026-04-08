@@ -78,6 +78,7 @@ export interface RequestHtmlData {
   nextSessionDate?: string;
   nextSessionRoom?: string;
   lastJudgmentDate?: string;
+  wordMode?: boolean;
   lastJudgmentNumber?: string;
   clientName: string;
   clientRole: string;
@@ -246,7 +247,8 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const sessionValid = rawSession && new Date(rawSession) >= today;
   const nextSessionDate = sessionValid ? rawSession : '';
 
-  const guilloche = guillochePattern(`${ACCENT}18`);
+  const wordMode = !!data.wordMode;
+  const guilloche = wordMode ? '' : guillochePattern(`${ACCENT}18`);
 
   const extras = data.extras ?? {};
   const isJudgmentType = ['notify_judgment', 'execute_judgment', 'copy_judgment', 'cert_no_appeal_opposition', 'cert_no_appeal_cassation', 'cert_judgment_ruling'].includes(data.requestType);
@@ -282,13 +284,18 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const GROUP_B: RequestType[] = ['notify_judgment', 'execute_judgment'];
   const GROUP_C: RequestType[] = ['copy_judgment', 'cert_judgment_ruling', 'cert_no_appeal_opposition', 'cert_no_appeal_cassation', 'cert_appeals_status'];
 
-  // ── QR + Security seal ───────────────────────────────────────────────────────
-  const QRCode    = (await import('qrcode')).default;
-  const sealInput = { invoice_number: data.caseNumber, amount: 0, signature_uuid: data.internalRef || data.caseNumber, created_at: data.date };
-  const seal      = await computeSecuritySeal(sealInput);
-  const sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
-  const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/cases`;
-  const qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
+  // ── QR + Security seal (PDF only — skipped in wordMode) ─────────────────────
+  let seal = '';
+  let sealQrUrl = '';
+  let qrDataUrl = '';
+  if (!wordMode) {
+    const QRCode = (await import('qrcode')).default;
+    const sealInput = { invoice_number: data.caseNumber, amount: 0, signature_uuid: data.internalRef || data.caseNumber, created_at: data.date };
+    seal      = await computeSecuritySeal(sealInput);
+    sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
+    const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/cases`;
+    qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
+  }
 
   const infoRowsData: { label: string; val: string; bold?: boolean }[] = [];
   if (data.clientName) infoRowsData.push({ label: 'الموكِّل', val: `${data.clientName}${data.clientRole ? ` (${data.clientRole})` : ''}`, bold: true });
@@ -366,9 +373,9 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
       -webkit-font-smoothing:antialiased;
     }
     #doc {
-      width:210mm; max-height:271mm; min-height:271mm; padding:10mm 14mm 38mm 14mm; overflow:hidden;
+      width:210mm; ${wordMode ? 'padding:6mm 14mm 10mm 14mm;' : `max-height:271mm; min-height:271mm; padding:10mm 14mm 38mm 14mm; overflow:hidden;
       background-image: url("${guilloche}");
-      background-size: cover; background-repeat: no-repeat;
+      background-size: cover; background-repeat: no-repeat;`}
       position: relative;
     }
     #security-footer {
@@ -385,7 +392,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 <body>
 <div id="doc">
 
-<!-- ══════════════ HEADER — lawyer info + icon ══════════════ -->
+${wordMode ? '' : `<!-- ══════════════ HEADER — lawyer info + icon ══════════════ -->
 <table width="100%" cellspacing="0" cellpadding="0">
   <tr>
     <td width="38%" style="text-align:right; vertical-align:top; padding-bottom:6px;">
@@ -409,7 +416,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </table>
 
 <!-- ══════════════ ACCENT SEPARATOR ══════════════ -->
-<div style="border-top:2px solid ${ACCENT}; margin-bottom:8px;"></div>
+<div style="border-top:2px solid ${ACCENT}; margin-bottom:8px;"></div>`}
 
 <!-- ══════════════ DATE — right-aligned ══════════════ -->
 <div style="text-align:left; direction:rtl; margin-bottom:10px;">
@@ -661,7 +668,7 @@ ${extras.notes ? `
 
 </div><!-- #doc -->
 
-<!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
+${wordMode ? '' : `<!-- ══════════════ FIXED SECURITY FOOTER ══════════════ -->
 <div id="security-footer">
   <!-- Security bar -->
   <div style="border:2px solid ${ACCENT}; border-radius:8px; background:${WHITE}; box-shadow:0 1px 4px rgba(0,0,0,0.07);">
@@ -702,6 +709,7 @@ ${extras.notes ? `
     ${email ? `<span style="font-size:10px; font-weight:700; color:${ACCENT};">✉ ${esc(email)}</span>` : ''}
   </div>` : ''}
 </div>
+`}
 
 </body>
 </html>`;
