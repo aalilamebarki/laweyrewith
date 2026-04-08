@@ -877,7 +877,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
   provisional_registration: {
     label: "طلب تقييد احتياطي",
     subject: "إجراء التقييد الاحتياطي",
-    recipientTitle: "رئيس كتابة الضبط",
+    recipientTitle: "المحافظ على الأملاك العقارية",
     recipientType: "administrative",
     bodyTemplate(_d, extras) {
       const { propertyRef, notes } = extras;

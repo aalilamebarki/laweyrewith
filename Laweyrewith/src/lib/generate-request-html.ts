@@ -99,7 +99,7 @@ const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> 
   register_prosecution: { prefix: 'السيد رئيس', suffix: '' },
   notify_judgment: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
   execute_judgment: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
-  provisional_registration: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
+  provisional_registration: { prefix: 'السيد المحافظ على الأملاك العقارية', suffix: '' },
   additional_time: { prefix: 'السيد رئيس', suffix: '' },
   copy_judgment: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
   cert_no_appeal_opposition: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
@@ -109,10 +109,19 @@ const RECIPIENT_TITLES: Record<RequestType, { prefix: string; suffix: string }> 
   cert_appeals_status: { prefix: 'السيد رئيس كتابة الضبط بـ', suffix: '' },
 };
 
+function extractCityFromCourt(court: string): string {
+  const m = court.match(/ب[ـ]?(.+)$/);
+  return m ? m[1].trim() : court;
+}
+
 function buildRecipient(type: RequestType, court: string): string {
   const r = RECIPIENT_TITLES[type];
   if (type === 'register_prosecution' || type === 'additional_time') {
     return court ? `${r.prefix} ${court}` : `${r.prefix} المحكمة`;
+  }
+  if (type === 'provisional_registration') {
+    const city = court ? extractCityFromCourt(court) : '';
+    return city ? `${r.prefix} بـ${city}` : r.prefix;
   }
   return court ? `${r.prefix}${court}` : `${r.prefix}المحكمة`;
 }
@@ -479,7 +488,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     <!-- LEFT: title on two lines, fully left-aligned -->
     <td width="62%" style="vertical-align:middle; padding:0 10px; text-align:left; direction:rtl;">
       <div style="font-size:17px; font-weight:700; color:${NAVY}; line-height:1.5;">طلب إلى ${esc(recipientPrefix)}</div>
-      <div style="font-size:17px; font-weight:700; color:${NAVY}; margin-top:2px; line-height:1.5;">${esc(data.court || 'المحكمة')}</div>
+      <div style="font-size:17px; font-weight:700; color:${NAVY}; margin-top:2px; line-height:1.5;">${esc(data.requestType === 'provisional_registration' ? (data.court ? `بـ${extractCityFromCourt(data.court)}` : '') : (data.court || 'المحكمة'))}</div>
     </td>
   </tr>
 </table>
@@ -510,7 +519,7 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseNumber || '—')}</span>.
 </div>`
   : `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
+  يشرفني ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
   <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
   في الملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
@@ -525,7 +534,7 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
 }
 
 <div style="margin-top:8px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير
+  لذلك نلتمس منكم ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} بكل احترام وتقدير
   ${data.requestType === 'register_prosecution'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
     : data.requestType === 'notify_judgment'
@@ -553,7 +562,7 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
 </div>
 
 <div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
+  وفي انتظار ذلك تقبلوا ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} فائق التقدير والاحترام!
 </div>
 
 ${['cert_no_appeal_opposition', 'cert_no_appeal_cassation'].includes(data.requestType) ? `

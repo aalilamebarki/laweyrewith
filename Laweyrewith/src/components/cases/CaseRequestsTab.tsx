@@ -139,7 +139,7 @@ const REQUEST_CARDS: RequestCard[] = [
     label: "تقييد احتياطي",
     description: "طلب إجراء التقييد الاحتياطي على العقار",
     icon: BookLock,
-    recipient: "رئيس كتابة الضبط",
+    recipient: "المحافظ على الأملاك العقارية",
     color: "text-red-600",
     extraFields: [
       { key: "propertyRef", label: "مرجع العقار (اختياري)", type: "text", placeholder: "رقم الرسم العقاري أو وصف العقار" },
