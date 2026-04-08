@@ -1372,10 +1372,17 @@ router.post("/generate", async (req, res) => {
           // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
           const emptyPara = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
 
-          // ── الجدول عائم يميناً + العنوان يساراً بجانبه + خط نجوم ────────────
+          // ── سطر الموضوع أسفل الجدول والعنوان ────────────────────────────────
+          const subjectText = `الموضوع : ${meta.subject}`;
+          const FONT_SUBJ = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
+          const subjectXml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="200" w:after="100"/></w:pPr>` +
+            `<w:r><w:rPr><w:b/><w:bCs/>${FONT_SUBJ}<w:rtl/><w:sz w:val="28"/><w:szCs w:val="28"/><w:u w:val="single"/></w:rPr>` +
+            `<w:t xml:space="preserve">${escXml(subjectText)}</w:t></w:r></w:p>`;
+
+          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + خط نجوم ────────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${titleXml}${starLine}${emptyPara}${sectPr}$2`
+            `$1${infoTable}${titleXml}${subjectXml}${starLine}${emptyPara}${sectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
