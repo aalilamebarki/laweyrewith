@@ -1241,8 +1241,30 @@ router.post("/generate", async (req, res) => {
     let buffer: Buffer;
 
     if (templateBuf) {
-      // ── عندما توجد ترويسة: الملف هو الترويسة فقط بدون أي محتوى إضافي ──────
-      buffer = templateBuf;
+      // ── عندما توجد ترويسة: إرجاع الترويسة مع تفريغ جسم الصفحة تماماً ───────
+      // نحافظ فقط على الرأسية/التذييل وإعدادات الصفحة (w:sectPr) ونمسح أي محتوى
+      try {
+        const lhZip = await JSZip.loadAsync(templateBuf);
+        const docEntry = lhZip.file("word/document.xml");
+        if (docEntry) {
+          let docXml = await docEntry.async("text");
+          // استخراج w:sectPr وحفظه، ثم تفريغ الجسم بالكامل
+          const sectPrMatch = docXml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/);
+          const sectPr = sectPrMatch ? sectPrMatch[0] : "";
+          docXml = docXml.replace(
+            /(<w:body>)[\s\S]*?(<\/w:body>)/,
+            `$1\n<w:p><w:pPr><w:bidi/></w:pPr></w:p>\n${sectPr}\n$2`
+          );
+          lhZip.file("word/document.xml", docXml);
+        }
+        buffer = await lhZip.generateAsync({
+          type: "nodebuffer",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 },
+        });
+      } catch {
+        buffer = templateBuf;
+      }
     } else {
       // ── بدون ترويسة: توليد محتوى الطلب من HTML ──────────────────────────────
       const rawHtml = bodyHtml || buildRequestHtml(meta, finalPrefill, extras, false);
