@@ -575,6 +575,7 @@ function buildInfoBoxDocxXml(
     `<w:tblPr>` +
     `<w:tblW w:w="${COL_AR + COL_VAL + COL_FR}" w:type="dxa"/>` +
     `<w:jc w:val="right"/>` +
+    `<w:tblpPr w:leftFromText="180" w:rightFromText="180" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="right" w:tblpY="0"/>` +
     `<w:tblBorders>${NO_BORDER}` +
     `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
     `<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
@@ -584,6 +585,33 @@ function buildInfoBoxDocxXml(
     `<w:tblGrid><w:gridCol w:w="${COL_FR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
     rowsXml +
     `</w:tbl>`;
+}
+
+function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
+  const FONT_AR = '<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>';
+  const SZ_TITLE = "28";
+  const line1 = `طلب مرفوع إلى السيد ${recipientTitle}`;
+  const line2 = courtName || "";
+
+  let xml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
+    `<w:r><w:rPr><w:b/><w:bCs/>${FONT_AR}<w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>` +
+    `<w:t xml:space="preserve">${escXml(line1)}</w:t></w:r></w:p>`;
+
+  if (line2) {
+    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
+      `<w:r><w:rPr><w:b/><w:bCs/>${FONT_AR}<w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>` +
+      `<w:t xml:space="preserve">${escXml(line2)}</w:t></w:r></w:p>`;
+  }
+
+  return xml;
+}
+
+function buildStarSeparatorXml(): string {
+  const stars = "★".repeat(1) + " " + "*".repeat(70);
+  const FONT_TNR = '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
+  return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
+    `<w:r><w:rPr>${FONT_TNR}<w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
+    `<w:t xml:space="preserve">${"*".repeat(75)}</w:t></w:r></w:p>`;
 }
 
 // ─── mergeWithLetterhead ─────────────────────────────────────────────────────
@@ -1331,14 +1359,16 @@ router.post("/generate", async (req, res) => {
 
           // ── بناء جدول المعلومات المخصَّص لنوع الطلب ──────────────────────────
           const infoTable = buildInfoBoxDocxXml(finalPrefill, extras, requestType);
+          const titleXml = buildRequestTitleXml(meta.recipientTitle, finalPrefill.court || "");
+          const starLine = buildStarSeparatorXml();
 
           // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
           const emptyPara = `<w:p><w:pPr><w:bidi/><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>`;
 
-          // ── استبدال كامل محتوى الجسم بالجدول مباشرةً بدون أي فراغات قبله ────
+          // ── الجدول عائم يميناً + العنوان يساراً بجانبه + خط نجوم ────────────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
-            `$1${infoTable}${emptyPara}${sectPr}$2`
+            `$1${infoTable}${titleXml}${starLine}${emptyPara}${sectPr}$2`
           );
           lhZip.file("word/document.xml", docXml);
         }
