@@ -328,6 +328,9 @@ export async function processQueue(): Promise<{
 // الجلب الأولي: ملفات لم تُزامَن قط — يُضاف إلى الطابور فقط
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function queueNeverSyncedCases(): Promise<number> {
+  // عتبة إعادة المحاولة لأخطاء المحكمة/عدم الوجود: 6 ساعات
+  const courtRetryThreshold = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+
   const cases = await dbSelect(
     `SELECT c.id, c.case_number, c.assigned_to
      FROM cases c
@@ -339,9 +342,16 @@ export async function queueNeverSyncedCases(): Promise<number> {
          WHERE j.case_id = c.id
            AND j.status IN ('queued','running')
        )
+       AND NOT EXISTS (
+         SELECT 1 FROM mahakim_sync_jobs j2
+         WHERE j2.case_id = c.id
+           AND j2.status = 'failed'
+           AND j2.error_type IN ('COURT','NOT_FOUND')
+           AND j2.updated_at > $1
+       )
      ORDER BY c.created_at ASC
      LIMIT 50`,
-    []
+    [courtRetryThreshold]
   );
 
   if (cases.length === 0) return 0;
@@ -361,6 +371,58 @@ export async function queueNeverSyncedCases(): Promise<number> {
 
   if (queued > 0) {
     console.log(`[scheduler/queue-new] ➕ ${queued} ملف جديد أُضيف إلى الطابور`);
+  }
+  return queued;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// إعادة مزامنة الملفات القديمة (لم تُحدَّث منذ 24 ساعة أو أكثر)
+// يضمن أن جميع الملفات النشطة تحصل على تحديث يومي للجلسات
+// ═══════════════════════════════════════════════════════════════════════════════
+const RESYNC_INTERVAL_HOURS = 24; // إعادة المزامنة كل 24 ساعة
+const RESYNC_BATCH_SIZE = 20;     // أقصى عدد ملفات لإعادة المزامنة في الجولة الواحدة
+
+export async function queueStaleForResync(): Promise<number> {
+  const staleThreshold = new Date(
+    Date.now() - RESYNC_INTERVAL_HOURS * 60 * 60 * 1000
+  ).toISOString();
+
+  // الملفات النشطة التي مضى على آخر مزامنة لها أكثر من 24 ساعة
+  // أو التي فشلت بخطأ غير COURT وتحتاج إعادة محاولة
+  const cases = await dbSelect(
+    `SELECT c.id, c.case_number, c.assigned_to
+     FROM cases c
+     WHERE c.status = 'active'
+       AND c.case_number IS NOT NULL
+       AND c.last_synced_at IS NOT NULL
+       AND c.last_synced_at < $1
+       AND NOT EXISTS (
+         SELECT 1 FROM mahakim_sync_jobs j
+         WHERE j.case_id = c.id
+           AND j.status IN ('queued','running')
+       )
+     ORDER BY c.last_synced_at ASC
+     LIMIT $2`,
+    [staleThreshold, RESYNC_BATCH_SIZE]
+  );
+
+  if (cases.length === 0) return 0;
+
+  let queued = 0;
+  const scheduledAfter = isMahakimSyncHours() ? null : getNextBusinessMorning();
+  for (const c of cases) {
+    await dbInsert("mahakim_sync_jobs", {
+      case_id: c.id,
+      user_id: c.assigned_to || "00000000-0000-0000-0000-000000000000",
+      case_number: c.case_number,
+      status: "queued",
+      scheduled_after: scheduledAfter,
+    });
+    queued++;
+  }
+
+  if (queued > 0) {
+    console.log(`[scheduler/resync] 🔄 ${queued} ملف قديم أُضيف للمزامنة الدورية`);
   }
   return queued;
 }

@@ -41,6 +41,7 @@ import { runTaskReminders } from "./lib/taskReminders.js";
 import {
   processQueue,
   queueNeverSyncedCases,
+  queueStaleForResync,
   isMahakimSyncHours,
 } from "./lib/mahakimScheduler.js";
 import { requireAuth } from "./middleware/auth.js";
@@ -264,12 +265,23 @@ const server = app.listen(PORT, () => {
     setInterval(runQueueNew, QUEUE_NEW_INTERVAL_MS);
   }, 30 * 1000); // بعد 30 ثانية من الإقلاع
 
+  // ─── إعادة مزامنة الملفات القديمة (لم تُحدَّث منذ 24 ساعة) — كل 15 دقيقة ──
+  const RESYNC_STALE_INTERVAL_MS = 15 * 60 * 1000;
+  const runStaleResync = async () => {
+    try { await queueStaleForResync(); }
+    catch (e: any) { console.warn("[scheduler/resync]", e.message); }
+  };
+  setTimeout(() => {
+    runStaleResync();
+    setInterval(runStaleResync, RESYNC_STALE_INTERVAL_MS);
+  }, 60 * 1000); // بعد 60 ثانية من الإقلاع
+
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMahakimSyncHours();
   console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
   console.log(`ساعات عمل محاكم: 06:00 – 19:00 الاثنين–الجمعة (بتوقيت المغرب)`);
-  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | تذكيرات كل 30د`);
+  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | إعادة مزامنة قديمة كل 15د | تذكيرات كل 30د`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل"}`);
 });
 
