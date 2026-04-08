@@ -964,8 +964,8 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
   },
 
   cert_no_appeal_cassation: {
-    label: "طلب شهادة بعدم الطعن بالنقض",
-    subject: "الحصول على شهادة بعدم الطعن بالنقض",
+    label: "طلب شهادة بعدم التعرض أو النقض",
+    subject: "الحصول على شهادة بعدم التعرض أو النقض",
     recipientTitle: "رئيس كتابة الضبط",
     recipientType: "administrative",
     bodyTemplate(d, extras) {
@@ -976,11 +976,12 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       lines.push(
         `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
-      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</p>`);
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم التعرض أو النقض في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
       lines.push(`<p>- نسخة من الحكم</p>`);
       if (!isCriminal) lines.push(`<p>- شواهد التسليم</p>`);
+      lines.push(`<p>- شهادة بعدم التعرض أو الاستئناف</p>`);
       if (extras.otherAttachments) {
         for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
           lines.push(`<p>- ${escXml(line.trim())}</p>`);

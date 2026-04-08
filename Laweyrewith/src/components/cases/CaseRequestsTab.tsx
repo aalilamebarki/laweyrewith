@@ -194,7 +194,7 @@ const REQUEST_CARDS: RequestCard[] = [
   },
   {
     type: "cert_no_appeal_cassation",
-    label: "شهادة بعدم النقض",
+    label: "شهادة بعدم التعرض أو النقض",
     description: "طلب شهادة بعدم الطعن بالتعرض أو النقض",
     icon: ShieldX,
     recipient: "رئيس كتابة الضبط",

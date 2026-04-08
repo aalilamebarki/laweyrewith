@@ -89,7 +89,7 @@ const REQUEST_TITLES: Record<RequestType, string> = {
   additional_time: 'طلب مهلة إضافية',
   copy_judgment: 'طلب نسخة حكم',
   cert_no_appeal_opposition: 'طلب شهادة بعدم الطعن بالتعرض أو الاستئناف',
-  cert_no_appeal_cassation: 'طلب شهادة بعدم الطعن بالنقض',
+  cert_no_appeal_cassation: 'طلب شهادة بعدم التعرض أو النقض',
   cert_judgment_ruling: 'طلب شهادة ضبطية بمنطوق حكم',
   cert_case_status: 'طلب شهادة ضبطية بوضعية الملف',
   cert_appeals_status: 'طلب شهادة ضبطية بوضعية استئنافات الملف',
@@ -550,7 +550,7 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
     : data.requestType === 'cert_no_appeal_opposition'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</span>`
     : data.requestType === 'cert_no_appeal_cassation'
-    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة بعدم الطعن بالنقض في الحكم المذكور.</span>`
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة بعدم التعرض أو النقض في الحكم المذكور.</span>`
     : data.requestType === 'cert_judgment_ruling'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تسليمنا شهادة ضبطية بمنطوق الحكم الصادر في الملف المذكور.</span>`
     : data.requestType === 'cert_case_status'
