@@ -294,8 +294,7 @@ const CourtSessions = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="w-full overflow-x-auto">
-          <Table className="min-w-[960px]">
+        <Table className="min-w-[960px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="text-right">التاريخ</TableHead>
@@ -358,7 +357,6 @@ const CourtSessions = () => {
               )}
             </TableBody>
           </Table>
-        </div>
         {!pagedLoading && pagedSessions.length > 0 && (
           <div className="px-4">
             <PaginationBar

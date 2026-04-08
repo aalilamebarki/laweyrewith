@@ -199,7 +199,7 @@ const Reports = () => {
               <p>لا توجد بيانات مالية لهذه السنة</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto touch-pan-x">
               <Table>
                 <TableHeader>
                   <TableRow>

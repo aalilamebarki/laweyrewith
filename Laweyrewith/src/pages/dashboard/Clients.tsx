@@ -293,7 +293,7 @@ const Clients = () => {
       {/* Desktop: table view */}
       <Card className="hidden md:block">
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto touch-pan-x">
             <Table>
               <TableHeader>
                 <TableRow>
