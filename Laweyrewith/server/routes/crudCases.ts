@@ -237,6 +237,23 @@ router.post("/clients", async (req, res) => {
   }
 });
 
+router.put("/clients/bulk-assign", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
+    const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
+    await dbQuery(
+      `UPDATE clients SET user_id = $1 WHERE id IN (${placeholders}) AND user_id IS NULL`,
+      [userId, ...ids]
+    );
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud-cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.put("/clients/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -257,23 +274,6 @@ router.delete("/clients/:id", async (req, res) => {
     const userId = req.user!.userId;
     const count = await dbDelete("clients", { id: req.params.id, user_id: userId });
     if (count === 0) return res.status(404).json({ error: "Not found" });
-    res.json({ success: true });
-  } catch (err: any) {
-    console.error("[crud-cases]", err.message);
-    res.status(500).json({ error: "Internal error" });
-  }
-});
-
-router.put("/clients/bulk-assign", async (req, res) => {
-  try {
-    const userId = req.user!.userId;
-    const { ids } = req.body;
-    if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids required" });
-    const placeholders = ids.map((_: any, i: number) => `$${i + 2}`).join(",");
-    await dbQuery(
-      `UPDATE clients SET user_id = $1 WHERE id IN (${placeholders}) AND user_id IS NULL`,
-      [userId, ...ids]
-    );
     res.json({ success: true });
   } catch (err: any) {
     console.error("[crud-cases]", err.message);
@@ -478,22 +478,6 @@ router.post("/case-opponents", async (req, res) => {
   }
 });
 
-router.put("/case-opponents/:id", async (req, res) => {
-  try {
-    const userId = req.user!.userId;
-    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
-    if (!opp) return res.status(403).json({ error: "Forbidden" });
-    const data = { ...req.body };
-    delete data.id;
-    const rows = await dbUpdate("case_opponents", { id: req.params.id }, data);
-    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
-    res.json({ data: rows[0] });
-  } catch (err: any) {
-    console.error("[crud-cases]", err.message);
-    res.status(500).json({ error: "Internal error" });
-  }
-});
-
 router.put("/case-opponents/batch-role", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -518,14 +502,16 @@ router.put("/case-opponents/batch-role", async (req, res) => {
   }
 });
 
-router.delete("/case-opponents/:id", async (req, res) => {
+router.put("/case-opponents/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
     if (!opp) return res.status(403).json({ error: "Forbidden" });
-    const count = await dbDelete("case_opponents", { id: req.params.id });
-    if (count === 0) return res.status(404).json({ error: "Not found" });
-    res.json({ success: true });
+    const data = { ...req.body };
+    delete data.id;
+    const rows = await dbUpdate("case_opponents", { id: req.params.id }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
   } catch (err: any) {
     console.error("[crud-cases]", err.message);
     res.status(500).json({ error: "Internal error" });
@@ -538,6 +524,20 @@ router.delete("/case-opponents/by-case/:caseId", async (req, res) => {
     const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.params.caseId, userId]);
     if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
     await dbQuery(`DELETE FROM case_opponents WHERE case_id = $1`, [req.params.caseId]);
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud-cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/case-opponents/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    if (!opp) return res.status(403).json({ error: "Forbidden" });
+    const count = await dbDelete("case_opponents", { id: req.params.id });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
     console.error("[crud-cases]", err.message);
