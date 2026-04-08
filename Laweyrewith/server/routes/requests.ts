@@ -741,14 +741,11 @@ ${!hasTemplate && lawyerName ? `
 <div class="clearfix"></div>
 <br/>
 
-<p>السيد: <strong>${meta.recipientTitle}</strong></p>
-<p style="margin-right: 2em">لدى ${courtName}</p>
+<p style="text-align:center; font-weight:bold; font-size:14pt">طلب إلى ${meta.recipientTitle}${courtName ? ` / لدى ${courtName}` : ""}</p>
 <br/>
 
-<p style="text-align:center; text-decoration:underline; font-weight:bold">تحيته وبعد،</p>
+<p style="text-align:center; font-weight:bold; text-decoration:underline"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
 <br/>
-
-<p style="text-align:center; font-weight:bold"><u><strong>الموضوع</strong></u>: ${meta.subject}</p>
 
 ${meta.bodyTemplate(d, extras)}
 
