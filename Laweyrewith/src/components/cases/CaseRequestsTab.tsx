@@ -103,6 +103,15 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-blue-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      {
+        key: "includeExecutionCheck",
+        label: "",
+        type: "checkbox-group",
+        options: [
+          { key: "includeExecution", label: "إضافة طلب تنفيذ الحكم" },
+        ],
+      },
+      { key: "otherAttachments", label: "هل هناك مرفقات أخرى؟", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
     ],
   },
   {
@@ -114,6 +123,7 @@ const REQUEST_CARDS: RequestCard[] = [
     color: "text-orange-600",
     extraFields: [
       { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
+      { key: "otherAttachments", label: "هل هناك مرفقات أخرى؟", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
     ],
   },
   {
@@ -326,6 +336,7 @@ export function CaseRequestsTab({ caseId }: Props) {
         lastJudgmentNumber: prefill?.lastJudgmentNumber || "",
         clientName: prefill?.clientName || "",
         clientRole: prefill?.clientRole || "",
+        clientAddress: prefill?.clientAddress || "",
         opponents: prefill?.opponents || [],
         lawyerName: prefill?.lawyerName || selectedLh?.lawyer_name || "",
         internalRef: prefill?.internalRef || "",

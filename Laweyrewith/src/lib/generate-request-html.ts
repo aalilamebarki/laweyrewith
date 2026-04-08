@@ -67,6 +67,7 @@ export interface RequestHtmlData {
   lastJudgmentNumber?: string;
   clientName: string;
   clientRole: string;
+  clientAddress?: string;
   opponents: Opponent[];
   lawyerName: string;
   internalRef?: string;
@@ -449,7 +450,7 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
   ${data.requestType === 'register_prosecution'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
     : data.requestType === 'notify_judgment'
-    ? `العمل على <span style="font-weight:700; color:${NAVY};">تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</span>`
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</span>${extras.includeExecution === 'true' ? `</div><div style="margin-top:8px; font-size:15px; color:${DARK}; text-align:justify; text-align-last:right; line-height:2.4; direction:rtl; padding:0 6px;">مع العمل على <span style="font-weight:700; color:${NAVY};">تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</span>` : ''}`
     : data.requestType === 'execute_judgment'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</span>`
     : data.requestType === 'provisional_registration'
@@ -465,6 +466,45 @@ ${(data.requestType === 'register_prosecution' || data.requestType === 'addition
 <div style="margin-top:18px; font-size:15px; color:${DARK}; text-align:right; line-height:2.4; direction:rtl; padding:0 6px;">
   وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>
+
+${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
+<!-- ══════════════ لفائدة / ضد ══════════════ -->
+<div style="margin-top:22px; font-size:14px; color:${DARK}; line-height:2.2; direction:rtl; padding:0 6px;">
+  <div style="margin-bottom:6px;">
+    <span style="font-weight:700; color:${NAVY};">لفائدة:</span>
+    <span style="margin-right:8px;">${esc(data.clientName || '—')}</span>
+  </div>
+  <div style="margin-bottom:10px;">
+    <span style="font-weight:700; color:${NAVY};">الكائن(ة) بعنوان:</span>
+    <span style="margin-right:8px;">${esc(data.clientAddress || '—')}</span>
+  </div>
+  <div style="margin-bottom:6px;">
+    <span style="font-weight:700; color:${NAVY};">ضد:</span>
+    <span style="margin-right:8px;">${(() => {
+      const ops = data.opponents ?? [];
+      if (ops.length === 0) return '—';
+      const first = ops[0];
+      return esc(first.name) + (ops.length > 1 ? ' ومن معه' : '');
+    })()}</span>
+  </div>
+  <div>
+    <span style="font-weight:700; color:${NAVY};">الكائن(ة) بعنوان:</span>
+    <span style="margin-right:8px;">${esc((data.opponents ?? [])[0]?.address || '—')}</span>
+  </div>
+</div>
+
+<!-- ══════════════ المرفقات ══════════════ -->
+<div style="margin-top:18px; font-size:14px; color:${DARK}; line-height:2.2; direction:rtl; padding:0 6px;">
+  <div style="font-weight:700; color:${NAVY}; margin-bottom:6px; text-decoration:underline;">المرفقات:</div>
+  ${data.requestType === 'notify_judgment' && extras.includeExecution === 'true'
+    ? `<div style="margin-bottom:4px;">- نسخة تبليغية وصورة منها</div>
+  <div style="margin-bottom:4px;">- نسخة تنفيذية وصورة منها</div>`
+    : data.requestType === 'notify_judgment'
+    ? `<div style="margin-bottom:4px;">- نسخة تبليغية وصورة منها</div>`
+    : `<div style="margin-bottom:4px;">- نسخة تنفيذية وصورة منها</div>`
+  }
+  ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:4px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
+</div>` : ''}
 
 <!-- ══════════════ تحت سائر التحفظات ══════════════ -->
 <div style="margin-top:20px; text-align:left; font-size:14px; color:${DARK}; font-weight:700; text-decoration:underline; direction:ltr;">

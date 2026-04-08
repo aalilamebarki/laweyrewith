@@ -800,14 +800,34 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const opponents = d.opponents ?? [];
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
       const lines: string[] = [];
       lines.push(
-        `<p>في الملف المشار إليه أعلاه، نلتمس منكم بكل احترام وتقدير العمل على تبليغ الحكم الصادر بتاريخ <strong>${jDate}</strong> إلى${opponents.length ? ":" : " الطرف الخصم."}</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
-      for (const op of opponents) {
-        lines.push(
-          `<p style="margin-right:1.5em">- <strong>${op.name}</strong>${op.address ? ` — ${op.address}` : ""}</p>`
-        );
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</p>`);
+      if (extras.includeExecution === 'true') {
+        lines.push(`<p>مع العمل على تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</p>`);
+      }
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<br/>`);
+      lines.push(`<p><strong><u>لفائدة:</u></strong> ${escXml(d.clientName || '—')}</p>`);
+      lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(d.clientAddress || '—')}</p>`);
+      if (opponents.length > 0) {
+        const first = opponents[0];
+        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${opponents.length > 1 ? ' ومن معه' : ''}</p>`);
+        lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(first.address || '—')}</p>`);
+      }
+      lines.push(`<br/>`);
+      lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
+      lines.push(`<p>- نسخة تبليغية وصورة منها</p>`);
+      if (extras.includeExecution === 'true') {
+        lines.push(`<p>- نسخة تنفيذية وصورة منها</p>`);
+      }
+      if (extras.otherAttachments) {
+        for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
+          lines.push(`<p>- ${escXml(line.trim())}</p>`);
+        }
       }
       return lines.join("\n");
     },
@@ -821,12 +841,28 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const opponents = d.opponents ?? [];
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
+      const jNum = d.lastJudgmentNumber || '';
       const lines: string[] = [];
       lines.push(
-        `<p>في الملف المشار إليه أعلاه، وبعد صدور الحكم بتاريخ <strong>${jDate}</strong> وأصبح قابلاً للتنفيذ، نلتمس منكم بكل احترام وتقدير استصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري${opponents.length ? " ضد:" : "."}</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${escXml(d.clientName || '—')}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
-      for (const op of opponents) {
-        lines.push(`<p style="margin-right:1.5em">- <strong>${op.name}</strong></p>`);
+      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</p>`);
+      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<br/>`);
+      lines.push(`<p><strong><u>لفائدة:</u></strong> ${escXml(d.clientName || '—')}</p>`);
+      lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(d.clientAddress || '—')}</p>`);
+      if (opponents.length > 0) {
+        const first = opponents[0];
+        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${opponents.length > 1 ? ' ومن معه' : ''}</p>`);
+        lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(first.address || '—')}</p>`);
+      }
+      lines.push(`<br/>`);
+      lines.push(`<p><strong><u>المرفقات:</u></strong></p>`);
+      lines.push(`<p>- نسخة تنفيذية وصورة منها</p>`);
+      if (extras.otherAttachments) {
+        for (const line of extras.otherAttachments.split('\n').filter((l: string) => l.trim())) {
+          lines.push(`<p>- ${escXml(line.trim())}</p>`);
+        }
       }
       return lines.join("\n");
     },
