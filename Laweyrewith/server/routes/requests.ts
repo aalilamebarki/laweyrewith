@@ -1077,6 +1077,10 @@ router.post("/preview", async (req, res) => {
       }
     }
 
+    if (extras.clientAddress) finalPrefill.clientAddress = extras.clientAddress;
+    if (extras.opponentAddress && finalPrefill.opponents?.length > 0) {
+      finalPrefill.opponents[0].address = extras.opponentAddress;
+    }
     const meta = REQUEST_META[requestType];
     const html = buildRequestHtml(meta, finalPrefill, extras, !!templatePath);
     return res.json({ html });
@@ -1132,6 +1136,11 @@ router.post("/generate", async (req, res) => {
     const templateBuf: Buffer | null = templateBase64
       ? Buffer.from(templateBase64, "base64")
       : null;
+
+    if (extras.clientAddress) finalPrefill.clientAddress = extras.clientAddress;
+    if (extras.opponentAddress && finalPrefill.opponents?.length > 0) {
+      finalPrefill.opponents[0].address = extras.opponentAddress;
+    }
 
     const meta = REQUEST_META[requestType];
 

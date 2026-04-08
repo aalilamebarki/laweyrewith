@@ -234,6 +234,10 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (card.type === "copy_judgment") {
       e.copyNormal = "true";
     }
+    if (["notify_judgment", "execute_judgment"].includes(card.type)) {
+      e.clientAddress = prefill?.clientAddress || "";
+      e.opponentAddress = prefill?.opponents?.[0]?.address || "";
+    }
     return e;
   }
 
@@ -277,12 +281,27 @@ export function CaseRequestsTab({ caseId }: Props) {
   }
 
   // ── معاينة HTML ────────────────────────────────────────────────────────────
+  function validateAddresses(): boolean {
+    if (!dialogCard) return true;
+    if (!["notify_judgment", "execute_judgment"].includes(dialogCard.type)) return true;
+    if (!extras.clientAddress?.trim()) {
+      toast({ variant: "destructive", title: "حقل إلزامي", description: "يرجى إدخال عنوان الموكل" });
+      return false;
+    }
+    if (!extras.opponentAddress?.trim()) {
+      toast({ variant: "destructive", title: "حقل إلزامي", description: "يرجى إدخال عنوان المدعى عليه" });
+      return false;
+    }
+    return true;
+  }
+
   async function handlePreview() {
     if (!dialogCard) return;
     if (!letterheadId) {
       toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
       return;
     }
+    if (!validateAddresses()) return;
     setPreviewing(true);
     try {
       const token = localStorage.getItem("auth_token") || "";
@@ -319,6 +338,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
       return;
     }
+    if (!validateAddresses()) return;
     setDownloadingPdf(true);
     try {
       const selectedLh = letterheads.find((lh) => lh.id === letterheadId);
@@ -336,8 +356,10 @@ export function CaseRequestsTab({ caseId }: Props) {
         lastJudgmentNumber: prefill?.lastJudgmentNumber || "",
         clientName: prefill?.clientName || "",
         clientRole: prefill?.clientRole || "",
-        clientAddress: prefill?.clientAddress || "",
-        opponents: prefill?.opponents || [],
+        clientAddress: extras.clientAddress || prefill?.clientAddress || "",
+        opponents: (prefill?.opponents || []).map((op, i) =>
+          i === 0 && extras.opponentAddress ? { ...op, address: extras.opponentAddress } : op
+        ),
         lawyerName: prefill?.lawyerName || selectedLh?.lawyer_name || "",
         internalRef: prefill?.internalRef || "",
         date: extras.date || prefill?.todayDate || new Date().toISOString().slice(0, 10),
@@ -387,6 +409,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
       return;
     }
+    if (!validateAddresses()) return;
     setGenerating(true);
     try {
       const token = localStorage.getItem("auth_token") || "";
@@ -557,6 +580,39 @@ export function CaseRequestsTab({ caseId }: Props) {
                 </Select>
               )}
             </div>
+
+            {/* حقول العناوين الإلزامية لطلبات التبليغ والتنفيذ */}
+            {dialogCard && ["notify_judgment", "execute_judgment"].includes(dialogCard.type) && (
+              <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+                <p className="text-xs font-semibold text-amber-700">العناوين (إلزامية)</p>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">
+                    عنوان الموكل (المدّعي) <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    dir="rtl"
+                    type="text"
+                    className={`h-8 text-sm ${!extras.clientAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
+                    value={extras.clientAddress || ""}
+                    onChange={(e) => setExtra("clientAddress", e.target.value)}
+                    placeholder="أدخل عنوان الموكل..."
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">
+                    عنوان المدّعى عليه (الخصم) <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    dir="rtl"
+                    type="text"
+                    className={`h-8 text-sm ${!extras.opponentAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
+                    value={extras.opponentAddress || ""}
+                    onChange={(e) => setExtra("opponentAddress", e.target.value)}
+                    placeholder="أدخل عنوان المدّعى عليه..."
+                  />
+                </div>
+              </div>
+            )}
 
             {/* الحقول الخاصة بهذا الطلب */}
             {dialogCard?.extraFields && dialogCard.extraFields.length > 0 && (
