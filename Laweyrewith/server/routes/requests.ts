@@ -575,7 +575,7 @@ function buildInfoBoxDocxXml(
   return `<w:tbl>` +
     `<w:tblPr>` +
     `<w:tblW w:w="${COL_AR + COL_VAL + COL_FR}" w:type="dxa"/>` +
-    `<w:jc w:val="right"/>` +
+    `<w:jc w:val="left"/>` +
     `<w:bidiVisual/>` +
     `<w:tblBorders>${NO_BORDER}` +
     `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
