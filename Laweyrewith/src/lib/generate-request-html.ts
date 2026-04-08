@@ -210,6 +210,19 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 
   const guilloche = guillochePattern(`${ACCENT}18`);
 
+  const extras = data.extras ?? {};
+  const isJudgmentType = ['notify_judgment', 'execute_judgment', 'copy_judgment'].includes(data.requestType);
+  const judgmentDate = isJudgmentType ? formatDateArLong(extras.judgmentDate || data.lastJudgmentDate) : '';
+  const judgmentNumber = data.lastJudgmentNumber || extras.judgmentNumber || '';
+
+  const copyTypes: string[] = [];
+  if (data.requestType === 'copy_judgment') {
+    if (extras.copyNormal !== 'false') copyTypes.push('نسخة عادية');
+    if (extras.copyExecutable === 'true') copyTypes.push('نسخة تنفيذية');
+    if (extras.copyNotification === 'true') copyTypes.push('نسخة تبليغية');
+    if (copyTypes.length === 0) copyTypes.push('نسخة عادية');
+  }
+
   // ── QR + Security seal ───────────────────────────────────────────────────────
   const QRCode    = (await import('qrcode')).default;
   const sealInput = { invoice_number: data.caseNumber, amount: 0, signature_uuid: data.internalRef || data.caseNumber, created_at: data.date };
@@ -407,20 +420,45 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
 </div>
 
 <!-- ══════════════ BODY — فقرات الطلب ══════════════ -->
-<div style="margin-top:6px; font-size:15px; color:${DARK}; text-align:justify; text-align-last:right; line-height:2.4; direction:rtl; padding:0 6px;">
-  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد
+${(data.requestType === 'register_prosecution' || data.requestType === 'additional_time')
+  ? `<div style="margin-top:6px; font-size:15px; color:${DARK}; text-align:justify; text-align-last:right; line-height:2.4; direction:rtl; padding:0 6px;">
+  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة)
   <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
   للدفاع عنه(ها) بالملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
   عدد
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseNumber || '—')}</span>.
-</div>
+</div>`
+  : `<div style="margin-top:6px; font-size:15px; color:${DARK}; text-align:justify; text-align-last:right; line-height:2.4; direction:rtl; padding:0 6px;">
+  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
+  <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
+  في الملف
+  <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
+  عدد
+  <span style="font-weight:700; color:${NAVY};">${esc(data.caseNumber || '—')}</span>${isJudgmentType
+    ? `، والذي صدر فيه حكم رقم
+  <span style="font-weight:700; color:${NAVY};">${esc(judgmentNumber || '—')}</span>
+  بتاريخ
+  <span style="font-weight:700; color:${NAVY};">${esc(judgmentDate || '—')}</span>.`
+    : `.`}
+</div>`
+}
 
 <div style="margin-top:14px; font-size:15px; color:${DARK}; text-align:justify; text-align-last:right; line-height:2.4; direction:rtl; padding:0 6px;">
-  لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على
+  لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير
   ${data.requestType === 'register_prosecution'
-    ? `<span style="font-weight:700; color:${NAVY};">تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
-    : `<span style="font-weight:700; color:${NAVY};">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</span>`
+    : data.requestType === 'notify_judgment'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</span>`
+    : data.requestType === 'execute_judgment'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</span>`
+    : data.requestType === 'provisional_registration'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">إجراء تقييد احتياطي على الملف المذكور حفاظاً على حقوق موكلي(تي).</span>`
+    : data.requestType === 'additional_time'
+    ? `<span style="font-weight:700; color:${NAVY};">منحنا مهلة إضافية قصد الاطلاع على وثائق الملف وإعداد الدفاع.</span>`
+    : data.requestType === 'copy_judgment'
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تمكيننا من ${esc(copyTypes.join(' و'))} من الحكم المذكور.</span>`
+    : `العمل على <span style="font-weight:700; color:${NAVY};">${esc(title.replace(/^طلب\s*/, ''))}</span>.`
   }
 </div>
 
