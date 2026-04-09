@@ -641,7 +641,7 @@ ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
     const first = adversaries[0];
     return `<div style="margin-bottom:2px;">
     <span style="font-weight:700; color:${NAVY};">ضد:</span>
-    <span style="margin-right:6px;">${esc(first.name)}${adversaries.length > 1 ? ' ومن معه' : ''}</span>
+    <span style="margin-right:6px;">${esc(first.name)}${adversaries.length > 1 ? ' ومن معه(ها)' : ''}</span>
   </div>
   <div>
     <span style="font-weight:700; color:${NAVY};">الكائن(ة) بعنوان:</span>

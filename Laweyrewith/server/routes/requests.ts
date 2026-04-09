@@ -926,8 +926,17 @@ function opponentLine(opponents: { name: string; role: string; address: string }
   const adversaries = opponents.filter(op => !/مصلحة|من له/.test(op.role || ""));
   if (!adversaries.length) return "";
   const first = adversaries[0];
-  const suffix = adversaries.length > 1 ? " ومن معه" : "";
+  const suffix = adversaries.length > 1 ? " ومن معه(ها)" : "";
   return `<p>ضد <strong>${escXml(first.name)}${suffix}</strong></p>`;
+}
+
+function opponentInline(opponents: { name: string; role: string; address: string }[]): string {
+  if (!opponents.length) return "";
+  const adversaries = opponents.filter(op => !/مصلحة|من له/.test(op.role || ""));
+  if (!adversaries.length) return "";
+  const first = adversaries[0];
+  const suffix = adversaries.length > 1 ? " ومن معه(ها)" : "";
+  return ` ضد <strong>${escXml(first.name)}${suffix}</strong>`;
 }
 
 // ─── REQUEST_META ─────────────────────────────────────────────────────────────
@@ -941,12 +950,11 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const opponents = d.opponents ?? [];
       const lines: string[] = [];
+      const oppInl = opponentInline(opponents);
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
-      const oppLine = opponentLine(opponents);
-      if (oppLine) lines.push(oppLine);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
       return lines.join("\n");
@@ -962,9 +970,10 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const opponents = d.opponents ?? [];
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
       const jNum = d.lastJudgmentNumber || '';
+      const oppInl = opponentInline(opponents);
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</p>`);
       if (extras.includeExecution === 'true') {
@@ -976,7 +985,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const adversaries = opponents.filter(op => !/مصلحة|من له/.test(op.role || ""));
       if (adversaries.length > 0) {
         const first = adversaries[0];
-        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${adversaries.length > 1 ? ' ومن معه' : ''}</p>`);
+        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${adversaries.length > 1 ? ' ومن معه(ها)' : ''}</p>`);
         lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(first.address || '—')}</p>`);
       }
       lines.push(`<br/>`);
@@ -1004,9 +1013,10 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const opponents = d.opponents ?? [];
       const jDate = formatDateAr(extras.judgmentDate || d.lastJudgmentDate);
       const jNum = d.lastJudgmentNumber || '';
+      const oppInl = opponentInline(opponents);
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تنفيذ الحكم أعلاه :</p>`);
       lines.push(`<br/>`);
@@ -1015,7 +1025,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const adversaries = opponents.filter(op => !/مصلحة|من له/.test(op.role || ""));
       if (adversaries.length > 0) {
         const first = adversaries[0];
-        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${adversaries.length > 1 ? ' ومن معه' : ''}</p>`);
+        lines.push(`<p><strong><u>ضد:</u></strong> ${escXml(first.name)}${adversaries.length > 1 ? ' ومن معه(ها)' : ''}</p>`);
         lines.push(`<p><strong><u>الكائن(ة) بعنوان:</u></strong> ${escXml(first.address || '—')}</p>`);
       }
       lines.push(`<br/>`);
