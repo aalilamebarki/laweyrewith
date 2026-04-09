@@ -198,9 +198,10 @@ async function injectSecurityFooter(
   if (docEntry) {
     let docXml = await docEntry.async("text");
     if (!docXml.includes("rIdSecFooter")) {
+      docXml = docXml.replace(/<w:footerReference[^/]*\/>/g, "");
       docXml = docXml.replace(
         "</w:sectPr>",
-        `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
+        `<w:footerReference w:type="default" r:id="rIdSecFooter"/><w:footerReference w:type="first" r:id="rIdSecFooter"/></w:sectPr>`
       );
       zip.file("word/document.xml", docXml);
     }
@@ -1584,14 +1585,12 @@ router.post("/generate", async (req, res) => {
             console.log("[footer-seal] NO rels entry found!");
           }
 
-          console.log("[footer-seal] sectPr before:", sectPr.substring(0, 300));
           let finalSectPr = sectPr;
           finalSectPr = finalSectPr.replace(/<w:footerReference[^/]*\/>/g, "");
           finalSectPr = finalSectPr.replace(
             "</w:sectPr>",
-            `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
+            `<w:footerReference w:type="default" r:id="rIdSecFooter"/><w:footerReference w:type="first" r:id="rIdSecFooter"/></w:sectPr>`
           );
-          console.log("[footer-seal] finalSectPr:", finalSectPr.substring(0, 400));
 
           const requiredNs: Record<string, string> = {
             'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
