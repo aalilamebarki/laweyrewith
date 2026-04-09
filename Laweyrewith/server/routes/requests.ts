@@ -551,7 +551,7 @@ async function insertIntoLetterhead(
 }
 
 // ─── buildInfoBoxDocxXml ─────────────────────────────────────────────────────
-// جدول ثلاثي الأعمدة: عربي يمين | القيمة وسط | فرنسي يسار
+// جدول ثنائي الأعمدة: تسمية عربية يمين | القيمة يسار
 // مُخصَّص لكل نوع طلب على حِدَة (كما في PDF)
 
 function buildInfoBoxDocxXml(
@@ -561,7 +561,6 @@ function buildInfoBoxDocxXml(
 ): string {
   const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
   const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
-  const rapporteurFr = isAppealCourt ? "Cons. Rapp." : "J. Rapp.";
 
   const jDateRaw = extras.judgmentDate || d.lastJudgmentDate || "";
   const jDateFmt = jDateRaw ? formatDateAr(jDateRaw) : "";
@@ -589,41 +588,36 @@ function buildInfoBoxDocxXml(
   const GROUP_C = ["copy_judgment", "cert_judgment_ruling", "cert_no_appeal_opposition",
                    "cert_no_appeal_cassation", "cert_appeals_status"];
 
-  // صفوف الجدول: [تسمية عربية, القيمة, تسمية فرنسية]
-  const rows: [string, string, string][] = [
-    ["مرجعنا:", ref, "N/Réf:"],
-    ["ملف:", d.caseType || "—", "Dossier:"],
-    ["عدد:", d.caseNumber || "—", "N°:"],
+  const rows: [string, string][] = [
+    ["مرجعنا:", ref],
+    ["ملف:", d.caseType || "—"],
+    ["عدد:", d.caseNumber || "—"],
   ];
 
   if (GROUP_A.includes(requestType)) {
-    rows.push(["الجلسة:", sessionFmt || "—", "Audience:"]);
-    if (d.judge) rows.push([`${rapporteurAr}:`, d.judge, `${rapporteurFr}:`]);
+    rows.push(["الجلسة:", sessionFmt || "—"]);
+    if (d.judge) rows.push([`${rapporteurAr}:`, d.judge]);
   } else if (GROUP_B.includes(requestType)) {
-    rows.push(["حكم عدد:", judgmentNumber || "—", "Jugement N°:"]);
-    rows.push(["تاريخ الحكم:", jDateFmt || "—", "Date Jug.:"]);
+    rows.push(["حكم عدد:", judgmentNumber || "—"]);
+    rows.push(["تاريخ الحكم:", jDateFmt || "—"]);
   } else if (GROUP_C.includes(requestType)) {
-    rows.push(["حكم عدد:", judgmentNumber || "—", "Jugement N°:"]);
-    rows.push(["تاريخ الحكم:", jDateFmt || "—", "Date Jug.:"]);
+    rows.push(["حكم عدد:", judgmentNumber || "—"]);
+    rows.push(["تاريخ الحكم:", jDateFmt || "—"]);
     const rapLabel = d.judge ? `${rapporteurAr}:` : "الغرفة:";
-    const rapFr    = d.judge ? `${rapporteurFr}:` : "Chambre:";
-    rows.push([rapLabel, d.judge || chamberName || "—", rapFr]);
+    rows.push([rapLabel, d.judge || chamberName || "—"]);
   } else if (requestType === "cert_case_status") {
     if (judgmentNumber) {
-      rows.push(["حكم عدد:", judgmentNumber, "Jugement N°:"]);
+      rows.push(["حكم عدد:", judgmentNumber]);
     } else {
-      rows.push(["آخر إجراء:", sessionFmt || "—", "Dern. acte:"]);
+      rows.push(["آخر إجراء:", sessionFmt || "—"]);
     }
     const rapLabel = d.judge ? `${rapporteurAr}:` : (chamberName ? "الغرفة:" : `${rapporteurAr}:`);
-    const rapFr    = d.judge ? `${rapporteurFr}:` : (chamberName ? "Chambre:" : `${rapporteurFr}:`);
-    rows.push([rapLabel, d.judge || chamberName || "—", rapFr]);
+    rows.push([rapLabel, d.judge || chamberName || "—"]);
   }
 
-  // بناء XML الجدول
-  const COL_AR  = 1400; // عمود التسمية العربية
-  const COL_VAL = 1800; // عمود القيمة
-  const COL_FR  = 1200; // عمود التسمية الفرنسية
-  const SZ = "22";      // حجم الخط (11pt)
+  const COL_VAL = 2000;
+  const COL_AR  = 1600;
+  const SZ = "22";
   const NO_BORDER =
     '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
     '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
@@ -639,19 +633,16 @@ function buildInfoBoxDocxXml(
       `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
   }
 
-  // بدون bidiVisual — الجدول محاذاة يمين الصفحة
-  // ترتيب XML: فرنسي (يظهر يسار الجدول) ← قيمة ← عربي أخيراً (يظهر يمين الجدول = يمين الصفحة)
-  const rowsXml = rows.map(([ar, val, fr]) =>
+  const rowsXml = rows.map(([ar, val]) =>
     `<w:tr>` +
-    cell(fr,  COL_FR,  "left",   true,  false) +
-    cell(val, COL_VAL, "center", false, true)  +
-    cell(ar,  COL_AR,  "right",  true,  true)  +
+    cell(val, COL_VAL, "center", false, true) +
+    cell(ar,  COL_AR,  "right",  true,  true) +
     `</w:tr>`
   ).join("\n");
 
   return `<w:tbl>` +
     `<w:tblPr>` +
-    `<w:tblW w:w="${COL_AR + COL_VAL + COL_FR}" w:type="dxa"/>` +
+    `<w:tblW w:w="${COL_AR + COL_VAL}" w:type="dxa"/>` +
     `<w:jc w:val="right"/>` +
     `<w:tblpPr w:leftFromText="180" w:rightFromText="180" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="right" w:tblpY="0"/>` +
     `<w:tblBorders>${NO_BORDER}` +
@@ -660,7 +651,7 @@ function buildInfoBoxDocxXml(
     `</w:tblBorders>` +
     `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>` +
     `</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="${COL_FR}"/><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
+    `<w:tblGrid><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
     rowsXml +
     `</w:tbl>`;
 }
