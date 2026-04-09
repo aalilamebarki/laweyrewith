@@ -20,6 +20,14 @@ function esc(s: string | null | undefined): string {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+function clientDisplayHtml(data: { clientName?: string }): string {
+  const name = (data.clientName || "").trim();
+  if (!name) return "—";
+  const parts = name.split(/[،,]/).map(p => p.trim()).filter(Boolean);
+  if (parts.length <= 1) return esc(parts[0] || name);
+  return `${esc(parts[0])} ومن معه`;
+}
+
 const CITY_AR: Record<string, string> = {
   'rabat':'الرباط','sale':'سلا','salé':'سلا','casablanca':'الدار البيضاء',
   'dar el beida':'الدار البيضاء','fes':'فاس','fez':'فاس','fès':'فاس',
@@ -543,7 +551,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
 : `${(data.requestType === 'register_prosecution' || data.requestType === 'additional_time')
   ? `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
   يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة)
-  <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
+  <span style="font-weight:700; color:${NAVY};">${clientDisplayHtml(data)}</span>
   للدفاع عنه(ها) بالملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
   عدد
@@ -551,7 +559,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
 </div>`
   : `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
   يشرفني ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
-  <span style="font-weight:700; color:${NAVY};">${esc(data.clientName || '—')}</span>${(data.clientName || '').includes('،') ? ' ومن معه' : ''}
+  <span style="font-weight:700; color:${NAVY};">${clientDisplayHtml(data)}</span>
   في الملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
   عدد
@@ -620,25 +628,26 @@ ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
 <div style="margin-top:12px; font-size:12px; color:${DARK}; line-height:1.8; direction:rtl; padding:0 4px;">
   <div style="margin-bottom:2px;">
     <span style="font-weight:700; color:${NAVY};">لفائدة:</span>
-    <span style="margin-right:6px;">${esc(data.clientName || '—')}</span>
+    <span style="margin-right:6px;">${clientDisplayHtml(data)}</span>
   </div>
   <div style="margin-bottom:6px;">
     <span style="font-weight:700; color:${NAVY};">الكائن(ة) بعنوان:</span>
     <span style="margin-right:6px;">${esc(data.clientAddress || '—')}</span>
   </div>
-  <div style="margin-bottom:2px;">
+  ${(() => {
+    const ops = data.opponents ?? [];
+    const adversaries = ops.filter(op => !/مصلحة|من له/.test(op.role || ""));
+    if (!adversaries.length) return '';
+    const first = adversaries[0];
+    return `<div style="margin-bottom:2px;">
     <span style="font-weight:700; color:${NAVY};">ضد:</span>
-    <span style="margin-right:6px;">${(() => {
-      const ops = data.opponents ?? [];
-      if (ops.length === 0) return '—';
-      const first = ops[0];
-      return esc(first.name) + (ops.length > 1 ? ' ومن معه' : '');
-    })()}</span>
+    <span style="margin-right:6px;">${esc(first.name)}${adversaries.length > 1 ? ' ومن معه' : ''}</span>
   </div>
   <div>
     <span style="font-weight:700; color:${NAVY};">الكائن(ة) بعنوان:</span>
-    <span style="margin-right:6px;">${esc((data.opponents ?? [])[0]?.address || '—')}</span>
-  </div>
+    <span style="margin-right:6px;">${esc(first.address || '—')}</span>
+  </div>`;
+  })()}
 </div>
 
 <!-- ══════════════ المرفقات ══════════════ -->
