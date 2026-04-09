@@ -84,9 +84,9 @@ const VALID_EMPTY_FOOTER = `<?xml version="1.0" encoding="UTF-8" standalone="yes
 const DOCX_OPTIONS = {
   orientation: "portrait",
   margins: { top: 1418, right: 1814, bottom: 1418, left: 1814 },
-  font: "Arial",
+  font: "Andalus",
   fontSize: 24,
-  complexScriptsFont: "Arial",
+  complexScriptsFont: "Andalus",
   table: { row: { cantSplit: true } },
   footer: false,
   pageNumber: false,
@@ -284,8 +284,8 @@ function formatDateYMD(dateStr?: string | null): string {
   } catch { return dateStr; }
 }
 
-const FONT_BODY = "Sakkal Majalla";
-const FONT_CS = "Sakkal Majalla";
+const FONT_BODY = "Andalus";
+const FONT_CS = "Andalus";
 const SZ_BODY = "28";
 const SZ_TITLE = "32";
 const SZ_DATE = "24";
@@ -470,7 +470,7 @@ function buildRequestDocxXml(
 }
 
 async function detectLetterheadFont(zip: any): Promise<{ ascii: string; cs: string; sz: string }> {
-  const fallback = { ascii: "Arial", cs: "Arial", sz: SZ_BODY };
+  const fallback = { ascii: "Andalus", cs: "Andalus", sz: SZ_BODY };
   try {
     const stylesEntry = zip.file("word/styles.xml");
     if (stylesEntry) {
@@ -688,7 +688,7 @@ function bodyHtmlToDocxXml(html: string): string {
 function buildStarSeparatorXml(): string {
   const stars = "*".repeat(75);
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Andalus" w:hAnsi="Andalus" w:cs="Andalus"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
