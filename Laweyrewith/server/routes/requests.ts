@@ -727,7 +727,7 @@ function bodyHtmlToDocxXml(html: string): string {
     xml += `<w:p><w:pPr><w:bidi/><w:spacing w:before="40" w:after="40"/></w:pPr></w:p>`;
   }
 
-  xml += `<w:p><w:pPr><w:bidi/><w:jc w:val="left"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
+  xml += `<w:p><w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="360" w:after="0"/></w:pPr>` +
     `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/><w:u w:val="single"/></w:rPr>` +
     `<w:t xml:space="preserve">تحت سائر التحفظات</w:t></w:r></w:p>`;
 
