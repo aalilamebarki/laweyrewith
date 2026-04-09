@@ -398,7 +398,7 @@ function buildInfoTextBox(
   const boxWidthEmu = 2500000;
   const boxHeightEmu = Math.max(rows.length * 300000, 1200000);
 
-  return `<w:p><w:pPr>${pPrBase("right", "0")}</w:pPr><w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="114300" distL="114300" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" wp14:anchorId="1A2B3C4D"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${boxWidthEmu}" cy="${boxHeightEmu}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/><wp:docPr id="100" name="InfoBox"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr><wps:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="${boxWidthEmu}" cy="${boxHeightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="0"><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${infoParagraphs}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shape id="InfoBox" style="position:absolute;margin-left:0;margin-top:0;width:${Math.round(boxWidthEmu/12700)}pt;height:${Math.round(boxHeightEmu/12700)}pt;z-index:251659264;mso-position-horizontal:right;mso-position-horizontal-relative:margin" type="#_x0000_t202" filled="f" stroked="f"><v:textbox style="mso-fit-shape-to-text:t"><w:txbxContent>${infoParagraphs}</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
+  return `<w:p><w:pPr>${pPrBase("right", "0")}</w:pPr><w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="114300" distR="114300" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" wp14:anchorId="1A2B3C4D"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${boxWidthEmu}" cy="${boxHeightEmu}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapSquare wrapText="left"/><wp:docPr id="100" name="InfoBox"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr><wps:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="${boxWidthEmu}" cy="${boxHeightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="0"><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${infoParagraphs}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shape id="InfoBox" style="position:absolute;margin-left:0;margin-top:0;width:${Math.round(boxWidthEmu/12700)}pt;height:${Math.round(boxHeightEmu/12700)}pt;z-index:251659264;mso-position-horizontal:right;mso-position-horizontal-relative:margin;mso-wrap-style:square" type="#_x0000_t202" filled="f" stroked="f"><w10:wrap type="square"/><v:textbox style="mso-fit-shape-to-text:t"><w:txbxContent>${infoParagraphs}</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
 }
 
 function buildDocxDateLine(d: PrefillData): string {
@@ -556,6 +556,7 @@ async function insertIntoLetterhead(
     'xmlns:wps': 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape',
     'xmlns:v': 'urn:schemas-microsoft-com:vml',
     'xmlns:o': 'urn:schemas-microsoft-com:office:office',
+    'xmlns:w10': 'urn:schemas-microsoft-com:office:word',
   };
   for (const [attr, uri] of Object.entries(nsMap)) {
     if (!docXml.includes(attr + '=')) {
@@ -1496,11 +1497,20 @@ router.post("/generate", async (req, res) => {
             );
           }
 
-          if (!docXml.includes("xmlns:r=")) {
-            docXml = docXml.replace(
-              "<w:document",
-              `<w:document xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`
-            );
+          const requiredNs: Record<string, string> = {
+            'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            'xmlns:mc': 'http://schemas.openxmlformats.org/markup-compatibility/2006',
+            'xmlns:wp': 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+            'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+            'xmlns:wps': 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape',
+            'xmlns:v': 'urn:schemas-microsoft-com:vml',
+            'xmlns:o': 'urn:schemas-microsoft-com:office:office',
+            'xmlns:w10': 'urn:schemas-microsoft-com:office:word',
+          };
+          for (const [attr, uri] of Object.entries(requiredNs)) {
+            if (!docXml.includes(attr + '=')) {
+              docXml = docXml.replace('<w:document', `<w:document ${attr}="${uri}"`);
+            }
           }
 
           const ctEntry = lhZip.file("[Content_Types].xml");
