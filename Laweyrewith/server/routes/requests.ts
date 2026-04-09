@@ -951,12 +951,12 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const opponents = d.opponents ?? [];
       const lines: string[] = [];
       const oppInl = opponentInline(opponents);
-      lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}.</p>`
-      );
-      lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا بالملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
+      lines.push(`<p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong></p>`);
+      lines.push(`<p>في الملف المشار إلى مراجعه أعلاه${oppInl}</p>`);
+      lines.push(`<p>لأجله نلتمس منكم بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا في الملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
+      lines.push(`<p>وإعلامنا بكل ما يصح قانوناً.</p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
-      lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
+      lines.push(`<p>في انتظار ذلك تقبلوا سيدي المحترم فائق التقدير والاحترام.</p>`);
       return lines.join("\n");
     },
   },
