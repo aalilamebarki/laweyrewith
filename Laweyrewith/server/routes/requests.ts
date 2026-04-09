@@ -170,6 +170,55 @@ function buildSecurityFooterXml(caseNumber: string, seal: string): string {
 </w:ftr>`;
 }
 
+// ─── injectSecurityFooter ────────────────────────────────────────────────────
+
+async function injectSecurityFooter(
+  zip: any,
+  caseNumber: string,
+  internalRef: string,
+  date: string
+): Promise<void> {
+  const seal = computeSecuritySealServer(caseNumber, internalRef || caseNumber, date);
+  const footerXml = buildSecurityFooterXml(caseNumber, seal);
+  zip.file("word/footer2.xml", footerXml);
+
+  const relsEntry = zip.file("word/_rels/document.xml.rels");
+  if (relsEntry) {
+    let relsXml = await relsEntry.async("text");
+    if (!relsXml.includes("footer2.xml")) {
+      relsXml = relsXml.replace(
+        "</Relationships>",
+        `<Relationship Id="rIdSecFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer2.xml"/></Relationships>`
+      );
+      zip.file("word/_rels/document.xml.rels", relsXml);
+    }
+  }
+
+  const docEntry = zip.file("word/document.xml");
+  if (docEntry) {
+    let docXml = await docEntry.async("text");
+    if (!docXml.includes("rIdSecFooter")) {
+      docXml = docXml.replace(
+        "</w:sectPr>",
+        `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
+      );
+      zip.file("word/document.xml", docXml);
+    }
+  }
+
+  const ctEntry = zip.file("[Content_Types].xml");
+  if (ctEntry) {
+    let ctXml = await ctEntry.async("text");
+    if (!ctXml.includes("footer2.xml")) {
+      ctXml = ctXml.replace(
+        "</Types>",
+        `<Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>`
+      );
+      zip.file("[Content_Types].xml", ctXml);
+    }
+  }
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function extractCity(court: string): string {
@@ -286,7 +335,7 @@ function formatDateYMD(dateStr?: string | null): string {
 
 const FONT_BODY = "Andalus";
 const FONT_CS = "Andalus";
-const SZ_BODY = "28";
+const SZ_BODY = "32";
 const SZ_TITLE = "32";
 const SZ_DATE = "24";
 const SZ_INFO = "22";
@@ -1604,6 +1653,23 @@ router.post("/generate", async (req, res) => {
         throw htmlErr;
       }
       buffer = await repackDocx(rawBuffer);
+
+      try {
+        const noLhZip = await JSZip.loadAsync(buffer);
+        await injectSecurityFooter(
+          noLhZip,
+          finalPrefill.caseNumber || "",
+          finalPrefill.internalRef || finalPrefill.caseNumber || "",
+          finalPrefill.date || ""
+        );
+        buffer = await noLhZip.generateAsync({
+          type: "nodebuffer",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 },
+        });
+      } catch (sealErr: any) {
+        console.warn("[requests/generate] footer seal skipped:", sealErr.message);
+      }
     }
 
     const safeNum    = (finalPrefill.caseNumber || "").replace(/[/\\:*?"<>|]/g, "-");
