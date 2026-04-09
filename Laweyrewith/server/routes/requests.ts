@@ -684,7 +684,7 @@ function buildRequestTitleXml(recipientTitle: string, courtName: string): string
 }
 
 function bodyHtmlToDocxXml(html: string): string {
-  const SZ = "24";
+  const SZ = SZ_BODY;
 
   function convertRuns(content: string): string {
     const combined = content.replace(/<strong>\s*<u>([\s\S]*?)<\/u>\s*<\/strong>/g, '{{BU}}$1{{/BU}}')
