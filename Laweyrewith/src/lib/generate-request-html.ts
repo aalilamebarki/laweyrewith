@@ -600,9 +600,9 @@ ${ct.attachments && ct.attachments.length > 0 ? `
   }
 </div>
 
-<div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
+${!['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `<div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
   وفي انتظار ذلك تقبلوا ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} فائق التقدير والاحترام!
-</div>`
+</div>` : ''}`
 }
 
 ${['cert_no_appeal_opposition', 'cert_no_appeal_cassation'].includes(data.requestType) ? `
@@ -661,6 +661,9 @@ ${['notify_judgment', 'execute_judgment'].includes(data.requestType) ? `
     : `<div style="margin-bottom:2px;">- نسخة تنفيذية وصورة منها</div>`
   }
   ${extras.otherAttachments ? extras.otherAttachments.split('\n').filter((l: string) => l.trim()).map((l: string) => `<div style="margin-bottom:2px;">- ${esc(l.trim())}</div>`).join('\n  ') : ''}
+</div>
+<div style="margin-top:10px; font-size:13px; color:${DARK}; text-align:right; line-height:1.9; direction:rtl; padding:0 4px;">
+  وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!
 </div>` : ''}
 
 ${extras.notes ? `
