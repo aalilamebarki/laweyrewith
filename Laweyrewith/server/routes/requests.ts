@@ -102,49 +102,24 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
 }
 
 function buildSecurityFooterXml(caseNumber: string, seal: string): string {
-  const ACCENT = "1B3A5C";
-  const LIGHT = "E8EDF3";
+  const BLK = "000000";
+  const GRAY = "555555";
   const sealLabel = "ختم التحقق الرقمي";
   const docLabel = "وثيقة صادرة إلكترونياً — محاماة ذكية";
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:p>
-    <w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>
-    <w:r><w:rPr><w:color w:val="${ACCENT}"/><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r>
+    <w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="1" w:color="${BLK}"/></w:pBdr><w:spacing w:before="0" w:after="40" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">${escXml(sealLabel)}: </w:t></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
+    <w:r><w:rPr><w:color w:val="${GRAY}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">  |  </w:t></w:r>
+    <w:r><w:rPr><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">ملف: ${escXml(caseNumber)}</w:t></w:r>
   </w:p>
-  <w:tbl>
-    <w:tblPr>
-      <w:tblW w:w="5000" w:type="pct"/>
-      <w:jc w:val="center"/>
-      <w:tblBorders>
-        <w:top w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-        <w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-        <w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-        <w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>
-      </w:tblBorders>
-      <w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tblCellMar>
-    </w:tblPr>
-    <w:tblGrid><w:gridCol w:w="10000"/></w:tblGrid>
-    <w:tr>
-      <w:tc>
-        <w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${LIGHT}"/><w:vAlign w:val="center"/></w:tcPr>
-        <w:p>
-          <w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${ACCENT}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">${escXml(sealLabel)}:  </w:t></w:r>
-          <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${ACCENT}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
-          <w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">  |  </w:t></w:r>
-          <w:r><w:rPr><w:rtl/><w:color w:val="666666"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">ملف: ${escXml(caseNumber)}</w:t></w:r>
-        </w:p>
-        <w:p>
-          <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="999999"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr><w:t xml:space="preserve">${escXml(docLabel)}</w:t></w:r>
-        </w:p>
-      </w:tc>
-    </w:tr>
-  </w:tbl>
+  <w:p>
+    <w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>
+    <w:r><w:rPr><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr><w:t xml:space="preserve">${escXml(docLabel)}</w:t></w:r>
+  </w:p>
 </w:ftr>`;
 }
 
