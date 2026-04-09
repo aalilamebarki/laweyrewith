@@ -293,7 +293,7 @@ const SZ_INFO = "22";
 const LINE_SPACING = "360";
 
 function rFonts(): string {
-  return `<w:rFonts w:ascii="${FONT_BODY}" w:hAnsi="${FONT_BODY}" w:cs="${FONT_CS}"/>`;
+  return "";
 }
 
 function pPrBase(jc: string = "right", spacingAfter: string = "200"): string {
@@ -688,7 +688,7 @@ function bodyHtmlToDocxXml(html: string): string {
 function buildStarSeparatorXml(): string {
   const stars = "*".repeat(75);
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Andalus" w:hAnsi="Andalus" w:cs="Andalus"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
+    `<w:r><w:rPr><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
