@@ -24,6 +24,7 @@ const HTMLtoDOCX = require("html-to-docx") as (
   footer: string
 ) => Promise<Buffer>;
 const JSZip = require("jszip") as typeof import("jszip");
+const QRCode = require("qrcode") as { toBuffer: (text: string, opts?: any) => Promise<Buffer> };
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
   return hex.slice(0, 24).match(/.{4}/g)!.join("-");
 }
 
-function buildSecurityFooterXml(caseNumber: string, seal: string): string {
+function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: string): string {
   const BLK  = "000000";
   const GRAY = "555555";
 
@@ -113,8 +114,39 @@ function buildSecurityFooterXml(caseNumber: string, seal: string): string {
   const noTop      = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
   const midBorder  = `<w:bottom w:val="single" w:sz="4" w:space="1" w:color="${GRAY}"/>`;
 
+  const qrSizeEmu = 720000;
+  const qrDrawing = `<w:drawing>
+    <wp:inline distT="0" distB="0" distL="0" distR="0"
+               xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+      <wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/>
+      <wp:docPr id="99" name="QR Code"/>
+      <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+            <pic:nvPicPr>
+              <pic:cNvPr id="0" name="qr-seal.png"/>
+              <pic:cNvPicPr/>
+            </pic:nvPicPr>
+            <pic:blipFill>
+              <a:blip r:embed="${qrRelId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+              <a:stretch><a:fillRect/></a:stretch>
+            </pic:blipFill>
+            <pic:spPr>
+              <a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm>
+              <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+            </pic:spPr>
+          </pic:pic>
+        </a:graphicData>
+      </a:graphic>
+    </wp:inline>
+  </w:drawing>`;
+
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+       xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+       xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+       xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+       xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
   <w:p>
     <w:pPr>
       <w:bidi/>
@@ -123,6 +155,14 @@ function buildSecurityFooterXml(caseNumber: string, seal: string): string {
       <w:pBdr>${topBorder}${midBorder}${leftBorder}${rightBorder}</w:pBdr>
     </w:pPr>
     <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني — رقم الملف: ${escXml(caseNumber)}</w:t></w:r>
+  </w:p>
+  <w:p>
+    <w:pPr>
+      <w:jc w:val="center"/>
+      <w:spacing w:before="40" w:after="20" w:line="240" w:lineRule="auto"/>
+      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
+    </w:pPr>
+    <w:r>${qrDrawing}</w:r>
   </w:p>
   <w:p>
     <w:pPr>
@@ -154,6 +194,45 @@ function buildSecurityFooterXml(caseNumber: string, seal: string): string {
 
 // ─── injectSecurityFooter ────────────────────────────────────────────────────
 
+async function generateQrPng(text: string): Promise<Buffer> {
+  return QRCode.toBuffer(text, { width: 120, margin: 1, color: { dark: "#000000", light: "#ffffff" } });
+}
+
+async function injectQrImageIntoZip(zip: any, qrBuf: Buffer, footerFilename: string): Promise<string> {
+  const qrImagePath = "word/media/qr-seal.png";
+  zip.file(qrImagePath, qrBuf);
+
+  const qrRelId = "rIdQrSeal";
+  const footerRelsPath = `word/_rels/${footerFilename}.rels`;
+  const existingFRels = zip.file(footerRelsPath);
+  if (existingFRels) {
+    let fr = await existingFRels.async("text");
+    if (!fr.includes(qrRelId)) {
+      fr = fr.replace("</Relationships>",
+        `<Relationship Id="${qrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-seal.png"/></Relationships>`);
+      zip.file(footerRelsPath, fr);
+    }
+  } else {
+    zip.file(footerRelsPath,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="${qrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-seal.png"/>
+</Relationships>`);
+  }
+
+  const ctEntry = zip.file("[Content_Types].xml");
+  if (ctEntry) {
+    let ctXml = await ctEntry.async("text");
+    if (!ctXml.includes('Extension="png"')) {
+      ctXml = ctXml.replace("</Types>",
+        `<Default Extension="png" ContentType="image/png"/></Types>`);
+      zip.file("[Content_Types].xml", ctXml);
+    }
+  }
+
+  return qrRelId;
+}
+
 async function injectSecurityFooter(
   zip: any,
   caseNumber: string,
@@ -161,7 +240,11 @@ async function injectSecurityFooter(
   date: string
 ): Promise<void> {
   const seal = computeSecuritySealServer(caseNumber, internalRef || caseNumber, date);
-  const footerXml = buildSecurityFooterXml(caseNumber, seal);
+
+  const qrBuf = await generateQrPng(seal);
+  const qrRelId = await injectQrImageIntoZip(zip, qrBuf, "footer2.xml");
+
+  const footerXml = buildSecurityFooterXml(caseNumber, seal, qrRelId);
   zip.file("word/footer2.xml", footerXml);
 
   const relsEntry = zip.file("word/_rels/document.xml.rels");
@@ -1525,21 +1608,25 @@ router.post("/generate", async (req, res) => {
             finalPrefill.date || ""
           );
           console.log("[footer-seal] seal:", seal);
-          const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal);
 
-          const existingFooters = Object.keys(lhZip.files).filter(f => f.startsWith("word/footer"));
-          console.log("[footer-seal] existing footers in zip:", existingFooters);
+          const qrBuf = await generateQrPng(seal);
+          console.log("[footer-seal] QR generated, size:", qrBuf.length);
 
+          const footerFiles = ["footer1.xml", "footer2.xml"];
+          for (const ff of footerFiles) {
+            const qrRelId = await injectQrImageIntoZip(lhZip, qrBuf, ff);
+            const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal, qrRelId);
+            lhZip.file(`word/${ff}`, securityFooterXml);
+            console.log("[footer-seal] wrote:", ff, "with QR relId:", qrRelId);
+          }
+
+          const existingFooters = Object.keys(lhZip.files).filter(f => f.startsWith("word/footer") && f.endsWith(".xml") && !footerFiles.includes(f.replace("word/", "")));
           for (const f of existingFooters) {
-            lhZip.file(f, securityFooterXml);
-            console.log("[footer-seal] replaced:", f);
+            const fname = f.replace("word/", "");
+            const qrRelId = await injectQrImageIntoZip(lhZip, qrBuf, fname);
+            lhZip.file(f, buildSecurityFooterXml(finalPrefill.caseNumber || "", seal, qrRelId));
+            console.log("[footer-seal] replaced extra footer:", f);
           }
-          if (!existingFooters.includes("word/footer1.xml")) {
-            lhZip.file("word/footer1.xml", securityFooterXml);
-            console.log("[footer-seal] created footer1.xml");
-          }
-          lhZip.file("word/footer2.xml", securityFooterXml);
-          console.log("[footer-seal] created/updated footer2.xml");
 
           const relsEntry = lhZip.file("word/_rels/document.xml.rels");
           if (relsEntry) {
