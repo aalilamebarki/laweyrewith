@@ -104,71 +104,51 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
 function buildSecurityFooterXml(caseNumber: string, seal: string): string {
   const BLK  = "000000";
   const GRAY = "555555";
-  const LTGRAY = "999999";
+
+  const topBorder  = `<w:top w:val="single" w:sz="12" w:space="1" w:color="${BLK}"/>`;
+  const btmBorder  = `<w:bottom w:val="single" w:sz="12" w:space="1" w:color="${BLK}"/>`;
+  const leftBorder = `<w:left w:val="single" w:sz="12" w:space="4" w:color="${BLK}"/>`;
+  const rightBorder= `<w:right w:val="single" w:sz="12" w:space="4" w:color="${BLK}"/>`;
+  const noBtm      = `<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+  const noTop      = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
+  const midBorder  = `<w:bottom w:val="single" w:sz="4" w:space="1" w:color="${GRAY}"/>`;
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:tbl>
-    <w:tblPr>
-      <w:tblW w:w="5000" w:type="pct"/>
+  <w:p>
+    <w:pPr>
+      <w:bidi/>
       <w:jc w:val="center"/>
-      <w:tblBorders>
-        <w:top w:val="single" w:sz="12" w:space="0" w:color="${BLK}"/>
-        <w:left w:val="single" w:sz="12" w:space="0" w:color="${BLK}"/>
-        <w:bottom w:val="single" w:sz="12" w:space="0" w:color="${BLK}"/>
-        <w:right w:val="single" w:sz="12" w:space="0" w:color="${BLK}"/>
-        <w:insideH w:val="single" w:sz="6" w:space="0" w:color="${BLK}"/>
-        <w:insideV w:val="single" w:sz="6" w:space="0" w:color="${BLK}"/>
-      </w:tblBorders>
-    </w:tblPr>
-    <w:tblGrid><w:gridCol w:w="4800"/><w:gridCol w:w="4800"/></w:tblGrid>
-    <w:tr>
-      <w:trPr><w:trHeight w:val="340"/></w:trPr>
-      <w:tc>
-        <w:tcPr>
-          <w:tcW w:w="5000" w:type="pct"/>
-          <w:gridSpan w:val="2"/>
-          <w:vAlign w:val="center"/>
-          <w:tcBorders>
-            <w:bottom w:val="single" w:sz="6" w:space="0" w:color="${BLK}"/>
-          </w:tcBorders>
-        </w:tcPr>
-        <w:p>
-          <w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني — رقم الملف: ${escXml(caseNumber)}</w:t></w:r>
-        </w:p>
-      </w:tc>
-    </w:tr>
-    <w:tr>
-      <w:trPr><w:trHeight w:val="680"/></w:trPr>
-      <w:tc>
-        <w:tcPr><w:tcW w:w="2500" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
-        <w:p>
-          <w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">ختم التحقق الرقمي</w:t></w:r>
-        </w:p>
-        <w:p>
-          <w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="20" w:after="80" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
-        </w:p>
-      </w:tc>
-      <w:tc>
-        <w:tcPr><w:tcW w:w="2500" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
-        <w:p>
-          <w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">رابط التحقق</w:t></w:r>
-        </w:p>
-        <w:p>
-          <w:pPr><w:jc w:val="center"/><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">وثيقة صادرة إلكترونياً</w:t></w:r>
-        </w:p>
-        <w:p>
-          <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="80" w:line="200" w:lineRule="auto"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr><w:t xml:space="preserve">محاماة ذكية</w:t></w:r>
-        </w:p>
-      </w:tc>
-    </w:tr>
-  </w:tbl>
+      <w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="auto"/>
+      <w:pBdr>${topBorder}${midBorder}${leftBorder}${rightBorder}</w:pBdr>
+    </w:pPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني — رقم الملف: ${escXml(caseNumber)}</w:t></w:r>
+  </w:p>
+  <w:p>
+    <w:pPr>
+      <w:jc w:val="center"/>
+      <w:spacing w:before="0" w:after="0" w:line="260" w:lineRule="auto"/>
+      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
+    </w:pPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">ختم التحقق الرقمي</w:t></w:r>
+  </w:p>
+  <w:p>
+    <w:pPr>
+      <w:bidi w:val="0"/>
+      <w:jc w:val="center"/>
+      <w:spacing w:before="20" w:after="0" w:line="280" w:lineRule="auto"/>
+      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
+    </w:pPr>
+    <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
+  </w:p>
+  <w:p>
+    <w:pPr>
+      <w:jc w:val="center"/>
+      <w:spacing w:before="20" w:after="0" w:line="240" w:lineRule="auto"/>
+      <w:pBdr>${noTop}${btmBorder}${leftBorder}${rightBorder}</w:pBdr>
+    </w:pPr>
+    <w:r><w:rPr><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr><w:t xml:space="preserve">وثيقة صادرة إلكترونياً — محاماة ذكية</w:t></w:r>
+  </w:p>
 </w:ftr>`;
 }
 
@@ -1664,7 +1644,8 @@ router.post("/generate", async (req, res) => {
           compression: "DEFLATE",
           compressionOptions: { level: 6 },
         });
-      } catch {
+      } catch (lhErr: any) {
+        console.error("[requests/generate] letterhead injection FAILED:", lhErr.message, lhErr.stack);
         buffer = templateBuf;
       }
     } else {
