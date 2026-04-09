@@ -336,7 +336,7 @@ function buildInfoTextBox(
 ): string {
   const szBox = "22";
   const ip = (label: string, val: string) =>
-    `<w:p><w:pPr><w:bidi w:val="1"/><w:jc w:val="right"/><w:spacing w:line="320" w:lineRule="auto" w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr><w:r><w:rPr>${rFonts()}<w:b/><w:bCs/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr>${rFonts()}<w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(val)}</w:t></w:r></w:p>`;
+    `<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:line="320" w:lineRule="auto" w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr><w:r><w:rPr>${rFonts()}<w:b/><w:bCs/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr>${rFonts()}<w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(val)}</w:t></w:r></w:p>`;
 
   const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
   const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
