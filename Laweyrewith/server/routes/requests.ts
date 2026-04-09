@@ -1541,16 +1541,27 @@ router.post("/generate", async (req, res) => {
             finalPrefill.internalRef || finalPrefill.caseNumber || "",
             finalPrefill.date || ""
           );
+          console.log("[footer-seal] seal:", seal);
           const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal);
 
-          if (lhZip.file("word/footer1.xml")) {
+          const existingFooters = Object.keys(lhZip.files).filter(f => f.startsWith("word/footer"));
+          console.log("[footer-seal] existing footers in zip:", existingFooters);
+
+          for (const f of existingFooters) {
+            lhZip.file(f, securityFooterXml);
+            console.log("[footer-seal] replaced:", f);
+          }
+          if (!existingFooters.includes("word/footer1.xml")) {
             lhZip.file("word/footer1.xml", securityFooterXml);
+            console.log("[footer-seal] created footer1.xml");
           }
           lhZip.file("word/footer2.xml", securityFooterXml);
+          console.log("[footer-seal] created/updated footer2.xml");
 
           const relsEntry = lhZip.file("word/_rels/document.xml.rels");
           if (relsEntry) {
             let relsXml = await relsEntry.async("text");
+            console.log("[footer-seal] rels before:", relsXml.substring(0, 500));
             if (!relsXml.includes("footer2.xml")) {
               relsXml = relsXml.replace(
                 "</Relationships>",
@@ -1558,14 +1569,29 @@ router.post("/generate", async (req, res) => {
               );
               lhZip.file("word/_rels/document.xml.rels", relsXml);
             }
+            const existingFooterRels = [...relsXml.matchAll(/Target="(footer\d+\.xml)"/g)].map(m => m[1]);
+            console.log("[footer-seal] footer rels targets:", existingFooterRels);
+
+            for (const ft of existingFooterRels) {
+              if (ft !== "footer2.xml") {
+                const idMatch = relsXml.match(new RegExp(`Id="([^"]+)"[^>]*Target="${ft}"`));
+                if (idMatch) {
+                  console.log("[footer-seal] existing footer rel:", ft, "id:", idMatch[1]);
+                }
+              }
+            }
+          } else {
+            console.log("[footer-seal] NO rels entry found!");
           }
 
+          console.log("[footer-seal] sectPr before:", sectPr.substring(0, 300));
           let finalSectPr = sectPr;
           finalSectPr = finalSectPr.replace(/<w:footerReference[^/]*\/>/g, "");
           finalSectPr = finalSectPr.replace(
             "</w:sectPr>",
             `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
           );
+          console.log("[footer-seal] finalSectPr:", finalSectPr.substring(0, 400));
 
           const requiredNs: Record<string, string> = {
             'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
