@@ -579,7 +579,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
     : data.requestType === 'notify_judgment'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</span>${extras.includeExecution === 'true' ? `</div><div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">مع العمل على <span style="font-weight:700; color:${NAVY};">تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</span>` : ''}`
     : data.requestType === 'execute_judgment'
-    ? `العمل على <span style="font-weight:700; color:${NAVY};">تذييل الحكم المذكور بالصيغة التنفيذية قصد تنفيذه.</span>`
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">تنفيذ الحكم أعلاه :</span>`
     : data.requestType === 'provisional_registration'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">إجراء تقييد احتياطي على الملف المذكور حفاظاً على حقوق موكلي(تي).</span>`
     : data.requestType === 'additional_time'
