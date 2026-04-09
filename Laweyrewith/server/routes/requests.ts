@@ -735,9 +735,9 @@ function bodyHtmlToDocxXml(html: string): string {
 }
 
 function buildStarSeparatorXml(): string {
-  const stars = "*".repeat(75);
+  const stars = "*".repeat(100);
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
@@ -1000,8 +1000,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const opponents = d.opponents ?? [];
       const lines: string[] = [];
       const oppInl = opponentInline(opponents);
-      lines.push(`<p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong></p>`);
-      lines.push(`<p>في الملف المشار إلى مراجعه أعلاه${oppInl}</p>`);
+      lines.push(`<p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف المشار إلى مراجعه أعلاه${oppInl}.</p>`);
       lines.push(`<p>لأجله نلتمس منكم بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا في الملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
       lines.push(`<p>وإعلامنا بكل ما يصح قانوناً.</p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
