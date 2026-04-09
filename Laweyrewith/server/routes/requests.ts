@@ -601,7 +601,7 @@ async function insertIntoLetterhead(
 }
 
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
-  const SZ_TITLE = "32";
+  const SZ_TITLE = "36";
   const isAppeal = /استئناف|النقض/i.test(courtName);
   let displayTitle = recipientTitle;
   if (isAppeal && recipientTitle === "رئيس المحكمة") {
@@ -609,17 +609,23 @@ function buildRequestTitleXml(recipientTitle: string, courtName: string): string
   } else if (isAppeal && recipientTitle === "رئيس كتابة الضبط") {
     displayTitle = "رئيس كتابة الضبط بمحكمة الاستئناف";
   }
-  const line1 = `طلب مرفوع إلى السيد ${displayTitle}`;
-  const line2 = courtName || "";
 
-  let xml = `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
-    `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>` +
-    `<w:t xml:space="preserve">${escXml(line1)}</w:t></w:r></w:p>`;
+  const courtCity = courtName
+    ? courtName.replace(/^محكمة\s*/, "").replace(/^الاستئناف\s*/, "").replace(/^الابتدائية\s*/, "").trim()
+    : "";
+
+  const line1 = `طلب مرفوع إلى السيد ${displayTitle}`;
+  const line2 = courtCity ? `${courtName}` : (courtName || "");
+
+  const rpr = `<w:rPr>${rFonts()}<w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>`;
+  const rprU = `<w:rPr>${rFonts()}<w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>`;
+
+  let xml = `<w:p><w:pPr><w:bidi/><w:jc w:val="left"/><w:spacing w:before="0" w:after="0"/><w:rPr><w:rtl/></w:rPr></w:pPr>` +
+    `<w:r>${rpr}<w:t xml:space="preserve">${escXml(line1)}</w:t></w:r></w:p>`;
 
   if (line2) {
-    xml += `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/></w:pPr>` +
-      `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>` +
-      `<w:t xml:space="preserve">${escXml(line2)}</w:t></w:r></w:p>`;
+    xml += `<w:p><w:pPr><w:bidi/><w:jc w:val="left"/><w:spacing w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr>` +
+      `<w:r>${rprU}<w:t xml:space="preserve">${escXml(line2)}</w:t></w:r></w:p>`;
   }
 
   return xml;
@@ -677,9 +683,9 @@ function bodyHtmlToDocxXml(html: string): string {
 }
 
 function buildStarSeparatorXml(): string {
-  const stars = "*".repeat(45);
+  const stars = "*".repeat(75);
   return `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>` +
-    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr>` +
+    `<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>` +
     `<w:t xml:space="preserve">${stars}</w:t></w:r></w:p>`;
 }
 
