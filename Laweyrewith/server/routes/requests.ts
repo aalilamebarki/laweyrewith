@@ -603,19 +603,22 @@ async function insertIntoLetterhead(
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
   const SZ_TITLE = "36";
   const isAppeal = /استئناف|النقض/i.test(courtName);
-  let displayTitle = recipientTitle;
+  const cityMatch = courtName ? courtName.match(/ب[\u0600-\u06FF]+$/) : null;
+  const city = cityMatch ? cityMatch[0] : "";
+
+  let line1 = "";
+  let line2 = "";
+
   if (isAppeal && recipientTitle === "رئيس المحكمة") {
-    displayTitle = "الرئيس الأول لمحكمة الاستئناف";
+    line1 = "طلب مرفوع إلى السيد الرئيس";
+    line2 = `الأول لمحكمة الاستئناف ${city}`.trim();
   } else if (isAppeal && recipientTitle === "رئيس كتابة الضبط") {
-    displayTitle = "رئيس كتابة الضبط بمحكمة الاستئناف";
+    line1 = "طلب مرفوع إلى السيد رئيس";
+    line2 = `كتابة الضبط بمحكمة الاستئناف ${city}`.trim();
+  } else {
+    line1 = `طلب مرفوع إلى السيد ${recipientTitle}`;
+    line2 = courtName || "";
   }
-
-  const courtCity = courtName
-    ? courtName.replace(/^محكمة\s*/, "").replace(/^الاستئناف\s*/, "").replace(/^الابتدائية\s*/, "").trim()
-    : "";
-
-  const line1 = `طلب مرفوع إلى السيد ${displayTitle}`;
-  const line2 = courtCity ? `${courtName}` : (courtName || "");
 
   const rpr = `<w:rPr>${rFonts()}<w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/></w:rPr>`;
   const rprU = `<w:rPr>${rFonts()}<w:b/><w:bCs/><w:rtl/><w:sz w:val="${SZ_TITLE}"/><w:szCs w:val="${SZ_TITLE}"/><w:u w:val="single"/></w:rPr>`;
