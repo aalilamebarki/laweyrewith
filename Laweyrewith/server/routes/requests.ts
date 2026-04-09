@@ -329,25 +329,74 @@ function docxPLabel(label: string, value: string): string {
   return `<w:p><w:pPr>${pPrBase("right", "200")}</w:pPr><w:r><w:rPr>${rPrBase(SZ_BODY, { bold: true, underline: true })}</w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr>${rPrBase(SZ_BODY)}</w:rPr><w:t xml:space="preserve">${escXml(value)}</w:t></w:r></w:p>`;
 }
 
-function buildInfoTextBox(d: PrefillData): string {
-  const szBox = "30";
-  const ip = (label: string, val: string) => !val ? "" :
-    `<w:p><w:pPr><w:bidi w:val="1"/><w:jc w:val="right"/><w:spacing w:line="320" w:lineRule="auto" w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(val)}</w:t></w:r></w:p>`;
+function buildInfoTextBox(
+  d: PrefillData,
+  extras: Record<string, string>,
+  requestType: string
+): string {
+  const szBox = "22";
+  const ip = (label: string, val: string) =>
+    `<w:p><w:pPr><w:bidi w:val="1"/><w:jc w:val="right"/><w:spacing w:line="320" w:lineRule="auto" w:before="0" w:after="60"/><w:rPr><w:rtl/></w:rPr></w:pPr><w:r><w:rPr>${rFonts()}<w:b/><w:bCs/><w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(label)}</w:t></w:r><w:r><w:rPr>${rFonts()}<w:sz w:val="${szBox}"/><w:szCs w:val="${szBox}"/><w:rtl/><w:lang w:bidi="ar-MA"/></w:rPr><w:t xml:space="preserve">${escXml(val)}</w:t></w:r></w:p>`;
 
-  const sessionVal = d.nextSessionDate ? formatDateYMD(d.nextSessionDate) : "";
-  const judgeVal = d.judge || "";
+  const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
+  const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
 
-  const infoItems = [
-    ip("مرجعنا: ", d.internalRef || ""),
-    ip("ملف: ", d.caseType || ""),
-    ip("عدد: ", d.caseNumber || ""),
-    sessionVal ? ip("جلسة: ", sessionVal) : "",
-    judgeVal ? ip("ق.م/غرفة: ", judgeVal) : "",
-  ].filter(Boolean);
-  const infoParagraphs = infoItems.join("");
+  const jDateRaw = extras.judgmentDate || d.lastJudgmentDate || "";
+  const jDateFmt = jDateRaw ? formatDateAr(jDateRaw) : "";
+  const judgmentNumber = extras.judgmentNumber || d.lastJudgmentNumber || "";
 
+  const nextSessionDate = d.nextSessionDate || "";
+  const sessionFmt = nextSessionDate
+    ? formatDateAr(nextSessionDate) + (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "")
+    : "";
+
+  function dayOfWeekArLocal(ds: string): string {
+    if (!ds) return "";
+    try {
+      const dt = new Date(ds);
+      if (isNaN(dt.getTime())) return "";
+      return ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][dt.getDay()] || "";
+    } catch { return ""; }
+  }
+  const chamberName = jDateRaw ? `غرفة ${dayOfWeekArLocal(jDateRaw)}` : "";
+  const ref = d.internalRef
+    || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
+
+  const GROUP_A = ["register_prosecution", "provisional_registration", "additional_time"];
+  const GROUP_B = ["notify_judgment", "execute_judgment"];
+  const GROUP_C = ["copy_judgment", "cert_judgment_ruling", "cert_no_appeal_opposition",
+                   "cert_no_appeal_cassation", "cert_appeals_status"];
+
+  const rows: [string, string][] = [
+    ["مرجعنا: ", ref],
+    ["ملف: ", d.caseType || "—"],
+    ["عدد: ", d.caseNumber || "—"],
+  ];
+
+  if (GROUP_A.includes(requestType)) {
+    rows.push(["الجلسة: ", sessionFmt || "—"]);
+    if (d.judge) rows.push([`${rapporteurAr}: `, d.judge]);
+  } else if (GROUP_B.includes(requestType)) {
+    rows.push(["حكم عدد: ", judgmentNumber || "—"]);
+    rows.push(["تاريخ الحكم: ", jDateFmt || "—"]);
+  } else if (GROUP_C.includes(requestType)) {
+    rows.push(["حكم عدد: ", judgmentNumber || "—"]);
+    rows.push(["تاريخ الحكم: ", jDateFmt || "—"]);
+    const rapLabel = d.judge ? `${rapporteurAr}: ` : "الغرفة: ";
+    rows.push([rapLabel, d.judge || chamberName || "—"]);
+  } else if (requestType === "cert_case_status") {
+    if (judgmentNumber) {
+      rows.push(["حكم عدد: ", judgmentNumber]);
+    } else {
+      rows.push(["آخر إجراء: ", sessionFmt || "—"]);
+    }
+    const rapLabel = d.judge ? `${rapporteurAr}: ` : (chamberName ? "الغرفة: " : `${rapporteurAr}: `);
+    rows.push([rapLabel, d.judge || chamberName || "—"]);
+  }
+
+  const infoParagraphs = rows.map(([label, val]) => ip(label, val)).join("");
   const boxWidthEmu = 2500000;
-  const boxHeightEmu = Math.max(infoItems.length * 300000, 1200000);
+  const boxHeightEmu = Math.max(rows.length * 300000, 1200000);
 
   return `<w:p><w:pPr>${pPrBase("right", "0")}</w:pPr><w:r><w:rPr><w:noProof/></w:rPr><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="114300" distL="114300" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" wp14:anchorId="1A2B3C4D"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:align>right</wp:align></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${boxWidthEmu}" cy="${boxHeightEmu}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapTopAndBottom/><wp:docPr id="100" name="InfoBox"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"><a:spLocks noChangeArrowheads="1"/></wps:cNvSpPr><wps:spPr bwMode="auto"><a:xfrm><a:off x="0" y="0"/><a:ext cx="${boxWidthEmu}" cy="${boxHeightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="0"><a:noFill/></a:ln></wps:spPr><wps:txbx><w:txbxContent>${infoParagraphs}</w:txbxContent></wps:txbx><wps:bodyPr rot="0" vert="horz" wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="t" anchorCtr="0"><a:spAutoFit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice><mc:Fallback><w:pict><v:shape id="InfoBox" style="position:absolute;margin-left:0;margin-top:0;width:${Math.round(boxWidthEmu/12700)}pt;height:${Math.round(boxHeightEmu/12700)}pt;z-index:251659264;mso-position-horizontal:right;mso-position-horizontal-relative:margin" type="#_x0000_t202" filled="f" stroked="f"><v:textbox style="mso-fit-shape-to-text:t"><w:txbxContent>${infoParagraphs}</w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
 }
@@ -548,112 +597,6 @@ async function insertIntoLetterhead(
     compression: "DEFLATE",
     compressionOptions: { level: 6 },
   });
-}
-
-// ─── buildInfoBoxDocxXml ─────────────────────────────────────────────────────
-// جدول ثنائي الأعمدة: تسمية عربية يمين | القيمة يسار
-// مُخصَّص لكل نوع طلب على حِدَة (كما في PDF)
-
-function buildInfoBoxDocxXml(
-  d: PrefillData,
-  extras: Record<string, string>,
-  requestType: string
-): string {
-  const isAppealCourt = /استئناف|النقض/i.test(d.court || "");
-  const rapporteurAr = isAppealCourt ? "المستشار المقرر" : "القاضي المقرر";
-
-  const jDateRaw = extras.judgmentDate || d.lastJudgmentDate || "";
-  const jDateFmt = jDateRaw ? formatDateAr(jDateRaw) : "";
-  const judgmentNumber = extras.judgmentNumber || d.lastJudgmentNumber || "";
-
-  const nextSessionDate = d.nextSessionDate || "";
-  const sessionFmt = nextSessionDate
-    ? formatDateAr(nextSessionDate) + (d.nextSessionRoom ? ` — ${d.nextSessionRoom}` : "")
-    : "";
-
-  function dayOfWeekArLocal(ds: string): string {
-    if (!ds) return "";
-    try {
-      const dt = new Date(ds);
-      if (isNaN(dt.getTime())) return "";
-      return ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][dt.getDay()] || "";
-    } catch { return ""; }
-  }
-  const chamberName = jDateRaw ? `غرفة ${dayOfWeekArLocal(jDateRaw)}` : "";
-  const ref = d.internalRef
-    || `${String(new Date().getMonth() + 1).padStart(2, "0")}/${new Date().getFullYear()}`;
-
-  const GROUP_A = ["register_prosecution", "provisional_registration", "additional_time"];
-  const GROUP_B = ["notify_judgment", "execute_judgment"];
-  const GROUP_C = ["copy_judgment", "cert_judgment_ruling", "cert_no_appeal_opposition",
-                   "cert_no_appeal_cassation", "cert_appeals_status"];
-
-  const rows: [string, string][] = [
-    ["مرجعنا:", ref],
-    ["ملف:", d.caseType || "—"],
-    ["عدد:", d.caseNumber || "—"],
-  ];
-
-  if (GROUP_A.includes(requestType)) {
-    rows.push(["الجلسة:", sessionFmt || "—"]);
-    if (d.judge) rows.push([`${rapporteurAr}:`, d.judge]);
-  } else if (GROUP_B.includes(requestType)) {
-    rows.push(["حكم عدد:", judgmentNumber || "—"]);
-    rows.push(["تاريخ الحكم:", jDateFmt || "—"]);
-  } else if (GROUP_C.includes(requestType)) {
-    rows.push(["حكم عدد:", judgmentNumber || "—"]);
-    rows.push(["تاريخ الحكم:", jDateFmt || "—"]);
-    const rapLabel = d.judge ? `${rapporteurAr}:` : "الغرفة:";
-    rows.push([rapLabel, d.judge || chamberName || "—"]);
-  } else if (requestType === "cert_case_status") {
-    if (judgmentNumber) {
-      rows.push(["حكم عدد:", judgmentNumber]);
-    } else {
-      rows.push(["آخر إجراء:", sessionFmt || "—"]);
-    }
-    const rapLabel = d.judge ? `${rapporteurAr}:` : (chamberName ? "الغرفة:" : `${rapporteurAr}:`);
-    rows.push([rapLabel, d.judge || chamberName || "—"]);
-  }
-
-  const COL_VAL = 2000;
-  const COL_AR  = 1600;
-  const SZ = "22";
-  const NO_BORDER =
-    '<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
-    '<w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
-    '<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>' +
-    '<w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>';
-
-  function cell(text: string, width: number, align: "right"|"left"|"center", bold: boolean, rtl: boolean): string {
-    const rtlRun  = rtl ? "<w:rtl/>"  : "";
-    const boldEl  = bold ? "<w:b/><w:bCs/>" : "";
-    return `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/><w:tcBorders>${NO_BORDER}</w:tcBorders></w:tcPr>` +
-      `<w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="${align}"/><w:spacing w:before="20" w:after="20"/></w:pPr>` +
-      `<w:r><w:rPr>${boldEl}${rtlRun}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/></w:rPr>` +
-      `<w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p></w:tc>`;
-  }
-
-  const rowsXml = rows.map(([ar, val]) =>
-    `<w:tr>` +
-    cell(val, COL_VAL, "center", false, true) +
-    cell(ar,  COL_AR,  "right",  true,  true) +
-    `</w:tr>`
-  ).join("\n");
-
-  return `<w:tbl>` +
-    `<w:tblPr>` +
-    `<w:tblW w:w="${COL_AR + COL_VAL}" w:type="dxa"/>` +
-    `<w:jc w:val="right"/>` +
-    `<w:tblpPr w:leftFromText="180" w:rightFromText="180" w:vertAnchor="text" w:horzAnchor="margin" w:tblpXSpec="right" w:tblpY="0"/>` +
-    `<w:tblBorders>${NO_BORDER}` +
-    `<w:insideH w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-    `<w:insideV w:val="none" w:sz="0" w:space="0" w:color="auto"/>` +
-    `</w:tblBorders>` +
-    `<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>` +
-    `</w:tblPr>` +
-    `<w:tblGrid><w:gridCol w:w="${COL_VAL}"/><w:gridCol w:w="${COL_AR}"/></w:tblGrid>` +
-    rowsXml +
-    `</w:tbl>`;
 }
 
 function buildRequestTitleXml(recipientTitle: string, courtName: string): string {
@@ -1499,8 +1442,8 @@ router.post("/generate", async (req, res) => {
           const allSectPr = [...docXml.matchAll(/<w:sectPr[\s\S]*?<\/w:sectPr>/g)];
           const sectPr = allSectPr.length ? allSectPr[allSectPr.length - 1][0] : "";
 
-          // ── بناء جدول المعلومات المخصَّص لنوع الطلب ──────────────────────────
-          const infoTable = buildInfoBoxDocxXml(finalPrefill, extras, requestType);
+          // ── بناء مربع نص المعلومات المخصَّص لنوع الطلب ──────────────────────────
+          const infoTable = buildInfoTextBox(finalPrefill, extras, requestType);
           const titleXml = buildRequestTitleXml(meta.recipientTitle, finalPrefill.court || "");
 
           // ── فقرة نهاية صغيرة (بدون مسافات) + sectPr فقط ─────────────────────
