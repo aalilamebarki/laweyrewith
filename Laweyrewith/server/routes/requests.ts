@@ -1543,6 +1543,10 @@ router.post("/generate", async (req, res) => {
             finalPrefill.date || ""
           );
           const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal);
+
+          if (lhZip.file("word/footer1.xml")) {
+            lhZip.file("word/footer1.xml", securityFooterXml);
+          }
           lhZip.file("word/footer2.xml", securityFooterXml);
 
           const relsEntry = lhZip.file("word/_rels/document.xml.rels");
@@ -1558,12 +1562,11 @@ router.post("/generate", async (req, res) => {
           }
 
           let finalSectPr = sectPr;
-          if (!finalSectPr.includes("rIdSecFooter")) {
-            finalSectPr = finalSectPr.replace(
-              "</w:sectPr>",
-              `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
-            );
-          }
+          finalSectPr = finalSectPr.replace(/<w:footerReference[^/]*\/>/g, "");
+          finalSectPr = finalSectPr.replace(
+            "</w:sectPr>",
+            `<w:footerReference w:type="default" r:id="rIdSecFooter"/></w:sectPr>`
+          );
 
           const requiredNs: Record<string, string> = {
             'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
