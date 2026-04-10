@@ -29,6 +29,10 @@ const routeLabels: Record<string, string> = {
   'document-generator': 'مولّد المستندات',
   'letterheads': 'الترويسات',
   'billing': 'الفوترة والمالية',
+  'archive-primary': 'الملفات الابتدائية',
+  'archive-notification': 'الملفات التبليغية',
+  'archive-execution': 'الملفات التنفيذية',
+  'central-archive': 'الأرشيف المركزي',
 };
 
 interface BreadcrumbItem {

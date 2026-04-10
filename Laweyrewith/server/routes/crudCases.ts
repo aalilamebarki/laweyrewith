@@ -12,6 +12,7 @@ router.get("/cases", async (req, res) => {
     const params: any[] = [];
     let idx = 1;
 
+    conditions.push(`(c.is_archived IS NOT TRUE)`);
     if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
     if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
     if (search) {

@@ -79,6 +79,10 @@ const Tasks = lazy(() => import("./pages/dashboard/Tasks"));
 const LegalDeadlines = lazy(() => import("./pages/dashboard/LegalDeadlines"));
 const AISettings = lazy(() => import("./pages/dashboard/AISettings"));
 const LegalRequests = lazy(() => import("./pages/dashboard/LegalRequests"));
+const ArchivePrimary = lazy(() => import("./pages/dashboard/ArchivePrimary"));
+const ArchiveNotification = lazy(() => import("./pages/dashboard/ArchiveNotification"));
+const ArchiveExecution = lazy(() => import("./pages/dashboard/ArchiveExecution"));
+const CentralArchive = lazy(() => import("./pages/dashboard/CentralArchive"));
 const DevPanel = lazy(() => import("./pages/DevPanel"));
 
 const queryClient = new QueryClient({
@@ -179,6 +183,10 @@ const AnimatedRoutes = () => {
             <Route path="tasks" element={<Tasks />} />
             <Route path="legal-deadlines" element={<LegalDeadlines />} />
             <Route path="legal-requests" element={<LegalRequests />} />
+            <Route path="archive-primary" element={<ArchivePrimary />} />
+            <Route path="archive-notification" element={<ArchiveNotification />} />
+            <Route path="archive-execution" element={<ArchiveExecution />} />
+            <Route path="central-archive" element={<CentralArchive />} />
             <Route path="ai-settings" element={<AISettings />} />
           </Route>
 

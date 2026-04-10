@@ -36,7 +36,8 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **File storage**: Local filesystem via `uploads/` directory — `server/routes/uploads.ts` (multer-based POST/GET/DELETE). Files served at `/api/uploads/:bucket/:filename`.
 - **Frontend auth wrapper**: `src/integrations/supabase/client.ts` exports `supabase = { auth: authClient, storage: storageFrom wrapper, functions: stub }` — kept as compatibility shim, all real code now uses `getAuthToken()` / `storageFrom()` directly
 - **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
-  - `server/routes/crudCases.ts` — cases, clients, court-sessions, case-opponents, case-procedures
+  - `server/routes/crudCases.ts` — cases (excludes archived via `is_archived IS NOT TRUE`), clients, court-sessions, case-opponents, case-procedures
+  - `server/routes/archive.ts` — Smart Archive System: self-migrating schema (adds `case_category`, `is_archived`, `archived_at`, `archive_ref` columns + indexes), paginated cases by category, archive/unarchive, central archive with year+category+search filters, year list, stats, multi-sheet Excel export. Ref format: `ARCH-YYYY-TYPE-SEQ`
   - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads, invoice-receipts-audit
   - `server/routes/crudDocuments.ts` — generated-documents, document-references, document-attachments, legal-documents, document-templates
   - `server/routes/crudMisc.ts` — articles, comments, notifications, profiles, dashboard-stats, site-settings, notification-preferences, newsletter-subscribers, google-calendar-tokens, user-roles, legal-deadlines, activity/team

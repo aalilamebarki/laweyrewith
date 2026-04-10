@@ -73,10 +73,16 @@ export interface Case {
   mahakim_participation_type: string | null;
   last_synced_at: string | null;
   last_sync_result: Record<string, unknown> | null;
+  case_category: string | null;
+  is_archived: boolean;
+  archived_at: string | null;
+  archive_ref: string | null;
   office_id: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
+
+export type CaseCategory = "primary" | "notification" | "execution";
 
 export interface CaseOpponent {
   id: string;

@@ -9,8 +9,10 @@ import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { PaginationBar } from '@/components/ui/pagination-bar';
-import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle, Scale, MapPin, ChevronLeft } from 'lucide-react';
+import { Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2, UserPlus, AlertCircle, Scale, MapPin, ChevronLeft, Archive, MoreHorizontal } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import { apiDelete } from '@/lib/api';
+import { useSetCaseCategory, useArchiveCase } from '@/hooks/useArchive';
 import { displayCaseNumber, formatDateShort } from '@/lib/formatters';
 import { useCasesPaginated } from '@/hooks/useCases';
 import { useClients } from '@/hooks/useClients';
@@ -67,6 +69,8 @@ const Cases = () => {
   });
 
   const { clients, loading: clientsLoading } = useClients();
+  const setCategoryMut = useSetCaseCategory();
+  const archiveMut = useArchiveCase();
   const loading = casesLoading || clientsLoading;
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -385,9 +389,41 @@ const Cases = () => {
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger className="gap-2">
+                                  <Gavel className="h-3.5 w-3.5" />
+                                  تصنيف الملف
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent>
+                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'primary' }); }}>
+                                    ابتدائي
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'notification' }); }}>
+                                    تبليغي
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'execution' }); }}>
+                                    تنفيذي
+                                  </DropdownMenuItem>
+                                </DropdownMenuSubContent>
+                              </DropdownMenuSub>
+                              <DropdownMenuItem className="gap-2" onClick={(e) => { e.stopPropagation(); archiveMut.mutate((c as { id: string }).id); }}>
+                                <Archive className="h-3.5 w-3.5" />
+                                أرشفة الملف
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive" onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
+                                <Trash2 className="h-3.5 w-3.5" />
+                                حذف الملف
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </TableCell>
                     </TableRow>

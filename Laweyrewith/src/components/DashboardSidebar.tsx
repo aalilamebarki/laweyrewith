@@ -14,6 +14,7 @@ import {
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, Brain, ListTodo, Shield, Search, Inbox,
+  Archive, Bell, CheckCircle2,
 } from 'lucide-react';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,16 @@ const menuGroups: MenuGroup[] = [
       { icon: ListTodo, label: 'nav.tasks', path: '/dashboard/tasks', roles: ['director', 'partner', 'clerk', 'trainee'] },
       { icon: Shield, label: 'nav.deadlines', path: '/dashboard/legal-deadlines', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
       { icon: Inbox, label: 'nav.legalRequests', path: '/dashboard/legal-requests', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
+    ],
+  },
+  {
+    label: 'group.archive',
+    defaultOpen: false,
+    items: [
+      { icon: Gavel, label: 'nav.archivePrimary', path: '/dashboard/archive-primary', roles: ['director', 'partner', 'clerk'] },
+      { icon: Bell, label: 'nav.archiveNotification', path: '/dashboard/archive-notification', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
+      { icon: CheckCircle2, label: 'nav.archiveExecution', path: '/dashboard/archive-execution', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
+      { icon: Archive, label: 'nav.centralArchive', path: '/dashboard/central-archive', roles: ['director', 'partner', 'clerk'] },
     ],
   },
   {
