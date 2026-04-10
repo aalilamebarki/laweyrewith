@@ -47,3 +47,32 @@ Preferred communication style: Simple, everyday language.
 - **Google Fonts**: IBM Plex Sans Arabic and Playfair Display.
 - **PM2**: Process manager for production.
 - **Cloudflare WARP**: (Optional, for geo-blocked scraping).
+
+## Document Automation & Security System
+
+### Request Seals (request_seals table)
+- Stores security seals for every generated legal request document (Word/PDF).
+- Columns: id (UUID), user_id, case_id, case_number, request_type, request_label, client_name, opponents, seal_code, format, created_at.
+- Unique constraint: (user_id, case_id, request_type, client_name, opponents, format).
+
+### Deduplication
+- Before generating a document, the system checks `request_seals` for an existing record with the same case + parties + type + format.
+- If a duplicate is found, a 409 response is returned with the existing seal info. The user can choose to force-regenerate.
+
+### QR Code Verification
+- Word and PDF documents contain two QR codes in the security footer: one encoding the seal code, one linking to `/verify-request/:sealCode`.
+- `/verify-request/:sealCode` is a public React page that calls `/api/verify-seal/:sealCode` (public, no auth required) to check if the seal exists in the database.
+- Verified seals show document metadata (case number, request type, client, date). Unverified seals show a warning.
+
+### Security Footer Colors
+- **Word (.docx)**: BLACK AND WHITE ONLY (hex: 000000, 666666, 999999). User explicitly rejected colors in Word documents.
+- **PDF**: Keeps the designed colored layout (ACCENT=#5b7fa6, DARK=#2c3e50, etc.). PDF colors must NOT be changed.
+
+### Excel Export
+- GET `/api/requests/seals/export` returns a proper `.xlsx` file (using the `xlsx` package) with all request seals for the authenticated user.
+
+### Key Files
+- `Laweyrewith/server/routes/requests.ts` — DOCX generation, security footer, seal DB operations, Excel export.
+- `Laweyrewith/src/lib/generate-request-html.ts` — PDF HTML generation with colored security footer.
+- `Laweyrewith/src/pages/VerifyRequest.tsx` — Public verification page.
+- `Laweyrewith/src/components/cases/CaseRequestsTab.tsx` — Frontend request generation with dedup handling.

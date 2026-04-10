@@ -602,7 +602,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       } else {
         const templateBase64 = await fetchTemplateBase64();
 
-        const res = await fetch("/api/requests/generate", {
+        let res = await fetch("/api/requests/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
           body: JSON.stringify({
@@ -614,7 +614,29 @@ export function CaseRequestsTab({ caseId }: Props) {
             templateBase64,
           }),
         });
-        const json = await res.json().catch(() => null);
+        let json = await res.json().catch(() => null);
+
+        if (res.status === 409 && json?.duplicate) {
+          const doForce = window.confirm(json.message + "\n\nاضغط موافق لإعادة التوليد، أو إلغاء للتراجع.");
+          if (!doForce) {
+            setGenerating(false);
+            return;
+          }
+          res = await fetch("/api/requests/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
+            body: JSON.stringify({
+              caseId,
+              requestType: dialogCard.type,
+              prefillData: prefill ?? {},
+              extras,
+              letterheadId,
+              templateBase64,
+              forceRegenerate: true,
+            }),
+          });
+          json = await res.json().catch(() => null);
+        }
         if (!res.ok || !json) throw new Error(json?.error || "فشل إنشاء الملف");
 
         const raw = atob(json.base64 as string);

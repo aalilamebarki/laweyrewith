@@ -130,6 +130,21 @@ app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);
 app.use("/api/cassation", requireFeature("cassation"), cassationRouter);
+app.get("/api/verify-seal/:sealCode", async (req, res) => {
+  try {
+    const { dbSelectOne } = await import("./lib/neonDb.js");
+    const row = await dbSelectOne<any>(
+      `SELECT id, case_number, request_type, request_label,
+              client_name, opponents, seal_code, format, created_at
+       FROM request_seals WHERE seal_code = $1`,
+      [req.params.sealCode]
+    );
+    if (row) return res.json({ verified: true, seal: row });
+    return res.json({ verified: false });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
 app.use("/api/requests", requireAuth, requestsRouter);
 app.use("/api/adala", adalaRouter);
 app.use("/api/rag", requireFeature("ai"), ragRouter);

@@ -51,6 +51,7 @@ const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
 const DocumentDetail = lazy(() => import("./pages/DocumentDetail"));
 const VerifyInvoice = lazy(() => import("./pages/VerifyInvoice"));
 const VerifyFeeStatement = lazy(() => import("./pages/VerifyFeeStatement"));
+const VerifyRequest = lazy(() => import("./pages/VerifyRequest"));
 const InvoicePreview = lazy(() => import("./pages/InvoicePreview"));
 
 // Dashboard secondary pages (lazy — accessed less frequently)
@@ -137,6 +138,7 @@ const AnimatedRoutes = () => {
           <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/verify/:uuid" element={<VerifyInvoice />} />
           <Route path="/verify-fee/:uuid" element={<VerifyFeeStatement />} />
+          <Route path="/verify-request/:sealCode" element={<VerifyRequest />} />
           <Route path="/invoice-preview/:id" element={<InvoicePreview />} />
 
           {/* Dashboard routes */}

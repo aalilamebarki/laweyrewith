@@ -301,7 +301,8 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
     const sealInput = { invoice_number: data.caseNumber, amount: 0, signature_uuid: data.internalRef || data.caseNumber, created_at: data.date };
     seal      = await computeSecuritySeal(sealInput);
     sealQrUrl = await QRCode.toDataURL(seal, { width: 72, margin: 1, color: { dark: ACCENT, light: WHITE } });
-    const verifyUrl = `${typeof window !== 'undefined' ? window.location.origin : 'https://app.local'}/cases`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.local';
+    const verifyUrl = `${origin}/verify-request/${encodeURIComponent(seal)}`;
     qrDataUrl = await QRCode.toDataURL(verifyUrl, { width: 100, margin: 1, color: { dark: DARK, light: WHITE } });
   }
 

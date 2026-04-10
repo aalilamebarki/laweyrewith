@@ -102,7 +102,7 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
   return hex.slice(0, 24).match(/.{4}/g)!.join("-");
 }
 
-function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: string): string {
+function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: string, verifyQrRelId?: string): string {
   const BLK  = "000000";
   const GRAY = "666666";
   const LTGRAY = "999999";
@@ -110,15 +110,16 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
   const noBdr = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
 
   const qrSizeEmu = 540000;
-  function qrDrawing(docPrId: number): string {
-    return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/><wp:docPr id="${docPrId}" name="QR${docPrId}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="qr-seal.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${qrRelId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+  function qrDrawing(docPrId: number, relId: string): string {
+    const imgName = relId === qrRelId ? "qr-seal.png" : "qr-verify.png";
+    return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/><wp:docPr id="${docPrId}" name="QR${docPrId}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="${imgName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`;
   }
 
-  function qrCell(label: string, docPrId: number): string {
+  function qrCell(label: string, docPrId: number, relId: string): string {
     return `<w:tc>
         <w:tcPr><w:tcW w:w="900" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/></w:pPr>
-          <w:r>${qrDrawing(docPrId)}</w:r>
+          <w:r>${qrDrawing(docPrId, relId)}</w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
           <w:r><w:rPr><w:rtl/><w:b/><w:bCs/><w:color w:val="${GRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>${escXml(label)}</w:t></w:r>
@@ -156,7 +157,7 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
       </w:tc>
     </w:tr>
     <w:tr>
-      ${qrCell("رمز التوثيق", 91)}
+      ${qrCell("رمز التوثيق", 91, qrRelId)}
       <w:tc>
         <w:tcPr><w:tcW w:w="3200" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="10"/></w:pPr>
@@ -172,7 +173,7 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
           <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>محاماة ذكية</w:t></w:r>
         </w:p>
       </w:tc>
-      ${qrCell("رابط التحقق", 92)}
+      ${qrCell("رابط التحقق", 92, verifyQrRelId || qrRelId)}
     </w:tr>
   </w:tbl>
 </w:ftr>`;
@@ -230,7 +231,29 @@ async function injectSecurityFooter(
   const qrBuf = await generateQrPng(seal);
   const qrRelId = await injectQrImageIntoZip(zip, qrBuf, "footer2.xml");
 
-  const footerXml = buildSecurityFooterXml(caseNumber, seal, qrRelId);
+  const verifyUrl = `${process.env.PUBLIC_URL || "https://avocat.ma"}/verify-request/${encodeURIComponent(seal)}`;
+  const verifyQrBuf = await generateQrPng(verifyUrl);
+  zip.file("word/media/qr-verify.png", verifyQrBuf);
+  const verifyQrRelId = "rIdQrVerify";
+  const footerRelsPath = "word/_rels/footer2.xml.rels";
+  const existingFRels = zip.file(footerRelsPath);
+  if (existingFRels) {
+    let fr = await existingFRels.async("text");
+    if (!fr.includes(verifyQrRelId)) {
+      fr = fr.replace("</Relationships>",
+        `<Relationship Id="${verifyQrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-verify.png"/></Relationships>`);
+      zip.file(footerRelsPath, fr);
+    }
+  } else {
+    zip.file(footerRelsPath,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="${qrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-seal.png"/>
+  <Relationship Id="${verifyQrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-verify.png"/>
+</Relationships>`);
+  }
+
+  const footerXml = buildSecurityFooterXml(caseNumber, seal, qrRelId, verifyQrRelId);
   zip.file("word/footer2.xml", footerXml);
 
   const relsEntry = zip.file("word/_rels/document.xml.rels");
@@ -1515,6 +1538,24 @@ router.post("/generate", async (req, res) => {
   );
   if (!caseRow) return res.status(403).json({ error: "Forbidden" });
 
+  const forceRegenerate = req.body.forceRegenerate === true;
+  const clientNameForDedup = (prefillData.clientName || "").trim();
+  const opNamesForDedup = (prefillData.opponents ?? []).map((o: any) => o.name).filter(Boolean).join(", ");
+  const existingSeal = forceRegenerate ? null : await dbSelectOne<any>(
+    `SELECT seal_code, created_at FROM request_seals
+     WHERE user_id = $1 AND case_id = $2 AND request_type = $3
+       AND client_name = $4 AND opponents = $5 AND format = 'docx'`,
+    [userId, caseId, requestType, clientNameForDedup, opNamesForDedup]
+  );
+  if (existingSeal) {
+    return res.status(409).json({
+      duplicate: true,
+      seal_code: existingSeal.seal_code,
+      created_at: existingSeal.created_at,
+      message: `هذا الطلب موجود مسبقاً (تم إنشاؤه بتاريخ ${new Date(existingSeal.created_at).toLocaleDateString("ar-MA", { timeZone: "Africa/Casablanca" })}). هل تريد إعادة التوليد؟`
+    });
+  }
+
   try {
     let finalPrefill = { ...prefillData };
 
@@ -1596,12 +1637,26 @@ router.post("/generate", async (req, res) => {
           console.log("[footer-seal] seal:", seal);
 
           const qrBuf = await generateQrPng(seal);
+          const verifyUrl = `${process.env.PUBLIC_URL || "https://avocat.ma"}/verify-request/${encodeURIComponent(seal)}`;
+          const verifyQrBuf = await generateQrPng(verifyUrl);
+          lhZip.file("word/media/qr-verify.png", verifyQrBuf);
           console.log("[footer-seal] QR generated, size:", qrBuf.length);
 
           const footerFiles = ["footer1.xml", "footer2.xml"];
           for (const ff of footerFiles) {
             const qrRelId = await injectQrImageIntoZip(lhZip, qrBuf, ff);
-            const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal, qrRelId);
+            const verifyQrRelId = "rIdQrVerify";
+            const fRelsPath = `word/_rels/${ff}.rels`;
+            const fRelsEntry = lhZip.file(fRelsPath);
+            if (fRelsEntry) {
+              let fr = await fRelsEntry.async("text");
+              if (!fr.includes(verifyQrRelId)) {
+                fr = fr.replace("</Relationships>",
+                  `<Relationship Id="${verifyQrRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr-verify.png"/></Relationships>`);
+                lhZip.file(fRelsPath, fr);
+              }
+            }
+            const securityFooterXml = buildSecurityFooterXml(finalPrefill.caseNumber || "", seal, qrRelId, verifyQrRelId);
             lhZip.file(`word/${ff}`, securityFooterXml);
             console.log("[footer-seal] wrote:", ff, "with QR relId:", qrRelId);
           }
@@ -1766,6 +1821,12 @@ router.post("/generate", async (req, res) => {
     );
     const opNames = (finalPrefill.opponents ?? []).map((o: any) => o.name).filter(Boolean).join(", ");
     try {
+      if (forceRegenerate) {
+        await dbQuery(
+          `DELETE FROM request_seals WHERE user_id = $1 AND case_id = $2 AND request_type = $3 AND client_name = $4 AND opponents = $5 AND format = 'docx'`,
+          [userId, caseId, requestType, finalPrefill.clientName || "", opNames]
+        );
+      }
       await upsertRequestSeal(
         userId, caseId, finalPrefill.caseNumber || "",
         requestType, meta.label,
@@ -1884,7 +1945,7 @@ router.get("/seals/verify/:sealCode", async (req, res) => {
   }
 });
 
-// ── GET /api/requests/seals/export — تصدير Excel ────────────────────────────
+// ── GET /api/requests/seals/export — تصدير Excel (.xlsx) ────────────────────
 
 router.get("/seals/export", async (req, res) => {
   const userId = (req as any).user!.userId;
@@ -1898,9 +1959,9 @@ router.get("/seals/export", async (req, res) => {
       [userId]
     );
 
-    const BOM = "\uFEFF";
+    const XLSX = await import("xlsx");
     const headers = ["رقم الملف", "نوع الطلب", "اسم الطلب", "الموكل", "الخصوم", "ختم الأمان", "الصيغة", "تاريخ الإنشاء"];
-    const csvRows = rows.map((r: any) => [
+    const data = rows.map((r: any) => [
       r.case_number,
       r.request_type,
       r.request_label,
@@ -1909,13 +1970,16 @@ router.get("/seals/export", async (req, res) => {
       r.seal_code,
       r.format,
       new Date(r.created_at).toLocaleString("ar-MA", { timeZone: "Africa/Casablanca" }),
-    ].map((v: string) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+    ]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+    ws["!cols"] = headers.map(() => ({ wch: 22 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "سجل الطلبات");
+    const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
 
-    const csv = BOM + [headers.join(","), ...csvRows].join("\r\n");
-
-    res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", 'attachment; filename="request-seals.csv"');
-    return res.send(csv);
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="request-seals.xlsx"');
+    return res.send(Buffer.from(buf));
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
