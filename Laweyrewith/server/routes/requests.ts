@@ -103,43 +103,30 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
 }
 
 function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: string): string {
-  const BLK  = "000000";
-  const GRAY = "555555";
+  const ACCENT = "1a3a5c";
+  const WHITE  = "FFFFFF";
+  const BORDER = "d4dce8";
+  const BG     = "f8f9fb";
+  const MUTED  = "8496aa";
 
-  const topBorder  = `<w:top w:val="single" w:sz="12" w:space="1" w:color="${BLK}"/>`;
-  const btmBorder  = `<w:bottom w:val="single" w:sz="12" w:space="1" w:color="${BLK}"/>`;
-  const leftBorder = `<w:left w:val="single" w:sz="12" w:space="4" w:color="${BLK}"/>`;
-  const rightBorder= `<w:right w:val="single" w:sz="12" w:space="4" w:color="${BLK}"/>`;
-  const noBtm      = `<w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
-  const noTop      = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
-  const midBorder  = `<w:bottom w:val="single" w:sz="4" w:space="1" w:color="${GRAY}"/>`;
+  const noBdr = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
 
-  const qrSizeEmu = 720000;
-  const qrDrawing = `<w:drawing>
-    <wp:inline distT="0" distB="0" distL="0" distR="0"
-               xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
-      <wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/>
-      <wp:docPr id="99" name="QR Code"/>
-      <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
-          <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-            <pic:nvPicPr>
-              <pic:cNvPr id="0" name="qr-seal.png"/>
-              <pic:cNvPicPr/>
-            </pic:nvPicPr>
-            <pic:blipFill>
-              <a:blip r:embed="${qrRelId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
-              <a:stretch><a:fillRect/></a:stretch>
-            </pic:blipFill>
-            <pic:spPr>
-              <a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm>
-              <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
-            </pic:spPr>
-          </pic:pic>
-        </a:graphicData>
-      </a:graphic>
-    </wp:inline>
-  </w:drawing>`;
+  const qrSizeEmu = 540000;
+  function qrDrawing(docPrId: number): string {
+    return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/><wp:docPr id="${docPrId}" name="QR${docPrId}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="qr-seal.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${qrRelId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`;
+  }
+
+  function qrCell(label: string, docPrId: number, bgColor: string): string {
+    return `<w:tc>
+        <w:tcPr><w:tcW w:w="900" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${bgColor}"/><w:vAlign w:val="center"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/></w:pPr>
+          <w:r>${qrDrawing(docPrId)}</w:r>
+        </w:p>
+        <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
+          <w:r><w:rPr><w:rtl/><w:b/><w:bCs/><w:color w:val="${MUTED}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>${escXml(label)}</w:t></w:r>
+        </w:p>
+      </w:tc>`;
+  }
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -147,48 +134,49 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
        xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
        xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
        xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-  <w:p>
-    <w:pPr>
-      <w:bidi/>
+  <w:tbl>
+    <w:tblPr>
+      <w:tblW w:w="5000" w:type="pct"/>
       <w:jc w:val="center"/>
-      <w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="auto"/>
-      <w:pBdr>${topBorder}${midBorder}${leftBorder}${rightBorder}</w:pBdr>
-    </w:pPr>
-    <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني — رقم الملف: ${escXml(caseNumber)}</w:t></w:r>
-  </w:p>
-  <w:p>
-    <w:pPr>
-      <w:jc w:val="center"/>
-      <w:spacing w:before="40" w:after="20" w:line="240" w:lineRule="auto"/>
-      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
-    </w:pPr>
-    <w:r>${qrDrawing}</w:r>
-  </w:p>
-  <w:p>
-    <w:pPr>
-      <w:jc w:val="center"/>
-      <w:spacing w:before="0" w:after="0" w:line="260" w:lineRule="auto"/>
-      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
-    </w:pPr>
-    <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr><w:t xml:space="preserve">ختم التحقق الرقمي</w:t></w:r>
-  </w:p>
-  <w:p>
-    <w:pPr>
-      <w:bidi w:val="0"/>
-      <w:jc w:val="center"/>
-      <w:spacing w:before="20" w:after="0" w:line="280" w:lineRule="auto"/>
-      <w:pBdr>${noTop}${noBtm}${leftBorder}${rightBorder}</w:pBdr>
-    </w:pPr>
-    <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
-  </w:p>
-  <w:p>
-    <w:pPr>
-      <w:jc w:val="center"/>
-      <w:spacing w:before="20" w:after="0" w:line="240" w:lineRule="auto"/>
-      <w:pBdr>${noTop}${btmBorder}${leftBorder}${rightBorder}</w:pBdr>
-    </w:pPr>
-    <w:r><w:rPr><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="12"/><w:szCs w:val="12"/></w:rPr><w:t xml:space="preserve">وثيقة صادرة إلكترونياً — محاماة ذكية</w:t></w:r>
-  </w:p>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
+        <w:left w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
+        <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
+        <w:right w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
+      </w:tblBorders>
+    </w:tblPr>
+    <w:tblGrid><w:gridCol w:w="1800"/><w:gridCol w:w="6000"/><w:gridCol w:w="1800"/></w:tblGrid>
+    <w:tr>
+      <w:trPr><w:trHeight w:val="280"/></w:trPr>
+      <w:tc>
+        <w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="${ACCENT}"/><w:vAlign w:val="center"/><w:tcBorders>${noBdr}</w:tcBorders></w:tcPr>
+        <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${WHITE}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني</w:t></w:r>
+        </w:p>
+      </w:tc>
+    </w:tr>
+    <w:tr>
+      ${qrCell("رمز التوثيق", 91, BG)}
+      <w:tc>
+        <w:tcPr><w:tcW w:w="3200" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
+        <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="10"/></w:pPr>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${MUTED}"/><w:sz w:val="13"/><w:szCs w:val="13"/></w:rPr><w:t>ختم التحقق الرقمي</w:t></w:r>
+        </w:p>
+        <w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="0" w:after="10"/></w:pPr>
+          <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${ACCENT}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
+        </w:p>
+        <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="10"/></w:pPr>
+          <w:r><w:rPr><w:rtl/><w:color w:val="b0bcc8"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>وثيقة صادرة إلكترونياً</w:t></w:r>
+        </w:p>
+        <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
+          <w:r><w:rPr><w:rtl/><w:color w:val="${MUTED}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>محاماة ذكية</w:t></w:r>
+        </w:p>
+      </w:tc>
+      ${qrCell("رابط التحقق", 92, BG)}
+    </w:tr>
+  </w:tbl>
 </w:ftr>`;
 }
 
