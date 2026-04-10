@@ -11,24 +11,25 @@ interface PageHeaderProps {
 
 const PageHeader = ({ title, subtitle, icon, actions, className, compact = false }: PageHeaderProps) => (
   <div className={cn(
-    'flex flex-col sm:flex-row sm:items-center justify-between gap-3',
-    compact ? 'mb-4' : 'mb-5',
+    'flex flex-col sm:flex-row sm:items-center justify-between gap-4 page-enter',
+    compact ? 'mb-4' : 'mb-6',
     className
   )}>
-    <div className="flex items-center gap-3 min-w-0">
-      {icon && (
-        <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 text-primary">
-          {icon}
-        </div>
-      )}
-      <div className="min-w-0">
-        <h1 className={cn('font-bold text-foreground tracking-tight truncate', compact ? 'text-base' : 'text-xl')}>
+    <div className="min-w-0">
+      <div className="flex items-center gap-2.5">
+        {icon && (
+          <span className="text-primary shrink-0">{icon}</span>
+        )}
+        <h1 className={cn(
+          'font-bold text-foreground tracking-tight',
+          compact ? 'text-lg' : 'text-2xl'
+        )}>
           {title}
         </h1>
-        {subtitle && (
-          <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>
-        )}
       </div>
+      {subtitle && (
+        <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
+      )}
     </div>
 
     {actions && (

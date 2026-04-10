@@ -3,17 +3,16 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { getAuthToken } from '@/lib/authClient';
 import {
   Gavel, Users, CalendarDays, AlertTriangle,
-  Plus, RefreshCw, FolderOpen, ChevronLeft,
-  Activity, TrendingUp, Scale, FileSignature,
+  Plus, FolderOpen, ChevronLeft,
+  Scale, FileSignature,
   Circle, Landmark, Briefcase, ShieldCheck,
-  ListTodo, Flag, Shield, Receipt, Clock, DollarSign,
+  ListTodo, Flag, Shield, Receipt, Clock,
 } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -27,19 +26,6 @@ interface StatsData {
   todaySessions: number;
   needsAttention: number;
   closedCases: number;
-}
-
-interface StatCard {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  sub: string;
-  iconCls: string;
-  bgCls: string;
-  borderCls: string;
-  onClick: () => void;
-  urgent?: boolean;
-  warn?: boolean;
 }
 
 interface SessionRow {
@@ -190,208 +176,128 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
   const getCourtTypeBadge = (c: CaseRow) => {
     const t = (c.case_type ?? '').toLowerCase();
     const court = (c.court ?? '').toLowerCase();
-    if (t.includes('تجاري') || court.includes('تجاري')) return { label: 'تجاري', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400' };
-    if (t.includes('إداري') || court.includes('إداري')) return { label: 'إداري', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400' };
+    if (t.includes('تجاري') || court.includes('تجاري')) return { label: 'تجاري', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
+    if (t.includes('إداري') || court.includes('إداري')) return { label: 'إداري', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' };
     return null;
   };
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: 'اليوم', cls: 'bg-orange-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
+    if (isToday(d))    return { text: 'اليوم', cls: 'bg-primary text-primary-foreground' };
+    if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7)     return { text: `${diff}ي`, cls: 'bg-muted text-muted-foreground border-border' };
+    if (diff <= 7)     return { text: `${diff} أيام`, cls: 'bg-muted text-muted-foreground' };
     return null;
   };
 
-  const statCards: StatCard[] = [
-    {
-      icon: CalendarDays,
-      label: 'جلسات اليوم',
-      value: statsData?.todaySessions ?? 0,
-      sub: 'جلسة مقررة',
-      iconCls: 'text-blue-600 dark:text-blue-400',
-      bgCls: 'bg-blue-50 dark:bg-blue-950/50',
-      borderCls: 'border-blue-100 dark:border-blue-900/50',
-      onClick: () => navigate('/dashboard/court-sessions'),
-      urgent: (statsData?.todaySessions ?? 0) > 0,
-    },
-    {
-      icon: Gavel,
-      label: 'الملفات النشطة',
-      value: statsData?.activeCases ?? 0,
-      sub: 'ملف قضائي',
-      iconCls: 'text-indigo-600 dark:text-indigo-400',
-      bgCls: 'bg-indigo-50 dark:bg-indigo-950/50',
-      borderCls: 'border-indigo-100 dark:border-indigo-900/50',
-      onClick: () => navigate('/dashboard/cases'),
-    },
-    {
-      icon: Users,
-      label: 'الموكلين',
-      value: statsData?.clients ?? 0,
-      sub: 'موكل مسجّل',
-      iconCls: 'text-emerald-600 dark:text-emerald-400',
-      bgCls: 'bg-emerald-50 dark:bg-emerald-950/50',
-      borderCls: 'border-emerald-100 dark:border-emerald-900/50',
-      onClick: () => navigate('/dashboard/clients'),
-    },
-    {
-      icon: AlertTriangle,
-      label: 'تحتاج مزامنة',
-      value: statsData?.needsAttention ?? 0,
-      sub: 'منذ +72 ساعة',
-      iconCls: 'text-amber-600 dark:text-amber-400',
-      bgCls: 'bg-amber-50 dark:bg-amber-950/50',
-      borderCls: 'border-amber-100 dark:border-amber-900/50',
-      onClick: () => navigate('/dashboard/cases'),
-      warn: (statsData?.needsAttention ?? 0) > 0,
-    },
+  const statCards = [
+    { icon: CalendarDays, label: 'جلسات اليوم', value: statsData?.todaySessions ?? 0, color: 'text-blue-600', onClick: () => navigate('/dashboard/court-sessions') },
+    { icon: Gavel, label: 'ملفات نشطة', value: statsData?.activeCases ?? 0, color: 'text-indigo-600', onClick: () => navigate('/dashboard/cases') },
+    { icon: Users, label: 'الموكلين', value: statsData?.clients ?? 0, color: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
+    { icon: AlertTriangle, label: 'تحتاج متابعة', value: statsData?.needsAttention ?? 0, color: 'text-amber-600', warn: true, onClick: () => navigate('/dashboard/cases') },
   ];
 
-  const quickActions = isPartner
-    ? [
-        { icon: Plus,          label: 'ملف جديد',     desc: 'إنشاء ملف قضائي',  cls: 'text-primary',     onClick: () => navigate('/dashboard/cases') },
-        { icon: CalendarDays,  label: 'جلسة جديدة',   desc: 'إضافة موعد جلسة',  cls: 'text-cyan-600',    onClick: () => navigate('/dashboard/court-sessions') },
-        { icon: Users,         label: 'موكل جديد',     desc: 'تسجيل موكل',       cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
-        { icon: FileSignature, label: 'مستند جديد',   desc: 'توليد وثيقة',       cls: 'text-purple-600',  onClick: () => navigate('/dashboard/document-generator') },
-        { icon: Receipt,       label: 'فاتورة جديدة', desc: 'إصدار فاتورة',      cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing') },
-      ]
-    : [
-        { icon: Plus,          label: 'ملف جديد',       desc: 'إنشاء ملف قضائي', cls: 'text-primary',     onClick: () => navigate('/dashboard/cases') },
-        { icon: CalendarDays,  label: 'جلسة جديدة',     desc: 'إضافة موعد جلسة', cls: 'text-cyan-600',    onClick: () => navigate('/dashboard/court-sessions') },
-        { icon: Users,         label: 'موكل جديد',       desc: 'تسجيل موكل',      cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
-        { icon: FileSignature, label: 'مستند جديد',     desc: 'توليد وثيقة',      cls: 'text-purple-600',  onClick: () => navigate('/dashboard/document-generator') },
-        { icon: Receipt,       label: 'فاتورة جديدة',   desc: 'إصدار فاتورة',    cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing') },
-        { icon: Shield,        label: 'أجل قانوني',      desc: 'تسجيل أجل',        cls: 'text-red-600',     onClick: () => navigate('/dashboard/legal-deadlines') },
-      ];
+  const quickActions = [
+    { icon: Plus,          label: 'ملف جديد',     onClick: () => navigate('/dashboard/cases') },
+    { icon: CalendarDays,  label: 'جلسة جديدة',   onClick: () => navigate('/dashboard/court-sessions') },
+    { icon: Users,         label: 'موكل جديد',     onClick: () => navigate('/dashboard/clients') },
+    { icon: FileSignature, label: 'مستند جديد',   onClick: () => navigate('/dashboard/document-generator') },
+    { icon: Receipt,       label: 'فاتورة',       onClick: () => navigate('/dashboard/billing') },
+    ...(!isPartner ? [{ icon: Shield, label: 'أجل قانوني', onClick: () => navigate('/dashboard/legal-deadlines') }] : []),
+  ];
 
   return (
     <div className="space-y-6">
 
-      {/* ── Stats Grid ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((stat, i) => (
           <button
             key={i}
             className={cn(
-              'group text-right p-5 rounded-2xl border cursor-pointer transition-all duration-200',
-              'hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99]',
-              stat.bgCls, stat.borderCls,
-              stat.urgent && 'ring-2 ring-orange-500/30',
-              stat.warn && stat.value > 0 && 'ring-2 ring-amber-500/30',
+              'text-right p-4 rounded-xl bg-background border border-border/40 cursor-pointer transition-all duration-200',
+              'hover:border-border hover:shadow-sm',
+              stat.warn && (stat.value ?? 0) > 0 && 'border-amber-200 dark:border-amber-800',
             )}
             onClick={stat.onClick}
             data-testid={`stat-card-${i}`}
           >
-            <div className="flex items-start justify-between">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-muted-foreground truncate">{stat.label}</p>
-                {statsLoading ? (
-                  <Skeleton className="h-10 w-14 mt-2 rounded-lg" />
-                ) : (
-                  <p className="text-4xl font-black text-foreground mt-1.5 tabular-nums leading-none">{stat.value}</p>
-                )}
-                <p className="text-xs text-muted-foreground/70 mt-1.5">{stat.sub}</p>
-              </div>
-              <div className="h-10 w-10 rounded-xl flex items-center justify-center shrink-0 bg-background/60 shadow-sm">
-                <stat.icon className={cn('h-5 w-5', stat.iconCls)} />
-              </div>
+            <div className="flex items-center gap-2 mb-2">
+              <stat.icon className={cn('h-4 w-4', stat.color)} />
+              <span className="text-xs text-muted-foreground">{stat.label}</span>
             </div>
-            <div className="flex items-center justify-end mt-2">
-              <span className={cn('text-xs flex items-center gap-0.5', stat.iconCls)}>
-                عرض <ChevronLeft className="h-3 w-3" />
-              </span>
-            </div>
+            {statsLoading ? (
+              <Skeleton className="h-8 w-12 rounded" />
+            ) : (
+              <p className="text-3xl font-bold text-foreground tabular-nums">{stat.value}</p>
+            )}
           </button>
         ))}
       </div>
 
-      {/* ── Financial Summary ── */}
       <FinancialSummaryWidget />
 
-      {/* ── Court Type Distribution ── */}
       {courtTypeDist && (courtTypeDist.civil + courtTypeDist.commercial + courtTypeDist.administrative) > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: Landmark,    label: 'مدني / جنائي', count: courtTypeDist.civil,           color: 'text-blue-600 dark:text-blue-400',    bg: 'bg-blue-50 dark:bg-blue-950/50',    border: 'border-blue-100 dark:border-blue-900/50' },
-            { icon: Briefcase,   label: 'تجاري',          count: courtTypeDist.commercial,      color: 'text-amber-600 dark:text-amber-400',  bg: 'bg-amber-50 dark:bg-amber-950/50',  border: 'border-amber-100 dark:border-amber-900/50' },
-            { icon: ShieldCheck, label: 'إداري',          count: courtTypeDist.administrative, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
+            { icon: Landmark,    label: 'مدني / جنائي', count: courtTypeDist.civil,          color: 'text-blue-600' },
+            { icon: Briefcase,   label: 'تجاري',        count: courtTypeDist.commercial,      color: 'text-amber-600' },
+            { icon: ShieldCheck, label: 'إداري',        count: courtTypeDist.administrative,  color: 'text-emerald-600' },
           ].map((item, i) => (
-            <div key={i} className={cn('flex items-center gap-3 p-4 rounded-xl border', item.bg, item.border)}>
-              <div className="h-10 w-10 rounded-lg flex items-center justify-center bg-background/60 shadow-sm">
-                <item.icon className={cn('h-5 w-5', item.color)} />
-              </div>
+            <div key={i} className="flex items-center gap-3 p-4 rounded-xl bg-background border border-border/40">
+              <item.icon className={cn('h-5 w-5 shrink-0', item.color)} />
               <div>
-                <p className="text-2xl font-black text-foreground leading-none tabular-nums">{item.count}</p>
-                <p className="text-xs text-muted-foreground mt-1">{item.label}</p>
+                <p className="text-xl font-bold text-foreground tabular-nums">{item.count}</p>
+                <p className="text-xs text-muted-foreground">{item.label}</p>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* ── Quick Actions ── */}
       <div>
-        <p className="text-xs font-bold text-muted-foreground/60 uppercase tracking-widest mb-3">إجراءات سريعة</p>
-        <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+        <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-3">إجراءات سريعة</p>
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {quickActions.map((action, i) => (
             <button
               key={i}
               onClick={action.onClick}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-card hover:bg-accent hover:border-border/80 transition-all shrink-0 group"
+              className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border/40 bg-background hover:bg-muted/40 hover:border-border transition-all shrink-0 text-sm text-foreground"
               data-testid={`quick-action-${i}`}
             >
-              <div className="h-9 w-9 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0">
-                <action.icon className={cn('h-4 w-4', action.cls)} />
-              </div>
-              <div className="text-right">
-                <p className="text-sm font-semibold text-foreground leading-none">{action.label}</p>
-                <p className="text-xs text-muted-foreground mt-1 leading-none">{action.desc}</p>
-              </div>
+              <action.icon className="h-4 w-4 text-muted-foreground" />
+              {action.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── Sessions + Cases ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        <Card className="lg:col-span-3 border-border/60 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-6">
-            <CardTitle className="text-base font-bold flex items-center gap-2.5 text-foreground">
-              <div className="h-7 w-7 rounded-lg bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
-                <Clock className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <Card className="lg:col-span-3 border-border/40 shadow-none bg-background">
+          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+              <Clock className="h-4 w-4 text-blue-600" />
               الجلسات القادمة
               {!sessionsLoading && upcomingSessions.length > 0 && (
-                <Badge variant="secondary" className="h-5 px-2 text-xs">{upcomingSessions.length}</Badge>
-              )}
-              {!sessionsLoading && upcomingSessions.some(s => isToday(new Date(s.session_date + 'T00:00:00'))) && (
-                <Badge variant="default" className="h-5 px-2 text-xs bg-orange-600">اليوم</Badge>
+                <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{upcomingSessions.length}</Badge>
               )}
             </CardTitle>
-            <Button variant="ghost" size="sm" className="text-sm text-muted-foreground h-8 px-3 gap-1.5 hover:text-foreground" onClick={() => navigate('/dashboard/court-sessions')}>
-              عرض الكل <ChevronLeft className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/court-sessions')}>
+              الكل <ChevronLeft className="h-3 w-3" />
             </Button>
           </CardHeader>
-          <CardContent className="px-6 pb-5">
+          <CardContent className="px-5 pb-4">
             {sessionsLoading ? (
-              <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-18 w-full rounded-xl" />)}</div>
+              <div className="space-y-2">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}</div>
             ) : upcomingSessions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
-                <div className="h-14 w-14 rounded-2xl bg-muted/60 flex items-center justify-center">
-                  <CalendarDays className="h-6 w-6 text-muted-foreground/50" />
-                </div>
-                <div>
-                  <p className="text-base font-medium text-muted-foreground">لا توجد جلسات قادمة</p>
-                  <p className="text-sm text-muted-foreground/60 mt-1">أضف جلسات لتتبع مواعيدك</p>
-                </div>
-                <Button size="sm" variant="outline" className="gap-2 h-9 text-sm" onClick={() => navigate('/dashboard/court-sessions')}>
-                  <Plus className="h-4 w-4" /> إضافة جلسة
+              <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
+                <CalendarDays className="h-8 w-8 text-muted-foreground/30" />
+                <p className="text-sm text-muted-foreground">لا توجد جلسات قادمة</p>
+                <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs mt-1" onClick={() => navigate('/dashboard/court-sessions')}>
+                  <Plus className="h-3.5 w-3.5" /> إضافة جلسة
                 </Button>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 {upcomingSessions.map(s => {
                   const label = getSessionLabel(s.session_date);
                   const day = new Date(s.session_date + 'T00:00:00');
@@ -400,36 +306,31 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                     <div
                       key={s.id}
                       className={cn(
-                        'group flex items-center gap-3.5 p-3.5 rounded-xl border border-border/60 hover:border-border hover:bg-accent/40 cursor-pointer transition-all',
-                        urgent && 'border-orange-200 dark:border-orange-800 bg-orange-50/50 dark:bg-orange-950/20',
+                        'group flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors',
+                        urgent ? 'bg-primary/5 hover:bg-primary/10' : 'hover:bg-muted/40',
                       )}
                       onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}
                     >
-                      <div className={cn('shrink-0 h-12 w-12 rounded-xl flex flex-col items-center justify-center border', urgent ? 'bg-orange-600 border-orange-600' : 'bg-muted/60 border-border/60')}>
-                        <span className={cn('text-lg font-black leading-none tabular-nums', urgent ? 'text-white' : 'text-foreground')}>{day.getDate()}</span>
-                        <span className={cn('text-[10px] leading-none mt-0.5', urgent ? 'text-orange-100' : 'text-muted-foreground')}>
+                      <div className={cn('shrink-0 h-10 w-10 rounded-lg flex flex-col items-center justify-center', urgent ? 'bg-primary text-primary-foreground' : 'bg-muted/60')}>
+                        <span className={cn('text-sm font-bold leading-none tabular-nums', !urgent && 'text-foreground')}>{day.getDate()}</span>
+                        <span className={cn('text-[9px] leading-none mt-0.5', urgent ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
                           {day.toLocaleDateString('ar-MA', { month: 'short' })}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">
+                        <p className="text-sm font-medium text-foreground truncate">
                           {s.cases?.clients?.full_name ?? s.cases?.title ?? '—'}
                         </p>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
-                          {s.session_time && <span dir="ltr" className="font-mono bg-muted/60 px-2 py-0.5 rounded text-xs">{s.session_time}</span>}
-                          {s.court_room && <span>· {s.court_room}</span>}
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                          {s.session_time && <span dir="ltr" className="font-mono text-[11px]">{s.session_time}</span>}
                           {s.cases?.court && <span className="truncate">· {s.cases.court}</span>}
-                          {s.cases?.case_number && <span className="text-xs text-muted-foreground/60 case-number-rtl">#{s.cases.case_number}</span>}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {label && (
-                          <Badge variant="outline" className={cn('text-xs px-2 py-0.5 font-semibold', label.cls)}>
-                            {label.text}
-                          </Badge>
-                        )}
-                        <ChevronLeft className="h-4 w-4 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
-                      </div>
+                      {label && (
+                        <Badge variant="secondary" className={cn('text-[10px] px-1.5 py-0.5 font-medium shrink-0', label.cls)}>
+                          {label.text}
+                        </Badge>
+                      )}
                     </div>
                   );
                 })}
@@ -438,55 +339,50 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2 border-border/60 shadow-sm">
-          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-6">
-            <CardTitle className="text-base font-bold flex items-center gap-2.5 text-foreground">
-              <div className="h-7 w-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
-                <FolderOpen className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              </div>
+        <Card className="lg:col-span-2 border-border/40 shadow-none bg-background">
+          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+              <FolderOpen className="h-4 w-4 text-indigo-600" />
               آخر الملفات
             </CardTitle>
-            <Button variant="ghost" size="sm" className="text-sm text-muted-foreground h-8 px-3 gap-1.5 hover:text-foreground" onClick={() => navigate('/dashboard/cases')}>
-              الكل <ChevronLeft className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/cases')}>
+              الكل <ChevronLeft className="h-3 w-3" />
             </Button>
           </CardHeader>
-          <CardContent className="px-6 pb-5">
+          <CardContent className="px-5 pb-4">
             {casesLoading ? (
-              <div className="space-y-3">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}</div>
+              <div className="space-y-2">{[...Array(5)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}</div>
             ) : recentCases.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
-                <Gavel className="h-10 w-10 text-muted-foreground/30" />
-                <p className="text-base font-medium text-muted-foreground">لا توجد ملفات بعد</p>
-                <Button size="sm" variant="outline" className="gap-2 h-9 text-sm" onClick={() => navigate('/dashboard/cases')}>
-                  <Plus className="h-4 w-4" /> إضافة ملف
+              <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
+                <Gavel className="h-8 w-8 text-muted-foreground/30" />
+                <p className="text-sm text-muted-foreground">لا توجد ملفات بعد</p>
+                <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs mt-1" onClick={() => navigate('/dashboard/cases')}>
+                  <Plus className="h-3.5 w-3.5" /> إضافة ملف
                 </Button>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {recentCases.map(c => {
                   const s = statusMap[c.status] ?? { label: c.status, cls: 'bg-muted-foreground' };
                   const ctBadge = getCourtTypeBadge(c);
                   return (
                     <div
                       key={c.id}
-                      className="group flex items-center gap-3 p-3 rounded-xl hover:bg-accent/40 cursor-pointer transition-all"
+                      className="group flex items-center gap-3 p-2.5 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors"
                       onClick={() => navigate(`/dashboard/cases/${c.id}`)}
                     >
-                      <div className="h-10 w-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-900/40">
-                        <Scale className="h-4 w-4 text-indigo-500" />
-                      </div>
+                      <Scale className="h-4 w-4 text-muted-foreground/50 shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-xs text-muted-foreground truncate case-number-rtl">{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
+                        <p className="text-[11px] text-muted-foreground truncate case-number-rtl">{c.case_number ?? c.court ?? '—'}</p>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {ctBadge && (
-                          <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-md', ctBadge.cls)}>
+                          <span className={cn('text-[10px] font-medium px-1.5 py-0.5 rounded', ctBadge.cls)}>
                             {ctBadge.label}
                           </span>
                         )}
                         <Circle className={cn('h-2 w-2 rounded-full fill-current', s.cls)} />
-                        <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
                       </div>
                     </div>
                   );
@@ -497,26 +393,23 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
         </Card>
       </div>
 
-      {/* ── My Tasks ── */}
       {!tasksLoading && myTasks.length > 0 && (
-        <Card className={cn('border-border/60 shadow-sm', overdueTasks.length > 0 && 'ring-2 ring-red-400/20')}>
-          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-6">
-            <CardTitle className="text-base font-bold flex items-center gap-2.5 text-foreground">
-              <div className={cn('h-7 w-7 rounded-lg flex items-center justify-center', overdueTasks.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-violet-100 dark:bg-violet-900/40')}>
-                <ListTodo className={cn('h-4 w-4', overdueTasks.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-violet-600 dark:text-violet-400')} />
-              </div>
+        <Card className={cn('border-border/40 shadow-none bg-background', overdueTasks.length > 0 && 'border-red-200 dark:border-red-900/40')}>
+          <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+              <ListTodo className={cn('h-4 w-4', overdueTasks.length > 0 ? 'text-red-500' : 'text-violet-600')} />
               مهامي
-              <Badge variant="secondary" className="h-5 px-2 text-xs">{myTasks.length}</Badge>
+              <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{myTasks.length}</Badge>
               {overdueTasks.length > 0 && (
-                <Badge variant="destructive" className="h-5 px-2 text-xs">{overdueTasks.length} متأخرة</Badge>
+                <Badge variant="destructive" className="h-5 px-1.5 text-[10px]">{overdueTasks.length} متأخرة</Badge>
               )}
             </CardTitle>
-            <Button variant="ghost" size="sm" className="text-sm text-muted-foreground h-8 px-3 gap-1.5 hover:text-foreground" onClick={() => navigate('/dashboard/tasks')}>
-              عرض الكل <ChevronLeft className="h-3.5 w-3.5" />
+            <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/tasks')}>
+              الكل <ChevronLeft className="h-3 w-3" />
             </Button>
           </CardHeader>
-          <CardContent className="px-6 pb-5">
-            <div className="space-y-2">
+          <CardContent className="px-5 pb-4">
+            <div className="space-y-0.5">
               {myTasks.slice(0, 5).map(task => {
                 const daysLeft = task.due_date ? differenceInDays(new Date(task.due_date), new Date()) : null;
                 const isOverdue = task.status === 'overdue' || (daysLeft !== null && daysLeft < 0);
@@ -524,21 +417,21 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                   <div
                     key={task.id}
                     className={cn(
-                      'group flex items-center gap-3 p-3 rounded-xl hover:bg-accent/40 cursor-pointer transition-all',
-                      isOverdue && 'bg-red-50/50 dark:bg-red-950/20 hover:bg-red-50 dark:hover:bg-red-950/30',
+                      'group flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-colors',
+                      isOverdue ? 'bg-red-50/50 dark:bg-red-950/10 hover:bg-red-50 dark:hover:bg-red-950/20' : 'hover:bg-muted/40',
                     )}
                     onClick={() => navigate('/dashboard/tasks')}
                   >
-                    <div className={cn('h-2.5 w-2.5 rounded-full shrink-0', task.status === 'overdue' ? 'bg-red-500' : task.status === 'in_progress' ? 'bg-amber-500' : 'bg-blue-500')} />
+                    <div className={cn('h-2 w-2 rounded-full shrink-0', task.status === 'overdue' ? 'bg-red-500' : task.status === 'in_progress' ? 'bg-amber-500' : 'bg-blue-500')} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{task.title}</p>
+                      <p className="text-sm font-medium text-foreground truncate">{task.title}</p>
                       {task.due_date && (
-                        <p className={cn('text-xs mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
+                        <p className={cn('text-[11px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
                           {daysLeft !== null && daysLeft < 0 ? `متأخر ${Math.abs(daysLeft)} يوم` : daysLeft === 0 ? 'اليوم' : daysLeft === 1 ? 'غداً' : `${daysLeft} يوم`}
                         </p>
                       )}
                     </div>
-                    <Flag className={cn('h-4 w-4 shrink-0', priorityColors[task.priority] ?? 'text-slate-400')} />
+                    <Flag className={cn('h-3.5 w-3.5 shrink-0', priorityColors[task.priority] ?? 'text-slate-400')} />
                   </div>
                 );
               })}
@@ -547,33 +440,8 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
         </Card>
       )}
 
-      {/* ── Upcoming Deadlines ── */}
       <UpcomingDeadlinesWidget />
-
-      {/* ── Team Activity ── */}
       <TeamActivityWidget />
-
-      {/* ── Summary Bar ── */}
-      {!statsLoading && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 rounded-xl border border-border/50 bg-muted/20 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-blue-500" />
-            <span>{statsData?.activeCases} ملف نشط</span>
-          </div>
-          <Separator orientation="vertical" className="h-4 hidden sm:block" />
-          <div className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4 text-emerald-500" />
-            <span>{statsData?.closedCases} ملف مُنجز</span>
-          </div>
-          <Separator orientation="vertical" className="h-4 hidden sm:block" />
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-indigo-500" />
-            <span>{statsData?.clients} موكل</span>
-          </div>
-          <div className="flex-1" />
-          <span className="text-xs text-muted-foreground/60">آخر تحديث: {format(new Date(), 'HH:mm')}</span>
-        </div>
-      )}
     </div>
   );
 };

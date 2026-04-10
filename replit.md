@@ -8,6 +8,15 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms
 
 Preferred communication style: Simple, everyday language.
 
+## Dashboard Design System
+- **Theme**: Calm slate-blue — `--primary: 215 55% 44%`; background `210 20% 97%`.
+- **Philosophy**: "Simple but powerful, simple but attractive" — white cards with subtle borders (`border-border/40`), no heavy colored backgrounds on cards, generous whitespace, minimal color use (only for status/accents).
+- **Sidebar**: `w-60`, nav items `text-[13px]`, active state = thin right border + `bg-primary/10 text-primary`. Collapsible menu groups.
+- **PageHeader**: 2xl title, optional icon (text-primary), subtitle below. Used by all dashboard pages.
+- **Stat cards**: `bg-background` + `border-border/40`, icon + label above number. No colored card backgrounds.
+- **Cards**: `shadow-none bg-background border-border/40`. Clean section headers with small icons.
+- **Typography**: IBM Plex Sans Arabic 300-800. Headings tracking-tight.
+
 ## System Architecture
 
 ### Frontend

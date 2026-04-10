@@ -14,9 +14,9 @@ import { SetupWizardProvider, useSetupWizard } from '@/context/SetupWizardContex
 import { useLastRoute } from '@/hooks/useLastRoute';
 
 const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-[50vh]">
+  <div className="flex items-center justify-center min-h-[40vh]">
     <div className="flex flex-col items-center gap-3">
-      <div className="h-7 w-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+      <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
       <p className="text-xs text-muted-foreground">جاري التحميل...</p>
     </div>
   </div>
@@ -27,7 +27,6 @@ const DashboardInner = () => {
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
 
-  // ── استئناف آخر صفحة — يُعاد التوجيه تلقائياً عند الفتح أو التحديث ──
   useLastRoute();
 
   useEffect(() => {
@@ -47,18 +46,18 @@ const DashboardInner = () => {
         <title>{role === 'client' ? 'لوحة الموكل' : 'لوحة التحكم'} — محاماة ذكية</title>
       </Helmet>
 
-      <div className="min-h-screen bg-muted/10 flex" dir="rtl">
+      <div className="min-h-screen bg-background flex" dir="rtl">
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-muted/30">
 
-          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-30" dir="rtl">
+          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30" dir="rtl">
             <GlobalSearch />
           </div>
 
           <UpdateNotifier />
 
-          <div className="flex-1 p-5 md:p-8 max-w-screen-xl mx-auto w-full">
+          <div className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6 max-w-screen-xl mx-auto w-full">
             <AutoBreadcrumb />
             <SyncFailureNotifier state={syncState} />
             <Suspense fallback={<PageLoader />}>

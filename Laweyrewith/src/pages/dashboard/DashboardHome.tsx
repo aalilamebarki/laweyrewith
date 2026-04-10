@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { Plus, CalendarDays, Gavel, Users } from 'lucide-react';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import TraineeDashboard from '@/components/dashboard/TraineeDashboard';
@@ -36,65 +36,51 @@ interface GreetingHeaderProps {
   userName: string;
   summaryData: SessionCountData | null;
   onNewCase: () => void;
-  onNeedsSync: () => void;
 }
 
-const GreetingHeader = ({ role, userName, summaryData, onNewCase, onNeedsSync }: GreetingHeaderProps) => {
+const GreetingHeader = ({ role, userName, summaryData, onNewCase }: GreetingHeaderProps) => {
   const greeting = getGreeting();
   const roleTitle = getRoleTitle(role);
   const dateStr = format(new Date(), 'EEEE، d MMMM yyyy', { locale: ar });
-  const showStats = role === 'director' || role === 'partner' || role === 'clerk';
   const showNewCase = role === 'director' || role === 'partner' || role === 'clerk';
-  const needsAttention = summaryData?.needsAttention ?? 0;
+  const showStats = role === 'director' || role === 'partner' || role === 'clerk';
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-      <div>
-        <div className="flex items-center gap-2 mb-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <p className="text-sm text-primary font-medium">{dateStr}</p>
+    <div className="page-enter">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <p className="text-sm text-muted-foreground mb-1">{dateStr}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            {greeting}، {roleTitle && <>{roleTitle} </>}
+            <span className="text-primary">{userName}</span>
+          </h1>
         </div>
-        <h1 className="text-3xl font-bold text-foreground tracking-tight">
-          {greeting}،{' '}
-          {roleTitle && <>{roleTitle}{' '}</>}
-          <span className="text-primary">{userName}</span>
-        </h1>
-        {showStats && summaryData && (
-          <p className="text-base text-muted-foreground mt-2">
-            لديك{' '}
-            <span className="font-semibold text-foreground">{summaryData.todaySessions}</span>
-            {' '}جلسة اليوم و
-            <span className="font-semibold text-foreground"> {summaryData.activeCases}</span>
-            {' '}ملف نشط
-          </p>
-        )}
-      </div>
 
-      <div className="flex items-center gap-3 shrink-0">
-        {needsAttention > 0 && (role === 'director' || role === 'partner' || role === 'clerk') && (
-          <Button
-            size="default"
-            variant="outline"
-            className="gap-2 text-amber-600 border-amber-300 hover:bg-amber-50 dark:border-amber-700 dark:hover:bg-amber-950/30 text-sm"
-            onClick={onNeedsSync}
-            data-testid="btn-needs-sync"
-          >
-            <RefreshCw className="h-4 w-4" />
-            {needsAttention} تحتاج مزامنة
-          </Button>
-        )}
         {showNewCase && (
-          <Button
-            size="default"
-            className="gap-2 text-sm shadow-sm shadow-primary/20"
-            onClick={onNewCase}
-            data-testid="btn-new-case"
-          >
+          <Button onClick={onNewCase} className="gap-2 h-9 text-sm shadow-sm shrink-0">
             <Plus className="h-4 w-4" />
             ملف جديد
           </Button>
         )}
       </div>
+
+      {showStats && summaryData && (
+        <div className="grid grid-cols-3 gap-3 mb-6">
+          {[
+            { icon: CalendarDays, label: 'جلسات اليوم', value: summaryData.todaySessions, color: 'text-blue-600' },
+            { icon: Gavel, label: 'ملفات نشطة', value: summaryData.activeCases, color: 'text-indigo-600' },
+            { icon: Users, label: 'تحتاج متابعة', value: summaryData.needsAttention, color: 'text-amber-600' },
+          ].map((s, i) => (
+            <div key={i} className="bg-background rounded-xl border border-border/40 px-4 py-3">
+              <div className="flex items-center gap-2 mb-1">
+                <s.icon className={`h-4 w-4 ${s.color}`} />
+                <span className="text-xs text-muted-foreground">{s.label}</span>
+              </div>
+              <p className="text-2xl font-bold text-foreground tabular-nums">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -143,13 +129,12 @@ const DashboardHome = () => {
   };
 
   return (
-    <div className="space-y-6" data-testid="dashboard-home">
+    <div className="space-y-0" data-testid="dashboard-home">
       <GreetingHeader
         role={role}
         userName={userName}
         summaryData={summaryData ?? null}
         onNewCase={() => navigate('/dashboard/cases')}
-        onNeedsSync={() => navigate('/dashboard/cases')}
       />
       {renderRoleDashboard()}
     </div>
