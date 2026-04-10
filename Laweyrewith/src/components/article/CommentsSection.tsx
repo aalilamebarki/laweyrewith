@@ -156,7 +156,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
-      className={`${isReply ? 'ml-6 sm:ml-10 border-l-2 border-legal-navy/10 pl-4' : ''}`}
+      className={`${isReply ? 'ms-6 sm:ms-10 border-s-2 border-legal-navy/10 ps-4' : ''}`}
     >
       <div className="group py-4">
         <div className="flex items-start gap-3">

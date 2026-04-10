@@ -246,11 +246,11 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
               </Button>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(-1)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(lang === 'ar' ? 1 : -1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentDate(new Date())}>{t('اليوم', "Aujourd'hui")}</Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(1)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(lang === 'ar' ? -1 : 1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
               <h2 className="text-sm font-semibold text-foreground min-w-[140px] text-center">{headerTitle}</h2>

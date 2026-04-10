@@ -133,7 +133,7 @@ const NotificationBell = () => {
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
-          side="right"
+          side={isRTL ? 'left' : 'right'}
           className="p-0 w-full sm:max-w-sm flex flex-col gap-0 overflow-hidden [&>button]:hidden"
         >
           <SheetTitle className="sr-only">{t('notif.title')}</SheetTitle>

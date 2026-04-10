@@ -349,10 +349,16 @@ warp-cli connect
 - NEVER hardcode French-only or Arabic-only strings in toasts
 - `SyncBanners.tsx` uses `useLanguage()` and formats dates with `lang === 'ar' ? 'ar-MA' : 'fr-MA'` locale
 
-### Arrows in RTL context
+### Arrows & Direction in RTL context
 - Back/navigation arrows: use `ArrowLeft` in Arabic UI (not `ArrowRight`)
-- Icon margins: use `mr-*` (not `ml-*`) to space icons from adjacent text in RTL flex rows
-- Icon in buttons: add `gap-2` to button className instead of margin on the icon
+- Calendar navigation: in RTL, ChevronLeft = next (+1), ChevronRight = prev (-1)
+- Breadcrumb separators: use `ChevronLeft` in Arabic, `ChevronRight` in French
+- Icon margins: use `me-*` (margin-end) not `mr-*`/`ml-*` — `me` adapts to RTL/LTR automatically
+- Side borders: use `border-s-*` (border-inline-start) not `border-l-*` — adapts to RTL/LTR
+- Indentation: use `ms-*`/`ps-*` (margin/padding-inline-start) not `ml-*`/`pl-*`
+- Sidebar sheet: opens from RIGHT in Arabic (RTL), LEFT in French (LTR) — `useDirection().sheetSide`
+- Notification sheet: opens from LEFT in Arabic (RTL), RIGHT in French (LTR) — opposite of sidebar
+- Stat cards: use vertical stack (label above, count below) not horizontal flex to avoid RTL confusion
 
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)

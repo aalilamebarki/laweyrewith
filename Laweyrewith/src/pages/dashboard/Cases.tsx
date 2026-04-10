@@ -728,13 +728,13 @@ const Cases = () => {
           <>
             {cases.map((c) => {
               const statusAccent: Record<string, string> = {
-                active:   'border-l-emerald-500',
-                pending:  'border-l-amber-500',
-                closed:   'border-l-slate-400',
-                appealed: 'border-l-blue-500',
-                archived: 'border-l-neutral-400',
+                active:   'border-s-emerald-500',
+                pending:  'border-s-amber-500',
+                closed:   'border-s-slate-400',
+                appealed: 'border-s-blue-500',
+                archived: 'border-s-neutral-400',
               };
-              const accentClass = statusAccent[c.status] || 'border-l-slate-300';
+              const accentClass = statusAccent[c.status] || 'border-s-slate-300';
               const caseNum = displayCaseNumber((c as {case_number?:string}).case_number);
               const clientName = getClientName(c);
               const opposing = getOpposingLabel(c);

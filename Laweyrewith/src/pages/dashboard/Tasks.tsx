@@ -443,7 +443,7 @@ const Tasks = () => {
             {(task.status === 'in_progress' || task.status === 'overdue') && (
               <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-emerald-600"
                 onClick={() => handleStatusChange(task.id, 'completed')}>
-                <CheckCircle2 className="h-3 w-3 mr-1" /> {t('إنهاء', 'Terminer')}
+                <CheckCircle2 className="h-3 w-3 me-1" /> {t('إنهاء', 'Terminer')}
               </Button>
             )}
           </div>
@@ -576,13 +576,13 @@ const Tasks = () => {
                 onClick={() => setView('kanban')}
                 className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'kanban' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
               >
-                <Kanban className="h-3.5 w-3.5 inline-block mr-1" /> {t('كانبان', 'Kanban')}
+                <Kanban className="h-3.5 w-3.5 inline-block me-1" /> {t('كانبان', 'Kanban')}
               </button>
               <button
                 onClick={() => setView('list')}
                 className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
               >
-                <ListTodo className="h-3.5 w-3.5 inline-block mr-1" /> {t('قائمة', 'Liste')}
+                <ListTodo className="h-3.5 w-3.5 inline-block me-1" /> {t('قائمة', 'Liste')}
               </button>
             </div>
             <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
@@ -623,9 +623,9 @@ const Tasks = () => {
             { label: t('مكتملة', 'Terminées'), count: stats.completed, color: 'text-emerald-600' },
             { label: t('متأخرة', 'En retard'), count: stats.overdue, color: 'text-red-600' },
           ].map((s, i) => (
-            <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl border border-border/60 bg-card">
-              <p className={cn('text-lg font-black tabular-nums', s.color)}>{s.count}</p>
+            <div key={i} className="p-2.5 rounded-xl border border-border/60 bg-card">
               <p className="text-[11px] text-muted-foreground">{s.label}</p>
+              <p className={cn('text-lg font-black tabular-nums', s.color)}>{s.count}</p>
             </div>
           ))}
         </div>
@@ -682,7 +682,7 @@ const Tasks = () => {
             const colTasks = allTasks.filter((t: any) => t.status === col.key);
             return (
               <div key={col.key} className="space-y-2">
-                <div className={cn('flex items-center justify-between px-2 py-1.5 rounded-lg border-t-2', col.color)}>
+                <div className={cn('flex items-center justify-between px-2 py-1.5 rounded-lg border-s-2', col.color)}>
                   <span className="text-xs font-bold text-foreground">{col.label}</span>
                   <Badge variant="secondary" className="h-5 text-[10px]">{colTasks.length}</Badge>
                 </div>

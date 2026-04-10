@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ChevronRight, Home } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Home } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import type { Language } from '@/context/LanguageContext';
 
@@ -108,7 +108,10 @@ const AutoBreadcrumb = ({ overrideLastLabel }: AutoBreadcrumbProps = {}) => {
             const isLast = index === crumbs.length - 1;
             return (
               <li key={crumb.path} className="flex items-center gap-1">
-                {index > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground/50" />}
+                {index > 0 && (lang === 'ar'
+                  ? <ChevronLeft className="h-3 w-3 text-muted-foreground/50" />
+                  : <ChevronRight className="h-3 w-3 text-muted-foreground/50" />
+                )}
                 {isLast ? (
                   <span className="text-foreground font-medium">
                     {index === 0 && <Home className="h-3 w-3 inline me-1" />}
