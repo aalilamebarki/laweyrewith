@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { ShieldCheck, ShieldOff, Key, Loader2, CalendarClock, User, Zap, RefreshCw } from 'lucide-react';
 import { getAuthHeaders } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface LicenseStatus {
   active: boolean;
@@ -19,25 +20,20 @@ interface LicenseStatus {
   message?: string;
 }
 
-const PLAN_LABELS: Record<string, string> = {
-  professional: 'Professionnel',
-  enterprise: 'Entreprise',
-  starter: 'Débutant',
-};
-
-const PLAN_LABELS_FR: Record<string, string> = {
-  professional: 'Professionnel',
-  enterprise: 'Entreprise',
-  starter: 'Débutant',
-};
-
 export default function LicenseSection() {
+  const { t, lang } = useLanguage();
   const [status, setStatus] = useState<LicenseStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [activating, setActivating] = useState(false);
   const [licenseKey, setLicenseKey] = useState('');
   const [holderName, setHolderName] = useState('');
   const [showForm, setShowForm] = useState(false);
+
+  const PLAN_LABELS: Record<string, { ar: string; fr: string }> = {
+    professional: { ar: 'احترافي', fr: 'Professionnel' },
+    enterprise: { ar: 'مؤسسات', fr: 'Entreprise' },
+    starter: { ar: 'مبتدئ', fr: 'Débutant' },
+  };
 
   useEffect(() => {
     fetchStatus();
@@ -50,14 +46,14 @@ export default function LicenseSection() {
       const data = await res.json();
       setStatus(data);
     } catch {
-      setStatus({ active: false, message: 'Impossible de vérifier la licence' });
+      setStatus({ active: false, message: t('تعذر التحقق من الرخصة', 'Impossible de vérifier la licence') });
     } finally {
       setLoading(false);
     }
   };
 
   const activate = async () => {
-    if (!licenseKey.trim()) { toast.error('Entrez le code de licence'); return; }
+    if (!licenseKey.trim()) { toast.error(t('أدخل رمز الرخصة', 'Entrez le code de licence')); return; }
     setActivating(true);
     try {
       const res = await fetch('/api/license/activate', {
@@ -66,13 +62,13 @@ export default function LicenseSection() {
         body: JSON.stringify({ license_key: licenseKey.trim(), holder_name: holderName.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) { toast.error(data.error || "Échec de l'activation"); return; }
-      toast.success('Licence activée avec succès !');
+      if (!res.ok) { toast.error(data.error || t('فشل التفعيل', "Échec de l'activation")); return; }
+      toast.success(t('تم تفعيل الرخصة بنجاح!', 'Licence activée avec succès !'));
       setShowForm(false);
       setLicenseKey('');
       fetchStatus();
     } catch {
-      toast.error('Erreur de connexion');
+      toast.error(t('خطأ في الاتصال', 'Erreur de connexion'));
     } finally {
       setActivating(false);
     }
@@ -80,7 +76,7 @@ export default function LicenseSection() {
 
   const formatDate = (iso?: string) => {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { year: 'numeric', month: 'long', day: 'numeric' });
   };
 
   if (loading) {
@@ -88,7 +84,7 @@ export default function LicenseSection() {
       <Card>
         <CardContent className="flex items-center gap-3 py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Vérification de la licence en cours...</span>
+          <span className="text-sm text-muted-foreground">{t('جارٍ التحقق من الرخصة...', 'Vérification de la licence en cours...')}</span>
         </CardContent>
       </Card>
     );
@@ -105,18 +101,18 @@ export default function LicenseSection() {
               <ShieldOff className="h-6 w-6 text-amber-500" />
             )}
             <div>
-              <CardTitle className="text-base">Licence du système</CardTitle>
-              <CardDescription>Activation et gestion de l'abonnement</CardDescription>
+              <CardTitle className="text-base">{t('رخصة النظام', 'Licence du système')}</CardTitle>
+              <CardDescription>{t('تفعيل وإدارة الاشتراك', "Activation et gestion de l'abonnement")}</CardDescription>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={fetchStatus} title="Actualiser">
+            <Button variant="ghost" size="icon" onClick={fetchStatus} title={t('تحديث', 'Actualiser')}>
               <RefreshCw className="h-4 w-4" />
             </Button>
             {status?.active ? (
-              <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">Actif</Badge>
+              <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">{t('نشط', 'Actif')}</Badge>
             ) : (
-              <Badge variant="outline" className="text-amber-600 border-amber-300">Non activé</Badge>
+              <Badge variant="outline" className="text-amber-600 border-amber-300">{t('غير مفعّل', 'Non activé')}</Badge>
             )}
           </div>
         </div>
@@ -127,36 +123,39 @@ export default function LicenseSection() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex items-center gap-2 text-sm">
               <Zap className="h-4 w-4 text-emerald-500" />
-              <span className="text-muted-foreground">Forfait :</span>
-              <span className="font-medium">{PLAN_LABELS[status.plan || ''] || status.plan || '—'}</span>
+              <span className="text-muted-foreground">{t('الباقة :', 'Forfait :')}</span>
+              <span className="font-medium">{PLAN_LABELS[status.plan || '']?.[lang] || status.plan || '—'}</span>
             </div>
             {status.holder_name && (
               <div className="flex items-center gap-2 text-sm">
                 <User className="h-4 w-4 text-blue-500" />
-                <span className="text-muted-foreground">Titulaire :</span>
+                <span className="text-muted-foreground">{t('صاحب الرخصة :', 'Titulaire :')}</span>
                 <span className="font-medium">{status.holder_name}</span>
               </div>
             )}
             <div className="flex items-center gap-2 text-sm">
               <CalendarClock className="h-4 w-4 text-orange-500" />
-              <span className="text-muted-foreground">Expire le :</span>
+              <span className="text-muted-foreground">{t('تنتهي في :', 'Expire le :')}</span>
               <span className="font-medium">{formatDate(status.expires_at)}</span>
             </div>
             {status.days_left !== undefined && (
               <div className="flex items-center gap-2 text-sm">
                 <Key className="h-4 w-4 text-purple-500" />
-                <span className="text-muted-foreground">Code :</span>
+                <span className="text-muted-foreground">{t('الرمز :', 'Code :')}</span>
                 <span className="font-mono text-xs bg-muted px-2 py-0.5 rounded">{status.key_preview}</span>
               </div>
             )}
             {status.days_left !== undefined && status.days_left < 30 && (
               <div className="col-span-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
-                Il reste <strong>{status.days_left} jour(s)</strong> avant l'expiration de la licence. Renouvelez votre abonnement pour continuer à recevoir les mises à jour.
+                {t(
+                  `متبقي ${status.days_left} يوم(أيام) قبل انتهاء صلاحية الرخصة. جدّد اشتراكك لمتابعة تلقي التحديثات.`,
+                  `Il reste ${status.days_left} jour(s) avant l'expiration de la licence. Renouvelez votre abonnement pour continuer à recevoir les mises à jour.`
+                )}
               </div>
             )}
             {status.features && status.features.length > 0 && (
               <div className="col-span-2">
-                <p className="text-xs text-muted-foreground mb-2">Fonctionnalités activées :</p>
+                <p className="text-xs text-muted-foreground mb-2">{t('الميزات المفعّلة :', 'Fonctionnalités activées :')}</p>
                 <div className="flex flex-wrap gap-1">
                   {(status.features as string[]).map((f) => (
                     <Badge key={f} variant="secondary" className="text-xs">{f}</Badge>
@@ -167,9 +166,12 @@ export default function LicenseSection() {
           </div>
         ) : (
           <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
-            <p className="font-medium mb-1">Aucune licence active</p>
+            <p className="font-medium mb-1">{t('لا توجد رخصة نشطة', 'Aucune licence active')}</p>
             <p className="text-xs text-amber-600">
-              {status?.message || 'Activez votre licence pour bénéficier des mises à jour de sécurité et des nouvelles fonctionnalités.'}
+              {status?.message || t(
+                'فعّل رخصتك للاستفادة من تحديثات الأمان والميزات الجديدة.',
+                'Activez votre licence pour bénéficier des mises à jour de sécurité et des nouvelles fonctionnalités.'
+              )}
             </p>
           </div>
         )}
@@ -182,22 +184,21 @@ export default function LicenseSection() {
             className="gap-2"
           >
             <Key className="h-4 w-4" />
-            {status?.active ? 'Mettre à jour la licence' : 'Activer la licence'}
+            {status?.active ? t('تحديث الرخصة', 'Mettre à jour la licence') : t('تفعيل الرخصة', 'Activer la licence')}
           </Button>
         ) : (
           <div className="space-y-3 rounded-lg border p-4 bg-muted/30">
             <div className="space-y-1">
-              <Label htmlFor="license-holder">Nom du titulaire (optionnel)</Label>
+              <Label htmlFor="license-holder">{t('اسم صاحب الرخصة (اختياري)', 'Nom du titulaire (optionnel)')}</Label>
               <Input
                 id="license-holder"
-                placeholder="Ex : Cabinet Me Dupont..."
+                placeholder={t('مثال: مكتب الأستاذ...', 'Ex : Cabinet Me Dupont...')}
                 value={holderName}
                 onChange={e => setHolderName(e.target.value)}
-                dir="ltr"
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="license-key">Code de licence *</Label>
+              <Label htmlFor="license-key">{t('رمز الرخصة *', 'Code de licence *')}</Label>
               <Input
                 id="license-key"
                 placeholder="MHMT-XXXX-XXXX-XXXX"
@@ -206,15 +207,15 @@ export default function LicenseSection() {
                 className="font-mono tracking-widest"
                 dir="ltr"
               />
-              <p className="text-xs text-muted-foreground">Format : MHMT-XXXX-XXXX-XXXX</p>
+              <p className="text-xs text-muted-foreground">{t('الصيغة : MHMT-XXXX-XXXX-XXXX', 'Format : MHMT-XXXX-XXXX-XXXX')}</p>
             </div>
             <div className="flex gap-2">
               <Button onClick={activate} disabled={activating} size="sm" className="gap-2">
                 {activating ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                Activer
+                {t('تفعيل', 'Activer')}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => { setShowForm(false); setLicenseKey(''); }}>
-                Annuler
+                {t('إلغاء', 'Annuler')}
               </Button>
             </div>
           </div>
