@@ -232,10 +232,16 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50 ml-auto" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent
+                  className="w-[--radix-popover-trigger-width] p-0"
+                  align="start"
+                  side="bottom"
+                  avoidCollisions={false}
+                  sideOffset={4}
+                >
                   <Command shouldFilter={false}>
                     <CommandInput placeholder="Rechercher un tribunal..." value={courtSearchTerm} onValueChange={setCourtSearchTerm} />
-                    <CommandList>
+                    <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty>Aucun résultat</CommandEmpty>
                       <CommandGroup>
                         {flatCourtList.map((entry, i) => (

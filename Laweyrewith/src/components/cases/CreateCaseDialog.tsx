@@ -452,10 +452,10 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" side="bottom" avoidCollisions={false} sideOffset={4}>
                   <Command shouldFilter={false}>
                     <CommandInput placeholder="ابحث باسم الموكل..." value={clientSearch} onValueChange={setClientSearch} />
-                    <CommandList>
+                    <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty className="p-2">
                         <Button variant="ghost" className="w-full justify-start gap-2 text-primary" onClick={() => { setNewClientName(clientSearch); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
                           <UserPlus className="h-4 w-4" /> إضافة "{clientSearch}" كموكل جديد
@@ -651,10 +651,10 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" side="bottom" avoidCollisions={false} sideOffset={4}>
                   <Command shouldFilter={false}>
                     <CommandInput placeholder="ابحث باسم المحكمة أو المدينة..." value={courtSearchTerm} onValueChange={setCourtSearchTerm} />
-                    <CommandList>
+                    <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty>
                         <p className="text-sm text-muted-foreground py-4 text-center">لا توجد نتائج</p>
                       </CommandEmpty>
