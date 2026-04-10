@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
-  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search, Lock
+  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search, Lock, Link2
 } from 'lucide-react';
 import DigitalVault from '@/components/cases/DigitalVault';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
@@ -34,6 +34,8 @@ import type { Party } from '@/components/cases/CaseParties';
 import CaseRequestsTab from '@/components/cases/CaseRequestsTab';
 import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP, isNotificationCode } from '@/lib/court-mapping';
 import { useLanguage } from '@/context/LanguageContext';
+import { useJoinedCases } from '@/hooks/useJoinedCases';
+import { CaseStatusBadge } from '@/components/shared';
 
 const getSessionStatus = (dateStr: string, t: (ar: string, fr: string) => string, lang: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -131,6 +133,11 @@ const CaseDetail = () => {
   }, [caseData]);
 
   const linkedCase = useMemo(() => (caseData as any)?.linked_case || null, [caseData]);
+
+  const { joinedCases, joinCase, unjoinCase, isJoining, refetch: refetchJoined } = useJoinedCases(id);
+  const [joinDialogOpen, setJoinDialogOpen] = useState(false);
+  const [joinSearch, setJoinSearch] = useState('');
+  const [joinSearchResults, setJoinSearchResults] = useState<Array<{ id: string; title: string; case_number: string | null; court: string | null; status: string }>>([]);
 
   // ── Client management (edit / change / unlink) ──────────────────────────
   const [clientEditOpen, setClientEditOpen] = useState(false);
@@ -651,6 +658,10 @@ const CaseDetail = () => {
             <TabsTrigger value="vault" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <Lock className="h-3.5 w-3.5 hidden sm:block" />
               {t('الخزنة الرقمية', 'Coffre-fort')}
+            </TabsTrigger>
+            <TabsTrigger value="joined" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <Link2 className="h-3.5 w-3.5 hidden sm:block" />
+              {t('ملفات منضمة', 'Dossiers liés')} {joinedCases.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{joinedCases.length}</Badge>}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1191,7 +1202,162 @@ const CaseDetail = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* ────────── TAB: ملفات منضمة ────────── */}
+        <TabsContent value="joined" className="mt-4 space-y-4">
+          <Card>
+            <CardHeader className="pb-2 pt-3 px-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Link2 className="h-4 w-4 text-blue-500" />
+                  {t('الملفات المنضمة', 'Dossiers liés')}
+                  {joinedCases.length > 0 && (
+                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5">{joinedCases.length}</Badge>
+                  )}
+                </CardTitle>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs gap-1"
+                  onClick={() => { setJoinDialogOpen(true); setJoinSearch(''); setJoinSearchResults([]); }}
+                >
+                  <Plus className="h-3 w-3" /> {t('إضافة ملف منضم', 'Ajouter un dossier lié')}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="px-4 pb-4">
+              {joinedCases.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Link2 className="h-8 w-8 mx-auto mb-2 opacity-30" />
+                  <p className="text-sm">{t('لا توجد ملفات منضمة', 'Aucun dossier lié')}</p>
+                  <p className="text-xs mt-1">{t('يمكنك ربط ملفات أخرى بهذا الملف', 'Vous pouvez lier d\'autres dossiers à celui-ci')}</p>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {joinedCases.map(jc => (
+                    <div
+                      key={jc.id}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg border bg-card hover:bg-muted/50 transition-colors cursor-pointer group"
+                      onClick={() => navigate(`/dashboard/cases/${jc.id}`)}
+                    >
+                      <Link2 className="h-3.5 w-3.5 text-blue-500 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono font-semibold case-number-ltr">
+                            {displayCaseNumber(jc.case_number)}
+                          </span>
+                          <span className="text-sm font-medium truncate">{jc.title}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {jc.court && (
+                            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                              <Building2 className="h-2.5 w-2.5" /> {jc.court}
+                            </span>
+                          )}
+                          {jc.case_type && (
+                            <span className="text-[10px] text-muted-foreground">{jc.case_type}</span>
+                          )}
+                        </div>
+                      </div>
+                      <CaseStatusBadge status={jc.status} />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-destructive opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          unjoinCase(jc.id).then(() => {
+                            toast.success(t('تم فك ارتباط الملف', 'Dossier délié'));
+                            refetchJoined();
+                          }).catch(() => toast.error(t('خطأ في فك الارتباط', 'Erreur lors de la suppression du lien')));
+                        }}
+                        title={t('فك الارتباط', 'Délier')}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
+
+      {/* ────────── Join Case Dialog ────────── */}
+      <Dialog open={joinDialogOpen} onOpenChange={setJoinDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('إضافة ملف منضم', 'Ajouter un dossier lié')}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="relative">
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Input
+                placeholder={t('بحث بالعنوان أو رقم الملف...', 'Rechercher par titre ou n° de dossier...')}
+                value={joinSearch}
+                onChange={async (e) => {
+                  const q = e.target.value;
+                  setJoinSearch(q);
+                  if (q.length < 2) { setJoinSearchResults([]); return; }
+                  try {
+                    const res = await apiGet<{ data: any[] }>(`/api/crud/cases?search=${encodeURIComponent(q)}&pageSize=10&count=exact&page=1`);
+                    const results = (res.data || []).filter((c: any) => c.id !== id && !c.joined_to_case_id);
+                    setJoinSearchResults(results);
+                  } catch {
+                    setJoinSearchResults([]);
+                    toast.error(t('خطأ في البحث', 'Erreur de recherche'));
+                  }
+                }}
+                className="ps-9 h-9 text-sm"
+              />
+            </div>
+            {joinSearchResults.length > 0 && (
+              <div className="max-h-[300px] overflow-y-auto space-y-1 border rounded-lg p-2">
+                {joinSearchResults.map(r => (
+                  <div
+                    key={r.id}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-muted/60 cursor-pointer transition-colors"
+                    onClick={async () => {
+                      try {
+                        await joinCase(r.id);
+                        toast.success(t('تم ضم الملف بنجاح', 'Dossier lié avec succès'));
+                        setJoinDialogOpen(false);
+                        refetchJoined();
+                      } catch (err: any) {
+                        toast.error(err?.message || t('خطأ في ضم الملف', 'Erreur lors de la liaison'));
+                      }
+                    }}
+                  >
+                    <Scale className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-xs font-mono font-semibold case-number-ltr">
+                        {displayCaseNumber(r.case_number)}
+                      </span>
+                      <span className="text-sm ms-2 truncate">{r.title}</span>
+                      {r.court && (
+                        <span className="text-[10px] text-muted-foreground ms-2">{r.court}</span>
+                      )}
+                    </div>
+                    <CaseStatusBadge status={r.status} />
+                    {isJoining ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5 text-primary" />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {joinSearch.length >= 2 && joinSearchResults.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center py-4">{t('لا توجد نتائج', 'Aucun résultat')}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setJoinDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ────────── Session Dialog ────────── */}
       <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) { setEditingSession(null); setActionSearch(''); } }}>

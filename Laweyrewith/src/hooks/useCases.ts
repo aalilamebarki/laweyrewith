@@ -26,6 +26,8 @@ export interface CaseRecord {
   mahakim_department: string | null;
   mahakim_national_number: string | null;
   case_category: string | null;
+  joined_to_case_id: string | null;
+  joined_cases_count?: number;
   clients?: { full_name: string } | null;
 }
 
@@ -167,6 +169,28 @@ export const useCasesStats = () => {
     queryFn: async () => {
       if (!userId) return { active: 0, pending: 0, appealed: 0, closed: 0 };
       return apiGet<CasesStats>('/api/crud/cases/stats');
+    },
+    enabled: !!userId,
+    staleTime: 30_000,
+  });
+};
+
+export interface CourtSummary {
+  court: string | null;
+  case_count: number;
+  next_session_date: string | null;
+}
+
+export const useCasesByCourt = () => {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery<CourtSummary[]>({
+    queryKey: ['cases_by_court', userId],
+    queryFn: async () => {
+      if (!userId) return [];
+      const res = await apiGet<{ data: CourtSummary[] }>('/api/crud/cases/by-court');
+      return res.data || [];
     },
     enabled: !!userId,
     staleTime: 30_000,

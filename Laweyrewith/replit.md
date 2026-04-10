@@ -36,7 +36,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **File storage**: Local filesystem via `uploads/` directory — `server/routes/uploads.ts` (multer-based POST/GET/DELETE). Files served at `/api/uploads/:bucket/:filename`.
 - **Frontend auth wrapper**: `src/integrations/supabase/client.ts` exports `supabase = { auth: authClient, storage: storageFrom wrapper, functions: stub }` — kept as compatibility shim, all real code now uses `getAuthToken()` / `storageFrom()` directly
 - **CRUD API** (`/api/crud/*`): All frontend DB access goes through Express API, not directly to any database
-  - `server/routes/crudCases.ts` — cases (excludes archived via `is_archived IS NOT TRUE`), clients, court-sessions, case-opponents, case-procedures
+  - `server/routes/crudCases.ts` — cases (excludes archived via `is_archived IS NOT TRUE`), clients, court-sessions, case-opponents, case-procedures, joined cases endpoints (GET/POST/DELETE `/cases/:id/join`, GET `/cases/by-court`)
   - `server/routes/archive.ts` — Judicial Stage Archive System: self-migrating schema (adds `case_category`, `is_archived`, `archived_at`, `archive_ref`, `parent_case_id`, `judgment_text` columns + indexes). Three judicial stages: primary (ابتدائي/IBT), appeal (استئنافي/IST), cassation (نقض/NQD). Features: paginated cases by stage, archive/unarchive, archive-and-escalate (archives current + creates linked case for next stage with judgment text), linked cases chain (parent→child relationships), document import from previous stage, central archive with year+stage+search filters, stats, multi-sheet Excel export. Ref format: `ARCH-YYYY-TYPE-SEQ`
   - `server/routes/crudFinancial.ts` — invoices, fee-statements, accounting-entries, letterheads, invoice-receipts-audit
   - `server/routes/crudDocuments.ts` — generated-documents, document-references, document-attachments, legal-documents, document-templates
@@ -126,7 +126,9 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 - **Affected tables**: profiles, user_roles, cases, clients, court_sessions, invoices, fee_statements, accounting_entries, articles, generated_documents, letterheads, notifications, push_subscriptions, case_opponents, case_procedures, accounting_counters, mahakim_sync_jobs, document_attachments, reference_documents, required_actions, notification_preferences, session_reminders_sent, google_calendar_tokens, site_settings, tasks, task_comments, legal_deadlines, task_automation_rules
 
 ## Features
-- Case management (ملفات القضايا)
+- Case management (ملفات القضايا) with court-centric view and joined cases system
+- Court-centric view: cases grouped by court with expandable cards, sort by count/alpha/session, quick filter
+- Joined cases (ملفات منضمة): link related cases together via `joined_to_case_id`, view/manage in CaseDetail tab
 - Client management (إدارة الموكلين)
 - Court session tracking with Google Calendar integration
 - AI legal chat (RAG with Moroccan law corpus)

@@ -124,8 +124,13 @@ router.get("/cases", async (req, res) => {
 
       const [{ rows }, countResult] = await Promise.all([
         dbQuery(
-          `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
-           FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+          `SELECT c.*, json_build_object('full_name', cl.full_name) as clients,
+                  COALESCE(jc.joined_count, 0)::int AS joined_cases_count
+           FROM cases c
+           LEFT JOIN clients cl ON cl.id = c.client_id
+           LEFT JOIN LATERAL (
+             SELECT COUNT(*)::int AS joined_count FROM cases j WHERE j.joined_to_case_id = c.id AND (j.is_archived IS NOT TRUE)
+           ) jc ON true
            WHERE c.assigned_to = $${idx} ${where}
            ORDER BY ${orderClause} LIMIT $${idx + 1} OFFSET $${idx + 2}`,
           [...params, userId, ps, offset]
@@ -138,8 +143,13 @@ router.get("/cases", async (req, res) => {
       res.json({ data: rows, totalCount: countResult.rows[0]?.total ?? 0 });
     } else {
       const { rows } = await dbQuery(
-        `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
-         FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+        `SELECT c.*, json_build_object('full_name', cl.full_name) as clients,
+                COALESCE(jc.joined_count, 0)::int AS joined_cases_count
+         FROM cases c
+         LEFT JOIN clients cl ON cl.id = c.client_id
+         LEFT JOIN LATERAL (
+           SELECT COUNT(*)::int AS joined_count FROM cases j WHERE j.joined_to_case_id = c.id AND (j.is_archived IS NOT TRUE)
+         ) jc ON true
          WHERE c.assigned_to = $${idx} ${where}
          ORDER BY ${orderClause}`,
         [...params, userId]
@@ -856,6 +866,116 @@ router.put("/case-procedures/:id", async (req, res) => {
     res.json({ data: rows[0] });
   } catch (err: any) {
     console.error("[crud-cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/cases/by-court", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { rows } = await dbQuery(
+      `SELECT
+         c.court,
+         COUNT(*)::int AS case_count,
+         MIN(ns.session_date) AS next_session_date
+       FROM cases c
+       LEFT JOIN LATERAL (
+         SELECT cs.session_date
+         FROM court_sessions cs
+         WHERE cs.case_id = c.id AND cs.session_date >= CURRENT_DATE
+         ORDER BY cs.session_date ASC
+         LIMIT 1
+       ) ns ON true
+       WHERE c.assigned_to = $1 AND (c.is_archived IS NOT TRUE)
+       GROUP BY c.court
+       ORDER BY case_count DESC`,
+      [userId]
+    );
+
+    const courtSummaries = rows.map((r: any) => ({
+      court: r.court || null,
+      case_count: r.case_count,
+      next_session_date: r.next_session_date || null,
+    }));
+
+    res.json({ data: courtSummaries });
+  } catch (err: any) {
+    console.error("[crud/cases/by-court]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/cases/:id/joined", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { rows } = await dbQuery(
+      `SELECT c.id, c.title, c.case_number, c.case_type, c.court, c.status, c.client_id, c.created_at,
+              json_build_object('full_name', cl.full_name) as clients
+       FROM cases c
+       LEFT JOIN clients cl ON cl.id = c.client_id
+       WHERE c.joined_to_case_id = $1 AND c.assigned_to = $2 AND (c.is_archived IS NOT TRUE)
+       ORDER BY c.created_at ASC`,
+      [req.params.id, userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/cases/:id/joined]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/cases/:id/join", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { joinToCaseId } = req.body;
+    if (!joinToCaseId) return res.status(400).json({ error: "joinToCaseId required" });
+
+    if (req.params.id === joinToCaseId) {
+      return res.status(400).json({ error: "Cannot join a case to itself" });
+    }
+
+    const mainCase = await dbSelectOne(
+      `SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`,
+      [joinToCaseId, userId]
+    );
+    if (!mainCase) return res.status(404).json({ error: "Main case not found" });
+
+    const childCase = await dbSelectOne(
+      `SELECT id, joined_to_case_id FROM cases WHERE id = $1 AND assigned_to = $2`,
+      [req.params.id, userId]
+    );
+    if (!childCase) return res.status(404).json({ error: "Case not found" });
+
+    const mainIsChild = await dbSelectOne(
+      `SELECT id FROM cases WHERE id = $1 AND joined_to_case_id IS NOT NULL`,
+      [joinToCaseId]
+    );
+    if (mainIsChild) {
+      return res.status(400).json({ error: "Cannot join to a case that is itself joined to another case" });
+    }
+
+    await dbQuery(
+      `UPDATE cases SET joined_to_case_id = $1, updated_at = NOW() WHERE id = $2 AND assigned_to = $3`,
+      [joinToCaseId, req.params.id, userId]
+    );
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/cases/:id/join]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/cases/:id/join", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    await dbQuery(
+      `UPDATE cases SET joined_to_case_id = NULL, updated_at = NOW() WHERE id = $1 AND assigned_to = $2`,
+      [req.params.id, userId]
+    );
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/cases/:id/unjoin]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });

@@ -18,7 +18,7 @@ import {
   Plus, Search, Trash2, Pencil, FolderOpen, Download, Gavel, X, Loader2,
   UserPlus, AlertCircle, Scale, MapPin, ChevronLeft, Archive, MoreHorizontal,
   Filter, SortAsc, SortDesc, ChevronDown, ChevronUp, Layers, Bookmark,
-  BookmarkPlus, CheckSquare, RotateCcw, Users,
+  BookmarkPlus, CheckSquare, RotateCcw, Users, Building2, LayoutList, Link2,
 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import { apiDelete, apiPut, apiGet } from '@/lib/api';
@@ -31,6 +31,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
+import CourtGroupedView from '@/components/cases/CourtGroupedView';
 import ImportCaseDialog from '@/components/cases/ImportCaseDialog';
 import AssignPartiesDialog from '@/components/cases/AssignPartiesDialog';
 import PageHeader from '@/components/PageHeader';
@@ -51,6 +52,7 @@ const StatusBadge = ({ status }: { status: string }) => <CaseStatusBadge status=
 
 type SortField = 'created_at' | 'title' | 'case_number' | 'court' | 'status';
 type GroupByField = '' | 'status' | 'court' | 'case_type' | 'case_category';
+type ViewMode = 'table' | 'court';
 
 const Cases = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -84,6 +86,7 @@ const Cases = () => {
   const [bulkAction, setBulkAction] = useState<'archive' | 'status' | 'assign_lawyer' | ''>('');
   const [bulkStatusTarget, setBulkStatusTarget] = useState('');
   const [bulkLawyerTarget, setBulkLawyerTarget] = useState('');
+  const [viewMode, setViewMode] = useState<ViewMode>(() => (fromUrl('view', 'table') as ViewMode));
 
   const preselectedClientId = searchParams.get('client_id_preset');
   useEffect(() => {
@@ -114,8 +117,9 @@ const Cases = () => {
     if (sortBy !== 'created_at') p.set('sort_by', sortBy);
     if (sortOrder !== 'desc') p.set('sort_order', sortOrder);
     if (groupBy) p.set('group_by', groupBy);
+    if (viewMode !== 'table') p.set('view', viewMode);
     setSearchParams(p, { replace: true });
-  }, [page, debouncedSearch, filterStatus, filterClientId, filterCaseType, filterCourt, filterCategory, filterDateFrom, filterDateTo, filterLawyer, sortBy, sortOrder, groupBy, setSearchParams]);
+  }, [page, debouncedSearch, filterStatus, filterClientId, filterCaseType, filterCourt, filterCategory, filterDateFrom, filterDateTo, filterLawyer, sortBy, sortOrder, groupBy, viewMode, setSearchParams]);
 
   const { cases, totalCount, pageCount, loading: casesLoading, refetch: refetchCases } = useCasesPaginated({
     page,
@@ -617,23 +621,46 @@ const Cases = () => {
           </CollapsibleContent>
         </Collapsible>
 
-        {/* شريط التجميع والإجراءات الجماعية */}
+        {/* شريط العرض والتجميع والإجراءات الجماعية */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">{t('تجميع حسب:', 'Grouper par :')}:</span>
-            <Select value={groupBy || 'none'} onValueChange={v => setGroupBy(v === 'none' ? '' : v as GroupByField)}>
-              <SelectTrigger className="h-7 text-xs w-[140px] border-dashed">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t('بدون تجميع', 'Sans regroupement')}</SelectItem>
-                {groupByOptions.filter(o => o.value !== '').map(o => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-1 border rounded-lg p-0.5">
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'ghost'}
+              size="sm"
+              className="h-6 w-7 p-0"
+              onClick={() => setViewMode('table')}
+              title={t('عرض الجدول', 'Vue tableau')}
+            >
+              <LayoutList className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant={viewMode === 'court' ? 'default' : 'ghost'}
+              size="sm"
+              className="h-6 w-7 p-0"
+              onClick={() => setViewMode('court')}
+              title={t('عرض حسب المحكمة', 'Vue par tribunal')}
+            >
+              <Building2 className="h-3.5 w-3.5" />
+            </Button>
           </div>
+
+          {viewMode === 'table' && (
+            <div className="flex items-center gap-1.5">
+              <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">{t('تجميع حسب:', 'Grouper par :')}:</span>
+              <Select value={groupBy || 'none'} onValueChange={v => setGroupBy(v === 'none' ? '' : v as GroupByField)}>
+                <SelectTrigger className="h-7 text-xs w-[140px] border-dashed">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('بدون تجميع', 'Sans regroupement')}</SelectItem>
+                  {groupByOptions.filter(o => o.value !== '').map(o => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {selectedIds.size > 0 && (
             <div className="flex items-center gap-1.5 ms-auto">
@@ -705,6 +732,16 @@ const Cases = () => {
         </div>
       </div>
 
+      {viewMode === 'court' ? (
+        <CourtGroupedView
+          onCourtFilter={(court) => {
+            setFilterCourt(court);
+            setViewMode('table');
+            setPage(1);
+          }}
+        />
+      ) : (
+      <>
       {/* Mobile cards */}
       <div className="md:hidden space-y-2.5">
         {loading ? (
@@ -893,6 +930,8 @@ const Cases = () => {
           )}
         </CardContent>
       </Card>
+      </>
+      )}
 
       {/* Dialogs */}
       <CreateCaseDialog
@@ -980,7 +1019,23 @@ const Cases = () => {
             className="h-3.5 w-3.5"
           />
         </TableCell>
-        <TableCell className="font-medium max-w-[200px] truncate">{c.title}</TableCell>
+        <TableCell className="font-medium max-w-[200px] truncate">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate">{c.title}</span>
+            {(c as CaseRecord).joined_cases_count && (c as CaseRecord).joined_cases_count! > 0 ? (
+              <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-0.5 border-blue-200 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 shrink-0">
+                <Link2 className="h-2.5 w-2.5" />
+                {(c as CaseRecord).joined_cases_count}
+              </Badge>
+            ) : null}
+            {(c as CaseRecord).joined_to_case_id ? (
+              <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-0.5 border-purple-200 text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/30 shrink-0">
+                <Link2 className="h-2.5 w-2.5" />
+                {t('منضم', 'Lié')}
+              </Badge>
+            ) : null}
+          </div>
+        </TableCell>
         <TableCell>{getClientName(c)}</TableCell>
         <TableCell>{getOpposingLabel(c)}</TableCell>
         <TableCell>{c.case_type || '—'}</TableCell>

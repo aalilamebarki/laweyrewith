@@ -31,6 +31,9 @@ async function ensureSchema() {
         IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='cases' AND column_name='judgment_text') THEN
           ALTER TABLE cases ADD COLUMN judgment_text TEXT DEFAULT NULL;
         END IF;
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='cases' AND column_name='joined_to_case_id') THEN
+          ALTER TABLE cases ADD COLUMN joined_to_case_id UUID REFERENCES cases(id) ON DELETE SET NULL;
+        END IF;
       END
       $$;
     `);
@@ -38,6 +41,7 @@ async function ensureSchema() {
     await dbQuery(`CREATE INDEX IF NOT EXISTS idx_cases_archived ON cases (is_archived, archived_at DESC) WHERE is_archived = true`);
     await dbQuery(`CREATE INDEX IF NOT EXISTS idx_cases_archive_ref ON cases (archive_ref) WHERE archive_ref IS NOT NULL`);
     await dbQuery(`CREATE INDEX IF NOT EXISTS idx_cases_parent_case ON cases (parent_case_id) WHERE parent_case_id IS NOT NULL`);
+    await dbQuery(`CREATE INDEX IF NOT EXISTS idx_cases_joined_to ON cases (joined_to_case_id) WHERE joined_to_case_id IS NOT NULL`);
 
     await dbQuery(`
       UPDATE cases SET case_category = 'primary'

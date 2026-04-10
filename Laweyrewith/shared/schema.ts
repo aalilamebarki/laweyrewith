@@ -77,6 +77,7 @@ export interface Case {
   is_archived: boolean;
   archived_at: string | null;
   archive_ref: string | null;
+  joined_to_case_id: string | null;
   office_id: string | null;
   created_at: string | null;
   updated_at: string | null;
