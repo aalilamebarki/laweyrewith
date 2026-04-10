@@ -4,12 +4,20 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BookOpen, ChevronDown, Gavel, Landmark, ScrollText, Shield } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 const HeroSection = () => {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
   const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
   const y = useTransform(scrollYProgress, [0, 0.5], [0, 100]);
+  const { t, lang } = useLanguage();
+
+  const stats = [
+    { icon: ScrollText, text: t('+200 مقال متخصص', '+200 articles spécialisés') },
+    { icon: Gavel, text: t('+5,000 قارئ شهرياً', '+5 000 lecteurs mensuels') },
+    { icon: Shield, text: t('مراجع رسمية موثّقة', 'Références officielles vérifiées') },
+  ];
 
   return (
     <section ref={ref} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden">
@@ -29,8 +37,8 @@ const HeroSection = () => {
         <div className="max-w-4xl mx-auto text-center space-y-8">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
             <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/20 hover:bg-legal-gold/15 px-4 py-1.5 text-xs font-medium rounded-full">
-              <Landmark className="h-3 w-3 ml-1.5" />
-              محتوى قانوني مغربي بمعايير عالمية
+              <Landmark className="h-3 w-3 ms-1.5" />
+              {t('محتوى قانوني مغربي بمعايير عالمية', 'Contenu juridique marocain aux standards internationaux')}
             </Badge>
           </motion.div>
 
@@ -40,10 +48,10 @@ const HeroSection = () => {
             transition={{ delay: 0.35, duration: 0.7 }}
             className="text-4xl sm:text-5xl md:text-7xl font-bold leading-[1.1] text-foreground"
           >
-            افهم القانون
+            {t('افهم القانون', 'Comprenez le droit')}
             <br />
             <span className="bg-gradient-to-l from-primary via-legal-gold to-legal-emerald bg-clip-text text-transparent">
-              قبل أن يفهمك
+              {t('قبل أن يفهمك', 'avant qu\'il ne vous comprenne')}
             </span>
           </motion.h1>
 
@@ -53,8 +61,7 @@ const HeroSection = () => {
             transition={{ delay: 0.5 }}
             className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
           >
-            مقالات معمّقة، تحليلات دقيقة، وأدوات ذكية تضع المعرفة القانونية 
-            المغربية في متناول الجميع — بلا تعقيد.
+            {t('مقالات معمّقة، تحليلات دقيقة، وأدوات ذكية تضع المعرفة القانونية المغربية في متناول الجميع — بلا تعقيد.', 'Articles approfondis, analyses précises, et outils intelligents mettant le savoir juridique marocain à la portée de tous — sans complexité.')}
           </motion.p>
 
           <motion.div
@@ -66,13 +73,13 @@ const HeroSection = () => {
             <Link to="/ai-consultation">
               <Button size="lg" className="rounded-full px-8 gap-2 text-base shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
                 <Gavel className="h-4 w-4" />
-                اطرح سؤالك الآن
+                {t('اطرح سؤالك الآن', 'Posez votre question')}
               </Button>
             </Link>
             <Link to="/blog">
               <Button size="lg" variant="outline" className="rounded-full px-8 gap-2 text-base border-border/60">
                 <BookOpen className="h-4 w-4" />
-                تصفّح المقالات
+                {t('تصفّح المقالات', 'Parcourir les articles')}
               </Button>
             </Link>
           </motion.div>
@@ -83,11 +90,7 @@ const HeroSection = () => {
             transition={{ delay: 0.9 }}
             className="flex flex-wrap justify-center gap-6 pt-8 text-xs text-muted-foreground"
           >
-            {[
-              { icon: ScrollText, text: '+200 مقال متخصص' },
-              { icon: Gavel, text: '+5,000 قارئ شهرياً' },
-              { icon: Shield, text: 'مراجع رسمية موثّقة' },
-            ].map((item, i) => (
+            {stats.map((item, i) => (
               <div key={i} className="flex items-center gap-1.5 opacity-70">
                 <item.icon className="h-3.5 w-3.5" />
                 <span>{item.text}</span>

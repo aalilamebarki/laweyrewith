@@ -4,10 +4,12 @@ import { Input } from '@/components/ui/input';
 import { Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import AnimatedSection from './AnimatedSection';
+import { useLanguage } from '@/context/LanguageContext';
 
 const CTASection = () => {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { t, lang } = useLanguage();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +22,10 @@ const CTASection = () => {
         body: JSON.stringify({ email }),
       });
       if (!res.ok) throw new Error('failed');
-      toast.success('تم الاشتراك بنجاح!');
+      toast.success(lang === 'ar' ? 'تم الاشتراك بنجاح!' : 'Inscription réussie !');
       setEmail('');
     } catch {
-      toast.error('حدث خطأ، حاول مرة أخرى');
+      toast.error(lang === 'ar' ? 'حدث خطأ، حاول مرة أخرى' : 'Une erreur est survenue, réessayez');
     } finally {
       setSubmitting(false);
     }
@@ -44,19 +46,19 @@ const CTASection = () => {
                 <Mail className="h-7 w-7 text-primary-foreground" />
               </div>
               <h2 className="text-2xl md:text-3xl font-bold text-primary-foreground">
-                لا تفوّت أي تحديث قانوني
+                {t('لا تفوّت أي تحديث قانوني', 'Ne manquez aucune mise à jour juridique')}
               </h2>
               <p className="text-primary-foreground/70 max-w-lg mx-auto text-sm md:text-base">
-                نشرة أسبوعية تضم أهم المقالات، تحليلات جديدة، ونصائح عملية
+                {t('نشرة أسبوعية تضم أهم المقالات، تحليلات جديدة، ونصائح عملية', 'Newsletter hebdomadaire avec les articles les plus importants, nouvelles analyses et conseils pratiques')}
               </p>
               <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-                <Input type="email" placeholder="بريدك الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)}
+                <Input type="email" placeholder={t('بريدك الإلكتروني', 'Votre e-mail')} value={email} onChange={(e) => setEmail(e.target.value)}
                   className="flex-1 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/40 rounded-full h-12" required />
                 <Button type="submit" disabled={submitting} className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 rounded-full h-12 px-8 font-semibold">
-                  {submitting ? 'جاري...' : 'اشترك'}
+                  {submitting ? t('جاري...', 'En cours...') : t('اشترك', "S'inscrire")}
                 </Button>
               </form>
-              <p className="text-primary-foreground/40 text-xs">بدون إزعاج. إلغاء الاشتراك في أي وقت.</p>
+              <p className="text-primary-foreground/40 text-xs">{t('بدون إزعاج. إلغاء الاشتراك في أي وقت.', 'Sans spam. Désabonnement à tout moment.')}</p>
             </div>
           </div>
         </div>

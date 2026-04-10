@@ -3,21 +3,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import AnimatedSection from './AnimatedSection';
-
-const bulletins = [
-  { text: 'صدور ظهير شريف رقم 1.24.57 بتنفيذ قانون المالية لسنة 2026', type: 'جديد' },
-  { text: 'تعديل الفصل 49 من مدونة الأسرة المتعلق بتدبير الأموال المكتسبة', type: 'تعديل' },
-  { text: 'قرار محكمة النقض: عدم جواز الطلاق الشفوي وفق المادة 79', type: 'اجتهاد' },
-  { text: 'مرسوم جديد ينظم مهنة التوثيق العدلي بالمغرب', type: 'مرسوم' },
-  { text: 'دورية وزارة العدل بشأن رقمنة الإجراءات القضائية', type: 'دورية' },
-];
+import { useLanguage } from '@/context/LanguageContext';
 
 const LiveTicker = () => {
   const [current, setCurrent] = useState(0);
+  const { t, lang } = useLanguage();
+
+  const bulletins = [
+    { text: t('صدور ظهير شريف رقم 1.24.57 بتنفيذ قانون المالية لسنة 2026', 'Publication du dahir n° 1.24.57 portant exécution de la loi de finances pour l\'année 2026'), type: t('جديد', 'Nouveau') },
+    { text: t('تعديل الفصل 49 من مدونة الأسرة المتعلق بتدبير الأموال المكتسبة', 'Amendement de l\'article 49 du Code de la famille relatif à la gestion des biens acquis'), type: t('تعديل', 'Amendement') },
+    { text: t('قرار محكمة النقض: عدم جواز الطلاق الشفوي وفق المادة 79', 'Arrêt de la Cour de cassation : irrecevabilité du divorce verbal selon l\'article 79'), type: t('اجتهاد', 'Jurisprudence') },
+    { text: t('مرسوم جديد ينظم مهنة التوثيق العدلي بالمغرب', 'Nouveau décret réglementant la profession de notariat adoulaire au Maroc'), type: t('مرسوم', 'Décret') },
+    { text: t('دورية وزارة العدل بشأن رقمنة الإجراءات القضائية', 'Circulaire du ministère de la Justice relative à la numérisation des procédures judiciaires'), type: t('دورية', 'Circulaire') },
+  ];
+
   useEffect(() => {
     const timer = setInterval(() => setCurrent(prev => (prev + 1) % bulletins.length), 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [bulletins.length]);
 
   return (
     <AnimatedSection className="py-6 border-y border-border/30 bg-legal-navy/[0.02]">
@@ -28,7 +31,7 @@ const LiveTicker = () => {
               <div className="w-2.5 h-2.5 rounded-full bg-destructive animate-pulse" />
               <div className="absolute inset-0 w-2.5 h-2.5 rounded-full bg-destructive animate-ping opacity-50" />
             </div>
-            <span className="text-xs font-bold text-foreground hidden sm:inline">نشرة رسمية</span>
+            <span className="text-xs font-bold text-foreground hidden sm:inline">{t('نشرة رسمية', 'Bulletin officiel')}</span>
           </div>
           <div className="flex-1 overflow-hidden relative h-7">
             <AnimatePresence mode="wait">

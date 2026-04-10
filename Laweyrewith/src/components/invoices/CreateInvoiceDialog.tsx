@@ -23,6 +23,7 @@ import { useLetterheadOptions, useInvoices } from '@/hooks/useInvoices';
 import { useFeeStatements } from '@/hooks/useFeeStatements';
 import { formatDateArabic, displayCaseNumber, formatAmount } from '@/lib/formatters';
 import CreateCaseDialog from '@/components/cases/CreateCaseDialog';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   open: boolean;
@@ -30,14 +31,8 @@ interface Props {
   onCreated: () => void;
 }
 
-const PAYMENT_METHODS = [
-  { value: 'cash', label: 'نقداً' },
-  { value: 'check', label: 'شيك' },
-  { value: 'transfer', label: 'تحويل بنكي' },
-  { value: 'card', label: 'بطاقة بنكية' },
-];
-
 const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
+  const { t, lang } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
   const { clients } = useClients();
@@ -46,6 +41,16 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const { invoices: allInvoices } = useInvoices();
   const { statements } = useFeeStatements();
   const [showCaseDialog, setShowCaseDialog] = useState(false);
+
+  const currency = lang === 'ar' ? 'د.م' : 'DH';
+  const currencyFull = lang === 'ar' ? 'درهم' : 'DH';
+
+  const PAYMENT_METHODS = [
+    { value: 'cash', label: t('نقداً', 'Espèces') },
+    { value: 'check', label: t('شيك', 'Chèque') },
+    { value: 'transfer', label: t('تحويل بنكي', 'Virement bancaire') },
+    { value: 'card', label: t('بطاقة بنكية', 'Carte bancaire') },
+  ];
 
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<'form' | 'preview'>('form');
@@ -59,7 +64,6 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
     paymentMethod: 'cash',
   });
 
-  // ── مسودة تلقائية — حفظ الوصل واستئنافه عند إعادة الفتح ──
   const draft = useFormPersist<typeof form>('draft-create-invoice');
 
   useEffect(() => {
@@ -79,13 +83,11 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
     ? cases.filter(c => c.client_id === form.clientId)
     : cases;
 
-  // Fee statements for selected client
   const clientStatements = useMemo(() => {
     if (!form.clientId) return [];
     return statements.filter(s => s.client_id === form.clientId);
   }, [form.clientId, statements]);
 
-  // Calculate remaining for selected fee statement
   const selectedStatementInfo = useMemo(() => {
     if (!form.feeStatementId) return null;
     const stmt = statements.find(s => s.id === form.feeStatementId);
@@ -119,7 +121,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const caseOptions = filteredCases.map(c => ({
     value: c.id,
     label: c.title,
-    sublabel: c.case_number ? `ملف: ${c.case_number}` : undefined,
+    sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${c.case_number}` : undefined,
   }));
 
   const letterheadOptions = letterheads.map(l => ({
@@ -137,13 +139,12 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         value: s.id,
         label: s.statement_number,
         sublabel: remaining > 0
-          ? `متبقي: ${formatAmount(remaining)} د`
-          : '✅ مؤدى بالكامل',
+          ? `${t('متبقي', 'Restant')}: ${formatAmount(remaining)} ${currency}`
+          : t('✅ مؤدى بالكامل', '✅ Entièrement payé'),
       };
     });
   }, [clientStatements, allInvoices]);
 
-  // When fee statement is selected, auto-fill remaining amount
   const handleFeeStatementChange = (v: string) => {
     update('feeStatementId', v);
     if (v) {
@@ -156,7 +157,6 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         if (remaining > 0) {
           update('amount', String(remaining));
         }
-        // Also auto-select the case if the statement has one
         if (stmt.case_id && !form.caseId) {
           update('caseId', stmt.case_id);
         }
@@ -164,7 +164,6 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
     }
   };
 
-  // When client changes, reset fee statement
   const handleClientChange = (v: string) => {
     setForm(prev => ({ ...prev, clientId: v, feeStatementId: '', caseId: '' }));
   };
@@ -180,7 +179,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
     setSaving(true);
     try {
       if (isNaN(amount) || amount <= 0) {
-        toast({ title: 'يرجى إدخال مبلغ صحيح', variant: 'destructive' });
+        toast({ title: t('يرجى إدخال مبلغ صحيح', 'Veuillez saisir un montant valide'), variant: 'destructive' });
         setSaving(false);
         return;
       }
@@ -239,11 +238,9 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             }
           }
         } catch {
-          // PDF generation failure is non-fatal — invoice is still saved
         }
       }
 
-      // ── Immutable audit record (append-only archive) ────────────────────────
       try {
         const { computeSecuritySeal } = await import('@/lib/generate-receipt-html');
         const seal = await computeSecuritySeal({
@@ -276,17 +273,16 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
           user_agent:         typeof navigator !== 'undefined' ? navigator.userAgent : null,
         });
       } catch {
-        // Audit insertion failure is non-fatal
       }
 
-      toast({ title: 'تم إنشاء الوصل بنجاح', variant: 'success' });
+      toast({ title: t('تم إنشاء الوصل بنجاح', 'Reçu créé avec succès'), variant: 'success' });
       draft.clear();
       setForm({ clientId: '', caseId: '', letterheadId: '', feeStatementId: '', amount: '', description: '', paymentMethod: 'cash' });
       setStep('form');
       onOpenChange(false);
       onCreated();
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: t('خطأ', 'Erreur'), description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -304,7 +300,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Receipt className="h-5 w-5 text-primary" />
-            {step === 'preview' ? 'معاينة الوصل' : 'وصل أداء جديد'}
+            {step === 'preview' ? t('معاينة الوصل', 'Aperçu du reçu') : t('وصل أداء جديد', 'Nouveau reçu de paiement')}
           </DialogTitle>
         </DialogHeader>
 
@@ -312,24 +308,24 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
           <div className="space-y-4">
             <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">الموكل</span>
+                <span className="text-muted-foreground">{t('الموكل', 'Client')}</span>
                 <span className="font-semibold">{client?.full_name || '—'}</span>
               </div>
               {caseItem && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">الملف</span>
+                  <span className="text-muted-foreground">{t('الملف', 'Dossier')}</span>
                   <span>{caseItem.title} {caseItem.case_number ? <span className="font-mono case-number-rtl">({displayCaseNumber(caseItem.case_number)})</span> : ''}</span>
                 </div>
               )}
               {selectedStatementInfo && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">بيان الأتعاب</span>
+                  <span className="text-muted-foreground">{t('بيان الأتعاب', 'Relevé d\'honoraires')}</span>
                   <span>{selectedStatementInfo.stmt.statement_number}</span>
                 </div>
               )}
               {letterhead && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">الترويسة</span>
+                  <span className="text-muted-foreground">{t('الترويسة', 'En-tête')}</span>
                   <span>{letterhead.lawyer_name}</span>
                 </div>
               )}
@@ -338,22 +334,22 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             {selectedStatementInfo && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">المتفق عليه</span>
-                  <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} د</span>
+                  <span className="text-muted-foreground">{t('المتفق عليه', 'Montant convenu')}</span>
+                  <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">المدفوع سابقاً</span>
-                  <span className="font-medium">{formatAmount(selectedStatementInfo.paidSoFar)} د</span>
+                  <span className="text-muted-foreground">{t('المدفوع سابقاً', 'Déjà payé')}</span>
+                  <span className="font-medium">{formatAmount(selectedStatementInfo.paidSoFar)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">هذا الوصل</span>
-                  <span className="font-bold text-primary">{formatAmount(amount)} د</span>
+                  <span className="text-muted-foreground">{t('هذا الوصل', 'Ce reçu')}</span>
+                  <span className="font-bold text-primary">{formatAmount(amount)} {currency}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">المتبقي بعد هذا الوصل</span>
+                  <span className="text-muted-foreground">{t('المتبقي بعد هذا الوصل', 'Restant après ce reçu')}</span>
                   <span className="font-bold">
-                    {formatAmount(Math.max(0, selectedStatementInfo.remaining - amount))} د
+                    {formatAmount(Math.max(0, selectedStatementInfo.remaining - amount))} {currency}
                   </span>
                 </div>
               </div>
@@ -363,83 +359,81 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">المبلغ</span>
-                <span className="text-lg font-bold text-primary">{formatAmount(amount)} درهم</span>
+                <span className="text-muted-foreground">{t('المبلغ', 'Montant')}</span>
+                <span className="text-lg font-bold text-primary">{formatAmount(amount)} {currencyFull}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">طريقة الأداء</span>
+                <span className="text-muted-foreground">{t('طريقة الأداء', 'Mode de paiement')}</span>
                 <span className="font-medium">{paymentLabel}</span>
               </div>
               {form.description && (
                 <div className="text-xs text-muted-foreground rounded-lg border p-2">
-                  <span className="font-semibold">البيان:</span> {form.description}
+                  <span className="font-semibold">{t('البيان', 'Description')}:</span> {form.description}
                 </div>
               )}
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep('form')} className="flex-1 gap-1.5">
-                <ArrowRight className="h-4 w-4" /> تعديل
+                <ArrowRight className="h-4 w-4" /> {t('تعديل', 'Modifier')}
               </Button>
               <Button onClick={handleSubmit} disabled={saving} className="flex-1 gap-1.5">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
-                {saving ? 'جاري الإنشاء...' : 'تأكيد وإصدار PDF'}
+                {saving ? t('جاري الإنشاء...', 'Création en cours...') : t('تأكيد وإصدار PDF', 'Confirmer et générer PDF')}
               </Button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>الموكل *</Label>
+              <Label>{t('الموكل', 'Client')} *</Label>
               <SearchableSelect
                 options={clientOptions}
                 value={form.clientId}
                 onValueChange={handleClientChange}
-                placeholder="اختر الموكل"
-                searchPlaceholder="ابحث باسم الموكل..."
+                placeholder={t('اختر الموكل', 'Choisir le client')}
+                searchPlaceholder={t('ابحث باسم الموكل...', 'Rechercher par nom du client...')}
               />
             </div>
 
-            {/* Fee Statement linking */}
             {form.clientId && clientStatements.length > 0 && (
               <div className="space-y-2">
                 <Label className="flex items-center gap-1.5">
-                  ربط ببيان أتعاب
-                  <Badge variant="outline" className="text-[10px] font-normal">اختياري</Badge>
+                  {t('ربط ببيان أتعاب', 'Lier à un relevé d\'honoraires')}
+                  <Badge variant="outline" className="text-[10px] font-normal">{t('اختياري', 'Optionnel')}</Badge>
                 </Label>
                 <SearchableSelect
                   options={[
-                    { value: '__none__', label: 'بدون ربط' },
+                    { value: '__none__', label: t('بدون ربط', 'Sans liaison') },
                     ...feeStatementOptions,
                   ]}
                   value={form.feeStatementId || '__none__'}
                   onValueChange={v => handleFeeStatementChange(v === '__none__' ? '' : v)}
-                  placeholder="اختر بيان أتعاب"
-                  searchPlaceholder="ابحث برقم البيان..."
+                  placeholder={t('اختر بيان أتعاب', 'Choisir un relevé')}
+                  searchPlaceholder={t('ابحث برقم البيان...', 'Rechercher par numéro...')}
                 />
 
-                {/* Remaining balance indicator */}
                 {selectedStatementInfo && (
                   <div className="rounded-lg border bg-muted/30 p-2.5 space-y-1.5">
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">المتفق عليه</span>
-                      <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} د</span>
+                      <span className="text-muted-foreground">{t('المتفق عليه', 'Convenu')}</span>
+                      <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} {currency}</span>
                     </div>
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">المدفوع</span>
-                      <span className="font-medium text-primary">{formatAmount(selectedStatementInfo.paidSoFar)} د</span>
+                      <span className="text-muted-foreground">{t('المدفوع', 'Payé')}</span>
+                      <span className="font-medium text-primary">{formatAmount(selectedStatementInfo.paidSoFar)} {currency}</span>
                     </div>
                     <Progress value={selectedStatementInfo.progress} className="h-2" />
                     <div className="flex justify-between items-center">
-                      <span className="text-[10px] text-muted-foreground">{selectedStatementInfo.progress}% مؤدى</span>
+                      <span className="text-[10px] text-muted-foreground">{selectedStatementInfo.progress}% {t('مؤدى', 'payé')}</span>
                       <span className="text-xs font-bold">
-                        متبقي: {formatAmount(selectedStatementInfo.remaining)} د
+                        {t('متبقي', 'Restant')}: {formatAmount(selectedStatementInfo.remaining)} {currency}
                       </span>
                     </div>
                     {selectedStatementInfo.remaining === 0 && (
                       <div className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
                         <AlertCircle className="h-3 w-3" />
-                        هذا البيان مؤدى بالكامل
+                        {t('هذا البيان مؤدى بالكامل', 'Ce relevé est entièrement payé')}
                       </div>
                     )}
                   </div>
@@ -448,37 +442,37 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             )}
 
             <div className="space-y-2">
-              <Label>الملف (اختياري)</Label>
+              <Label>{t('الملف (اختياري)', 'Dossier (optionnel)')}</Label>
               <div className="flex gap-2">
                 <div className="flex-1">
                   <SearchableSelect
                     options={caseOptions}
                     value={form.caseId}
                     onValueChange={v => update('caseId', v)}
-                    placeholder="ربط بملف"
-                    searchPlaceholder="ابحث بعنوان الملف أو رقمه..."
+                    placeholder={t('ربط بملف', 'Lier à un dossier')}
+                    searchPlaceholder={t('ابحث بعنوان الملف أو رقمه...', 'Rechercher par titre ou numéro...')}
                   />
                 </div>
-                <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setShowCaseDialog(true)} title="ملف جديد">
+                <Button type="button" variant="outline" size="icon" className="shrink-0" onClick={() => setShowCaseDialog(true)} title={t('ملف جديد', 'Nouveau dossier')}>
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label>الترويسة *</Label>
+              <Label>{t('الترويسة', 'En-tête')} *</Label>
               <SearchableSelect
                 options={letterheadOptions}
                 value={form.letterheadId}
                 onValueChange={v => update('letterheadId', v)}
-                placeholder="اختر الترويسة"
-                searchPlaceholder="ابحث باسم المحامي..."
+                placeholder={t('اختر الترويسة', 'Choisir l\'en-tête')}
+                searchPlaceholder={t('ابحث باسم المحامي...', 'Rechercher par nom de l\'avocat...')}
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>المبلغ (درهم) *</Label>
+                <Label>{t('المبلغ (درهم)', 'Montant (DH)')} *</Label>
                 <Input
                   type="number"
                   min="0"
@@ -489,7 +483,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>طريقة الأداء</Label>
+                <Label>{t('طريقة الأداء', 'Mode de paiement')}</Label>
                 <Select value={form.paymentMethod} onValueChange={v => update('paymentMethod', v)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -502,9 +496,9 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             </div>
 
             <div className="space-y-2">
-              <Label>البيان</Label>
+              <Label>{t('البيان', 'Description')}</Label>
               <Textarea
-                placeholder="تفاصيل الأداء..."
+                placeholder={t('تفاصيل الأداء...', 'Détails du paiement...')}
                 value={form.description}
                 onChange={e => update('description', e.target.value)}
                 rows={2}
@@ -512,7 +506,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
             </div>
 
             <Button onClick={handleShowPreview} disabled={!canSubmit} className="w-full gap-2">
-              <Eye className="h-4 w-4" /> معاينة الوصل قبل الإصدار
+              <Eye className="h-4 w-4" /> {t('معاينة الوصل قبل الإصدار', 'Aperçu du reçu avant émission')}
             </Button>
           </div>
         )}

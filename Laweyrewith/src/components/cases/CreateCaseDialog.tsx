@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
 import { getCategoryFromCode, CASE_CODE_MAP, COURT_HIERARCHY, filterAppellateByCode, validateHierarchy, findAppellateByPrimary, buildFlatCourtList, type AppellateCourt, type FlatCourtEntry } from '@/lib/court-mapping';
+import { useLanguage } from '@/context/LanguageContext';
 
 /* ─── Types ─── */
 export interface Opponent {
@@ -52,9 +53,7 @@ export const caseTypes = ['مدني', 'جنائي', 'تجاري', 'إداري', 
 /** يحدد نوع الملف الدقيق من رمز القضية الرسمي (4 أرقام) بالاعتماد على لائحة الرموز الرسمية */
 function getCaseTypeFromCode(code: string): string {
   if (!code || code.length !== 4) return '';
-  // الاسم الرسمي الدقيق من لائحة محاكم أولاً
   if (CASE_CODE_MAP[code]) return CASE_CODE_MAP[code];
-  // fallback → تصنيف عام
   const cat = getCategoryFromCode(code);
   if (cat === 'commercial') return 'تجاري';
   if (cat === 'administrative') return 'إداري';
@@ -67,12 +66,6 @@ function getCaseTypeFromCode(code: string): string {
 }
 
 const isNiyaba = (name: string) => HIDDEN_ADDRESS_PARTIES.includes(name.trim());
-
-const categoryLabels: Record<string, string> = {
-  civil: 'مدني / جنائي / أسري',
-  commercial: 'تجاري',
-  administrative: 'إداري',
-};
 
 /* ─── Props ─── */
 interface Props {
@@ -88,8 +81,25 @@ type CaseDraft = { form: CaseForm; opponents: Opponent[]; presenceParties: Prese
 const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, editingCase }: Props) => {
   const { clients, setClients } = useClients();
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
 
-  // ── مسودة تلقائية — حفظ النموذج واستئنافه عند إعادة الفتح ──
+  const caseTypeFrLabels: Record<string, string> = {
+    'مدني': 'Civil',
+    'جنائي': 'Pénal',
+    'تجاري': 'Commercial',
+    'إداري': 'Administratif',
+    'عقاري': 'Immobilier',
+    'أسري': 'Familial',
+    'شغل': 'Travail',
+    'آخر': 'Autre',
+  };
+
+  const categoryLabels: Record<string, string> = {
+    civil: t('مدني / جنائي / أسري', 'Civil / Pénal / Familial'),
+    commercial: t('تجاري', 'Commercial'),
+    administrative: t('إداري', 'Administratif'),
+  };
+
   const draft = useFormPersist<CaseDraft>('draft-create-case');
 
   const [form, setForm] = useState<CaseForm>(emptyForm);
@@ -98,20 +108,17 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   const [againstAllInterested, setAgainstAllInterested] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Court selection — single flat dropdown
   const [courtLevel, setCourtLevel] = useState('');
   const [courtPopoverOpen, setCourtPopoverOpen] = useState(false);
   const [courtSearchTerm, setCourtSearchTerm] = useState('');
   const [selectedAppellateIdx, setSelectedAppellateIdx] = useState<number>(-1);
   const [selectedCourtEntry, setSelectedCourtEntry] = useState<FlatCourtEntry | null>(null);
 
-  // Client
   const [clientPopoverOpen, setClientPopoverOpen] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
   const [addClientDialogOpen, setAddClientDialogOpen] = useState(false);
   const [newClientName, setNewClientName] = useState('');
 
-  // Reset form on open
   useEffect(() => {
     if (!open) return;
     if (editingCase) {
@@ -137,7 +144,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
           setAgainstAllInterested(false);
         }
       });
-      // Auto-detect court level from existing court
       if (editingCase.court) {
         const parentIdx = findAppellateByPrimary(editingCase.court);
         if (parentIdx >= 0) {
@@ -154,7 +160,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         }
       }
     } else {
-      // استئناف المسودة المحفوظة إن وُجدت، وإلا نموذج فارغ
       const saved = draft.get();
       if (saved) {
         setForm(saved.form);
@@ -174,7 +179,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     setCourtSearchTerm('');
   }, [open, editingCase, preselectedClientId]);
 
-  // ── حفظ المسودة كلما تغيّرت الحقول (لملفات جديدة فقط) ──
   useEffect(() => {
     if (!open || editingCase) return;
     draft.save({ form, opponents, presenceParties, againstAllInterested });
@@ -182,7 +186,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
   const updateField = (field: keyof CaseForm, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
-  /* ─── اقتراح نوع الملف تلقائياً من رمز القضية (لملفات جديدة فقط) ─── */
   const parsedCodeForAutoType = useMemo(() => {
     const parts = form.case_number_raw.split('/');
     return parts[1]?.trim() || '';
@@ -198,7 +201,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     }
   }, [parsedCodeForAutoType, editingCase]);
 
-  /* ─── Derived: case code and category ─── */
   const parsedCode = useMemo(() => {
     const parts = form.case_number_raw.split('/');
     return parts[1]?.trim() || '';
@@ -208,7 +210,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     return parsedCode.length === 4 ? getCategoryFromCode(parsedCode) : null;
   }, [parsedCode]);
 
-  /** Flat court list — single searchable dropdown */
   const flatCourtList = useMemo(() => {
     let list = buildFlatCourtList(parsedCode.length === 4 ? parsedCode : undefined);
     if (courtSearchTerm) {
@@ -218,7 +219,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     return list;
   }, [parsedCode, courtSearchTerm]);
 
-  /** Hierarchy validation — mismatch between code and selected court */
   const hierarchyError = useMemo(() => {
     if (selectedAppellateIdx >= 0 && parsedCode.length === 4) {
       return validateHierarchy(parsedCode, selectedAppellateIdx);
@@ -226,18 +226,16 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     return null;
   }, [parsedCode, selectedAppellateIdx]);
 
-  /* ─── Opponents ─── */
   const updateOpponent = (i: number, field: keyof Opponent, value: string) =>
     setOpponents(prev => prev.map((o, idx) => idx === i ? { ...o, [field]: value } : o));
   const addOpponent = () => setOpponents(prev => [...prev, { ...emptyOpponent }]);
   const removeOpponent = (i: number) => { if (opponents.length > 1) setOpponents(prev => prev.filter((_, idx) => idx !== i)); };
 
-  /* ─── Presence ─── */
   const updatePresenceParty = (i: number, field: keyof PresenceParty, value: string) =>
     setPresenceParties(prev => prev.map((p, idx) => idx === i ? { ...p, [field]: value } : p));
   const addPresenceParty = () => setPresenceParties(prev => [...prev, { name: '', address: '', phone: '' }]);
   const removePresenceParty = (i: number) => setPresenceParties(prev => prev.filter((_, idx) => idx !== i));
-  /* ─── Client filtering ─── */
+
   const filteredClients = useMemo(() => {
     if (!clientSearch) return clients;
     const q = clientSearch.toLowerCase();
@@ -247,23 +245,22 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   const selectedClientLabel = form.client_id ? clients.find(c => c.id === form.client_id)?.full_name : '';
 
   const handleAddQuickClient = async () => {
-    if (!newClientName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
+    if (!newClientName.trim()) { toast.error(t('اسم الموكل مطلوب', 'Le nom du client est requis')); return; }
     try {
       const { data } = await apiPost<{ data: any }>('/api/crud/clients', { full_name: newClientName.trim() });
       setClients(prev => [...prev, data].sort((a, b) => a.full_name.localeCompare(b.full_name)));
       updateField('client_id', data.id);
-    } catch { toast.error('خطأ في إضافة الموكل'); return; }
+    } catch { toast.error(t('خطأ في إضافة الموكل', 'Erreur lors de l\'ajout du client')); return; }
     setNewClientName('');
     setAddClientDialogOpen(false);
-    toast.success('تم إضافة الموكل');
+    toast.success(t('تم إضافة الموكل', 'Client ajouté'));
   };
 
-  /* ─── Save ─── */
   const handleSave = async () => {
-    if (!form.title.trim()) { toast.error('عنوان الملف مطلوب'); return; }
-    if (!form.client_id) { toast.error('يجب اختيار الموكل'); return; }
-    if (!form.court.trim()) { toast.error('المحكمة مطلوبة'); return; }
-    if (!form.case_type) { toast.error('نوع الملف مطلوب'); return; }
+    if (!form.title.trim()) { toast.error(t('عنوان الملف مطلوب', 'Le titre du dossier est requis')); return; }
+    if (!form.client_id) { toast.error(t('يجب اختيار الموكل', 'Veuillez sélectionner un client')); return; }
+    if (!form.court.trim()) { toast.error(t('المحكمة مطلوبة', 'Le tribunal est requis')); return; }
+    if (!form.case_type) { toast.error(t('نوع الملف مطلوب', 'Le type de dossier est requis')); return; }
     if (hierarchyError) { toast.error(hierarchyError); return; }
 
     const ALL_INTERESTED = 'كل من له المصلحة';
@@ -271,23 +268,23 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     const validOpponents = againstAllInterested ? [] : opponents.filter(o => o.name.trim());
 
     if (!againstAllInterested && !hasNiyabaPresence && validOpponents.length === 0) {
-      toast.error('يجب إضافة خصم واحد على الأقل أو تفعيل "كل من له المصلحة"');
+      toast.error(t('يجب إضافة خصم واحد على الأقل أو تفعيل "كل من له المصلحة"', 'Ajoutez au moins un adversaire ou activez « Toute personne intéressée »'));
       return;
     }
 
     const names = validOpponents.map(o => o.name.trim());
-    if (new Set(names).size !== names.length) { toast.error('لقد سبق إدخال هذا المدعى عليه'); return; }
+    if (new Set(names).size !== names.length) { toast.error(t('لقد سبق إدخال هذا المدعى عليه', 'Ce défendeur a déjà été saisi')); return; }
 
     for (const opp of validOpponents) {
       if (!isNiyaba(opp.name) && !opp.address.trim()) {
-        toast.error(`عنوان الخصم "${opp.name}" مطلوب`);
+        toast.error(lang === 'ar' ? `عنوان الخصم "${opp.name}" مطلوب` : `L'adresse de l'adversaire "${opp.name}" est requise`);
         return;
       }
     }
 
     for (const p of presenceParties.filter(p => p.name.trim())) {
       if (!isNiyaba(p.name) && !p.address.trim()) {
-        toast.error(`عنوان الطرف بحضور "${p.name}" مطلوب`);
+        toast.error(lang === 'ar' ? `عنوان الطرف بحضور "${p.name}" مطلوب` : `L'adresse de la partie en présence "${p.name}" est requise`);
         return;
       }
     }
@@ -341,23 +338,21 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       const presencePayload = validPresence.map((p, i) => ({ case_id: caseId, name: p.name.trim(), address: p.address.trim() || null, phone: p.phone.trim() || null, sort_order: i, party_type: 'presence' }));
       await apiPost('/api/crud/case-opponents', [...opponentsPayload, ...presencePayload]);
 
-      toast.success(editingCase ? 'تم تحديث الملف' : 'تم إنشاء الملف بنجاح');
+      toast.success(editingCase ? t('تم تحديث الملف', 'Dossier mis à jour') : t('تم إنشاء الملف بنجاح', 'Dossier créé avec succès'));
       if (!editingCase) draft.clear();
       onOpenChange(false);
       onCreated(caseId);
 
-      // جلب البيانات تلقائياً من بوابة محاكم عند إنشاء ملف جديد برقم قضية
       if (!editingCase && caseNum && selectedCourtEntry) {
-        toast.info('⏳ جاري جلب البيانات من بوابة محاكم... (60-90 ثانية)', { duration: 6000 });
+        toast.info(t('⏳ جاري جلب البيانات من بوابة محاكم... (60-90 ثانية)', '⏳ Récupération des données depuis le portail Mahakim... (60-90 s)'), { duration: 6000 });
         triggerAutoSync(caseId, caseNum, selectedCourtEntry);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'حدث خطأ غير متوقع';
-      // رسالة خاصة لتكرار رقم الملف (409)
+      const msg = err instanceof Error ? err.message : t('حدث خطأ غير متوقع', 'Une erreur inattendue est survenue');
       if (msg.includes('موجود فعلاً')) {
         toast.error(msg, {
           duration: 7000,
-          description: 'لا يمكن إضافة نفس رقم الملف مرتين في المحكمة ذاتها.',
+          description: t('لا يمكن إضافة نفس رقم الملف مرتين في المحكمة ذاتها.', 'Impossible d\'ajouter le même numéro de dossier deux fois dans le même tribunal.'),
         });
       } else {
         toast.error(msg);
@@ -367,7 +362,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     }
   };
 
-  /** Handle selecting a court from the flat list */
   const handleSelectCourt = (entry: FlatCourtEntry) => {
     updateField('court', entry.label);
     setCourtLevel(entry.level);
@@ -377,9 +371,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     setCourtSearchTerm('');
   };
 
-  /**
-   * جلب بيانات الملف من بوابة محاكم في الخلفية
-   */
   const triggerAutoSync = async (caseId: string, caseNumber: string, courtEntry: FlatCourtEntry | null) => {
     if (!courtEntry) return;
     try {
@@ -413,21 +404,23 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       const data = await res.json();
 
       if (!res.ok) {
-        toast.warning(`تم إنشاء الملف، لكن جلب البيانات فشل: ${data.error || 'خطأ غير محدد'}`, { duration: 8000 });
+        toast.warning(lang === 'ar'
+          ? `تم إنشاء الملف، لكن جلب البيانات فشل: ${data.error || 'خطأ غير محدد'}`
+          : `Dossier créé, mais la récupération a échoué : ${data.error || 'erreur indéterminée'}`, { duration: 8000 });
       } else {
         const parts: string[] = [];
-        if (data.procedures_saved > 0) parts.push(`${data.procedures_saved} إجراء`);
-        if (data.opponents_saved > 0) parts.push(`${data.opponents_saved} طرف`);
-        if (data.session_created) parts.push('جلسة مقبلة');
-        if (data.national_number) parts.push(`ر.و: ${data.national_number}`);
+        if (data.procedures_saved > 0) parts.push(`${data.procedures_saved} ${t('إجراء', 'procédure(s)')}`);
+        if (data.opponents_saved > 0) parts.push(`${data.opponents_saved} ${t('طرف', 'partie(s)')}`);
+        if (data.session_created) parts.push(t('جلسة مقبلة', 'audience à venir'));
+        if (data.national_number) parts.push(`${t('ر.و', 'N.N')}: ${data.national_number}`);
         const detail = parts.length > 0 ? ` (${parts.join(' · ')})` : '';
-        toast.success(`✅ تم جلب البيانات من بوابة محاكم${detail}`, { duration: 7000 });
+        toast.success(t(`✅ تم جلب البيانات من بوابة محاكم${detail}`, `✅ Données récupérées depuis le portail Mahakim${detail}`), { duration: 7000 });
         if (data.is_final_judgment) {
-          toast.warning('⚖️ تنبيه: صدر في هذا الملف حكم نهائي', { duration: 10000 });
+          toast.warning(t('⚖️ تنبيه: صدر في هذا الملف حكم نهائي', '⚖️ Attention : un jugement définitif a été rendu dans ce dossier'), { duration: 10000 });
         }
       }
     } catch {
-      toast.warning('تعذّر الاتصال بخدمة المحاكم — يمكنك المزامنة لاحقاً من صفحة الملف', { duration: 8000 });
+      toast.warning(t('تعذّر الاتصال بخدمة المحاكم — يمكنك المزامنة لاحقاً من صفحة الملف', 'Connexion au service Mahakim impossible — vous pourrez synchroniser plus tard depuis la page du dossier'), { duration: 8000 });
     }
   };
 
@@ -438,33 +431,33 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingCase ? 'تعديل الملف' : 'إنشاء ملف جديد'}</DialogTitle>
-            <DialogDescription>{editingCase ? 'قم بتعديل بيانات الملف' : 'أدخل بيانات الملف الجديد'}</DialogDescription>
+            <DialogTitle>{editingCase ? t('تعديل الملف', 'Modifier le dossier') : t('إنشاء ملف جديد', 'Créer un nouveau dossier')}</DialogTitle>
+            <DialogDescription>{editingCase ? t('قم بتعديل بيانات الملف', 'Modifiez les données du dossier') : t('أدخل بيانات الملف الجديد', 'Saisissez les données du nouveau dossier')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {/* Client */}
             <div>
-              <Label>الموكل *</Label>
+              <Label>{t('الموكل', 'Client')} *</Label>
               <Popover open={clientPopoverOpen} onOpenChange={setClientPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
-                    {selectedClientLabel || 'ابحث عن الموكل أو أضف جديد...'}
+                    {selectedClientLabel || t('ابحث عن الموكل أو أضف جديد...', 'Rechercher un client ou en ajouter...')}
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" side="bottom" avoidCollisions={false} sideOffset={4}>
                   <Command shouldFilter={false}>
-                    <CommandInput placeholder="ابحث باسم الموكل..." value={clientSearch} onValueChange={setClientSearch} />
+                    <CommandInput placeholder={t('ابحث باسم الموكل...', 'Rechercher par nom du client...')} value={clientSearch} onValueChange={setClientSearch} />
                     <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty className="p-2">
                         <Button variant="ghost" className="w-full justify-start gap-2 text-primary" onClick={() => { setNewClientName(clientSearch); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
-                          <UserPlus className="h-4 w-4" /> إضافة "{clientSearch}" كموكل جديد
+                          <UserPlus className="h-4 w-4" /> {lang === 'ar' ? `إضافة "${clientSearch}" كموكل جديد` : `Ajouter "${clientSearch}" comme nouveau client`}
                         </Button>
                       </CommandEmpty>
                       <CommandGroup>
                         {filteredClients.map(c => (
                           <CommandItem key={c.id} value={c.id} onSelect={() => { updateField('client_id', c.id); setClientPopoverOpen(false); setClientSearch(''); }}>
-                            <Check className={cn("ml-2 h-4 w-4", form.client_id === c.id ? "opacity-100" : "opacity-0")} />
+                            <Check className={cn("ms-2 h-4 w-4", form.client_id === c.id ? "opacity-100" : "opacity-0")} />
                             {c.full_name}
                           </CommandItem>
                         ))}
@@ -472,8 +465,8 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                       {clientSearch && filteredClients.length > 0 && (
                         <CommandGroup>
                           <CommandItem onSelect={() => { setNewClientName(clientSearch); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
-                            <UserPlus className="ml-2 h-4 w-4 text-primary" />
-                            <span className="text-primary">إضافة "{clientSearch}" كموكل جديد</span>
+                            <UserPlus className="ms-2 h-4 w-4 text-primary" />
+                            <span className="text-primary">{lang === 'ar' ? `إضافة "${clientSearch}" كموكل جديد` : `Ajouter "${clientSearch}" comme nouveau client`}</span>
                           </CommandItem>
                         </CommandGroup>
                       )}
@@ -485,30 +478,28 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
             {/* Title */}
             <div>
-              <Label>عنوان الملف *</Label>
-              <Input value={form.title} onChange={e => updateField('title', e.target.value)} placeholder="مثال: نزاع عقاري - الدار البيضاء" />
+              <Label>{t('عنوان الملف', 'Titre du dossier')} *</Label>
+              <Input value={form.title} onChange={e => updateField('title', e.target.value)} placeholder={t('مثال: نزاع عقاري - الدار البيضاء', 'Ex : Litige immobilier - Casablanca')} />
             </div>
 
             {/* Case Number */}
             <div className="space-y-2">
-              <Label>رقم الملف</Label>
+              <Label>{t('رقم الملف', 'Numéro du dossier')}</Label>
               <CaseNumberInput
                 value={form.case_number_raw}
                 onChange={v => {
                   updateField('case_number_raw', v);
-                  // Reset appellate selection when code changes
                   setSelectedAppellateIdx(-1);
                   updateField('court', courtLevel === 'نقض' ? 'محكمة النقض' : '');
                 }}
-                placeholder="رقم/رمز/سنة — مثال: 1/1401/2025"
+                placeholder={t('رقم/رمز/سنة — مثال: 1/1401/2025', 'numéro/code/année — ex : 1/1401/2025')}
               />
               <p className="text-[10px] text-muted-foreground">
-                اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يُضاف تلقائياً بعد الرمز
+                {t('اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يُضاف تلقائياً بعد الرمز', 'Saisissez le numéro puis / puis le code (4 chiffres) puis l\'année — le slash s\'ajoute automatiquement après le code')}
               </p>
-              {/* Show detected category */}
               {codeCategory && (
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                  {categoryLabels[codeCategory]} — سيتم تصفية المحاكم تلقائياً
+                  {categoryLabels[codeCategory]} — {t('سيتم تصفية المحاكم تلقائياً', 'Les tribunaux seront filtrés automatiquement')}
                 </Badge>
               )}
             </div>
@@ -518,21 +509,21 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
               const specificLabel = parsedCode.length === 4 ? CASE_CODE_MAP[parsedCode] : '';
               return (
                 <div>
-                  <Label>نوع الملف *</Label>
+                  <Label>{t('نوع الملف', 'Type de dossier')} *</Label>
                   <Select value={form.case_type} onValueChange={v => updateField('case_type', v)}>
-                    <SelectTrigger><SelectValue placeholder="اختر النوع" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder={t('اختر النوع', 'Choisir le type')} /></SelectTrigger>
                     <SelectContent>
                       {specificLabel && !caseTypes.includes(specificLabel) && (
                         <SelectItem key={specificLabel} value={specificLabel} className="font-semibold text-primary">
                           {specificLabel}
                         </SelectItem>
                       )}
-                      {caseTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                      {caseTypes.map(ct => <SelectItem key={ct} value={ct}>{lang === 'fr' ? (caseTypeFrLabels[ct] || ct) : ct}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {specificLabel && (
                     <p className="text-[10px] text-muted-foreground mt-1 text-right">
-                      النوع المقترح من الرمز {parsedCode}: <span className="font-semibold text-foreground">{specificLabel}</span>
+                      {t(`النوع المقترح من الرمز ${parsedCode}:`, `Type suggéré par le code ${parsedCode} :`)} <span className="font-semibold text-foreground">{specificLabel}</span>
                     </p>
                   )}
                 </div>
@@ -542,16 +533,16 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
             {/* Opponents */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">المدعى عليهم (الخصوم) {!againstAllInterested && '*'}</Label>
+                <Label className="text-sm font-medium">{t('المدعى عليهم (الخصوم)', 'Défendeurs (adversaires)')} {!againstAllInterested && '*'}</Label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" checked={againstAllInterested} onChange={e => setAgainstAllInterested(e.target.checked)} className="rounded border-border" />
-                  <span className="text-xs text-muted-foreground">كل من له المصلحة</span>
+                  <span className="text-xs text-muted-foreground">{t('كل من له المصلحة', 'Toute personne intéressée')}</span>
                 </label>
               </div>
 
               {againstAllInterested ? (
                 <div className="border rounded-lg p-3 bg-muted/30 text-center">
-                  <p className="text-sm text-muted-foreground">ضد: <strong className="text-foreground">كل من له المصلحة</strong></p>
+                  <p className="text-sm text-muted-foreground">{t('ضد', 'Contre')} : <strong className="text-foreground">{t('كل من له المصلحة', 'Toute personne intéressée')}</strong></p>
                 </div>
               ) : (
                 <>
@@ -560,7 +551,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                     return (
                       <div key={index} className="relative border rounded-lg p-3 space-y-2 bg-muted/30">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs text-muted-foreground font-medium">خصم {index + 1}</span>
+                          <span className="text-xs text-muted-foreground font-medium">{t('خصم', 'Adversaire')} {index + 1}</span>
                           {opponents.length > 1 && (
                             <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => removeOpponent(index)}>
                               <X className="h-3.5 w-3.5" />
@@ -568,28 +559,28 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                           )}
                         </div>
                         <div>
-                          <Label className="text-xs">الخصم (ضد) *</Label>
+                          <Label className="text-xs">{t('الخصم (ضد)', 'Adversaire (contre)')} *</Label>
                           <Input
                             value={opp.name}
                             onChange={e => updateOpponent(index, 'name', e.target.value)}
                             onBlur={() => {
                               const name = opp.name.trim();
                               if (name && opponents.some((o, i) => i !== index && o.name.trim() === name)) {
-                                toast.error('لقد سبق إدخال هذا المدعى عليه');
+                                toast.error(t('لقد سبق إدخال هذا المدعى عليه', 'Ce défendeur a déjà été saisi'));
                               }
                             }}
-                            placeholder="اسم الطرف المقابل"
+                            placeholder={t('اسم الطرف المقابل', 'Nom de la partie adverse')}
                           />
                         </div>
                         {!niyaba && (
                           <>
                             <div>
-                              <Label className="text-xs">عنوان الخصم *</Label>
-                              <Input value={opp.address} onChange={e => updateOpponent(index, 'address', e.target.value)} placeholder="عنوان الطرف المقابل" />
+                              <Label className="text-xs">{t('عنوان الخصم', 'Adresse de l\'adversaire')} *</Label>
+                              <Input value={opp.address} onChange={e => updateOpponent(index, 'address', e.target.value)} placeholder={t('عنوان الطرف المقابل', 'Adresse de la partie adverse')} />
                             </div>
                             <div>
-                              <Label className="text-xs">هاتف الخصم</Label>
-                              <Input value={opp.phone} onChange={e => updateOpponent(index, 'phone', e.target.value)} placeholder="اختياري" />
+                              <Label className="text-xs">{t('هاتف الخصم', 'Téléphone de l\'adversaire')}</Label>
+                              <Input value={opp.phone} onChange={e => updateOpponent(index, 'phone', e.target.value)} placeholder={t('اختياري', 'Optionnel')} />
                             </div>
                           </>
                         )}
@@ -597,7 +588,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                     );
                   })}
                   <Button type="button" variant="outline" className="w-full border-dashed text-muted-foreground" onClick={addOpponent}>
-                    <Plus className="h-4 w-4 ml-1" /> أضف مدعى عليه آخر
+                    <Plus className="h-4 w-4 ms-1" /> {t('أضف مدعى عليه آخر', 'Ajouter un autre défendeur')}
                   </Button>
                 </>
               )}
@@ -605,30 +596,30 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
             {/* Presence Parties */}
             <div className="space-y-3">
-              <Label className="text-sm font-medium">بحضور (أطراف مدخلة في الدعوى)</Label>
+              <Label className="text-sm font-medium">{t('بحضور (أطراف مدخلة في الدعوى)', 'En présence de (parties mises en cause)')}</Label>
               {presenceParties.map((party, index) => {
                 const niyaba = isNiyaba(party.name);
                 return (
                   <div key={index} className="relative border rounded-lg p-3 space-y-2 bg-accent/20 border-accent/40">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-muted-foreground font-medium">طرف {index + 1}</span>
+                      <span className="text-xs text-muted-foreground font-medium">{t('طرف', 'Partie')} {index + 1}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => removePresenceParty(index)}>
                         <X className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                     <div>
-                      <Label className="text-xs">الاسم *</Label>
-                      <Input value={party.name} onChange={e => updatePresenceParty(index, 'name', e.target.value)} placeholder="مثال: النيابة العامة، قاضي التوثيق..." />
+                      <Label className="text-xs">{t('الاسم', 'Nom')} *</Label>
+                      <Input value={party.name} onChange={e => updatePresenceParty(index, 'name', e.target.value)} placeholder={t('مثال: النيابة العامة، قاضي التوثيق...', 'Ex : Ministère public, juge notarial...')} />
                     </div>
                     {!niyaba && (
                       <>
                         <div>
-                          <Label className="text-xs">العنوان *</Label>
-                          <Input value={party.address} onChange={e => updatePresenceParty(index, 'address', e.target.value)} placeholder="عنوان الطرف" />
+                          <Label className="text-xs">{t('العنوان', 'Adresse')} *</Label>
+                          <Input value={party.address} onChange={e => updatePresenceParty(index, 'address', e.target.value)} placeholder={t('عنوان الطرف', 'Adresse de la partie')} />
                         </div>
                         <div>
-                          <Label className="text-xs">الهاتف</Label>
-                          <Input value={party.phone} onChange={e => updatePresenceParty(index, 'phone', e.target.value)} placeholder="اختياري" />
+                          <Label className="text-xs">{t('الهاتف', 'Téléphone')}</Label>
+                          <Input value={party.phone} onChange={e => updatePresenceParty(index, 'phone', e.target.value)} placeholder={t('اختياري', 'Optionnel')} />
                         </div>
                       </>
                     )}
@@ -636,29 +627,28 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                 );
               })}
               <Button type="button" variant="outline" className="w-full border-dashed text-muted-foreground" onClick={addPresenceParty}>
-                <UserRoundPlus className="h-4 w-4 ml-1" /> أضف طرف بحضور
+                <UserRoundPlus className="h-4 w-4 ms-1" /> {t('أضف طرف بحضور', 'Ajouter une partie en présence')}
               </Button>
             </div>
 
             {/* ═══ Court Selection — Single Flat Searchable Dropdown ═══ */}
             <div className="space-y-2">
-              <Label>المحكمة *</Label>
+              <Label>{t('المحكمة', 'Tribunal')} *</Label>
               
               <Popover open={courtPopoverOpen} onOpenChange={setCourtPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
-                    <span className="truncate">{form.court || 'ابحث واختر المحكمة...'}</span>
+                    <span className="truncate">{form.court || t('ابحث واختر المحكمة...', 'Rechercher et sélectionner le tribunal...')}</span>
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start" side="bottom" avoidCollisions={false} sideOffset={4}>
                   <Command shouldFilter={false}>
-                    <CommandInput placeholder="ابحث باسم المحكمة أو المدينة..." value={courtSearchTerm} onValueChange={setCourtSearchTerm} />
+                    <CommandInput placeholder={t('ابحث باسم المحكمة أو المدينة...', 'Rechercher par nom du tribunal ou ville...')} value={courtSearchTerm} onValueChange={setCourtSearchTerm} />
                     <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty>
-                        <p className="text-sm text-muted-foreground py-4 text-center">لا توجد نتائج</p>
+                        <p className="text-sm text-muted-foreground py-4 text-center">{t('لا توجد نتائج', 'Aucun résultat')}</p>
                       </CommandEmpty>
-                      {/* Group by level */}
                       {(() => {
                         const appellate = flatCourtList.filter(c => c.level === 'استئناف');
                         const primary = flatCourtList.filter(c => c.level === 'ابتدائية');
@@ -666,34 +656,34 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                         return (
                           <>
                             {naqd.length > 0 && (
-                              <CommandGroup heading="محكمة النقض">
+                              <CommandGroup heading={t('محكمة النقض', 'Cour de cassation')}>
                                 {naqd.map((entry, i) => (
                                   <CommandItem key={`naqd-${i}`} value={entry.label} onSelect={() => handleSelectCourt(entry)}>
-                                    <Check className={cn("ml-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
+                                    <Check className={cn("ms-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
                                     <span className="text-sm">{entry.label}</span>
                                   </CommandItem>
                                 ))}
                               </CommandGroup>
                             )}
                             {appellate.length > 0 && (
-                              <CommandGroup heading="محاكم الاستئناف">
+                              <CommandGroup heading={t('محاكم الاستئناف', 'Cours d\'appel')}>
                                 {appellate.map((entry, i) => (
                                   <CommandItem key={`app-${i}`} value={entry.label} onSelect={() => handleSelectCourt(entry)}>
-                                    <Check className={cn("ml-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
+                                    <Check className={cn("ms-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
                                     <span className="text-sm">{entry.label}</span>
                                   </CommandItem>
                                 ))}
                               </CommandGroup>
                             )}
                             {primary.length > 0 && (
-                              <CommandGroup heading="المحاكم الابتدائية والأقسام المتخصصة">
+                              <CommandGroup heading={t('المحاكم الابتدائية والأقسام المتخصصة', 'Tribunaux de première instance et sections spécialisées')}>
                                 {primary.map((entry, i) => (
                                   <CommandItem key={`pri-${i}`} value={entry.label} onSelect={() => handleSelectCourt(entry)}>
-                                    <Check className={cn("ml-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
+                                    <Check className={cn("ms-2 h-4 w-4", form.court === entry.label ? "opacity-100" : "opacity-0")} />
                                     <div className="flex flex-col">
                                       <span className="text-sm">{entry.label}</span>
                                       {entry.parentLabel && (
-                                        <span className="text-[10px] text-muted-foreground">تابعة لـ {entry.parentLabel}</span>
+                                        <span className="text-[10px] text-muted-foreground">{t('تابعة لـ', 'Rattaché à')} {entry.parentLabel}</span>
                                       )}
                                     </div>
                                   </CommandItem>
@@ -708,14 +698,12 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                 </PopoverContent>
               </Popover>
 
-              {/* Show auto-detected info */}
               {form.court && selectedAppellate && courtLevel === 'ابتدائية' && (
                 <p className="text-[10px] text-muted-foreground">
-                  📍 تابعة لـ <strong>{selectedAppellate.label}</strong> (يُستخدم تلقائياً للجلب من البوابة)
+                  📍 {t('تابعة لـ', 'Rattaché à')} <strong>{selectedAppellate.label}</strong> {t('(يُستخدم تلقائياً للجلب من البوابة)', '(utilisé automatiquement pour la récupération depuis le portail)')}
                 </p>
               )}
 
-              {/* Hierarchy mismatch warning */}
               {hierarchyError && (
                 <div className="flex items-start gap-2 p-2.5 rounded-md bg-destructive/10 border border-destructive/30">
                   <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
@@ -726,13 +714,13 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
             {/* Notes */}
             <div>
-              <Label>ملاحظات</Label>
-              <Textarea value={form.description} onChange={e => updateField('description', e.target.value)} placeholder="وصف مختصر للملف..." rows={3} />
+              <Label>{t('ملاحظات', 'Notes')}</Label>
+              <Textarea value={form.description} onChange={e => updateField('description', e.target.value)} placeholder={t('وصف مختصر للملف...', 'Brève description du dossier...')} rows={3} />
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>إلغاء</Button>
-            <Button onClick={handleSave} disabled={saving || !!hierarchyError}>{saving ? 'جاري الحفظ...' : 'حفظ'}</Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>{t('إلغاء', 'Annuler')}</Button>
+            <Button onClick={handleSave} disabled={saving || !!hierarchyError}>{saving ? t('جاري الحفظ...', 'Enregistrement...') : t('حفظ', 'Enregistrer')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -741,16 +729,16 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>إضافة موكل جديد</DialogTitle>
-            <DialogDescription>أدخل اسم الموكل لإضافته بسرعة</DialogDescription>
+            <DialogTitle>{t('إضافة موكل جديد', 'Ajouter un nouveau client')}</DialogTitle>
+            <DialogDescription>{t('أدخل اسم الموكل لإضافته بسرعة', 'Saisissez le nom du client pour l\'ajouter rapidement')}</DialogDescription>
           </DialogHeader>
           <div>
-            <Label>الاسم الكامل *</Label>
-            <Input value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder="اسم الموكل" autoFocus />
+            <Label>{t('الاسم الكامل', 'Nom complet')} *</Label>
+            <Input value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder={t('اسم الموكل', 'Nom du client')} autoFocus />
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setAddClientDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleAddQuickClient}>إضافة</Button>
+            <Button variant="outline" onClick={() => setAddClientDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
+            <Button onClick={handleAddQuickClient}>{t('إضافة', 'Ajouter')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

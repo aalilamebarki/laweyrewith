@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CaseRow {
   id: string;
@@ -61,6 +62,7 @@ const TraineeDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const today = format(new Date(), 'yyyy-MM-dd');
+  const { t, lang } = useLanguage();
 
   const { data: assignedCases = [], isLoading: casesLoading } = useQuery<CaseRow[]>({
     queryKey: ['trainee_assigned_cases', user?.id],
@@ -95,10 +97,10 @@ const TraineeDashboard = () => {
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: "Aujourd'hui", cls: 'bg-orange-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: 'Demain',  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
+    if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
+    if (isTomorrow(d)) return { text: t('غداً', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7)     return { text: `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
+    if (diff <= 7)     return { text: lang === 'ar' ? `${diff} ي` : `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
   };
 
@@ -111,14 +113,14 @@ const TraineeDashboard = () => {
           onClick={() => navigate('/dashboard/cases')}
         >
           <p className="text-3xl font-black text-foreground tabular-nums">{casesLoading ? '…' : assignedCases.length}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Dossier(s) assigné(s)</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('ملف(ات) معيّنة', 'Dossier(s) assigné(s)')}</p>
         </div>
         <div
           className="p-4 rounded-xl border bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50 cursor-pointer hover:shadow-md transition-all"
           onClick={() => navigate('/dashboard/court-sessions')}
         >
           <p className="text-3xl font-black text-foreground tabular-nums">{sessionsLoading ? '…' : upcomingSessions.length}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Audience(s) à venir</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('جلسة/جلسات قادمة', 'Audience(s) à venir')}</p>
         </div>
         <div
           className={cn(
@@ -130,7 +132,7 @@ const TraineeDashboard = () => {
           onClick={() => navigate('/dashboard/tasks')}
         >
           <p className="text-3xl font-black text-foreground tabular-nums">{tasksLoading ? '…' : pendingTasks.length}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Tâche(s) en attente</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('مهمة/مهام معلّقة', 'Tâche(s) en attente')}</p>
         </div>
       </div>
 
@@ -141,13 +143,13 @@ const TraineeDashboard = () => {
               <div className="h-5 w-5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
                 <FolderOpen className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
               </div>
-              Mes dossiers assignés
+              {t('ملفاتي المعيّنة', 'Mes dossiers assignés')}
               {!casesLoading && assignedCases.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{assignedCases.length}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={() => navigate('/dashboard/cases')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -156,7 +158,7 @@ const TraineeDashboard = () => {
             ) : assignedCases.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
                 <Gavel className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">Aucun dossier assigné actuellement</p>
+                <p className="text-sm text-muted-foreground">{t('لا توجد ملفات معيّنة حالياً', 'Aucun dossier assigné actuellement')}</p>
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -187,13 +189,13 @@ const TraineeDashboard = () => {
               <div className="h-5 w-5 rounded-md bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
                 <Clock className="h-3 w-3 text-blue-600 dark:text-blue-400" />
               </div>
-              Prochaines audiences de mes dossiers
+              {t('الجلسات القادمة لملفاتي', 'Prochaines audiences de mes dossiers')}
               {!sessionsLoading && upcomingSessions.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{upcomingSessions.length}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={() => navigate('/dashboard/court-sessions')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -203,7 +205,7 @@ const TraineeDashboard = () => {
               <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
                 <CalendarDays className="h-8 w-8 text-muted-foreground/30" />
                 <p className="text-sm text-muted-foreground">
-                  {assignedCaseIds.length === 0 ? 'Aucun dossier assigné' : 'Aucune audience à venir'}
+                  {assignedCaseIds.length === 0 ? t('لا توجد ملفات معيّنة', 'Aucun dossier assigné') : t('لا توجد جلسات قادمة', 'Aucune audience à venir')}
                 </p>
               </div>
             ) : (
@@ -224,7 +226,7 @@ const TraineeDashboard = () => {
                       <div className={cn('shrink-0 h-10 w-10 rounded-xl flex flex-col items-center justify-center border', urgent ? 'bg-blue-600 border-blue-600' : 'bg-muted/60 border-border/60')}>
                         <span className={cn('text-sm font-black leading-none tabular-nums', urgent ? 'text-white' : 'text-foreground')}>{day.getDate()}</span>
                         <span className={cn('text-[9px] leading-none', urgent ? 'text-blue-100' : 'text-muted-foreground')}>
-                          {day.toLocaleDateString('fr-FR', { month: 'short' })}
+                          {day.toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { month: 'short' })}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
@@ -257,14 +259,14 @@ const TraineeDashboard = () => {
               <div className={cn('h-5 w-5 rounded-md flex items-center justify-center', overdueTasks.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-violet-100 dark:bg-violet-900/40')}>
                 <ListTodo className={cn('h-3 w-3', overdueTasks.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-violet-600 dark:text-violet-400')} />
               </div>
-              Mes tâches en attente
+              {t('مهامي المعلّقة', 'Mes tâches en attente')}
               <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{pendingTasks.length}</Badge>
               {overdueTasks.length > 0 && (
-                <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} en retard</Badge>
+                <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} {t('متأخرة', 'en retard')}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground" onClick={() => navigate('/dashboard/tasks')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -286,7 +288,13 @@ const TraineeDashboard = () => {
                       <p className="text-xs font-semibold text-foreground truncate">{task.title}</p>
                       {task.due_date && (
                         <p className={cn('text-[10px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
-                          {daysLeft !== null && daysLeft < 0 ? `En retard de ${Math.abs(daysLeft)} jour(s)` : daysLeft === 0 ? "Aujourd'hui" : daysLeft === 1 ? 'Demain' : `${daysLeft} jours`}
+                          {daysLeft !== null && daysLeft < 0
+                            ? (lang === 'ar' ? `متأخر بـ ${Math.abs(daysLeft)} يوم/أيام` : `En retard de ${Math.abs(daysLeft)} jour(s)`)
+                            : daysLeft === 0
+                              ? t('اليوم', "Aujourd'hui")
+                              : daysLeft === 1
+                                ? t('غداً', 'Demain')
+                                : (lang === 'ar' ? `${daysLeft} أيام` : `${daysLeft} jours`)}
                         </p>
                       )}
                     </div>
@@ -302,15 +310,15 @@ const TraineeDashboard = () => {
       <div className="flex gap-2 flex-wrap">
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/dashboard/document-generator')}>
           <FileSignature className="h-3.5 w-3.5" />
-          Créer un mémoire
+          {t('إنشاء مذكرة', 'Créer un mémoire')}
         </Button>
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/dashboard/court-sessions')}>
           <CalendarDays className="h-3.5 w-3.5" />
-          Agenda des audiences
+          {t('جدول الجلسات', 'Agenda des audiences')}
         </Button>
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/dashboard/tasks')}>
           <ListTodo className="h-3.5 w-3.5" />
-          Mes tâches
+          {t('مهامي', 'Mes tâches')}
         </Button>
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
 import { apiGet } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { useLetterheadOptions } from "@/hooks/useInvoices";
+import { useLanguage } from '@/context/LanguageContext';
 import { storageFrom } from "@/lib/storageClient";
 import { generateRequestHtml, type RequestHtmlData } from "@/lib/generate-request-html";
 import type { CustomRequestTemplate } from "../../../shared/schema";
@@ -92,161 +93,6 @@ interface RequestCard {
   extraFields?: ExtraField[];
 }
 
-// ── بطاقات الطلبات ───────────────────────────────────────────────────────────
-
-const REQUEST_CARDS: RequestCard[] = [
-  {
-    type: "register_prosecution",
-    label: "سجل نيابة",
-    description: "طلب تسجيل الدعوى في سجل النيابة العامة",
-    icon: Scale,
-    recipient: "رئيس المحكمة",
-    color: "text-violet-600",
-    extraFields: [
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "notify_judgment",
-    label: "تبليغ حكم",
-    description: "طلب تبليغ الحكم الصادر إلى الخصم",
-    icon: Bell,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-blue-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      {
-        key: "includeExecutionCheck",
-        label: "",
-        type: "checkbox-group",
-        options: [
-          { key: "includeExecution", label: "إضافة طلب تنفيذ الحكم" },
-        ],
-      },
-      { key: "otherAttachments", label: "هل هناك مرفقات أخرى؟", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
-    ],
-  },
-  {
-    type: "execute_judgment",
-    label: "تنفيذ حكم",
-    description: "طلب استصدار الصيغة التنفيذية للحكم",
-    icon: Gavel,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-orange-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      { key: "otherAttachments", label: "هل هناك مرفقات أخرى؟", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
-    ],
-  },
-  {
-    type: "provisional_registration",
-    label: "تقييد احتياطي",
-    description: "طلب إجراء التقييد الاحتياطي على العقار",
-    icon: BookLock,
-    recipient: "المحافظ على الأملاك العقارية",
-    color: "text-red-600",
-    extraFields: [
-      { key: "propertyRef", label: "مرجع العقار (اختياري)", type: "text", placeholder: "رقم الرسم العقاري أو وصف العقار" },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "additional_time",
-    label: "مهلة إضافية",
-    description: "طلب منح مهلة للإدلاء بالمذكرات والحجج",
-    icon: Clock,
-    recipient: "رئيس المحكمة",
-    color: "text-green-600",
-    extraFields: [
-      { key: "reason", label: "سبب طلب المهلة (اختياري)", type: "textarea", placeholder: "حداثة التوصل بالإجراءات، الحاجة إلى استيفاء الحجج..." },
-    ],
-  },
-  {
-    type: "copy_judgment",
-    label: "نسخة حكم",
-    description: "طلب الحصول على نسخة من الحكم الصادر",
-    icon: Copy,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-teal-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      {
-        key: "copyTypes",
-        label: "نوع النسخة المطلوبة",
-        type: "checkbox-group",
-        options: [
-          { key: "copyNormal", label: "نسخة عادية" },
-          { key: "copyExecutable", label: "نسخة تنفيذية" },
-          { key: "copyNotification", label: "نسخة تبليغية" },
-        ],
-      },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "cert_no_appeal_opposition",
-    label: "شهادة بعدم التعرض/الاستئناف",
-    description: "طلب شهادة بعدم الطعن بالتعرض أو الاستئناف",
-    icon: ShieldCheck,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-emerald-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "cert_no_appeal_cassation",
-    label: "شهادة بعدم التعرض أو النقض",
-    description: "طلب شهادة بعدم الطعن بالتعرض أو النقض",
-    icon: ShieldX,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-cyan-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "cert_judgment_ruling",
-    label: "شهادة بمنطوق حكم",
-    description: "طلب شهادة ضبطية بمنطوق حكم صادر",
-    icon: FileSearch,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-indigo-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "cert_case_status",
-    label: "شهادة بوضعية الملف",
-    description: "طلب شهادة ضبطية بوضعية الملف",
-    icon: FolderSearch,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-amber-600",
-    extraFields: [
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-  {
-    type: "cert_appeals_status",
-    label: "شهادة بوضعية الاستئنافات",
-    description: "طلب شهادة ضبطية بوضعية استئنافات الملف",
-    icon: FolderUp,
-    recipient: "رئيس كتابة الضبط",
-    color: "text-rose-600",
-    extraFields: [
-      { key: "judgmentDate", label: "تاريخ الحكم", type: "date", placeholder: "YYYY-MM-DD" },
-      { key: "otherAttachments", label: "مرفقات إضافية (اختياري)", type: "textarea", placeholder: "أدخل كل مرفق في سطر مستقل..." },
-      { key: "notes", label: "ملاحظات إضافية (اختياري)", type: "textarea", placeholder: "أي توضيحات إضافية..." },
-    ],
-  },
-];
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -254,7 +100,161 @@ interface Props {
 }
 
 export function CaseRequestsTab({ caseId }: Props) {
+  const { t, lang } = useLanguage();
   const letterheads = useLetterheadOptions();
+
+  const REQUEST_CARDS: RequestCard[] = [
+    {
+      type: "register_prosecution",
+      label: t("سجل نيابة", "Registre du parquet"),
+      description: t("طلب تسجيل الدعوى في سجل النيابة العامة", "Demande d'enregistrement de l'affaire au registre du parquet"),
+      icon: Scale,
+      recipient: t("رئيس المحكمة", "Président du tribunal"),
+      color: "text-violet-600",
+      extraFields: [
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "notify_judgment",
+      label: t("تبليغ حكم", "Notification de jugement"),
+      description: t("طلب تبليغ الحكم الصادر إلى الخصم", "Demande de notification du jugement à l'adversaire"),
+      icon: Bell,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-blue-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        {
+          key: "includeExecutionCheck",
+          label: "",
+          type: "checkbox-group",
+          options: [
+            { key: "includeExecution", label: t("إضافة طلب تنفيذ الحكم", "Ajouter une demande d'exécution du jugement") },
+          ],
+        },
+        { key: "otherAttachments", label: t("هل هناك مرفقات أخرى؟", "Y a-t-il d'autres pièces jointes ?"), type: "textarea", placeholder: t("أدخل كل مرفق في سطر مستقل...", "Entrez chaque pièce jointe sur une ligne...") },
+      ],
+    },
+    {
+      type: "execute_judgment",
+      label: t("تنفيذ حكم", "Exécution de jugement"),
+      description: t("طلب استصدار الصيغة التنفيذية للحكم", "Demande de formule exécutoire du jugement"),
+      icon: Gavel,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-orange-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        { key: "otherAttachments", label: t("هل هناك مرفقات أخرى؟", "Y a-t-il d'autres pièces jointes ?"), type: "textarea", placeholder: t("أدخل كل مرفق في سطر مستقل...", "Entrez chaque pièce jointe sur une ligne...") },
+      ],
+    },
+    {
+      type: "provisional_registration",
+      label: t("تقييد احتياطي", "Inscription provisoire"),
+      description: t("طلب إجراء التقييد الاحتياطي على العقار", "Demande d'inscription provisoire sur le bien immobilier"),
+      icon: BookLock,
+      recipient: t("المحافظ على الأملاك العقارية", "Conservateur foncier"),
+      color: "text-red-600",
+      extraFields: [
+        { key: "propertyRef", label: t("مرجع العقار (اختياري)", "Référence du bien (facultatif)"), type: "text", placeholder: t("رقم الرسم العقاري أو وصف العقار", "N° du titre foncier ou description du bien") },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "additional_time",
+      label: t("مهلة إضافية", "Délai supplémentaire"),
+      description: t("طلب منح مهلة للإدلاء بالمذكرات والحجج", "Demande de délai pour soumettre les mémoires et pièces"),
+      icon: Clock,
+      recipient: t("رئيس المحكمة", "Président du tribunal"),
+      color: "text-green-600",
+      extraFields: [
+        { key: "reason", label: t("سبب طلب المهلة (اختياري)", "Motif de la demande (facultatif)"), type: "textarea", placeholder: t("حداثة التوصل بالإجراءات، الحاجة إلى استيفاء الحجج...", "Réception récente des actes, nécessité de compléter les preuves...") },
+      ],
+    },
+    {
+      type: "copy_judgment",
+      label: t("نسخة حكم", "Copie de jugement"),
+      description: t("طلب الحصول على نسخة من الحكم الصادر", "Demande d'obtention d'une copie du jugement"),
+      icon: Copy,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-teal-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        {
+          key: "copyTypes",
+          label: t("نوع النسخة المطلوبة", "Type de copie demandée"),
+          type: "checkbox-group",
+          options: [
+            { key: "copyNormal", label: t("نسخة عادية", "Copie simple") },
+            { key: "copyExecutable", label: t("نسخة تنفيذية", "Copie exécutoire") },
+            { key: "copyNotification", label: t("نسخة تبليغية", "Copie de notification") },
+          ],
+        },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "cert_no_appeal_opposition",
+      label: t("شهادة بعدم التعرض/الاستئناف", "Certificat de non-opposition/appel"),
+      description: t("طلب شهادة بعدم الطعن بالتعرض أو الاستئناف", "Demande de certificat de non-recours par opposition ou appel"),
+      icon: ShieldCheck,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-emerald-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        { key: "otherAttachments", label: t("مرفقات إضافية (اختياري)", "Pièces jointes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أدخل كل مرفق في سطر مستقل...", "Entrez chaque pièce jointe sur une ligne...") },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "cert_no_appeal_cassation",
+      label: t("شهادة بعدم التعرض أو النقض", "Certificat de non-opposition ou cassation"),
+      description: t("طلب شهادة بعدم الطعن بالتعرض أو النقض", "Demande de certificat de non-recours par opposition ou cassation"),
+      icon: ShieldX,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-cyan-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        { key: "otherAttachments", label: t("مرفقات إضافية (اختياري)", "Pièces jointes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أدخل كل مرفق في سطر مستقل...", "Entrez chaque pièce jointe sur une ligne...") },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "cert_judgment_ruling",
+      label: t("شهادة بمنطوق حكم", "Certificat du dispositif de jugement"),
+      description: t("طلب شهادة ضبطية بمنطوق حكم صادر", "Demande de certificat greffier du dispositif d'un jugement"),
+      icon: FileSearch,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-indigo-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "cert_case_status",
+      label: t("شهادة بوضعية الملف", "Certificat de situation du dossier"),
+      description: t("طلب شهادة ضبطية بوضعية الملف", "Demande de certificat greffier de situation du dossier"),
+      icon: FolderSearch,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-amber-600",
+      extraFields: [
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+    {
+      type: "cert_appeals_status",
+      label: t("شهادة بوضعية الاستئنافات", "Certificat de situation des appels"),
+      description: t("طلب شهادة ضبطية بوضعية استئنافات الملف", "Demande de certificat greffier de situation des appels"),
+      icon: FolderUp,
+      recipient: t("رئيس كتابة الضبط", "Greffier en chef"),
+      color: "text-rose-600",
+      extraFields: [
+        { key: "judgmentDate", label: t("تاريخ الحكم", "Date du jugement"), type: "date", placeholder: "YYYY-MM-DD" },
+        { key: "otherAttachments", label: t("مرفقات إضافية (اختياري)", "Pièces jointes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أدخل كل مرفق في سطر مستقل...", "Entrez chaque pièce jointe sur une ligne...") },
+        { key: "notes", label: t("ملاحظات إضافية (اختياري)", "Notes supplémentaires (facultatif)"), type: "textarea", placeholder: t("أي توضيحات إضافية...", "Précisions supplémentaires...") },
+      ],
+    },
+  ];
 
   const [prefill, setPrefill]               = useState<PrefillData | null>(null);
   const [loadingPrefill, setLoadingPrefill] = useState(false);
@@ -325,7 +325,7 @@ export function CaseRequestsTab({ caseId }: Props) {
 
   async function handleSaveTemplate() {
     if (!newTplName.trim() || !newTplRecipient.trim() || !newTplSubject.trim()) {
-      toast({ variant: "destructive", title: "حقول إلزامية", description: "يرجى ملء اسم القالب والجهة والموضوع" });
+      toast({ variant: "destructive", title: t("حقول إلزامية", "Champs obligatoires"), description: t("يرجى ملء اسم القالب والجهة والموضوع", "Veuillez remplir le nom du modèle, le destinataire et l'objet") });
       return;
     }
     setSavingTemplate(true);
@@ -337,13 +337,13 @@ export function CaseRequestsTab({ caseId }: Props) {
         headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
         body: JSON.stringify({ name: newTplName, recipient_title: newTplRecipient, subject: newTplSubject, body_text: newTplBody, attachments }),
       });
-      if (!res.ok) throw new Error("فشل حفظ القالب");
+      if (!res.ok) throw new Error(lang === 'ar' ? "فشل حفظ القالب" : "Échec de l'enregistrement du modèle");
       await loadCustomTemplates();
-      toast({ title: "تم الحفظ", description: `تم حفظ قالب "${newTplName}" بنجاح` });
+      toast({ title: t("تم الحفظ", "Enregistré"), description: lang === 'ar' ? `تم حفظ قالب "${newTplName}" بنجاح` : `Le modèle "${newTplName}" a été enregistré` });
       setCustomMode("pick");
       setNewTplName(""); setNewTplRecipient(""); setNewTplSubject(""); setNewTplBody(""); setNewTplAttachments("");
     } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ", description: err.message });
+      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message });
     } finally {
       setSavingTemplate(false);
     }
@@ -411,16 +411,16 @@ export function CaseRequestsTab({ caseId }: Props) {
   async function fetchTemplateBase64(): Promise<string> {
     const selectedLh = letterheads.find((lh) => lh.id === letterheadId);
     if (!selectedLh?.template_path) {
-      throw new Error("لا يوجد ملف رأسية مرفوع لهذه الترويسة. يرجى رفع ملف .docx من إعدادات الترويسة.");
+      throw new Error(lang === 'ar' ? "لا يوجد ملف رأسية مرفوع لهذه الترويسة. يرجى رفع ملف .docx من إعدادات الترويسة." : "Aucun fichier d'en-tête n'est attaché. Veuillez téléverser un fichier .docx depuis les paramètres d'en-tête.");
     }
     const { data: tplBlob, error } = await storageFrom("letterhead-templates")
       .download(selectedLh.template_path);
     if (error) {
       console.error("[fetchTemplateBase64] storage error:", error.message, "path:", selectedLh.template_path);
-      throw new Error(`تعذر تحميل ملف الرأسية: ${error.message}`);
+      throw new Error(lang === 'ar' ? `تعذر تحميل ملف الرأسية: ${error.message}` : `Impossible de charger le fichier d'en-tête : ${error.message}`);
     }
     if (!tplBlob) {
-      throw new Error("ملف الرأسية فارغ أو غير موجود في التخزين.");
+      throw new Error(lang === 'ar' ? "ملف الرأسية فارغ أو غير موجود في التخزين." : "Le fichier d'en-tête est vide ou introuvable dans le stockage.");
     }
     const arrayBuf = await tplBlob.arrayBuffer();
     const bytes = new Uint8Array(arrayBuf);
@@ -437,11 +437,11 @@ export function CaseRequestsTab({ caseId }: Props) {
     if (!dialogCard) return true;
     if (!["notify_judgment", "execute_judgment"].includes(dialogCard.type)) return true;
     if (!extras.clientAddress?.trim()) {
-      toast({ variant: "destructive", title: "حقل إلزامي", description: "يرجى إدخال عنوان الموكل" });
+      toast({ variant: "destructive", title: t("حقل إلزامي", "Champ obligatoire"), description: t("يرجى إدخال عنوان الموكل", "Veuillez saisir l'adresse du client") });
       return false;
     }
     if (!extras.opponentAddress?.trim()) {
-      toast({ variant: "destructive", title: "حقل إلزامي", description: "يرجى إدخال عنوان المدعى عليه" });
+      toast({ variant: "destructive", title: t("حقل إلزامي", "Champ obligatoire"), description: t("يرجى إدخال عنوان المدعى عليه", "Veuillez saisir l'adresse du défendeur") });
       return false;
     }
     return true;
@@ -495,7 +495,7 @@ export function CaseRequestsTab({ caseId }: Props) {
   async function handlePreview() {
     if (!dialogCard) return;
     if (!letterheadId) {
-      toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
+      toast({ variant: "destructive", title: t("يرجى اختيار الترويسة", "Veuillez sélectionner l'en-tête") });
       return;
     }
     if (!validateAddresses()) return;
@@ -513,12 +513,12 @@ export function CaseRequestsTab({ caseId }: Props) {
           body: JSON.stringify({ caseId, requestType: dialogCard.type, prefillData: prefill ?? {}, extras, letterheadId }),
         });
         const json = await res.json().catch(() => null);
-        if (!res.ok || !json) throw new Error(json?.error || "فشل تحميل المعاينة");
+        if (!res.ok || !json) throw new Error(json?.error || (lang === 'ar' ? "فشل تحميل المعاينة" : "Échec du chargement de l'aperçu"));
         setPreviewHtml(json.html);
         setPreviewOpen(true);
       }
     } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ", description: err.message });
+      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message });
     } finally {
       setPreviewing(false);
     }
@@ -538,7 +538,7 @@ export function CaseRequestsTab({ caseId }: Props) {
   async function handleDownloadPdf() {
     if (!dialogCard) return;
     if (!letterheadId) {
-      toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
+      toast({ variant: "destructive", title: t("يرجى اختيار الترويسة", "Veuillez sélectionner l'en-tête") });
       return;
     }
     if (!validateAddresses()) return;
@@ -553,7 +553,7 @@ export function CaseRequestsTab({ caseId }: Props) {
         headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
         body: JSON.stringify({ html }),
       });
-      if (!pdfRes.ok) throw new Error("فشل تحويل الملف إلى PDF");
+      if (!pdfRes.ok) throw new Error(lang === 'ar' ? "فشل تحويل الملف إلى PDF" : "Échec de la conversion en PDF");
       const blob = await pdfRes.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -564,7 +564,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       a.remove();
       URL.revokeObjectURL(url);
     } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ", description: err.message });
+      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message });
     } finally {
       setDownloadingPdf(false);
     }
@@ -574,7 +574,7 @@ export function CaseRequestsTab({ caseId }: Props) {
   async function handleGenerate() {
     if (!dialogCard) return;
     if (!letterheadId) {
-      toast({ variant: "destructive", title: "يرجى اختيار الترويسة" });
+      toast({ variant: "destructive", title: t("يرجى اختيار الترويسة", "Veuillez sélectionner l'en-tête") });
       return;
     }
     if (!validateAddresses()) return;
@@ -589,7 +589,7 @@ export function CaseRequestsTab({ caseId }: Props) {
           headers: { "Content-Type": "application/json", Authorization: token ? `Bearer ${token}` : "" },
           body: JSON.stringify({ html }),
         });
-        if (!docxRes.ok) throw new Error("فشل تحويل الملف إلى Word");
+        if (!docxRes.ok) throw new Error(lang === 'ar' ? "فشل تحويل الملف إلى Word" : "Échec de la conversion en Word");
         const blob = await docxRes.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -637,7 +637,7 @@ export function CaseRequestsTab({ caseId }: Props) {
           });
           json = await res.json().catch(() => null);
         }
-        if (!res.ok || !json) throw new Error(json?.error || "فشل إنشاء الملف");
+        if (!res.ok || !json) throw new Error(json?.error || (lang === 'ar' ? "فشل إنشاء الملف" : "Échec de la génération du fichier"));
 
         const raw = atob(json.base64 as string);
         const bytes = new Uint8Array(raw.length);
@@ -655,10 +655,10 @@ export function CaseRequestsTab({ caseId }: Props) {
         URL.revokeObjectURL(url);
       }
 
-      toast({ title: "تم إنشاء الطلب", description: `تم تحميل "${dialogCard.label}" بنجاح` });
+      toast({ title: t("تم إنشاء الطلب", "Demande générée"), description: lang === 'ar' ? `تم تحميل "${dialogCard.label}" بنجاح` : `"${dialogCard.label}" téléchargé avec succès` });
       setDialogCard(null);
     } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ", description: err.message || "تعذّر إنشاء الملف" });
+      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message || t("تعذّر إنشاء الملف", "Impossible de générer le fichier") });
     } finally {
       setGenerating(false);
     }
@@ -670,12 +670,12 @@ export function CaseRequestsTab({ caseId }: Props) {
       {/* رأس التبويب */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs text-muted-foreground">انقر على نوع الطلب لمعاينته وتحميله بصيغة Word</p>
+          <p className="text-xs text-muted-foreground">{t('انقر على نوع الطلب لمعاينته وتحميله بصيغة Word', 'Cliquez sur le type de demande pour l\'aperçu et le téléchargement en Word')}</p>
         </div>
         {loadingPrefill && (
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" />
-            جاري تحميل البيانات...
+            {t('جاري تحميل البيانات...', 'Chargement des données...')}
           </div>
         )}
       </div>
@@ -727,12 +727,12 @@ export function CaseRequestsTab({ caseId }: Props) {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="font-semibold text-sm">طلب آخر</span>
+                  <span className="font-semibold text-sm">{t('طلب آخر', 'Autre demande')}</span>
                   <Badge variant="outline" className="text-[10px] px-1.5 h-4 shrink-0 border-purple-300 text-purple-600">
-                    مخصص
+                    {t('مخصص', 'Personnalisé')}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">إنشاء طلب مخصص أو اختيار من القوالب المحفوظة</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{t('إنشاء طلب مخصص أو اختيار من القوالب المحفوظة', 'Créer une demande personnalisée ou choisir parmi les modèles enregistrés')}</p>
               </div>
               <ChevronLeft className="h-4 w-4 text-muted-foreground/40 shrink-0 mt-0.5 group-hover:text-purple-500 transition-colors" />
             </CardContent>
@@ -741,7 +741,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       </div>
 
       <p className="text-[11px] text-muted-foreground text-center pt-1">
-        تُولَّد الطلبات تلقائياً بناءً على بيانات الملف ويمكن تعديلها قبل التحميل
+        {t('تُولَّد الطلبات تلقائياً بناءً على بيانات الملف ويمكن تعديلها قبل التحميل', 'Les demandes sont générées automatiquement à partir des données du dossier et peuvent être modifiées avant le téléchargement')}
       </p>
 
       {/* نافذة اختيار / إنشاء قالب مخصص */}
@@ -750,7 +750,7 @@ export function CaseRequestsTab({ caseId }: Props) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <FilePlus2 className="h-4 w-4 text-purple-600" />
-              {customMode === "pick" ? "اختر قالب طلب" : "إنشاء قالب طلب جديد"}
+              {customMode === "pick" ? t("اختر قالب طلب", "Choisir un modèle") : t("إنشاء قالب طلب جديد", "Créer un nouveau modèle")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-1 max-h-[65vh] overflow-y-auto px-1">
@@ -759,8 +759,8 @@ export function CaseRequestsTab({ caseId }: Props) {
                 {customTemplates.length === 0 ? (
                   <div className="text-center py-8 text-sm text-muted-foreground">
                     <FilePlus2 className="h-10 w-10 mx-auto mb-3 text-muted-foreground/30" />
-                    <p>لا توجد قوالب محفوظة بعد</p>
-                    <p className="text-xs mt-1">أنشئ قالباً جديداً لتتمكن من إعادة استخدامه مع أي ملف</p>
+                    <p>{t('لا توجد قوالب محفوظة بعد', 'Aucun modèle enregistré')}</p>
+                    <p className="text-xs mt-1">{t('أنشئ قالباً جديداً لتتمكن من إعادة استخدامه مع أي ملف', 'Créez un nouveau modèle pour le réutiliser avec n\'importe quel dossier')}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -781,29 +781,30 @@ export function CaseRequestsTab({ caseId }: Props) {
             ) : (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">اسم القالب <span className="text-red-500">*</span></Label>
-                  <Input className="h-8 text-sm" value={newTplName} onChange={e => setNewTplName(e.target.value)} placeholder="مثال: تظلم إداري" />
+                  <Label className="text-xs">{t('اسم القالب', 'Nom du modèle')} <span className="text-red-500">*</span></Label>
+                  <Input className="h-8 text-sm" value={newTplName} onChange={e => setNewTplName(e.target.value)} placeholder={t("مثال: تظلم إداري", "Ex : Recours administratif")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">الجهة المرفوع إليها الطلب <span className="text-red-500">*</span></Label>
-                  <Input className="h-8 text-sm" value={newTplRecipient} onChange={e => setNewTplRecipient(e.target.value)} placeholder="مثال: السيد الوالي" />
+                  <Label className="text-xs">{t('الجهة المرفوع إليها الطلب', 'Destinataire de la demande')} <span className="text-red-500">*</span></Label>
+                  <Input className="h-8 text-sm" value={newTplRecipient} onChange={e => setNewTplRecipient(e.target.value)} placeholder={t("مثال: السيد الوالي", "Ex : Monsieur le Wali")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">موضوع الطلب <span className="text-red-500">*</span></Label>
-                  <Input className="h-8 text-sm" value={newTplSubject} onChange={e => setNewTplSubject(e.target.value)} placeholder="مثال: تظلم إداري في شأن..." />
+                  <Label className="text-xs">{t('موضوع الطلب', 'Objet de la demande')} <span className="text-red-500">*</span></Label>
+                  <Input className="h-8 text-sm" value={newTplSubject} onChange={e => setNewTplSubject(e.target.value)} placeholder={t("مثال: تظلم إداري في شأن...", "Ex : Recours administratif concernant...")} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">نص الطلب</Label>
+                  <Label className="text-xs">{t('نص الطلب', 'Texte de la demande')}</Label>
                   <RichTextEditor
                     value={newTplBody}
                     onChange={setNewTplBody}
-                    placeholder="اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر"
+                    placeholder={t("اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر", "Rédigez le texte de la demande ici...")}
+
                     minHeight="140px"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">المرفقات (كل مرفق في سطر)</Label>
-                  <Textarea rows={3} className="text-sm resize-none" value={newTplAttachments} onChange={e => setNewTplAttachments(e.target.value)} placeholder="نسخة من البطاقة الوطنية&#10;نسخة من عقد الملكية&#10;..." />
+                  <Label className="text-xs">{t('المرفقات (كل مرفق في سطر)', 'Pièces jointes (une par ligne)')}</Label>
+                  <Textarea rows={3} className="text-sm resize-none" value={newTplAttachments} onChange={e => setNewTplAttachments(e.target.value)} placeholder={t("نسخة من البطاقة الوطنية\nنسخة من عقد الملكية\n...", "Copie de la CIN\nCopie du titre de propriété\n...")} />
                 </div>
               </div>
             )}

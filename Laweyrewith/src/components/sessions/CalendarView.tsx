@@ -5,10 +5,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, isSameDay, addWeeks, subWeeks } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { fr, arMA } from 'date-fns/locale';
 import { ChevronRight, ChevronLeft, CalendarDays, Clock, MapPin, Gavel, CalendarRange, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SessionRecord } from '@/hooks/useSessions';
+import { useLanguage } from '@/context/LanguageContext';
 
 type ViewMode = 'month' | 'week' | 'day';
 
@@ -20,6 +21,9 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
   const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('month');
+  const { t, lang } = useLanguage();
+
+  const dateFnsLocale = lang === 'ar' ? arMA : fr;
 
   const sessionsByDate = useMemo(() => {
     const map: Record<string, SessionRecord[]> = {};
@@ -60,17 +64,19 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
     return eachDayOfInterval({ start, end });
   }, [currentDate]);
 
-  const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const dayNames = lang === 'ar'
+    ? ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
+    : ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
   const headerTitle = useMemo(() => {
-    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: fr });
+    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: dateFnsLocale });
     if (viewMode === 'week') {
       const start = startOfWeek(currentDate, { weekStartsOn: 1 });
       const end = endOfWeek(currentDate, { weekStartsOn: 1 });
-      return `${format(start, 'd', { locale: fr })} - ${format(end, 'd MMMM yyyy', { locale: fr })}`;
+      return `${format(start, 'd', { locale: dateFnsLocale })} - ${format(end, 'd MMMM yyyy', { locale: dateFnsLocale })}`;
     }
-    return format(currentDate, 'EEEE d MMMM yyyy', { locale: fr });
-  }, [currentDate, viewMode]);
+    return format(currentDate, 'EEEE d MMMM yyyy', { locale: dateFnsLocale });
+  }, [currentDate, viewMode, dateFnsLocale]);
 
   const daySessionsForDate = useCallback((date: Date) => {
     const key = format(date, 'yyyy-MM-dd');
@@ -104,7 +110,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
                   <MapPin className="h-3 w-3" /> {s.court_room}
                 </span>
               )}
-              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">Aujourd'hui</Badge>}
+              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">{t('اليوم', "Aujourd'hui")}</Badge>}
             </div>
             <p className="text-sm font-medium truncate">{s.cases?.clients?.full_name || s.cases?.title || '—'}</p>
             {!compact && (
@@ -162,7 +168,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
                   )}
                   onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${s.case_id}`); }}
                 >
-                  {s.session_time && <span className="font-mono mr-1">{s.session_time}</span>}
+                  {s.session_time && <span className="font-mono me-1">{s.session_time}</span>}
                   {s.cases?.clients?.full_name || s.cases?.title || '—'}
                 </div>
               ))}
@@ -188,7 +194,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
               className={cn("text-center p-2 rounded-lg cursor-pointer hover:bg-muted/50", isToday_ && "bg-primary/10")}
               onClick={() => { setCurrentDate(day); setViewMode('day'); }}
             >
-              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: fr })}</div>
+              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: dateFnsLocale })}</div>
               <div className={cn("text-lg font-bold mx-auto w-8 h-8 flex items-center justify-center rounded-full", isToday_ && "bg-primary text-primary-foreground")}>
                 {format(day, 'd')}
               </div>
@@ -213,7 +219,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
           <Card>
             <CardContent className="py-12 text-center">
               <CalendarDays className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
-              <p className="text-muted-foreground text-sm">Aucune audience ce jour</p>
+              <p className="text-muted-foreground text-sm">{t('لا توجد جلسات هذا اليوم', 'Aucune audience ce jour')}</p>
             </CardContent>
           </Card>
         ) : (
@@ -230,20 +236,20 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex gap-1 bg-muted rounded-lg p-1">
               <Button variant={viewMode === 'month' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('month')}>
-                <CalendarIcon className="h-3.5 w-3.5" /> Mois
+                <CalendarIcon className="h-3.5 w-3.5" /> {t('شهر', 'Mois')}
               </Button>
               <Button variant={viewMode === 'week' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('week')}>
-                <CalendarRange className="h-3.5 w-3.5" /> Semaine
+                <CalendarRange className="h-3.5 w-3.5" /> {t('أسبوع', 'Semaine')}
               </Button>
               <Button variant={viewMode === 'day' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('day')}>
-                <CalendarDays className="h-3.5 w-3.5" /> Jour
+                <CalendarDays className="h-3.5 w-3.5" /> {t('يوم', 'Jour')}
               </Button>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(-1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentDate(new Date())}>Aujourd'hui</Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentDate(new Date())}>{t('اليوم', "Aujourd'hui")}</Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>

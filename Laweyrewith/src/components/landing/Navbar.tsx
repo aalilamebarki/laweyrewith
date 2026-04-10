@@ -5,28 +5,30 @@ import { Scale, ArrowLeft, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ThemeToggle from '@/components/ThemeToggle';
 import SmartLink from '@/components/SmartLink';
-
-const navLinks = [
-  { to: '/blog', label: 'المقالات' },
-  { to: '/documents', label: 'الوثائق' },
-  { to: '/court-map', label: 'خريطة المحاكم' },
-  { to: '/ai-consultation', label: 'المستشار الذكي' },
-  { to: '/about', label: 'من نحن' },
-];
-
-const mobileNavLinks = [
-  { to: '/blog', label: 'المقالات القانونية' },
-  { to: '/documents', label: 'مركز الوثائق' },
-  { to: '/court-map', label: 'خريطة المحاكم' },
-  { to: '/legal-fee-calculator', label: 'حاسبة الرسوم' },
-  { to: '/ai-consultation', label: 'المستشار الذكي' },
-  { to: '/about', label: 'من نحن' },
-];
+import { useLanguage } from '@/context/LanguageContext';
 
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const { t, lang } = useLanguage();
+
+  const navLinks = [
+    { to: '/blog', label: t('المقالات', 'Articles') },
+    { to: '/documents', label: t('الوثائق', 'Documents') },
+    { to: '/court-map', label: t('خريطة المحاكم', 'Carte des tribunaux') },
+    { to: '/ai-consultation', label: t('المستشار الذكي', 'Assistant IA') },
+    { to: '/about', label: t('من نحن', 'À propos') },
+  ];
+
+  const mobileNavLinks = [
+    { to: '/blog', label: t('المقالات القانونية', 'Articles juridiques') },
+    { to: '/documents', label: t('مركز الوثائق', 'Centre de documents') },
+    { to: '/court-map', label: t('خريطة المحاكم', 'Carte des tribunaux') },
+    { to: '/legal-fee-calculator', label: t('حاسبة الرسوم', 'Calculateur de frais') },
+    { to: '/ai-consultation', label: t('المستشار الذكي', 'Assistant IA') },
+    { to: '/about', label: t('من نحن', 'À propos') },
+  ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -47,7 +49,7 @@ const Navbar = () => {
           <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="text-lg font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
+          <span className="text-lg font-bold text-foreground">{t('نِـبـراس - الخبير القانوني', 'NIBRAS - Elite Juris')}</span>
         </SmartLink>
 
         <div className="hidden md:flex items-center gap-1">
@@ -75,7 +77,7 @@ const Navbar = () => {
           <div className="w-px h-6 bg-border mx-2" />
           <SmartLink to="/auth">
             <Button size="sm" className="rounded-full px-5 gap-2">
-              ابدأ الآن
+              {t('ابدأ الآن', 'Commencer')}
               <ArrowLeft className="h-3.5 w-3.5" />
             </Button>
           </SmartLink>
@@ -114,7 +116,7 @@ const Navbar = () => {
                 </SmartLink>
               ))}
               <SmartLink to="/auth" onClick={() => setMobileOpen(false)}>
-                <Button size="sm" className="w-full mt-2 rounded-full">تسجيل الدخول</Button>
+                <Button size="sm" className="w-full mt-2 rounded-full">{t('تسجيل الدخول', 'Se connecter')}</Button>
               </SmartLink>
             </div>
           </motion.div>

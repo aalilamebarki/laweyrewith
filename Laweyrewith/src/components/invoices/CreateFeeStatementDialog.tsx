@@ -22,6 +22,7 @@ import { useCases } from '@/hooks/useCases';
 import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { formatDateArabic, displayCaseNumber, formatAmount, formatAmountDecimal } from '@/lib/formatters';
 import type { FeeStatementRecord } from '@/hooks/useFeeStatements';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Props {
   open: boolean;
@@ -43,19 +44,29 @@ interface CaseBlock {
   collapsed: boolean;
 }
 
-const COMMON_EXPENSES = [
-  'مقال افتتاحي', 'رسوم التسجيل', 'مصاريف التنفيذ', 'رسوم الخبرة',
-  'مصاريف التبليغ', 'رسوم الاستئناف', 'واجبات الدمغة', 'مصاريف النقل',
-];
-
 const DEFAULT_TAX_RATE = '10';
 
 const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: Props) => {
+  const { t, lang } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
   const { clients } = useClients();
   const { cases, refetch: refetchCases } = useCases({ withClients: false });
   const letterheads = useLetterheadOptions();
+
+  const currency = lang === 'ar' ? 'د' : 'DH';
+  const currencyFull = lang === 'ar' ? 'درهم' : 'DH';
+
+  const COMMON_EXPENSES = [
+    t('مقال افتتاحي', 'Requête introductive'),
+    t('رسوم التسجيل', 'Frais d\'enregistrement'),
+    t('مصاريف التنفيذ', 'Frais d\'exécution'),
+    t('رسوم الخبرة', 'Frais d\'expertise'),
+    t('مصاريف التبليغ', 'Frais de notification'),
+    t('رسوم الاستئناف', 'Frais d\'appel'),
+    t('واجبات الدمغة', 'Droits de timbre'),
+    t('مصاريف النقل', 'Frais de transport'),
+  ];
 
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<'form' | 'preview'>('form');
@@ -71,7 +82,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
   const isEdit = !!editData;
 
-  // ── مسودة تلقائية — حفظ بيان الأتعاب واستئنافه عند إعادة الفتح ──
   const draft = useFormPersist<{ form: typeof form; caseBlocks: CaseBlock[] }>('draft-create-fee-statement');
 
   useEffect(() => {
@@ -88,14 +98,12 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
     draft.save({ form, caseBlocks });
   }, [form, caseBlocks, open]);
 
-  // Auto-select first letterhead if none selected and letterheads are available
   useEffect(() => {
     if (!form.letterheadId && letterheads.length > 0 && !isEdit) {
       setForm(prev => ({ ...prev, letterheadId: letterheads[0].id }));
     }
   }, [letterheads, form.letterheadId, isEdit]);
 
-  // Pre-fill form when editing
   useEffect(() => {
     if (editData && open) {
       setForm({
@@ -105,7 +113,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         notes: editData.notes || '',
       });
 
-      // Build case blocks from junction + items
       if (editData.fee_statement_cases && editData.fee_statement_cases.length > 0) {
         const blocks: CaseBlock[] = editData.fee_statement_cases.map(fc => {
           const caseItems = (editData.fee_statement_items || [])
@@ -122,7 +129,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         });
         setCaseBlocks(blocks);
       } else if (editData.case_id) {
-        // Legacy: single case
         const caseItems = (editData.fee_statement_items || [])
           .sort((a, b) => a.sort_order - b.sort_order)
           .map(i => ({ description: i.description, amount: String(i.amount) }));
@@ -143,12 +149,11 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
 
-  // Case block helpers
   const addCase = (caseId: string) => {
     if (!caseId || caseBlocks.some(b => b.caseId === caseId)) return;
     const caseItem = cases.find(c => c.id === caseId);
     if (!caseItem?.case_number) {
-      toast({ title: 'هذا الملف لا يحتوي على رقم ملف', variant: 'destructive' });
+      toast({ title: t('هذا الملف لا يحتوي على رقم ملف', 'Ce dossier n\'a pas de numéro de dossier'), variant: 'destructive' });
       return;
     }
     setCaseBlocks(prev => [...prev, {
@@ -224,7 +229,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
   const availableCases = filteredCases.filter(c => !selectedCaseIds.includes(c.id));
   const selectedCasesData = cases.filter(c => selectedCaseIds.includes(c.id));
 
-  // Per-case calculations
   const caseCalcs = caseBlocks.map(b => {
     const expensesTotal = b.items.reduce((s, i) => s + (parseFloat(i.amount) || 0), 0);
     const lawyerFees = parseFloat(b.lawyerFees) || 0;
@@ -250,13 +254,13 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       b.lawyerFees || b.items.some(i => i.description && i.amount)
     );
     if (!hasContent) {
-      toast({ title: 'يرجى إضافة مصاريف أو أتعاب لملف واحد على الأقل', variant: 'destructive' });
+      toast({ title: t('يرجى إضافة مصاريف أو أتعاب لملف واحد على الأقل', 'Veuillez ajouter des frais ou honoraires pour au moins un dossier'), variant: 'destructive' });
       return;
     }
 
     const missingNumber = selectedCasesData.find(c => !c.case_number);
     if (missingNumber) {
-      toast({ title: `الملف "${missingNumber.title}" لا يحتوي على رقم ملف`, variant: 'destructive' });
+      toast({ title: lang === 'ar' ? `الملف "${missingNumber.title}" لا يحتوي على رقم ملف` : `Le dossier "${missingNumber.title}" n'a pas de numéro`, variant: 'destructive' });
       return;
     }
 
@@ -266,10 +270,8 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       const client = clients.find(c => c.id === form.clientId);
       const letterhead = letterheads.find(l => l.id === form.letterheadId);
 
-      // Get JWT for server-side save (bypasses RLS for users without an office)
       const jwt = getAuthToken() || '';
 
-      // Build payload for server-side save
       const feesOnlyTax = caseCalcs.reduce((s, c) => s + (c.lawyerFees * c.taxRate / 100), 0);
       const feesOnlyTTC = grandTotal.lawyerFees + feesOnlyTax;
 
@@ -336,8 +338,8 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       });
 
       if (!saveRes.ok) {
-        const err = await saveRes.json().catch(() => ({ error: 'خطأ في الخادم' }));
-        throw new Error(err.error || 'فشل حفظ البيان');
+        const err = await saveRes.json().catch(() => ({ error: lang === 'ar' ? 'خطأ في الخادم' : 'Erreur serveur' }));
+        throw new Error(err.error || t('فشل حفظ البيان', 'Échec de l\'enregistrement'));
       }
 
       const { stmtId, signatureUuid, statementNumber } = await saveRes.json() as {
@@ -346,7 +348,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         statementNumber: string;
       };
 
-      // Generate secure HTML-based PDF
       const recordForHtml = {
         id: stmtId,
         user_id: user.id,
@@ -427,10 +428,9 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
         },
         body: JSON.stringify({ html }),
       });
-      if (!htmlRes.ok) throw new Error('فشل تحويل HTML إلى PDF');
+      if (!htmlRes.ok) throw new Error(t('فشل تحويل HTML إلى PDF', 'Échec de la conversion HTML en PDF'));
       const pdfBlob = await htmlRes.blob();
 
-      // Upload PDF
       const pdfPath = `${user.id}/fee-statements/${stmtId}.pdf`;
       if (isEdit) {
         await storageFrom('invoices').remove([pdfPath]);
@@ -440,12 +440,12 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
 
       await apiPut(`/api/crud/fee-statements/${stmtId}`, { pdf_path: pdfPath });
 
-      toast({ title: isEdit ? 'تم تحديث البيان بنجاح' : 'تم إنشاء بيان الأتعاب بنجاح', variant: 'success' });
+      toast({ title: isEdit ? t('تم تحديث البيان بنجاح', 'Relevé mis à jour avec succès') : t('تم إنشاء بيان الأتعاب بنجاح', 'Relevé d\'honoraires créé avec succès'), variant: 'success' });
       if (!isEdit) draft.clear();
       onOpenChange(false);
       onCreated();
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: e.message, variant: 'destructive' });
+      toast({ title: t('خطأ', 'Erreur'), description: e.message, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -456,12 +456,12 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
       b.lawyerFees || b.items.some(i => i.description && i.amount)
     );
     if (!hasContent) {
-      toast({ title: 'يرجى إضافة مصاريف أو أتعاب لملف واحد على الأقل', variant: 'destructive' });
+      toast({ title: t('يرجى إضافة مصاريف أو أتعاب لملف واحد على الأقل', 'Veuillez ajouter des frais ou honoraires pour au moins un dossier'), variant: 'destructive' });
       return;
     }
     const missingNumber = selectedCasesData.find(c => !c.case_number);
     if (missingNumber) {
-      toast({ title: `الملف "${missingNumber.title}" لا يحتوي على رقم ملف`, variant: 'destructive' });
+      toast({ title: lang === 'ar' ? `الملف "${missingNumber.title}" لا يحتوي على رقم ملف` : `Le dossier "${missingNumber.title}" n'a pas de numéro`, variant: 'destructive' });
       return;
     }
     setStep('preview');
@@ -477,38 +477,35 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" />
-              {step === 'preview' ? 'معاينة البيان' : isEdit ? 'تعديل بيان الأتعاب' : 'بيان الأتعاب والمصاريف جديد'}
+              {step === 'preview' ? t('معاينة البيان', 'Aperçu du relevé') : isEdit ? t('تعديل بيان الأتعاب', 'Modifier le relevé d\'honoraires') : t('بيان الأتعاب والمصاريف جديد', 'Nouveau relevé d\'honoraires et frais')}
             </DialogTitle>
           </DialogHeader>
 
         {step === 'preview' ? (
-          /* ─── PREVIEW STEP ─── */
           <div className="space-y-4">
-            {/* Client Info */}
             <div className="rounded-lg border bg-muted/20 p-3 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">الموكل</span>
+                <span className="text-muted-foreground">{t('الموكل', 'Client')}</span>
                 <span className="font-semibold">{client?.full_name || '—'}</span>
               </div>
               {form.powerOfAttorneyDate && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">تاريخ التوكيل</span>
+                  <span className="text-muted-foreground">{t('تاريخ التوكيل', 'Date de la procuration')}</span>
                   <span>{formatDateArabic(form.powerOfAttorneyDate, { year: 'numeric', month: 'long', day: 'numeric' })}</span>
                 </div>
               )}
               {letterhead && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">الترويسة</span>
+                  <span className="text-muted-foreground">{t('الترويسة', 'En-tête')}</span>
                   <span>{letterhead.lawyer_name}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">عدد الملفات</span>
+                <span className="text-muted-foreground">{t('عدد الملفات', 'Nombre de dossiers')}</span>
                 <Badge variant="outline">{caseBlocks.length}</Badge>
               </div>
             </div>
 
-            {/* Per-case summary */}
             {caseBlocks.map((block, blockIdx) => {
               const caseInfo = cases.find(c => c.id === block.caseId);
               const calc = caseCalcs[blockIdx];
@@ -516,123 +513,115 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               return (
                 <Card key={block.caseId} className="border-primary/20">
                   <div className="px-3 py-2 bg-muted/30 rounded-t-lg flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary">ملف {blockIdx + 1}</Badge>
+                    <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary">{t('ملف', 'Dossier')} {blockIdx + 1}</Badge>
                     <span className="text-xs font-semibold">{caseInfo?.title} — <span className="font-mono case-number-rtl">{displayCaseNumber(caseInfo?.case_number)}</span></span>
-                    {caseInfo?.court && <span className="text-[10px] text-muted-foreground mr-auto">({caseInfo.court})</span>}
+                    {caseInfo?.court && <span className="text-[10px] text-muted-foreground ms-auto">({caseInfo.court})</span>}
                   </div>
                   <CardContent className="pt-3 space-y-2">
-                    {/* Expense items */}
                     {validItems.length > 0 && (
                       <div className="space-y-1">
-                        <p className="text-[10px] font-semibold text-muted-foreground">المصاريف القضائية</p>
+                        <p className="text-[10px] font-semibold text-muted-foreground">{t('المصاريف القضائية', 'Frais judiciaires')}</p>
                         {validItems.map((item, idx) => (
                           <div key={idx} className="flex justify-between text-xs">
                             <span>{item.description}</span>
-                            <span className="font-medium">{formatAmount(parseFloat(item.amount))} د</span>
+                            <span className="font-medium">{formatAmount(parseFloat(item.amount))} {currency}</span>
                           </div>
                         ))}
                         <div className="flex justify-between text-xs border-t border-dashed pt-1">
-                          <span className="text-muted-foreground">مجموع المصاريف</span>
-                          <span className="font-bold">{formatAmount(calc.expensesTotal)} د</span>
+                          <span className="text-muted-foreground">{t('مجموع المصاريف', 'Total des frais')}</span>
+                          <span className="font-bold">{formatAmount(calc.expensesTotal)} {currency}</span>
                         </div>
                       </div>
                     )}
 
-                    {/* Lawyer fees */}
                     {calc.lawyerFees > 0 && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">أتعاب المحامي</span>
-                        <span className="font-bold">{formatAmount(calc.lawyerFees)} د</span>
+                        <span className="text-muted-foreground">{t('أتعاب المحامي', 'Honoraires de l\'avocat')}</span>
+                        <span className="font-bold">{formatAmount(calc.lawyerFees)} {currency}</span>
                       </div>
                     )}
 
                     <Separator />
 
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">المجموع قبل الضريبة (HT)</span>
-                      <span className="font-semibold">{formatAmountDecimal(calc.subtotal)} د</span>
+                      <span className="text-muted-foreground">{t('المجموع قبل الضريبة (HT)', 'Total hors taxe (HT)')}</span>
+                      <span className="font-semibold">{formatAmountDecimal(calc.subtotal)} {currency}</span>
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-muted-foreground">TVA ({calc.taxRate}%)</span>
-                      <span className="font-semibold text-destructive">{formatAmountDecimal(calc.taxAmount)} د</span>
+                      <span className="font-semibold text-destructive">{formatAmountDecimal(calc.taxAmount)} {currency}</span>
                     </div>
                     <div className="flex justify-between text-sm font-bold text-primary">
-                      <span>المجموع الكلي (TTC)</span>
-                      <span>{formatAmountDecimal(calc.totalAmount)} د</span>
+                      <span>{t('المجموع الكلي (TTC)', 'Total TTC')}</span>
+                      <span>{formatAmountDecimal(calc.totalAmount)} {currency}</span>
                     </div>
                   </CardContent>
                 </Card>
               );
             })}
 
-            {/* Grand total */}
             {caseBlocks.length > 1 && (
               <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">مجموع الأتعاب والمصاريف HT</span>
-                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} د</span>
+                  <span className="text-muted-foreground">{t('مجموع الأتعاب والمصاريف HT', 'Total honoraires et frais HT')}</span>
+                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">مجموع TVA</span>
-                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} د</span>
+                  <span className="text-muted-foreground">{t('مجموع TVA', 'Total TVA')}</span>
+                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-sm border-t pt-1.5">
-                  <span className="font-bold">المبلغ الإجمالي TTC</span>
-                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} د</span>
+                  <span className="font-bold">{t('المبلغ الإجمالي TTC', 'Montant total TTC')}</span>
+                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} {currency}</span>
                 </div>
               </div>
             )}
 
-            {/* Notes */}
             {form.notes && (
               <div className="text-xs text-muted-foreground rounded-lg border p-2">
-                <span className="font-semibold">ملاحظات:</span> {form.notes}
+                <span className="font-semibold">{t('ملاحظات', 'Notes')}:</span> {form.notes}
               </div>
             )}
 
-            {/* Action buttons */}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep('form')} className="flex-1 gap-1.5">
-                <ArrowRight className="h-4 w-4" /> تعديل
+                <ArrowRight className="h-4 w-4" /> {t('تعديل', 'Modifier')}
               </Button>
               <Button onClick={handleSubmit} disabled={saving} className="flex-1 gap-1.5">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-                {saving ? 'جاري الحفظ...' : 'تأكيد وإصدار PDF'}
+                {saving ? t('جاري الحفظ...', 'Enregistrement...') : t('تأكيد وإصدار PDF', 'Confirmer et générer PDF')}
               </Button>
             </div>
           </div>
         ) : (
-          /* ─── FORM STEP ─── */
           <div className="space-y-4">
-            {/* Client & Letterhead */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">الموكل *</Label>
+                <Label className="text-xs">{t('الموكل', 'Client')} *</Label>
                 <SearchableSelect
                   options={clients.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone || c.email || undefined }))}
                   value={form.clientId}
                   onValueChange={v => update('clientId', v)}
-                  placeholder="اختر"
-                  searchPlaceholder="ابحث باسم الموكل..."
+                  placeholder={t('اختر', 'Choisir')}
+                  searchPlaceholder={t('ابحث باسم الموكل...', 'Rechercher par nom du client...')}
                   triggerClassName="text-sm"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">الترويسة</Label>
+                <Label className="text-xs">{t('الترويسة', 'En-tête')}</Label>
                 <SearchableSelect
                   options={letterheads.map(l => ({ value: l.id, label: l.lawyer_name }))}
                   value={form.letterheadId}
                   onValueChange={v => update('letterheadId', v)}
-                  placeholder="اختر"
-                  searchPlaceholder="ابحث باسم المحامي..."
+                  placeholder={t('اختر', 'Choisir')}
+                  searchPlaceholder={t('ابحث باسم المحامي...', 'Rechercher par nom de l\'avocat...')}
                   triggerClassName="text-sm"
                 />
               </div>
             </div>
 
-            {/* Power of Attorney Date */}
             <div className="space-y-1.5">
-              <Label className="text-xs">تاريخ التوكيل</Label>
+              <Label className="text-xs">{t('تاريخ التوكيل', 'Date de la procuration')}</Label>
               <Input
                 type="date"
                 value={form.powerOfAttorneyDate}
@@ -641,33 +630,31 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               />
             </div>
 
-            {/* Add Case Selector */}
             <div className="space-y-2">
-              <Label className="text-xs font-semibold">الملفات * (يجب أن تحتوي على رقم ملف)</Label>
+              <Label className="text-xs font-semibold">{t('الملفات * (يجب أن تحتوي على رقم ملف)', 'Dossiers * (doivent contenir un numéro)')}</Label>
               <div className="flex gap-2">
                 <div className="flex-1">
                   <SearchableSelect
                     options={availableCases.map(c => ({
                       value: c.id,
                       label: c.title,
-                      sublabel: c.case_number ? `ملف: ${c.case_number}` : '⚠️ بدون رقم',
+                      sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${c.case_number}` : lang === 'ar' ? '⚠️ بدون رقم' : '⚠️ Sans numéro',
                     }))}
                     value={caseSelectValue}
                     onValueChange={addCase}
-                    placeholder="اختر ملفاً لإضافته"
-                    searchPlaceholder="ابحث بعنوان الملف أو رقمه..."
+                    placeholder={t('اختر ملفاً لإضافته', 'Choisir un dossier à ajouter')}
+                    searchPlaceholder={t('ابحث بعنوان الملف أو رقمه...', 'Rechercher par titre ou numéro...')}
                     triggerClassName="text-sm"
                   />
                 </div>
                 <Button type="button" variant="outline" size="sm" className="shrink-0 gap-1 text-xs" onClick={() => setShowNewCase(v => !v)}>
-                  <Plus className="h-3.5 w-3.5" /> ملف جديد
+                  <Plus className="h-3.5 w-3.5" /> {t('ملف جديد', 'Nouveau dossier')}
                 </Button>
               </div>
               {caseBlocks.length === 0 && !showNewCase && (
-                <p className="text-[10px] text-destructive">يرجى اختيار ملف واحد على الأقل</p>
+                <p className="text-[10px] text-destructive">{t('يرجى اختيار ملف واحد على الأقل', 'Veuillez sélectionner au moins un dossier')}</p>
               )}
 
-              {/* Create Case Dialog (shared) */}
               <CreateCaseDialog
                 open={showNewCase}
                 onOpenChange={setShowNewCase}
@@ -676,7 +663,6 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               />
             </div>
 
-            {/* Per-Case Blocks */}
             {caseBlocks.map((block, blockIdx) => {
               const caseInfo = cases.find(c => c.id === block.caseId);
               const calc = caseCalcs[blockIdx];
@@ -688,7 +674,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                   >
                     <div className="flex items-center gap-2 flex-1 min-w-0">
                       <Badge variant="outline" className="text-[10px] shrink-0 bg-primary/10 text-primary">
-                        ملف {blockIdx + 1}
+                        {t('ملف', 'Dossier')} {blockIdx + 1}
                       </Badge>
                       <span className="text-xs font-semibold truncate">
                         {caseInfo?.title} — <span className="font-mono case-number-rtl">{displayCaseNumber(caseInfo?.case_number)}</span>
@@ -696,7 +682,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs font-bold text-primary">
-                        {formatAmountDecimal(calc?.totalAmount)} د
+                        {formatAmountDecimal(calc?.totalAmount)} {currency}
                       </span>
                       <button
                         onClick={e => { e.stopPropagation(); removeCase(block.caseId); }}
@@ -712,9 +698,9 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                     <CardContent className="pt-3 space-y-3">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <Label className="text-xs font-semibold">المصاريف القضائية</Label>
+                          <Label className="text-xs font-semibold">{t('المصاريف القضائية', 'Frais judiciaires')}</Label>
                           <Button type="button" variant="ghost" size="sm" onClick={() => addCaseItem(block.caseId)} className="h-6 text-[10px] gap-1">
-                            <Plus className="h-3 w-3" /> إضافة سطر
+                            <Plus className="h-3 w-3" /> {t('إضافة سطر', 'Ajouter une ligne')}
                           </Button>
                         </div>
 
@@ -737,14 +723,14 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                           {block.items.map((item, idx) => (
                             <div key={idx} className="flex gap-2 items-center">
                               <Input
-                                placeholder="البيان"
+                                placeholder={t('البيان', 'Description')}
                                 value={item.description}
                                 onChange={e => updateCaseItem(block.caseId, idx, 'description', e.target.value)}
                                 className="text-xs flex-1 h-8"
                               />
                               <Input
                                 type="number"
-                                placeholder="المبلغ"
+                                placeholder={t('المبلغ', 'Montant')}
                                 min="0"
                                 step="0.01"
                                 value={item.amount}
@@ -766,15 +752,15 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                         </div>
 
                         <div className="text-[10px] text-muted-foreground">
-                          مجموع المصاريف: <span className="font-bold text-foreground">
-                            {formatAmount(calc?.expensesTotal || 0)} درهم
+                          {t('مجموع المصاريف', 'Total des frais')}: <span className="font-bold text-foreground">
+                            {formatAmount(calc?.expensesTotal || 0)} {currencyFull}
                           </span>
                         </div>
                       </div>
 
                       <div className="grid grid-cols-4 gap-2">
                         <div className="space-y-1">
-                          <Label className="text-[10px]">أتعاب المحامي (درهم)</Label>
+                          <Label className="text-[10px]">{t('أتعاب المحامي (درهم)', 'Honoraires (DH)')}</Label>
                           <Input
                             type="number"
                             min="0"
@@ -799,15 +785,15 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[10px]">مبلغ TVA</Label>
+                          <Label className="text-[10px]">{t('مبلغ TVA', 'Montant TVA')}</Label>
                           <div className="h-8 flex items-center justify-center rounded-md border bg-muted/30 text-xs text-destructive font-semibold">
-                            {formatAmountDecimal(calc?.taxAmount || 0)} د
+                            {formatAmountDecimal(calc?.taxAmount || 0)} {currency}
                           </div>
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-[10px]">المجموع الكلي</Label>
+                          <Label className="text-[10px]">{t('المجموع الكلي', 'Total TTC')}</Label>
                           <div className="h-8 flex items-center justify-center rounded-md border bg-primary/10 text-xs font-bold text-primary">
-                            {formatAmountDecimal(calc?.totalAmount || 0)} د
+                            {formatAmountDecimal(calc?.totalAmount || 0)} {currency}
                           </div>
                         </div>
                       </div>
@@ -817,29 +803,27 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
               );
             })}
 
-            {/* Grand Total */}
             {caseBlocks.length > 0 && (
               <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-3 space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">مجموع الأتعاب والمصاريف HT</span>
-                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} د</span>
+                  <span className="text-muted-foreground">{t('مجموع الأتعاب والمصاريف HT', 'Total honoraires et frais HT')}</span>
+                  <span className="font-bold">{formatAmountDecimal(grandTotal.subtotal)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">مجموع TVA</span>
-                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} د</span>
+                  <span className="text-muted-foreground">{t('مجموع TVA', 'Total TVA')}</span>
+                  <span className="font-bold text-destructive">{formatAmountDecimal(grandTotal.taxAmount)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-sm border-t pt-1.5">
-                  <span className="font-bold">المبلغ الإجمالي TTC</span>
-                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} د</span>
+                  <span className="font-bold">{t('المبلغ الإجمالي TTC', 'Montant total TTC')}</span>
+                  <span className="font-bold text-primary text-base">{formatAmountDecimal(grandTotal.totalAmount)} {currency}</span>
                 </div>
               </div>
             )}
 
-            {/* Notes */}
             <div className="space-y-1.5">
-              <Label className="text-xs">ملاحظات</Label>
+              <Label className="text-xs">{t('ملاحظات', 'Notes')}</Label>
               <Textarea
-                placeholder="ملاحظات إضافية..."
+                placeholder={t('ملاحظات إضافية...', 'Notes supplémentaires...')}
                 value={form.notes}
                 onChange={e => update('notes', e.target.value)}
                 rows={2}
@@ -848,7 +832,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
             </div>
 
             <Button onClick={handleShowPreview} disabled={!canSubmit} className="w-full gap-2">
-              <Eye className="h-4 w-4" /> معاينة البيان قبل الإصدار
+              <Eye className="h-4 w-4" /> {t('معاينة البيان قبل الإصدار', 'Aperçu du relevé avant émission')}
             </Button>
           </div>
         )}

@@ -22,19 +22,9 @@ import {
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { ar } from 'date-fns/locale';
 import type { VaultDocument } from '@shared/schema';
-
-const VAULT_CATEGORIES = [
-  'Général',
-  'Contrats',
-  'Documents officiels',
-  'Correspondances',
-  'Jugements et décisions',
-  'Pièces d\'identité',
-  'Documents financiers',
-  'Rapports d\'expertise',
-  'Autres',
-];
+import { useLanguage } from '@/context/LanguageContext';
 
 function formatBytes(bytes: number | null): string {
   if (!bytes) return '—';
@@ -64,6 +54,20 @@ interface Props {
 }
 
 export default function DigitalVault({ caseId, caseNumber }: Props) {
+  const { t, lang } = useLanguage();
+
+  const VAULT_CATEGORIES = [
+    t('عام', 'Général'),
+    t('عقود', 'Contrats'),
+    t('وثائق رسمية', 'Documents officiels'),
+    t('مراسلات', 'Correspondances'),
+    t('أحكام وقرارات', 'Jugements et décisions'),
+    t('وثائق الهوية', 'Pièces d\'identité'),
+    t('وثائق مالية', 'Documents financiers'),
+    t('تقارير خبرة', 'Rapports d\'expertise'),
+    t('أخرى', 'Autres'),
+  ];
+
   const [documents, setDocuments] = useState<VaultDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -72,7 +76,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
 
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Général');
+  const [category, setCategory] = useState(lang === 'ar' ? 'عام' : 'Général');
   const [ocrText, setOcrText] = useState('');
   const [ocrRunning, setOcrRunning] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -84,15 +88,15 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     setLoading(true);
     try {
       const res = await authFetch(`/api/cases/${caseId}/vault`);
-      if (!res.ok) throw new Error('Échec du chargement');
+      if (!res.ok) throw new Error(lang === 'ar' ? 'فشل التحميل' : 'Échec du chargement');
       const data = await res.json();
       setDocuments(data.data || []);
     } catch {
-      toast.error('Erreur lors du chargement des documents');
+      toast.error(lang === 'ar' ? 'خطأ أثناء تحميل الوثائق' : 'Erreur lors du chargement des documents');
     } finally {
       setLoading(false);
     }
-  }, [caseId]);
+  }, [caseId, lang]);
 
   useEffect(() => {
     fetchDocuments();
@@ -108,10 +112,10 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       await worker.terminate();
       setOcrText(text.trim());
       if (text.trim()) {
-        toast.success('Texte extrait de l\'image avec succès');
+        toast.success(lang === 'ar' ? 'تم استخراج النص من الصورة بنجاح' : 'Texte extrait de l\'image avec succès');
       }
     } catch {
-      toast.error('Impossible d\'extraire le texte de l\'image');
+      toast.error(lang === 'ar' ? 'تعذر استخراج النص من الصورة' : 'Impossible d\'extraire le texte de l\'image');
     } finally {
       setOcrRunning(false);
     }
@@ -123,11 +127,11 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
 
     const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
     if (!allowed.includes(f.type)) {
-      toast.error('Type de fichier non supporté. Acceptés : PDF, JPG, PNG');
+      toast.error(lang === 'ar' ? 'نوع الملف غير مدعوم. المقبول: PDF, JPG, PNG' : 'Type de fichier non supporté. Acceptés : PDF, JPG, PNG');
       return;
     }
     if (f.size > 50 * 1024 * 1024) {
-      toast.error('La taille du fichier dépasse 50 Mo');
+      toast.error(lang === 'ar' ? 'حجم الملف يتجاوز 50 ميغابايت' : 'La taille du fichier dépasse 50 Mo');
       return;
     }
 
@@ -143,8 +147,8 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   };
 
   const handleUpload = async () => {
-    if (!file) { toast.error('Veuillez sélectionner un fichier'); return; }
-    if (!title.trim()) { toast.error('Veuillez saisir un titre pour le document'); return; }
+    if (!file) { toast.error(lang === 'ar' ? 'يرجى اختيار ملف' : 'Veuillez sélectionner un fichier'); return; }
+    if (!title.trim()) { toast.error(lang === 'ar' ? 'يرجى إدخال عنوان للوثيقة' : 'Veuillez saisir un titre pour le document'); return; }
 
     setUploading(true);
     try {
@@ -161,15 +165,15 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Erreur lors de l\'importation');
+        throw new Error(body.error || (lang === 'ar' ? 'خطأ أثناء الاستيراد' : 'Erreur lors de l\'importation'));
       }
 
-      toast.success('Document importé avec succès');
+      toast.success(lang === 'ar' ? 'تم استيراد الوثيقة بنجاح' : 'Document importé avec succès');
       setUploadOpen(false);
       resetForm();
       fetchDocuments();
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de l\'importation du document');
+      toast.error(err.message || (lang === 'ar' ? 'خطأ أثناء استيراد الوثيقة' : 'Erreur lors de l\'importation du document'));
     } finally {
       setUploading(false);
     }
@@ -178,7 +182,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const resetForm = () => {
     setFile(null);
     setTitle('');
-    setCategory('Général');
+    setCategory(lang === 'ar' ? 'عام' : 'Général');
     setOcrText('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -187,13 +191,13 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     try {
       const filename = doc.file_path.replace('vault/', '');
       const res = await authFetch(`/api/vault/preview/${filename}`);
-      if (!res.ok) throw new Error('Échec du téléchargement');
+      if (!res.ok) throw new Error(lang === 'ar' ? 'فشل التحميل' : 'Échec du téléchargement');
       const blob = await res.blob();
       const blobUrl = URL.createObjectURL(blob);
       window.open(blobUrl, '_blank');
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de l\'aperçu du document');
+      toast.error(err.message || (lang === 'ar' ? 'خطأ أثناء معاينة الوثيقة' : 'Erreur lors de l\'aperçu du document'));
     }
   };
 
@@ -201,12 +205,12 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     if (!deleteTarget) return;
     try {
       const res = await authFetch(`/api/vault/${deleteTarget.id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Échec de la suppression');
-      toast.success('Document supprimé');
+      if (!res.ok) throw new Error(lang === 'ar' ? 'فشل الحذف' : 'Échec de la suppression');
+      toast.success(lang === 'ar' ? 'تم حذف الوثيقة' : 'Document supprimé');
       setDeleteTarget(null);
       fetchDocuments();
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de la suppression du document');
+      toast.error(err.message || (lang === 'ar' ? 'خطأ أثناء حذف الوثيقة' : 'Erreur lors de la suppression du document'));
     }
   };
 
@@ -223,17 +227,19 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const isPdf = (doc: VaultDocument) => doc.file_type === 'application/pdf';
   const isImage = (doc: VaultDocument) => doc.file_type.startsWith('image/');
 
+  const dateLocale = lang === 'ar' ? ar : fr;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-foreground" />
-          <span className="text-sm font-medium">Coffre-fort numérique</span>
-          <Badge variant="outline" className="text-xs">{documents.length} document(s)</Badge>
+          <span className="text-sm font-medium">{t('الخزنة الرقمية', 'Coffre-fort numérique')}</span>
+          <Badge variant="outline" className="text-xs">{documents.length} {t('وثيقة', 'document(s)')}</Badge>
         </div>
         <Button size="sm" onClick={() => { resetForm(); setUploadOpen(true); }} className="gap-1.5 bg-foreground text-background hover:bg-foreground/90">
           <Upload className="h-3.5 w-3.5" />
-          Importer un document
+          {t('استيراد وثيقة', 'Importer un document')}
         </Button>
       </div>
 
@@ -244,10 +250,10 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       ) : documents.length === 0 ? (
         <div className="border-2 border-dashed border-border rounded-xl py-14 flex flex-col items-center gap-3 text-muted-foreground">
           <FolderOpen className="h-10 w-10 opacity-30" />
-          <p className="text-sm">Aucun document dans le coffre-fort</p>
+          <p className="text-sm">{t('لا توجد وثائق في الخزنة', 'Aucun document dans le coffre-fort')}</p>
           <Button variant="outline" size="sm" onClick={() => { resetForm(); setUploadOpen(true); }} className="gap-1.5">
             <Upload className="h-3.5 w-3.5" />
-            Importez votre premier document
+            {t('استورد أول وثيقة', 'Importez votre premier document')}
           </Button>
         </div>
       ) : (
@@ -273,7 +279,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                     {doc.ocr_text && (
                       <Badge variant="outline" className="text-[10px] py-0 px-1.5 shrink-0 gap-0.5">
                         <Eye className="h-2.5 w-2.5" />
-                        Recherchable
+                        {t('قابل للبحث', 'Recherchable')}
                       </Badge>
                     )}
                   </div>
@@ -283,7 +289,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                     <span className="text-[11px] text-muted-foreground">{formatBytes(doc.file_size)}</span>
                     <span className="text-[11px] text-muted-foreground">·</span>
                     <span className="text-[11px] text-muted-foreground">
-                      {doc.created_at ? format(new Date(doc.created_at), 'dd MMM yyyy', { locale: fr }) : '—'}
+                      {doc.created_at ? format(new Date(doc.created_at), 'dd MMM yyyy', { locale: dateLocale }) : '—'}
                     </span>
                   </div>
                 </div>
@@ -293,7 +299,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    title="Détails et QR"
+                    title={t('التفاصيل ورمز QR', 'Détails et QR')}
                     onClick={() => setDetailDoc(doc)}
                   >
                     <QrCode className="h-3.5 w-3.5" />
@@ -302,7 +308,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    title="Aperçu du document"
+                    title={t('معاينة الوثيقة', 'Aperçu du document')}
                     onClick={() => handlePreview(doc)}
                   >
                     <Eye className="h-3.5 w-3.5" />
@@ -311,7 +317,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    title="Supprimer le document"
+                    title={t('حذف الوثيقة', 'Supprimer le document')}
                     onClick={() => setDeleteTarget(doc)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -328,7 +334,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4" />
-              Importer un document dans le coffre-fort
+              {t('استيراد وثيقة في الخزنة', 'Importer un document dans le coffre-fort')}
             </DialogTitle>
           </DialogHeader>
 
@@ -358,36 +364,38 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                   {ocrRunning && (
                     <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground mt-2">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Extraction du texte (OCR) en cours...
+                      {t('جاري استخراج النص (OCR)...', 'Extraction du texte (OCR) en cours...')}
                     </div>
                   )}
                   {ocrText && !ocrRunning && (
                     <div className="flex items-center justify-center gap-1 text-xs text-emerald-600 mt-1">
                       <Eye className="h-3 w-3" />
-                      Texte extrait avec succès ({ocrText.length} caractères)
+                      {lang === 'ar'
+                        ? `تم استخراج النص بنجاح (${ocrText.length} حرف)`
+                        : `Texte extrait avec succès (${ocrText.length} caractères)`}
                     </div>
                   )}
                 </div>
               ) : (
                 <div className="space-y-2">
                   <Upload className="h-8 w-8 text-muted-foreground mx-auto" />
-                  <p className="text-sm text-muted-foreground">Cliquez pour sélectionner un fichier</p>
-                  <p className="text-xs text-muted-foreground">PDF, JPG, PNG · Maximum 50 Mo</p>
+                  <p className="text-sm text-muted-foreground">{t('انقر لاختيار ملف', 'Cliquez pour sélectionner un fichier')}</p>
+                  <p className="text-xs text-muted-foreground">{t('PDF, JPG, PNG · الحد الأقصى 50 ميغابايت', 'PDF, JPG, PNG · Maximum 50 Mo')}</p>
                 </div>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label>Titre du document <span className="text-destructive">*</span></Label>
+              <Label>{t('عنوان الوثيقة', 'Titre du document')} <span className="text-destructive">*</span></Label>
               <Input
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                placeholder="Ex : Procuration, requête introductive..."
+                placeholder={t('مثال: وكالة، مقال افتتاحي...', 'Ex : Procuration, requête introductive...')}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Catégorie</Label>
+              <Label>{t('الفئة', 'Catégorie')}</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger>
                   <SelectValue />
@@ -404,7 +412,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               <div className="rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs font-medium text-foreground mb-1.5 flex items-center gap-1.5">
                   <Eye className="h-3.5 w-3.5" />
-                  Texte extrait (utilisé pour la recherche)
+                  {t('النص المستخرج (يُستخدم للبحث)', 'Texte extrait (utilisé pour la recherche)')}
                 </p>
                 <p className="text-xs text-muted-foreground leading-relaxed line-clamp-4 font-mono whitespace-pre-wrap">
                   {ocrText}
@@ -415,14 +423,17 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
             <div className="flex items-start gap-2 rounded-lg bg-muted/50 p-3 border border-border">
               <Shield className="h-4 w-4 text-foreground shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground">
-                Un <strong>identifiant de sécurité unique (Security ID)</strong> et un <strong>QR Code</strong> seront générés automatiquement pour garantir l'authenticité de ce document.
+                {lang === 'ar'
+                  ? <>سيتم إنشاء <strong>معرّف أمان فريد (Security ID)</strong> و<strong>رمز QR</strong> تلقائياً لضمان أصالة هذه الوثيقة.</>
+                  : <>Un <strong>identifiant de sécurité unique (Security ID)</strong> et un <strong>QR Code</strong> seront générés automatiquement pour garantir l'authenticité de ce document.</>
+                }
               </p>
             </div>
           </div>
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setUploadOpen(false)} disabled={uploading}>
-              Annuler
+              {t('إلغاء', 'Annuler')}
             </Button>
             <Button
               onClick={handleUpload}
@@ -430,9 +441,9 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               className="bg-foreground text-background hover:bg-foreground/90 gap-1.5"
             >
               {uploading ? (
-                <><Loader2 className="h-3.5 w-3.5 animate-spin" />Importation en cours...</>
+                <><Loader2 className="h-3.5 w-3.5 animate-spin" />{t('جاري الاستيراد...', 'Importation en cours...')}</>
               ) : (
-                <><Upload className="h-3.5 w-3.5" />Importer le document</>
+                <><Upload className="h-3.5 w-3.5" />{t('استيراد الوثيقة', 'Importer le document')}</>
               )}
             </Button>
           </DialogFooter>
@@ -446,7 +457,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-base">
                   <QrCode className="h-4 w-4" />
-                  Données de sécurité du document
+                  {t('بيانات أمان الوثيقة', 'Données de sécurité du document')}
                 </DialogTitle>
               </DialogHeader>
 
@@ -455,22 +466,22 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-2 flex-1 min-w-0">
                       <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Titre</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('العنوان', 'Titre')}</p>
                         <p className="text-sm font-medium truncate">{detailDoc.title}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Catégorie</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('الفئة', 'Catégorie')}</p>
                         <p className="text-sm">{detailDoc.category}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Numéro du dossier</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('رقم الملف', 'Numéro du dossier')}</p>
                         <p className="text-sm font-mono">{caseNumber || '—'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Date d'importation</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('تاريخ الاستيراد', 'Date d\'importation')}</p>
                         <p className="text-sm">
                           {detailDoc.created_at
-                            ? format(new Date(detailDoc.created_at), 'dd MMMM yyyy', { locale: fr })
+                            ? format(new Date(detailDoc.created_at), 'dd MMMM yyyy', { locale: dateLocale })
                             : '—'}
                         </p>
                       </div>
@@ -482,12 +493,12 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                         alt="QR Code"
                         className="w-20 h-20 border border-border rounded"
                       />
-                      <p className="text-[9px] text-muted-foreground text-center">QR Code</p>
+                      <p className="text-[9px] text-muted-foreground text-center">{t('رمز QR', 'QR Code')}</p>
                     </div>
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-border">
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">Code de sécurité</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-1">{t('رمز الأمان', 'Code de sécurité')}</p>
                     <div className="flex items-center gap-2">
                       <Shield className="h-3.5 w-3.5 text-foreground shrink-0" />
                       <code className="text-sm font-mono font-bold tracking-widest text-foreground">
@@ -501,7 +512,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                   <div className="rounded-lg border border-border p-3 bg-muted/30">
                     <p className="text-xs font-medium mb-1.5 flex items-center gap-1">
                       <Eye className="h-3.5 w-3.5" />
-                      Texte extrait
+                      {t('النص المستخرج', 'Texte extrait')}
                     </p>
                     <p className="text-xs text-muted-foreground leading-relaxed line-clamp-6 whitespace-pre-wrap font-mono">
                       {detailDoc.ocr_text}
@@ -511,13 +522,13 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               </div>
 
               <DialogFooter className="gap-2">
-                <Button variant="outline" onClick={() => setDetailDoc(null)}>Fermer</Button>
+                <Button variant="outline" onClick={() => setDetailDoc(null)}>{t('إغلاق', 'Fermer')}</Button>
                 <Button
                   className="bg-foreground text-background hover:bg-foreground/90 gap-1.5"
                   onClick={() => handlePreview(detailDoc)}
                 >
                   <Eye className="h-3.5 w-3.5" />
-                  Aperçu du document
+                  {t('معاينة الوثيقة', 'Aperçu du document')}
                 </Button>
               </DialogFooter>
             </>
@@ -528,18 +539,21 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       <AlertDialog open={!!deleteTarget} onOpenChange={v => { if (!v) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer le document</AlertDialogTitle>
+            <AlertDialogTitle>{t('حذف الوثيقة', 'Supprimer le document')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Êtes-vous sûr de vouloir supprimer « <strong>{deleteTarget?.title}</strong> » ? Cette action est irréversible.
+              {lang === 'ar'
+                ? <>هل أنت متأكد من حذف « <strong>{deleteTarget?.title}</strong> »؟ هذا الإجراء لا يمكن التراجع عنه.</>
+                : <>Êtes-vous sûr de vouloir supprimer « <strong>{deleteTarget?.title}</strong> » ? Cette action est irréversible.</>
+              }
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t('إلغاء', 'Annuler')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleDelete}
             >
-              Supprimer
+              {t('حذف', 'Supprimer')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

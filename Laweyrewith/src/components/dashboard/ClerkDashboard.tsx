@@ -8,6 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 import {
   Gavel, CalendarDays, AlertTriangle,
   Plus, FolderOpen, ChevronRight,
@@ -77,14 +78,6 @@ const priorityColors: Record<string, string> = {
   low: 'text-slate-400',
 };
 
-const statusMap: Record<string, { label: string; cls: string }> = {
-  active:   { label: 'Actif',      cls: 'bg-emerald-500' },
-  closed:   { label: 'Clos',       cls: 'bg-slate-400' },
-  pending:  { label: 'En attente', cls: 'bg-amber-500' },
-  appealed: { label: 'En appel',   cls: 'bg-blue-500' },
-  archived: { label: 'Archivé',    cls: 'bg-neutral-400' },
-};
-
 async function fetchMyTasks() {
   const token = getAuthToken();
   const headers = {
@@ -99,7 +92,16 @@ async function fetchMyTasks() {
 const ClerkDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
   const today = format(new Date(), 'yyyy-MM-dd');
+
+  const statusMap: Record<string, { label: string; cls: string }> = {
+    active:   { label: t('نشط', 'Actif'),        cls: 'bg-emerald-500' },
+    closed:   { label: t('مغلق', 'Clos'),         cls: 'bg-slate-400' },
+    pending:  { label: t('قيد الانتظار', 'En attente'), cls: 'bg-amber-500' },
+    appealed: { label: t('استئناف', 'En appel'),   cls: 'bg-blue-500' },
+    archived: { label: t('مؤرشف', 'Archivé'),     cls: 'bg-neutral-400' },
+  };
 
   const { data: statsData, isLoading: statsLoading } = useQuery<StatsData>({
     queryKey: ['clerk_stats', user?.id],
@@ -150,23 +152,23 @@ const ClerkDashboard = () => {
     staleTime: 60_000,
   });
 
-  const overdueTasks = myTasks.filter(t => t.status === 'overdue');
+  const overdueTasks = myTasks.filter(tk => tk.status === 'overdue');
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: "Aujourd'hui", cls: 'bg-orange-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: 'Demain',  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
+    if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
+    if (isTomorrow(d)) return { text: t('غداً', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7)     return { text: `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
+    if (diff <= 7)     return { text: lang === 'ar' ? `${diff}ي` : `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
   };
 
   const statCards: StatCard[] = [
     {
       icon: CalendarDays,
-      label: "Audiences du jour",
+      label: t('جلسات اليوم', "Audiences du jour"),
       value: statsData?.todaySessions ?? 0,
-      sub: 'audience(s) prévue(s)',
+      sub: t('جلسة(ات) مقررة', 'audience(s) prévue(s)'),
       iconCls: 'text-blue-600 dark:text-blue-400',
       bgCls: 'bg-blue-50 dark:bg-blue-950/50',
       borderCls: 'border-blue-100 dark:border-blue-900/50',
@@ -175,9 +177,9 @@ const ClerkDashboard = () => {
     },
     {
       icon: Gavel,
-      label: 'Dossiers actifs',
+      label: t('ملفات نشطة', 'Dossiers actifs'),
       value: statsData?.activeCases ?? 0,
-      sub: 'dossier(s) judiciaire(s)',
+      sub: t('ملف(ات) قضائية', 'dossier(s) judiciaire(s)'),
       iconCls: 'text-indigo-600 dark:text-indigo-400',
       bgCls: 'bg-indigo-50 dark:bg-indigo-950/50',
       borderCls: 'border-indigo-100 dark:border-indigo-900/50',
@@ -185,9 +187,9 @@ const ClerkDashboard = () => {
     },
     {
       icon: AlertTriangle,
-      label: 'Synchronisation requise',
+      label: t('تحتاج مزامنة', 'Synchronisation requise'),
       value: statsData?.needsAttention ?? 0,
-      sub: 'depuis +72 heures',
+      sub: t('منذ +72 ساعة', 'depuis +72 heures'),
       iconCls: 'text-amber-600 dark:text-amber-400',
       bgCls: 'bg-amber-50 dark:bg-amber-950/50',
       borderCls: 'border-amber-100 dark:border-amber-900/50',
@@ -197,12 +199,12 @@ const ClerkDashboard = () => {
   ];
 
   const quickActions = [
-    { icon: Plus,          label: 'Nouveau dossier',   desc: 'Créer un dossier judiciaire', cls: 'text-primary',     onClick: () => navigate('/dashboard/cases') },
-    { icon: CalendarDays,  label: 'Nouvelle audience', desc: "Ajouter une audience",        cls: 'text-cyan-600',    onClick: () => navigate('/dashboard/court-sessions') },
-    { icon: Users,         label: 'Nouveau client',    desc: 'Enregistrer un client',       cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
-    { icon: FileSignature, label: 'Nouveau document',  desc: 'Générer un document',         cls: 'text-purple-600',  onClick: () => navigate('/dashboard/document-generator') },
-    { icon: Shield,        label: 'Délai légal',       desc: 'Enregistrer un délai',        cls: 'text-red-600',     onClick: () => navigate('/dashboard/legal-deadlines') },
-    { icon: ListTodo,      label: 'Tâches',            desc: 'Voir mes tâches',             cls: 'text-violet-600',  onClick: () => navigate('/dashboard/tasks') },
+    { icon: Plus,          label: t('ملف جديد', 'Nouveau dossier'),   desc: t('إنشاء ملف قضائي', 'Créer un dossier judiciaire'), cls: 'text-primary',     onClick: () => navigate('/dashboard/cases') },
+    { icon: CalendarDays,  label: t('جلسة جديدة', 'Nouvelle audience'), desc: t('إضافة جلسة', "Ajouter une audience"),        cls: 'text-cyan-600',    onClick: () => navigate('/dashboard/court-sessions') },
+    { icon: Users,         label: t('موكل جديد', 'Nouveau client'),    desc: t('تسجيل موكل', 'Enregistrer un client'),       cls: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
+    { icon: FileSignature, label: t('مستند جديد', 'Nouveau document'),  desc: t('إنشاء مستند', 'Générer un document'),         cls: 'text-purple-600',  onClick: () => navigate('/dashboard/document-generator') },
+    { icon: Shield,        label: t('أجل قانوني', 'Délai légal'),       desc: t('تسجيل أجل', 'Enregistrer un délai'),        cls: 'text-red-600',     onClick: () => navigate('/dashboard/legal-deadlines') },
+    { icon: ListTodo,      label: t('المهام', 'Tâches'),            desc: t('عرض مهامي', 'Voir mes tâches'),             cls: 'text-violet-600',  onClick: () => navigate('/dashboard/tasks') },
   ];
 
   return (
@@ -237,7 +239,7 @@ const ClerkDashboard = () => {
             </div>
             <div className="flex items-center justify-end mt-2">
               <span className={cn('text-[10px] flex items-center gap-0.5', stat.iconCls)}>
-                Voir <ChevronRight className="h-2.5 w-2.5" />
+                {t('عرض', 'Voir')} <ChevronRight className="h-2.5 w-2.5" />
               </span>
             </div>
           </button>
@@ -245,7 +247,7 @@ const ClerkDashboard = () => {
       </div>
 
       <div>
-        <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Actions rapides</p>
+        <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">{t('إجراءات سريعة', 'Actions rapides')}</p>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {quickActions.map((action, i) => (
             <button
@@ -272,13 +274,13 @@ const ClerkDashboard = () => {
               <div className="h-5 w-5 rounded-md bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
                 <Clock className="h-3 w-3 text-blue-600 dark:text-blue-400" />
               </div>
-              Prochaines audiences
+              {t('الجلسات القادمة', 'Prochaines audiences')}
               {!sessionsLoading && upcomingSessions.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{upcomingSessions.length}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground" onClick={() => navigate('/dashboard/court-sessions')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -287,9 +289,9 @@ const ClerkDashboard = () => {
             ) : upcomingSessions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
                 <CalendarDays className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm font-medium text-muted-foreground">Aucune audience à venir</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('لا توجد جلسات قادمة', 'Aucune audience à venir')}</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate('/dashboard/court-sessions')}>
-                  <Plus className="h-3.5 w-3.5" /> Ajouter une audience
+                  <Plus className="h-3.5 w-3.5" /> {t('إضافة جلسة', 'Ajouter une audience')}
                 </Button>
               </div>
             ) : (
@@ -310,7 +312,7 @@ const ClerkDashboard = () => {
                       <div className={cn('shrink-0 h-11 w-11 rounded-xl flex flex-col items-center justify-center border', urgent ? 'bg-orange-600 border-orange-600' : 'bg-muted/60 border-border/60')}>
                         <span className={cn('text-[15px] font-black leading-none tabular-nums', urgent ? 'text-white' : 'text-foreground')}>{day.getDate()}</span>
                         <span className={cn('text-[9px] leading-none mt-0.5', urgent ? 'text-orange-100' : 'text-muted-foreground')}>
-                          {day.toLocaleDateString('fr-FR', { month: 'short' })}
+                          {day.toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { month: 'short' })}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
@@ -346,10 +348,10 @@ const ClerkDashboard = () => {
               <div className="h-5 w-5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
                 <FolderOpen className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
               </div>
-              Derniers dossiers
+              {t('آخر الملفات', 'Derniers dossiers')}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground" onClick={() => navigate('/dashboard/cases')}>
-              Tout <ChevronRight className="h-3 w-3" />
+              {t('الكل', 'Tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -358,9 +360,9 @@ const ClerkDashboard = () => {
             ) : recentCases.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
                 <Gavel className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm font-medium text-muted-foreground">Aucun dossier pour le moment</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('لا توجد ملفات حالياً', 'Aucun dossier pour le moment')}</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate('/dashboard/cases')}>
-                  <Plus className="h-3.5 w-3.5" /> Ajouter un dossier
+                  <Plus className="h-3.5 w-3.5" /> {t('إضافة ملف', 'Ajouter un dossier')}
                 </Button>
               </div>
             ) : (
@@ -400,14 +402,14 @@ const ClerkDashboard = () => {
               <div className={cn('h-5 w-5 rounded-md flex items-center justify-center', overdueTasks.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-violet-100 dark:bg-violet-900/40')}>
                 <ListTodo className={cn('h-3 w-3', overdueTasks.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-violet-600 dark:text-violet-400')} />
               </div>
-              Mes tâches
+              {t('مهامي', 'Mes tâches')}
               <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{myTasks.length}</Badge>
               {overdueTasks.length > 0 && (
-                <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} en retard</Badge>
+                <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} {t('متأخرة', 'en retard')}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground" onClick={() => navigate('/dashboard/tasks')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -429,7 +431,13 @@ const ClerkDashboard = () => {
                       <p className="text-xs font-semibold text-foreground truncate">{task.title}</p>
                       {task.due_date && (
                         <p className={cn('text-[10px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
-                          {daysLeft !== null && daysLeft < 0 ? `En retard de ${Math.abs(daysLeft)} jour(s)` : daysLeft === 0 ? "Aujourd'hui" : daysLeft === 1 ? 'Demain' : `${daysLeft} jours`}
+                          {daysLeft !== null && daysLeft < 0
+                            ? (lang === 'ar' ? `متأخرة بـ ${Math.abs(daysLeft)} يوم` : `En retard de ${Math.abs(daysLeft)} jour(s)`)
+                            : daysLeft === 0
+                              ? t('اليوم', "Aujourd'hui")
+                              : daysLeft === 1
+                                ? t('غداً', 'Demain')
+                                : (lang === 'ar' ? `${daysLeft} أيام` : `${daysLeft} jours`)}
                         </p>
                       )}
                     </div>
@@ -448,15 +456,15 @@ const ClerkDashboard = () => {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 rounded-xl border border-border/50 bg-muted/20 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Activity className="h-3.5 w-3.5 text-blue-500" />
-            <span>{statsData?.activeCases} dossier(s) actif(s)</span>
+            <span>{statsData?.activeCases} {t('ملف(ات) نشطة', 'dossier(s) actif(s)')}</span>
           </div>
           <Separator orientation="vertical" className="h-3.5 hidden sm:block" />
           <div className="flex items-center gap-1.5">
             <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-            <span>{statsData?.closedCases} dossier(s) terminé(s)</span>
+            <span>{statsData?.closedCases} {t('ملف(ات) مغلقة', 'dossier(s) terminé(s)')}</span>
           </div>
           <div className="flex-1" />
-          <span className="text-[10px] text-muted-foreground/60">Dernière mise à jour : {format(new Date(), 'HH:mm')}</span>
+          <span className="text-[10px] text-muted-foreground/60">{t('آخر تحديث', 'Dernière mise à jour')} : {format(new Date(), 'HH:mm')}</span>
         </div>
       )}
     </div>

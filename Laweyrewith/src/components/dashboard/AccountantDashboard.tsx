@@ -10,6 +10,7 @@ import { DollarSign, FileText, ChevronRight, Receipt, TrendingUp, Wallet, Calcul
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import FinancialSummaryWidget from '@/components/dashboard/widgets/FinancialSummaryWidget';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface InvoiceRow {
   id: string;
@@ -33,6 +34,7 @@ interface AccountingEntryRow {
 const AccountantDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
 
   const { data: invoiceStats, isLoading: invoiceStatsLoading } = useQuery({
     queryKey: ['accountant_invoice_stats', user?.id],
@@ -87,21 +89,21 @@ const AccountantDashboard = () => {
   });
 
   const statusMap: Record<string, { label: string; cls: string }> = {
-    draft: { label: 'Brouillon', cls: 'bg-amber-100 text-amber-700' },
-    sent: { label: 'Envoyée', cls: 'bg-blue-100 text-blue-700' },
-    paid: { label: 'Payée', cls: 'bg-emerald-100 text-emerald-700' },
-    overdue: { label: 'En retard', cls: 'bg-red-100 text-red-700' },
+    draft: { label: t('مسودة', 'Brouillon'), cls: 'bg-amber-100 text-amber-700' },
+    sent: { label: t('مُرسَلة', 'Envoyée'), cls: 'bg-blue-100 text-blue-700' },
+    paid: { label: t('مدفوعة', 'Payée'), cls: 'bg-emerald-100 text-emerald-700' },
+    overdue: { label: t('متأخرة', 'En retard'), cls: 'bg-red-100 text-red-700' },
   };
 
   const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('fr-FR', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
   };
 
   const accountantQuickActions = [
-    { icon: Plus,         label: 'Nouvelle facture',     desc: 'Créer une facture',           cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing?tab=invoices') },
-    { icon: CreditCard,   label: 'Enregistrer paiement', desc: 'Enregistrer des paiements',  cls: 'text-blue-600',    onClick: () => navigate('/dashboard/billing?tab=entries') },
-    { icon: ClipboardList,label: "Relevé d'honoraires",   desc: "Créer un relevé d'honoraires", cls: 'text-purple-600', onClick: () => navigate('/dashboard/billing?tab=fees') },
-    { icon: Receipt,      label: 'Factures',              desc: 'Voir les factures',           cls: 'text-amber-600',   onClick: () => navigate('/dashboard/billing') },
+    { icon: Plus,         label: t('فاتورة جديدة', 'Nouvelle facture'),     desc: t('إنشاء فاتورة', 'Créer une facture'),           cls: 'text-green-600',   onClick: () => navigate('/dashboard/billing?tab=invoices') },
+    { icon: CreditCard,   label: t('تسجيل دفعة', 'Enregistrer paiement'), desc: t('تسجيل المدفوعات', 'Enregistrer des paiements'),  cls: 'text-blue-600',    onClick: () => navigate('/dashboard/billing?tab=entries') },
+    { icon: ClipboardList,label: t('بيان الأتعاب', "Relevé d'honoraires"),   desc: t('إنشاء بيان أتعاب', "Créer un relevé d'honoraires"), cls: 'text-purple-600', onClick: () => navigate('/dashboard/billing?tab=fees') },
+    { icon: Receipt,      label: t('الفواتير', 'Factures'),              desc: t('عرض الفواتير', 'Voir les factures'),           cls: 'text-amber-600',   onClick: () => navigate('/dashboard/billing') },
   ];
 
   return (
@@ -109,7 +111,7 @@ const AccountantDashboard = () => {
       <FinancialSummaryWidget />
 
       <div>
-        <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Actions rapides</p>
+        <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">{t('إجراءات سريعة', 'Actions rapides')}</p>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {accountantQuickActions.map((action, i) => (
             <button
@@ -135,24 +137,24 @@ const AccountantDashboard = () => {
           {invoiceStatsLoading ? <Skeleton className="h-8 w-20" /> : (
             <p className="text-2xl font-black text-foreground">{formatAmount(invoiceStats?.totalAmount ?? 0)}</p>
           )}
-          <p className="text-[10px] text-muted-foreground">Total factures (MAD)</p>
+          <p className="text-[10px] text-muted-foreground">{t('إجمالي الفواتير (درهم)', 'Total factures (MAD)')}</p>
         </div>
         <div className="p-4 rounded-xl border bg-emerald-50 dark:bg-emerald-950/50 border-emerald-100 dark:border-emerald-900/50">
           <TrendingUp className="h-5 w-5 text-emerald-500 mb-1" />
           {invoiceStatsLoading ? <Skeleton className="h-8 w-20" /> : (
             <p className="text-2xl font-black text-foreground">{formatAmount(invoiceStats?.paidAmount ?? 0)}</p>
           )}
-          <p className="text-[10px] text-muted-foreground">Payé (MAD)</p>
+          <p className="text-[10px] text-muted-foreground">{t('المدفوع (درهم)', 'Payé (MAD)')}</p>
         </div>
         <div className="p-4 rounded-xl border bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50">
           <Receipt className="h-5 w-5 text-blue-500 mb-1" />
           <p className="text-2xl font-black text-foreground">{invoiceStats?.total ?? 0}</p>
-          <p className="text-[10px] text-muted-foreground">Facture(s)</p>
+          <p className="text-[10px] text-muted-foreground">{t('فاتورة/فواتير', 'Facture(s)')}</p>
         </div>
         <div className="p-4 rounded-xl border bg-purple-50 dark:bg-purple-950/50 border-purple-100 dark:border-purple-900/50">
           <Wallet className="h-5 w-5 text-purple-500 mb-1" />
           <p className="text-2xl font-black text-foreground">{feeStats?.count ?? 0}</p>
-          <p className="text-[10px] text-muted-foreground">Relevé(s) d'honoraires</p>
+          <p className="text-[10px] text-muted-foreground">{t('بيان(ات) الأتعاب', "Relevé(s) d'honoraires")}</p>
         </div>
       </div>
 
@@ -161,17 +163,17 @@ const AccountantDashboard = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Receipt className="h-4 w-4 text-green-500" />
-              Dernières factures
+              {t('آخر الفواتير', 'Dernières factures')}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={() => navigate('/dashboard/billing')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
             {invoicesLoading ? (
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : recentInvoices.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8 text-sm">Aucune facture pour le moment</p>
+              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد فواتير حالياً', 'Aucune facture pour le moment')}</p>
             ) : (
               <div className="space-y-1.5">
                 {recentInvoices.map((inv: InvoiceRow) => {
@@ -198,17 +200,17 @@ const AccountantDashboard = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <FileText className="h-4 w-4 text-blue-500" />
-              Dernières écritures comptables
+              {t('آخر القيود المحاسبية', 'Dernières écritures comptables')}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={() => navigate('/dashboard/billing')}>
-              Voir tout <ChevronRight className="h-3 w-3" />
+              {t('عرض الكل', 'Voir tout')} <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
             {entriesLoading ? (
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : recentEntries.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8 text-sm">Aucune écriture comptable pour le moment</p>
+              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد قيود محاسبية حالياً', 'Aucune écriture comptable pour le moment')}</p>
             ) : (
               <div className="space-y-1.5">
                 {recentEntries.map((entry: AccountingEntryRow) => (
@@ -231,7 +233,7 @@ const AccountantDashboard = () => {
 
       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/dashboard/billing')}>
         <DollarSign className="h-3.5 w-3.5" />
-        Facturation et finances
+        {t('الفوترة والمالية', 'Facturation et finances')}
       </Button>
     </div>
   );
