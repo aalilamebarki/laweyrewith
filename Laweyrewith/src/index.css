@@ -11,113 +11,109 @@
 
 @layer base {
   :root {
-    /* ── Luxury Black & White Zinc Palette ── */
-    --background: 0 0% 97.5%;
-    --foreground: 0 0% 6%;
+    /* ── Calm Slate-Blue Palette — easy on the eyes ── */
+    --background: 210 20% 97%;
+    --foreground: 215 25% 17%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 6%;
+    --card: 210 20% 99%;
+    --card-foreground: 215 25% 17%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6%;
+    --popover: 210 20% 99%;
+    --popover-foreground: 215 25% 17%;
 
-    /* Primary = True Black */
-    --primary: 0 0% 7%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 215 55% 44%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 94%;
-    --secondary-foreground: 0 0% 12%;
+    --secondary: 210 18% 93%;
+    --secondary-foreground: 215 22% 22%;
 
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 44%;
+    --muted: 210 16% 93%;
+    --muted-foreground: 215 12% 50%;
 
-    --accent: 0 0% 93%;
-    --accent-foreground: 0 0% 10%;
+    --accent: 210 18% 91%;
+    --accent-foreground: 215 22% 18%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 65% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 89%;
-    --input: 0 0% 89%;
-    --ring: 0 0% 12%;
+    --border: 210 14% 88%;
+    --input: 210 14% 88%;
+    --ring: 215 55% 44%;
 
     --radius: 0.625rem;
 
-    /* Sidebar — slightly darker than background */
-    --sidebar-background: 0 0% 99%;
-    --sidebar-foreground: 0 0% 20%;
-    --sidebar-primary: 0 0% 7%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 93%;
-    --sidebar-accent-foreground: 0 0% 10%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 0 0% 12%;
+    --sidebar-background: 215 22% 96%;
+    --sidebar-foreground: 215 22% 28%;
+    --sidebar-primary: 215 55% 44%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 18% 91%;
+    --sidebar-accent-foreground: 215 22% 18%;
+    --sidebar-border: 210 14% 89%;
+    --sidebar-ring: 215 55% 44%;
 
-    --success: 142 60% 32%;
+    --success: 152 55% 36%;
     --success-foreground: 0 0% 100%;
-    --warning: 36 90% 46%;
+    --warning: 38 82% 48%;
     --warning-foreground: 0 0% 100%;
 
-    /* Premium Legal Palette — muted for luxury look */
-    --legal-navy: 220 50% 16%;
-    --legal-gold: 38 75% 48%;
-    --legal-emerald: 160 80% 24%;
-    --legal-burgundy: 345 55% 32%;
-    --legal-slate: 215 18% 50%;
-    --legal-cream: 40 28% 96%;
-    --legal-amber: 30 82% 52%;
+    --legal-navy: 215 45% 22%;
+    --legal-gold: 38 68% 50%;
+    --legal-emerald: 160 60% 30%;
+    --legal-burgundy: 345 48% 36%;
+    --legal-slate: 215 16% 52%;
+    --legal-cream: 40 24% 96%;
+    --legal-amber: 32 76% 52%;
   }
 
   .dark {
-    --background: 0 0% 6%;
-    --foreground: 0 0% 94%;
+    --background: 215 22% 9%;
+    --foreground: 210 16% 92%;
 
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 94%;
+    --card: 215 22% 11%;
+    --card-foreground: 210 16% 92%;
 
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 94%;
+    --popover: 215 22% 11%;
+    --popover-foreground: 210 16% 92%;
 
-    /* Primary = Off-White in dark mode */
-    --primary: 0 0% 92%;
-    --primary-foreground: 0 0% 7%;
+    --primary: 215 50% 52%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 13%;
-    --secondary-foreground: 0 0% 88%;
+    --secondary: 215 18% 16%;
+    --secondary-foreground: 210 14% 85%;
 
-    --muted: 0 0% 13%;
-    --muted-foreground: 0 0% 55%;
+    --muted: 215 16% 16%;
+    --muted-foreground: 210 10% 55%;
 
-    --accent: 0 0% 14%;
-    --accent-foreground: 0 0% 90%;
+    --accent: 215 18% 17%;
+    --accent-foreground: 210 14% 88%;
 
-    --destructive: 0 65% 44%;
+    --destructive: 0 58% 46%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 16%;
-    --input: 0 0% 16%;
-    --ring: 0 0% 80%;
+    --border: 215 16% 18%;
+    --input: 215 16% 18%;
+    --ring: 215 50% 52%;
 
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 0 0% 88%;
-    --sidebar-primary: 0 0% 90%;
-    --sidebar-primary-foreground: 0 0% 7%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 88%;
-    --sidebar-border: 0 0% 14%;
-    --sidebar-ring: 0 0% 80%;
+    --sidebar-background: 215 22% 8%;
+    --sidebar-foreground: 210 14% 85%;
+    --sidebar-primary: 215 50% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 18% 15%;
+    --sidebar-accent-foreground: 210 14% 85%;
+    --sidebar-border: 215 16% 16%;
+    --sidebar-ring: 215 50% 52%;
 
-    --success: 142 55% 38%;
+    --success: 152 50% 40%;
     --success-foreground: 0 0% 100%;
-    --warning: 36 82% 48%;
+    --warning: 38 76% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --legal-navy: 220 40% 28%;
-    --legal-gold: 38 72% 54%;
-    --legal-emerald: 160 65% 32%;
-    --legal-burgundy: 345 48% 42%;
-    --legal-slate: 215 16% 56%;
-    --legal-cream: 40 16% 88%;
+    --legal-navy: 215 38% 30%;
+    --legal-gold: 38 68% 55%;
+    --legal-emerald: 160 55% 35%;
+    --legal-burgundy: 345 44% 44%;
+    --legal-slate: 215 14% 58%;
+    --legal-cream: 40 14% 88%;
     --legal-amber: 30 78% 56%;
   }
 }
