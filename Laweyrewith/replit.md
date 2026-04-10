@@ -366,9 +366,16 @@ warp-cli connect
 - `useDirection()` handles the flipping: `sheetSide = isRTL ? 'right' : 'left'` for sidebar
 - DO NOT convert Sheet to logical CSS — it will break animations in RTL
 
-### Landing Page Direction (IMPORTANT)
-- `Index.tsx` must use `dir={lang === 'ar' ? 'rtl' : 'ltr'}` — NEVER hardcode `dir="ltr"`
-- All pages with hardcoded `dir="rtl"` (Blog, DocumentCenter, etc.) should use dynamic dir for bilingual support
+### Public Page Layout (IMPORTANT)
+- All public pages use `PublicLayout.tsx` (`src/layouts/PublicLayout.tsx`) which provides shared Navbar + Footer + dynamic `dir`
+- Layout route in App.tsx: `<Route element={<PublicLayout />}>` wraps all public content pages
+- Individual pages do NOT include their own Navbar or Footer — the layout provides them
+- Pages add `pt-20` to their outer div to account for the fixed Navbar height (`h-16 md:h-20`)
+- `Index.tsx` is also wrapped by `PublicLayout` — it renders only its sections (HeroSection, BentoGrid, etc.)
+- Standalone routes (auth, setup, verify, invoice-preview) are NOT wrapped in PublicLayout
+- `BlogArticle.tsx` has a secondary toolbar strip for article actions (print, PDF, bookmark, focus, share)
+- `AIConsultation.tsx` shows a "استشارة جديدة" button inline when in chat mode
+- NEVER add inline `<nav>` to public pages — use the shared Navbar via layout
 - Landing page components (BentoGrid, ToolsSection, DomainsSection, etc.) use `flex justify-between` which auto-adapts with RTL
 - Top bar position: use `inset-x-0` not `left-0 right-0` for decorative overlays
 

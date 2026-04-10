@@ -459,7 +459,6 @@ const AIConsultation = () => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [caseContext, setCaseContext] = useState('');
-  const [mobileNav, setMobileNav] = useState(false);
   const [lastQuestion, setLastQuestion] = useState<string | undefined>(undefined);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bufferRef = useRef('');
@@ -669,37 +668,19 @@ const AIConsultation = () => {
         path="/ai-consultation"
       />
 
-      <div className="min-h-screen bg-background flex flex-col relative overflow-hidden" dir="rtl">
-        {/* Background */}
+      <div className="min-h-screen bg-background flex flex-col relative overflow-hidden pt-20">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full bg-primary/[0.03] blur-[120px]" />
           <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-legal-gold/[0.04] blur-[100px]" />
         </div>
 
-        {/* Nav */}
-        <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30 relative">
-          <div className="container mx-auto px-4 flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                <Scale className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
-            </Link>
-            {mode === 'chat' ? (
-              <Button variant="ghost" size="sm" onClick={resetConsultation} className="gap-1.5 text-xs rounded-lg">
-                استشارة جديدة <ArrowLeft className="h-3 w-3" />
-              </Button>
-            ) : (
-              <div className="hidden md:flex items-center gap-1">
-                <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المقالات</Link>
-                <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">الرئيسية <ArrowLeft className="h-3 w-3" /></Link>
-              </div>
-            )}
-            <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
-              {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+        {mode === 'chat' && (
+          <div className="container mx-auto px-4 pt-4 max-w-3xl flex justify-end">
+            <Button variant="ghost" size="sm" onClick={resetConsultation} className="gap-1.5 text-xs rounded-lg">
+              استشارة جديدة <ArrowLeft className="h-3 w-3" />
+            </Button>
           </div>
-        </nav>
+        )}
 
         <div className="container mx-auto px-4 pt-4 max-w-3xl">
           <AutoBreadcrumb />

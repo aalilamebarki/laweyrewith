@@ -17,6 +17,7 @@ import PageTransition from "@/components/PageTransition";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Setup from "./pages/Setup";
+import PublicLayout from "./layouts/PublicLayout";
 
 // Dashboard shell (eager — tiny, needed on first auth redirect)
 import Dashboard from "./pages/Dashboard";
@@ -116,29 +117,33 @@ const AnimatedRoutes = () => {
     <AnimatePresence mode="wait">
       <PageTransition key={location.pathname}>
         <Routes location={location}>
-          {/* Public routes */}
-          <Route path="/" element={<Index />} />
+          {/* Public routes with shared Navbar + Footer */}
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<Index />} />
+            <Route path="/blog" element={<Blog />} />
+            <Route path="/blog/:slug" element={<BlogArticle />} />
+            <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
+            <Route path="/case-tracker" element={<CaseTracker />} />
+            <Route path="/court-map" element={<CourtMap />} />
+            <Route path="/court-map/cour-de-cassation" element={<CourtNaqd />} />
+            <Route path="/court-map/degres-de-juridiction" element={<CourtDegrees />} />
+            <Route path="/court-map/competence-juridictionnelle" element={<CourtJurisdiction />} />
+            <Route path="/court-map/tribunaux-de-commerce" element={<CourtCommercial />} />
+            <Route path="/court-map/tribunaux-administratifs" element={<CourtAdministrative />} />
+            <Route path="/court-map/codes-dossiers-judiciaires" element={<CourtFileCodes />} />
+            <Route path="/court-map/difficultes-entreprise" element={<CourtDifficulties />} />
+            <Route path="/court-map/:courtSlug" element={<CourtDetail />} />
+            <Route path="/ai-consultation" element={<AIConsultation />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/documents" element={<DocumentCenter />} />
+            <Route path="/documents/:id" element={<DocumentDetail />} />
+          </Route>
+
+          {/* Standalone public routes (no shared nav) */}
           <Route path="/auth" element={<Auth />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/blog/:slug" element={<BlogArticle />} />
-          <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
-          <Route path="/case-tracker" element={<CaseTracker />} />
-          <Route path="/court-map" element={<CourtMap />} />
-          <Route path="/court-map/cour-de-cassation" element={<CourtNaqd />} />
-          <Route path="/court-map/degres-de-juridiction" element={<CourtDegrees />} />
-          <Route path="/court-map/competence-juridictionnelle" element={<CourtJurisdiction />} />
-          <Route path="/court-map/tribunaux-de-commerce" element={<CourtCommercial />} />
-          <Route path="/court-map/tribunaux-administratifs" element={<CourtAdministrative />} />
-          <Route path="/court-map/codes-dossiers-judiciaires" element={<CourtFileCodes />} />
-          <Route path="/court-map/difficultes-entreprise" element={<CourtDifficulties />} />
-          <Route path="/court-map/:courtSlug" element={<CourtDetail />} />
-          <Route path="/ai-consultation" element={<AIConsultation />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/documents" element={<DocumentCenter />} />
-          <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/verify/:uuid" element={<VerifyInvoice />} />
           <Route path="/verify-fee/:uuid" element={<VerifyFeeStatement />} />
           <Route path="/verify-request/:sealCode" element={<VerifyRequest />} />

@@ -407,7 +407,6 @@ const BlogArticle = () => {
   const [article, setArticle] = useState<Article | null>(null);
   const [related, setRelated] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
-  const [mobileNav, setMobileNav] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [activeHeading, setActiveHeading] = useState('');
   const [tocOpen, setTocOpen] = useState(true);
@@ -541,77 +540,33 @@ const BlogArticle = () => {
         <motion.div className="h-full bg-gradient-to-l from-legal-gold via-primary to-legal-emerald" style={{ width: progressWidth }} />
       </motion.div>
 
-      <div className={`min-h-screen bg-background transition-all duration-500 ${focusMode ? 'focus-reading' : ''}`} dir="rtl">
+      <div className={`min-h-screen bg-background transition-all duration-500 pt-20 ${focusMode ? 'focus-reading' : ''}`}>
 
-        {/* ═══ STICKY HEADER ═══ */}
-        <header className="sticky top-0 z-50 print:hidden">
-          <nav className="bg-background/80 backdrop-blur-2xl border-b border-border/15">
-            <div className="container mx-auto px-4 flex items-center justify-between h-14">
-              <Link to="/" className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                  <Scale className="h-4 w-4 text-primary-foreground" />
-                </div>
-                <span className="text-sm font-bold text-foreground hidden sm:block">نِـبـراس - الخبير القانوني</span>
-              </Link>
-
-              <div className="hidden md:flex items-center gap-1">
-                <Link to="/blog"><Button variant="ghost" size="sm" className="gap-1.5 text-xs h-8 rounded-lg text-muted-foreground"><ArrowRight className="h-3 w-3" /> المدونة</Button></Link>
-                <Link to="/ai-consultation"><Button variant="ghost" size="sm" className="text-xs h-8 rounded-lg text-muted-foreground">المستشار الذكي</Button></Link>
-                <div className="w-px h-5 bg-border/30 mx-1" />
-                {[
-                  { icon: Printer, tip: 'طباعة', action: () => window.print() },
-                  { icon: Download, tip: 'PDF', action: () => window.print() },
-                  { icon: Bookmark, tip: 'حفظ', action: () => toast.success('تمت الإضافة للمفضلة') },
-                  { icon: Eye, tip: focusMode ? 'إيقاف التركيز' : 'وضع التركيز', action: () => setFocusMode(!focusMode) },
-                  { icon: Share2, tip: 'مشاركة', action: () => shareArticle() },
-                ].map((btn, i) => (
-                  <Tooltip key={i}>
-                    <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" onClick={btn.action}
-                        className={`h-8 w-8 text-muted-foreground hover:text-foreground ${
-                          btn.icon === Eye && focusMode ? 'text-primary bg-primary/10' : ''
-                        }`}>
-                        <btn.icon className="h-3.5 w-3.5" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">{btn.tip}</TooltipContent>
-                  </Tooltip>
-                ))}
-              </div>
-
-              <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
-                {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
+        <div className="border-b border-border/15 bg-background/80 backdrop-blur-xl print:hidden">
+          <div className="container mx-auto px-4 flex items-center justify-between h-10">
+            <div className="flex items-center gap-1">
+              {[
+                { icon: Printer, tip: 'طباعة', action: () => window.print() },
+                { icon: Download, tip: 'PDF', action: () => window.print() },
+                { icon: Bookmark, tip: 'حفظ', action: () => toast.success('تمت الإضافة للمفضلة') },
+                { icon: Eye, tip: focusMode ? 'إيقاف التركيز' : 'وضع التركيز', action: () => setFocusMode(!focusMode) },
+                { icon: Share2, tip: 'مشاركة', action: () => shareArticle() },
+              ].map((btn, i) => (
+                <Tooltip key={i}>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={btn.action}
+                      className={`h-8 w-8 text-muted-foreground hover:text-foreground ${
+                        btn.icon === Eye && focusMode ? 'text-primary bg-primary/10' : ''
+                      }`}>
+                      <btn.icon className="h-3.5 w-3.5" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{btn.tip}</TooltipContent>
+                </Tooltip>
+              ))}
             </div>
-          </nav>
-
-          <AnimatePresence>
-            {mobileNav && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                className="md:hidden bg-background border-b border-border/20 overflow-hidden">
-                <div className="p-4 space-y-2">
-                  <Link to="/blog" className="flex items-center gap-2 p-3 rounded-xl hover:bg-accent text-sm" onClick={() => setMobileNav(false)}>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" /> المدونة
-                  </Link>
-                  <Link to="/ai-consultation" className="flex items-center gap-2 p-3 rounded-xl hover:bg-accent text-sm" onClick={() => setMobileNav(false)}>
-                    <Sparkles className="h-4 w-4 text-muted-foreground" /> المستشار الذكي
-                  </Link>
-                  <div className="grid grid-cols-5 gap-2 pt-3 border-t border-border/20">
-                    {[
-                      { icon: Printer, action: () => window.print() },
-                      { icon: Download, action: () => window.print() },
-                      { icon: Bookmark, action: () => toast.success('تمت الإضافة') },
-                      { icon: Eye, action: () => setFocusMode(!focusMode) },
-                      { icon: Share2, action: () => shareArticle() },
-                    ].map((b, i) => (
-                      <Button key={i} variant="outline" size="sm" onClick={b.action} className="h-10 rounded-xl"><b.icon className="h-4 w-4" /></Button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </header>
+          </div>
+        </div>
 
         {/* ═══ ARTICLE HERO ═══ */}
         <section className="relative overflow-hidden">

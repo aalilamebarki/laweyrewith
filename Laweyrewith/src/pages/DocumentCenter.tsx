@@ -91,7 +91,6 @@ const DocumentCenter = () => {
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('الكل');
   const [previewDoc, setPreviewDoc] = useState<unknown>(null);
-  const [mobileNav, setMobileNav] = useState(false);
 
   useEffect(() => {
     const fetchDocs = async () => {
@@ -132,30 +131,7 @@ const DocumentCenter = () => {
         path="/documents"
       />
 
-      <div className="min-h-screen bg-background" dir="rtl">
-        {/* Nav */}
-        <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
-          <div className="container mx-auto px-4 flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                <Scale className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-bold text-foreground">NIBRAS - Elite Juris</span>
-            </Link>
-            <div className="hidden md:flex items-center gap-1">
-              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
-              <Link to="/documents" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">الوثائق</Link>
-              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المستشار الذكي</Link>
-              <ThemeToggle />
-              <div className="w-px h-5 bg-border mx-1" />
-              <Link to="/auth"><Button size="sm" className="rounded-full px-5 text-xs">تسجيل الدخول</Button></Link>
-            </div>
-            <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
-              {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </nav>
-
+      <div className="min-h-screen bg-background pt-20">
         <div className="container mx-auto px-4 pt-4">
           <AutoBreadcrumb />
         </div>

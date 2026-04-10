@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { motion, useInView } from 'framer-motion';
 import {
-  Scale, Search, Calendar, ArrowLeft, Clock, Menu, X,
+  Scale, Search, Calendar, ArrowLeft, Clock,
   Sparkles, BookOpen, Filter, TrendingUp, Gavel, ScrollText,
   Tag, Eye,
 } from 'lucide-react';
@@ -50,8 +50,6 @@ const Blog = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('الكل');
-  const [mobileNav, setMobileNav] = useState(false);
-
   useEffect(() => {
     const fetchArticles = async () => {
       try {
@@ -95,37 +93,7 @@ const Blog = () => {
         jsonLd={schemaData}
       />
 
-      <div className="min-h-screen bg-background" dir="rtl">
-        {/* ═══ NAV ═══ */}
-        <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
-          <div className="container mx-auto px-4 flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                <Scale className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
-            </Link>
-            <div className="hidden md:flex items-center gap-1">
-              <Link to="/blog" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">المقالات</Link>
-              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المستشار الذكي</Link>
-              <Link to="/legal-fee-calculator" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">الأدوات</Link>
-              <div className="w-px h-5 bg-border mx-1" />
-              <Link to="/auth"><Button size="sm" className="rounded-full px-5 text-xs">دخول</Button></Link>
-            </div>
-            <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
-              {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-          {mobileNav && (
-            <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-              className="md:hidden bg-background/95 backdrop-blur-xl border-b border-border p-4 space-y-2">
-              <Link to="/ai-consultation" className="block px-4 py-3 rounded-xl text-sm hover:bg-accent" onClick={() => setMobileNav(false)}>المستشار الذكي</Link>
-              <Link to="/legal-fee-calculator" className="block px-4 py-3 rounded-xl text-sm hover:bg-accent" onClick={() => setMobileNav(false)}>حاسبة الرسوم</Link>
-              <Link to="/auth" onClick={() => setMobileNav(false)}><Button size="sm" className="w-full mt-2 rounded-full">تسجيل الدخول</Button></Link>
-            </motion.div>
-          )}
-        </nav>
-
+      <div className="min-h-screen bg-background pt-20">
         <div className="container mx-auto px-4 pt-4">
           <AutoBreadcrumb />
         </div>
@@ -398,23 +366,6 @@ const Blog = () => {
           </div>
         </section>
 
-        {/* ═══ FOOTER ═══ */}
-        <footer className="border-t border-border/20 py-8">
-          <div className="container mx-auto px-4 text-center space-y-3">
-            <div className="flex items-center justify-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                <Scale className="h-3.5 w-3.5 text-primary-foreground" />
-              </div>
-              <span className="font-bold text-foreground text-sm">نِـبـراس - الخبير القانوني</span>
-            </div>
-            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-              <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
-              <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
-              <Link to="/legal-fee-calculator" className="hover:text-foreground transition-colors">الأدوات</Link>
-            </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نِـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
-          </div>
-        </footer>
       </div>
     </>
   );

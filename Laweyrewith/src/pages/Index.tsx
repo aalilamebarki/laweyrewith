@@ -1,8 +1,6 @@
 import { lazy, Suspense } from 'react';
-import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import SEOHead from '@/components/SEOHead';
-import { useLanguage } from '@/context/LanguageContext';
 
 const LiveTicker = lazy(() => import('@/components/landing/LiveTicker'));
 const StatsStrip = lazy(() => import('@/components/landing/StatsStrip'));
@@ -12,7 +10,6 @@ const ToolsSection = lazy(() => import('@/components/landing/ToolsSection'));
 const QuotesCarousel = lazy(() => import('@/components/landing/QuotesCarousel'));
 const TrustSection = lazy(() => import('@/components/landing/TrustSection'));
 const CTASection = lazy(() => import('@/components/landing/CTASection'));
-const Footer = lazy(() => import('@/components/landing/Footer'));
 const TeamSectionComponent = lazy(() => import('@/components/TeamSection'));
 
 const organizationLd = {
@@ -30,9 +27,7 @@ const organizationLd = {
   },
 };
 
-const Index = () => {
-  const { lang } = useLanguage();
-  return (
+const Index = () => (
   <>
     <SEOHead
       title="NIBRAS - Elite Juris"
@@ -40,28 +35,19 @@ const Index = () => {
       path="/"
       jsonLd={organizationLd}
     />
-    <div className="min-h-screen flex flex-col bg-background" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-      <Navbar />
-      <main className="flex-1">
-        <HeroSection />
-        <Suspense fallback={null}>
-          <LiveTicker />
-          <StatsStrip />
-          <BentoGrid />
-          <DomainsSection />
-          <ToolsSection />
-          <TeamSectionComponent variant="compact" />
-          <QuotesCarousel />
-          <TrustSection />
-          <CTASection />
-        </Suspense>
-      </main>
-      <Suspense fallback={null}>
-        <Footer />
-      </Suspense>
-    </div>
+    <HeroSection />
+    <Suspense fallback={null}>
+      <LiveTicker />
+      <StatsStrip />
+      <BentoGrid />
+      <DomainsSection />
+      <ToolsSection />
+      <TeamSectionComponent variant="compact" />
+      <QuotesCarousel />
+      <TrustSection />
+      <CTASection />
+    </Suspense>
   </>
-  );
-};
+);
 
 export default Index;

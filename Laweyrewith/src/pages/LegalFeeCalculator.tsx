@@ -33,8 +33,6 @@ const LegalFeeCalculator = () => {
   const [caseType, setCaseType] = useState('');
   const [amount, setAmount] = useState('');
   const [result, setResult] = useState<{ fee: number; details: string } | null>(null);
-  const [mobileNav, setMobileNav] = useState(false);
-
   const calculateFees = () => {
     if (!courtType || !caseType) return;
     const baseAmount = parseFloat(amount) || 0;
@@ -65,30 +63,11 @@ const LegalFeeCalculator = () => {
         path="/legal-fee-calculator"
       />
 
-      <div className="min-h-screen bg-background relative overflow-hidden" dir="rtl">
+      <div className="min-h-screen bg-background relative overflow-hidden pt-20">
         <div className="absolute inset-0">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-legal-emerald/[0.03] blur-[100px]" />
           <div className="absolute bottom-0 right-0 w-[400px] h-[400px] rounded-full bg-legal-gold/[0.04] blur-[80px]" />
         </div>
-
-        <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30 relative">
-          <div className="container mx-auto px-4 flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
-                <Scale className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-bold text-foreground">NIBRAS - Elite Juris</span>
-            </Link>
-            <div className="hidden md:flex items-center gap-1">
-              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المقالات</Link>
-              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المستشار الذكي</Link>
-              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3 w-3" /> الرئيسية</Link>
-            </div>
-            <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
-              {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </nav>
 
         <div className="container mx-auto px-4 pt-4 max-w-2xl">
           <AutoBreadcrumb />
