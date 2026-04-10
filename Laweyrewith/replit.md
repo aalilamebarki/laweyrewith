@@ -316,6 +316,13 @@ warp-cli connect
 - Default language: **Arabic (`ar`)** — stored in `localStorage` under key `app_lang`
 - Translation helper: `const { t, lang } = useLanguage()` — `t('عربي', 'Français')`
 - Always use `useLanguage()` in every component that displays text, toasts, or error messages
+- `index.html` MUST have `lang="ar" dir="rtl"` as the default (Arabic is the default language). The LanguageContext updates these dynamically, but the HTML default ensures correct initial render on mobile.
+
+### Logo Direction Rule (IMPORTANT)
+- All logo links/containers (`<Link>` or `<div>` containing Scale icon + text) MUST have `dir="ltr"` attribute
+- This keeps the visual order: `[⚖️ Scale icon] [نِبراس text]` (icon LEFT of text) regardless of page RTL direction
+- Applies to: `Navbar.tsx`, `Footer.tsx`, `DashboardSidebar.tsx` (both desktop and mobile), `CourtSubpageLayout.tsx`, and any other component with the logo
+- Without `dir="ltr"` on the logo, RTL flex would put the icon on the RIGHT of text, which looks "inverted" to users
 
 ### Direction Rules (RTL/LTR)
 | Context | Arabic (ar) | French (fr) |
