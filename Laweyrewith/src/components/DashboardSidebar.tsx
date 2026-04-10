@@ -5,6 +5,7 @@ import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation, Location } from 'react-router-dom';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
+import { clearLastRoute } from '@/hooks/useLastRoute';
 import { cn } from '@/lib/utils';
 import {
   Scale, LayoutDashboard, Gavel, CalendarDays, Users,
@@ -96,10 +97,14 @@ const settingsItems: MenuItem[] = [
 
 const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolean; onClick?: () => void }) => {
   const { t } = useLanguage();
+  const handleClick = () => {
+    if (item.path === '/dashboard') clearLastRoute();
+    onClick?.();
+  };
   return (
     <Link
       to={item.path}
-      onClick={onClick}
+      onClick={handleClick}
       data-testid={`nav-${item.path.replace('/dashboard/', '').replace('/', '-')}`}
       className={cn(
         'group flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all duration-150 relative',
@@ -199,7 +204,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
   return (
     <div className="flex flex-col h-full">
       <div className="h-16 px-4 flex items-center justify-between border-b border-border/50 shrink-0">
-        <Link to="/dashboard" className="flex items-center gap-3 min-w-0" onClick={onNavigate}>
+        <Link to="/dashboard" className="flex items-center gap-3 min-w-0" onClick={() => { clearLastRoute(); onNavigate?.(); }}>
           <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-md shadow-primary/25">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>
@@ -301,7 +306,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           </SheetContent>
         </Sheet>
 
-        <Link to="/dashboard" className="flex items-center gap-2.5 shrink-0">
+        <Link to="/dashboard" className="flex items-center gap-2.5 shrink-0" onClick={() => clearLastRoute()}>
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shadow-sm">
             <Scale className="h-4 w-4 text-primary-foreground" />
           </div>
