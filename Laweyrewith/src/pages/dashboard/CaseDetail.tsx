@@ -504,7 +504,7 @@ const CaseDetail = () => {
   const displayCaseType = mappedCaseType || caseData.case_type;
 
   return (
-    <div className="space-y-4 md:space-y-5">
+    <div className="space-y-4 md:space-y-5 overflow-x-hidden w-full min-w-0">
 
       {/* ══════════════════════════════════════════
           بطاقة رأس الملف — تصميم احترافي
@@ -595,57 +595,65 @@ const CaseDetail = () => {
         const s = getSessionStatus(nextSession.session_date);
         return (
           <div className={cn(
-            "flex items-center gap-3 p-3 rounded-lg border",
+            "flex items-start gap-2.5 p-3 rounded-lg border",
             s.urgent ? "bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800"
-          )}>
-            <CalendarDays className={cn("h-5 w-5 shrink-0", s.urgent ? "text-orange-600" : "text-emerald-600")} />
+          )} dir="rtl">
+            <CalendarDays className={cn("h-4 w-4 shrink-0 mt-0.5", s.urgent ? "text-orange-600" : "text-emerald-600")} />
             <div className="flex-1 min-w-0">
-              <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
-                الجلسة القادمة — {formatDateFull(nextSession.session_date)}
-                {nextSession.session_time && <> — الساعة <span dir="ltr" className="tabular-nums">{nextSession.session_time}</span></>}
-                {(nextSession as unknown).court_room && <span> — القاعة {(nextSession as unknown).court_room}</span>}
-              </p>
-              {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5">{nextSession.notes}</p>}
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
+                  الجلسة القادمة — {formatDateFull(nextSession.session_date)}
+                </p>
+                <Badge className={cn(s.color, "shrink-0 text-[10px] h-4 px-1.5")}>{s.label}</Badge>
+              </div>
+              {nextSession.session_time && (
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  الساعة <span dir="ltr" className="tabular-nums font-medium">{nextSession.session_time}</span>
+                  {(nextSession as any).court_room && <> — القاعة {(nextSession as any).court_room}</>}
+                </p>
+              )}
+              {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{nextSession.notes}</p>}
             </div>
-            <Badge className={s.color}>{s.label}</Badge>
           </div>
         );
       })()}
 
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList dir="rtl" className="w-full flex h-auto">
-          <TabsTrigger value="info" className="flex-1 text-xs py-2 gap-1">
-            <MapPin className="h-3.5 w-3.5 hidden sm:block" />
-            تفاصيل الملف
-          </TabsTrigger>
-          <TabsTrigger value="parties" className="flex-1 text-xs py-2 gap-1">
-            <Scale className="h-3.5 w-3.5 hidden sm:block" />
-            الأطراف {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
-          </TabsTrigger>
-          {!isNotificationCase && (
-            <TabsTrigger value="sessions" className="flex-1 text-xs py-2 gap-1">
-              <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
-              الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+        <div className="overflow-x-auto -mx-1 px-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <TabsList dir="rtl" className="flex h-auto w-max min-w-full gap-0">
+            <TabsTrigger value="info" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <MapPin className="h-3.5 w-3.5 hidden sm:block" />
+              تفاصيل الملف
             </TabsTrigger>
-          )}
-          <TabsTrigger value="procedures" className="flex-1 text-xs py-2 gap-1">
-            <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-            محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="documents" className="flex-1 text-xs py-2 gap-1 hidden md:flex">
-            <FileText className="h-3.5 w-3.5" />
-            الوثائق {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
-          </TabsTrigger>
-          <TabsTrigger value="requests" className="flex-1 text-xs py-2 gap-1">
-            <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-            الطلبات
-          </TabsTrigger>
-          <TabsTrigger value="vault" className="flex-1 text-xs py-2 gap-1">
-            <Lock className="h-3.5 w-3.5 hidden sm:block" />
-            المخزن
-          </TabsTrigger>
-        </TabsList>
+            <TabsTrigger value="parties" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <Scale className="h-3.5 w-3.5 hidden sm:block" />
+              الأطراف {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
+            </TabsTrigger>
+            {!isNotificationCase && (
+              <TabsTrigger value="sessions" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+                <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
+                الجلسات {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="procedures" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
+              محاكم {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
+            </TabsTrigger>
+            <TabsTrigger value="documents" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap hidden md:flex">
+              <FileText className="h-3.5 w-3.5" />
+              الوثائق {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
+            </TabsTrigger>
+            <TabsTrigger value="requests" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
+              الطلبات
+            </TabsTrigger>
+            <TabsTrigger value="vault" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
+              <Lock className="h-3.5 w-3.5 hidden sm:block" />
+              المخزن
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ────────── TAB: تفاصيل ────────── */}
         <TabsContent value="info" className="mt-4 space-y-4">

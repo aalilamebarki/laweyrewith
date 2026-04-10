@@ -50,7 +50,7 @@ const DashboardInner = () => {
       <div className="min-h-screen bg-muted/10 flex" dir="rtl">
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
-        <main className="flex-1 overflow-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col">
 
           <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/50 bg-background/80 backdrop-blur-sm sticky top-0 z-30" dir="rtl">
             <GlobalSearch />
