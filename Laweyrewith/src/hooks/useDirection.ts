@@ -7,7 +7,7 @@ export function useDirection() {
   return {
     dir,
     isRTL,
-    sidebarSide: isRTL ? 'right' : 'left' as 'right' | 'left',
-    sheetSide: isRTL ? 'right' : 'left' as 'right' | 'left',
+    sidebarSide: (isRTL ? 'right' : 'left') as 'right' | 'left',
+    sheetSide: (isRTL ? 'right' : 'left') as 'right' | 'left',
   };
 }
