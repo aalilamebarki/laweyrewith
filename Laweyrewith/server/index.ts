@@ -36,7 +36,7 @@ import licenseAdminRouter from "./routes/licenseAdmin.js";
 import mobileRouter from "./routes/mobile.js";
 import customTemplatesRouter from "./routes/customTemplates.js";
 import vaultRouter from "./routes/vault.js";
-import { runSessionReminders } from "./lib/sessionReminders.js";
+import { runSessionReminders, runFridaySessionAudit } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
 import {
@@ -293,12 +293,34 @@ const server = app.listen(PORT, () => {
     setInterval(runStaleResync, RESYNC_STALE_INTERVAL_MS);
   }, 60 * 1000); // بعد 60 ثانية من الإقلاع
 
+  // ─── مراجعة الجمعة: فحص الملفات التي لا جلسة قادمة لها (كل 5 دقائق، تعمل فعلاً فقط الجمعة 14:00–14:55) ──
+  const FRIDAY_AUDIT_INTERVAL_MS = 5 * 60 * 1000;
+  const runFridayAudit = async () => {
+    try {
+      const result = await runFridaySessionAudit();
+      if (result.checked > 0) {
+        console.log(
+          `[friday-audit] فحص ${result.checked} ملف | ` +
+          `${result.notified} إشعار "جلسة قادمة مفقودة" | ` +
+          `${result.requeued} إعادة مزامنة | ` +
+          `${result.skipped} طبيعي`
+        );
+      }
+    } catch (e: any) {
+      console.warn("[friday-audit] خطأ:", e.message);
+    }
+  };
+  setTimeout(() => {
+    runFridayAudit();
+    setInterval(runFridayAudit, FRIDAY_AUDIT_INTERVAL_MS);
+  }, 5 * 60 * 1000); // بعد 5 دقائق من الإقلاع
+
   // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMahakimSyncHours();
   console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
   console.log(`ساعات عمل محاكم: 06:00 – 19:00 الاثنين–الجمعة (بتوقيت المغرب)`);
-  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | إعادة مزامنة قديمة كل 15د | تذكيرات كل 30د`);
+  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | إعادة مزامنة قديمة كل 15د | تذكيرات كل 30د | مراجعة الجمعة 14:00م`);
   console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل"}`);
 });
 
