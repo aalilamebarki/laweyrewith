@@ -286,18 +286,22 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
 const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isRTL = lang === 'ar';
 
   return (
     <>
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background border-b border-border/40 flex items-center px-4 gap-3" dir="ltr">
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background border-b border-border/40 flex items-center px-4 gap-3">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" data-testid="mobile-menu-btn">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[272px] bg-background border-r border-border/40">
+          <SheetContent
+            side={isRTL ? 'right' : 'left'}
+            className={cn('p-0 w-[272px] bg-background', isRTL ? 'border-l border-border/40' : 'border-r border-border/40')}
+          >
             <SidebarContent onNavigate={() => setOpen(false)} syncIndicator={syncIndicator} />
           </SheetContent>
         </Sheet>
@@ -331,7 +335,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
         </div>
       </div>
 
-      <aside className="hidden lg:flex w-60 bg-background border-r border-border/30 flex-col h-screen sticky top-0 shrink-0">
+      <aside className={cn('hidden lg:flex w-60 bg-background flex-col h-screen sticky top-0 shrink-0', isRTL ? 'border-l border-border/30' : 'border-r border-border/30')}>
         <SidebarContent syncIndicator={syncIndicator} />
       </aside>
 

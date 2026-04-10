@@ -206,7 +206,7 @@ const App = () => {
   }, []);
 
   return (
-  <div dir="ltr" lang="fr" className="min-h-screen">
+  <div className="min-h-screen">
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>

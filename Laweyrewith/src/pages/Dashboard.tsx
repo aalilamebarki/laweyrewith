@@ -46,12 +46,12 @@ const DashboardInner = () => {
         <title>{role === 'client' ? 'Espace Client' : 'Tableau de bord'} — NIBRAS - Elite Juris</title>
       </Helmet>
 
-      <div className="min-h-screen bg-background flex" dir="ltr">
+      <div className="min-h-screen bg-background flex">
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
         <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-muted/30">
 
-          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30" dir="ltr">
+          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30">
             <GlobalSearch />
           </div>
 
