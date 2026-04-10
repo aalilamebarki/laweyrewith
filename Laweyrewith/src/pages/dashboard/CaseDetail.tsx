@@ -19,8 +19,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import {
   ArrowRight, FileText, User, Scale, MapPin, ClipboardList, CalendarDays,
   Plus, Pencil, Trash2, Check, X, Clock, AlertCircle, ChevronDown, ChevronUp,
-  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search
+  Gavel, RefreshCw, Phone, Building2, ChevronsUpDown, UserX, ArrowLeftRight, Loader2, Search, Lock
 } from 'lucide-react';
+import DigitalVault from '@/components/cases/DigitalVault';
 import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -640,6 +641,10 @@ const CaseDetail = () => {
             <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
             الطلبات
           </TabsTrigger>
+          <TabsTrigger value="vault" className="flex-1 text-xs py-2 gap-1">
+            <Lock className="h-3.5 w-3.5 hidden sm:block" />
+            المخزن
+          </TabsTrigger>
         </TabsList>
 
         {/* ────────── TAB: تفاصيل ────────── */}
@@ -1167,6 +1172,15 @@ const CaseDetail = () => {
           <Card>
             <CardContent className="p-4">
               <CaseRequestsTab caseId={id!} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ────────── TAB: المخزن الرقمي ────────── */}
+        <TabsContent value="vault" className="mt-4">
+          <Card>
+            <CardContent className="p-4">
+              <DigitalVault caseId={id!} caseNumber={(caseData as any)?.case_number} />
             </CardContent>
           </Card>
         </TabsContent>

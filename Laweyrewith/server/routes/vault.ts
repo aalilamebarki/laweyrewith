@@ -1,0 +1,195 @@
+import { Router, Request, Response } from "express";
+import multer from "multer";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import crypto from "crypto";
+import { requireAuth } from "../middleware/auth.js";
+import { dbQuery, dbSelectOne } from "../lib/neonDb.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const VAULT_ROOT = path.resolve(__dirname, "../../uploads/vault");
+fs.mkdirSync(VAULT_ROOT, { recursive: true });
+
+const ALLOWED_ROLES = new Set(["director", "partner", "clerk", "trainee", "procedures_clerk", "accountant"]);
+
+function requireVaultAccess(req: Request, res: Response, next: () => void) {
+  const role = req.user?.role;
+  if (!role || !ALLOWED_ROLES.has(role)) {
+    res.status(403).json({ error: "غير مصرح" });
+    return;
+  }
+  next();
+}
+
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, VAULT_ROOT);
+  },
+  filename: (_req, file, cb) => {
+    const safeName = file.originalname.replace(/[^a-zA-Z0-9._\u0600-\u06FF-]/g, "_");
+    const unique = `${Date.now()}-${safeName}`;
+    cb(null, unique);
+  },
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = ["image/jpeg", "image/png", "application/pdf"];
+    if (allowed.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error("نوع الملف غير مسموح به. يُقبل فقط: PDF, JPG, PNG"));
+    }
+  },
+});
+
+const router = Router();
+
+router.post(
+  "/cases/:caseId/vault",
+  requireAuth,
+  requireVaultAccess,
+  upload.single("file"),
+  async (req: Request, res: Response) => {
+    const file = (req as any).file;
+    if (!file) {
+      return res.status(400).json({ error: "لم يتم رفع أي ملف" });
+    }
+
+    const { caseId } = req.params;
+    const { title, category, ocr_text } = req.body;
+    const userId = req.user!.userId;
+    const officeId = req.user!.officeId;
+
+    if (!title?.trim()) {
+      fs.unlinkSync(file.path);
+      return res.status(400).json({ error: "عنوان الوثيقة مطلوب" });
+    }
+
+    const securityId = crypto.randomBytes(12).toString("hex").toUpperCase();
+    const filePath = `vault/${file.filename}`;
+
+    try {
+      const { rows } = await dbQuery(
+        `INSERT INTO vault_documents
+           (case_id, office_id, uploaded_by, title, category, file_name, file_path, file_type, file_size, ocr_text, security_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         RETURNING *`,
+        [
+          caseId,
+          officeId,
+          userId,
+          title.trim(),
+          category?.trim() || "عام",
+          file.originalname,
+          filePath,
+          file.mimetype,
+          file.size,
+          ocr_text?.trim() || null,
+          securityId,
+        ]
+      );
+      res.json({ data: rows[0] });
+    } catch (err: any) {
+      fs.unlinkSync(file.path);
+      console.error("[vault] upload error:", err.message);
+      res.status(500).json({ error: "خطأ في حفظ الوثيقة" });
+    }
+  }
+);
+
+router.get(
+  "/cases/:caseId/vault",
+  requireAuth,
+  requireVaultAccess,
+  async (req: Request, res: Response) => {
+    const { caseId } = req.params;
+    const officeId = req.user!.officeId;
+
+    try {
+      const { rows } = await dbQuery(
+        `SELECT vd.*, p.full_name as uploader_name
+         FROM vault_documents vd
+         LEFT JOIN profiles p ON p.user_id = vd.uploaded_by
+         WHERE vd.case_id = $1 AND ($2::uuid IS NULL OR vd.office_id = $2)
+         ORDER BY vd.created_at DESC`,
+        [caseId, officeId]
+      );
+      res.json({ data: rows });
+    } catch (err: any) {
+      console.error("[vault] list error:", err.message);
+      res.status(500).json({ error: "خطأ في جلب الوثائق" });
+    }
+  }
+);
+
+router.get(
+  "/vault/preview/:filename",
+  requireAuth,
+  requireVaultAccess,
+  async (req: Request, res: Response) => {
+    const { filename } = req.params;
+    const officeId = req.user!.officeId;
+
+    const safeFilename = path.basename(filename);
+    const filePath = path.resolve(VAULT_ROOT, safeFilename);
+
+    if (!filePath.startsWith(VAULT_ROOT)) {
+      return res.status(400).json({ error: "مسار غير صالح" });
+    }
+
+    const doc = await dbSelectOne(
+      `SELECT file_type FROM vault_documents WHERE file_path = $1 AND ($2::uuid IS NULL OR office_id = $2)`,
+      [`vault/${safeFilename}`, officeId]
+    );
+
+    if (!doc) {
+      return res.status(403).json({ error: "غير مصرح بالوصول" });
+    }
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: "الملف غير موجود" });
+    }
+
+    res.setHeader("Content-Type", doc.file_type || "application/octet-stream");
+    res.setHeader("Content-Disposition", "inline");
+    res.sendFile(filePath);
+  }
+);
+
+router.delete(
+  "/vault/:id",
+  requireAuth,
+  requireVaultAccess,
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const officeId = req.user!.officeId;
+
+    try {
+      const doc = await dbSelectOne(
+        `SELECT * FROM vault_documents WHERE id=$1 AND ($2::uuid IS NULL OR office_id=$2)`,
+        [id, officeId]
+      );
+
+      if (!doc) {
+        return res.status(404).json({ error: "الوثيقة غير موجودة" });
+      }
+
+      const filePath = path.resolve(VAULT_ROOT, path.basename(doc.file_path));
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+
+      await dbQuery(`DELETE FROM vault_documents WHERE id=$1`, [id]);
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error("[vault] delete error:", err.message);
+      res.status(500).json({ error: "خطأ في حذف الوثيقة" });
+    }
+  }
+);
+
+export default router;

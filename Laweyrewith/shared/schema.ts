@@ -594,6 +594,23 @@ export interface TaskAutomationRule {
   updated_at: string | null;
 }
 
+export interface VaultDocument {
+  id: string;
+  case_id: string;
+  office_id: string | null;
+  uploaded_by: string;
+  uploader_name: string | null;
+  title: string;
+  category: string;
+  file_name: string;
+  file_path: string;
+  file_type: string;
+  file_size: number | null;
+  ocr_text: string | null;
+  security_id: string;
+  created_at: string | null;
+}
+
 export interface CustomRequestTemplate {
   id: string;
   user_id: string;
