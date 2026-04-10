@@ -4,6 +4,7 @@ import { getAuthToken } from '@/lib/authClient';
 import { cn } from '@/lib/utils';
 import { Search, Gavel, Users, CalendarDays, FileSignature, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CaseResult {
   id: string;
@@ -66,16 +67,23 @@ function stripDiacritics(text: string): string {
 const DEBOUNCE_MS = 300;
 const MIN_QUERY_LEN = 2;
 
-const docTypeLabel: Record<string, string> = {
-  memo: 'Mémo',
-  letter: 'Lettre',
-  contract: 'Contrat',
-  power_of_attorney: 'Procuration',
-  pleading: 'Plaidoirie',
-  defense: 'Défense',
+const DOC_TYPE_KEYS = ['memo', 'letter', 'contract', 'power_of_attorney', 'pleading', 'defense'] as const;
+type DocTypeKey = typeof DOC_TYPE_KEYS[number];
+const DOC_TYPE_TRANSLATION_KEYS: Record<DocTypeKey, string> = {
+  memo: 'search.docType.memo',
+  letter: 'search.docType.letter',
+  contract: 'search.docType.contract',
+  power_of_attorney: 'search.docType.power_of_attorney',
+  pleading: 'search.docType.pleading',
+  defense: 'search.docType.defense',
 };
 
+function isDocTypeKey(v: string): v is DocTypeKey {
+  return (DOC_TYPE_KEYS as readonly string[]).includes(v);
+}
+
 const GlobalSearch = () => {
+  const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -220,21 +228,21 @@ const GlobalSearch = () => {
     id: d.id,
     caseId: d.case_id ?? undefined,
     title: d.title,
-    subtitle: docTypeLabel[d.doc_type] ?? d.doc_type,
+    subtitle: isDocTypeKey(d.doc_type) ? t(DOC_TYPE_TRANSLATION_KEYS[d.doc_type]) : d.doc_type,
   }));
 
   const groups: ResultGroup[] = [
     ...(caseDisplayResults.length > 0
-      ? [{ label: 'Dossiers', icon: Gavel, results: caseDisplayResults }]
+      ? [{ label: t('search.group.cases'), icon: Gavel, results: caseDisplayResults }]
       : []),
     ...(clientDisplayResults.length > 0
-      ? [{ label: 'Clients', icon: Users, results: clientDisplayResults }]
+      ? [{ label: t('search.group.clients'), icon: Users, results: clientDisplayResults }]
       : []),
     ...(sessionDisplayResults.length > 0
-      ? [{ label: 'Audiences', icon: CalendarDays, results: sessionDisplayResults }]
+      ? [{ label: t('search.group.sessions'), icon: CalendarDays, results: sessionDisplayResults }]
       : []),
     ...(documentDisplayResults.length > 0
-      ? [{ label: 'Documents', icon: FileSignature, results: documentDisplayResults }]
+      ? [{ label: t('search.group.documents'), icon: FileSignature, results: documentDisplayResults }]
       : []),
   ];
 
@@ -250,9 +258,9 @@ const GlobalSearch = () => {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-sm" dir="ltr">
+    <div ref={containerRef} className="relative w-full max-w-sm">
       <div className="relative flex items-center">
-        <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search className="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <Input
           ref={inputRef}
           type="search"
@@ -264,18 +272,18 @@ const GlobalSearch = () => {
           onFocus={() => {
             if (query.length >= MIN_QUERY_LEN) setOpen(true);
           }}
-          placeholder="Rechercher dossiers, clients, audiences..."
-          className="h-8 text-xs pl-8 pr-7 bg-muted/60 border-border/50 placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 w-full"
+          placeholder={t('search.placeholder')}
+          className="h-8 text-xs ps-8 pe-7 bg-muted/60 border-border/50 placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 w-full"
           autoComplete="off"
         />
         {loading && (
-          <Loader2 className="absolute right-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
+          <Loader2 className="absolute end-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
         )}
         {!loading && query.length > 0 && (
           <button
             onClick={clearSearch}
-            className="absolute right-2 h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="Effacer la recherche"
+            className="absolute end-2 h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label={t('search.clear')}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -285,25 +293,24 @@ const GlobalSearch = () => {
       {showDropdown && (
         <div
           className={cn(
-            'absolute top-full mt-1.5 left-0 w-full min-w-[340px] z-50',
+            'absolute top-full mt-1.5 start-0 w-full min-w-[340px] z-50',
             'rounded-xl border border-border bg-popover shadow-lg shadow-black/10',
-            'text-left overflow-hidden'
+            'text-start overflow-hidden'
           )}
-          dir="ltr"
         >
           {loading && !hasResults && (
             <div className="py-8 flex flex-col items-center gap-2 text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-xs">Recherche en cours...</span>
+              <span className="text-xs">{t('search.loading')}</span>
             </div>
           )}
 
           {isEmpty && (
             <div className="py-8 flex flex-col items-center gap-2 text-center px-4">
               <Search className="h-8 w-8 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-foreground">Aucun résultat</p>
+              <p className="text-sm font-medium text-foreground">{t('search.noResults')}</p>
               <p className="text-xs text-muted-foreground">
-                Aucun résultat pour "{query}", essayez d'autres termes
+                {t('search.noResultsFor')} "{query}"{t('search.tryOther')}
               </p>
             </div>
           )}
@@ -325,7 +332,7 @@ const GlobalSearch = () => {
                       <button
                         key={`${result.type}-${result.id}`}
                         onClick={() => handleSelect(result)}
-                        className="w-full flex items-start gap-3 px-3 py-2 hover:bg-accent transition-colors text-left"
+                        className="w-full flex items-start gap-3 px-3 py-2 hover:bg-accent transition-colors text-start"
                       >
                         <div className="h-7 w-7 rounded-md bg-muted flex items-center justify-center shrink-0 mt-0.5">
                           <Icon className="h-3.5 w-3.5 text-muted-foreground" />

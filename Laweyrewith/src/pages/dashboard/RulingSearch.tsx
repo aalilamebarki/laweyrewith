@@ -126,7 +126,7 @@ export default function RulingSearch() {
   }, [consultQuery]);
 
   return (
-    <div className="space-y-6 p-6" dir="ltr">
+    <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -377,7 +377,7 @@ export default function RulingSearch() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="prose prose-sm max-w-none whitespace-pre-wrap leading-relaxed text-left">
+                <div className="prose prose-sm max-w-none whitespace-pre-wrap leading-relaxed text-start">
                   {consultResponse}
                 </div>
               </CardContent>

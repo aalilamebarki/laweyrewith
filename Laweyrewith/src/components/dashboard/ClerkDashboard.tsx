@@ -206,14 +206,14 @@ const ClerkDashboard = () => {
   ];
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
 
       <div className="grid grid-cols-3 gap-3">
         {statCards.map((stat, i) => (
           <button
             key={i}
             className={cn(
-              'group text-left p-4 rounded-2xl border cursor-pointer transition-all duration-200',
+              'group text-start p-4 rounded-2xl border cursor-pointer transition-all duration-200',
               'hover:shadow-md hover:-translate-y-0.5 active:scale-[0.99]',
               stat.bgCls, stat.borderCls,
               stat.urgent && 'ring-2 ring-orange-500/30',
@@ -256,7 +256,7 @@ const ClerkDashboard = () => {
               <div className="h-7 w-7 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0">
                 <action.icon className={cn('h-3.5 w-3.5', action.cls)} />
               </div>
-              <div className="text-left">
+              <div className="text-start">
                 <p className="text-xs font-semibold text-foreground leading-none">{action.label}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">{action.desc}</p>
               </div>

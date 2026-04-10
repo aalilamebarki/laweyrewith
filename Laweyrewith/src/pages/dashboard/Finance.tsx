@@ -51,7 +51,7 @@ const Finance = () => {
   const taxRate = stats.totalHT > 0 ? ((stats.totalTax / stats.totalHT) * 100).toFixed(0) : '0';
 
   return (
-    <div className="space-y-5" dir="ltr">
+    <div className="space-y-5">
 
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -225,16 +225,16 @@ const Finance = () => {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-left text-xs font-semibold w-10">#</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">N° séquentiel</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">Type</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">Client</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">Libellé</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">HT</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">TVA</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">TTC</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">Paiement</TableHead>
-                    <TableHead className="text-left text-xs font-semibold">Date</TableHead>
+                    <TableHead className="text-start text-xs font-semibold w-10">#</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">N° séquentiel</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">Type</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">Client</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">Libellé</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">HT</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">TVA</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">TTC</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">Paiement</TableHead>
+                    <TableHead className="text-start text-xs font-semibold">Date</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -256,13 +256,13 @@ const Finance = () => {
                         <TableCell className="text-xs py-2.5 max-w-[140px]">
                           <p className="truncate text-muted-foreground">{entry.description || '—'}</p>
                         </TableCell>
-                        <TableCell className="text-xs py-2.5 text-left" dir="ltr">
+                        <TableCell className="text-xs py-2.5 text-start" dir="ltr">
                           {fmtMoney(Number(entry.amount_ht))}
                         </TableCell>
-                        <TableCell className="text-xs py-2.5 text-left text-orange-600 dark:text-orange-400" dir="ltr">
+                        <TableCell className="text-xs py-2.5 text-start text-orange-600 dark:text-orange-400" dir="ltr">
                           {fmtMoney(Number(entry.tax_amount))}
                         </TableCell>
-                        <TableCell className="py-2.5 text-left">
+                        <TableCell className="py-2.5 text-start">
                           <p className="text-sm font-extrabold text-foreground" dir="ltr">{fmtMoney(Number(entry.amount_ttc))}</p>
                         </TableCell>
                         <TableCell className="py-2.5">

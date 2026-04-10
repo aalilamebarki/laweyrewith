@@ -716,7 +716,7 @@ const Letterheads = () => {
       )}
 
       <Dialog open={!!structurePreview} onOpenChange={(open) => { if (!open) setStructurePreview(null); }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col" dir="ltr">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-sm font-bold">
               <Scan className="h-4 w-4 text-primary" />

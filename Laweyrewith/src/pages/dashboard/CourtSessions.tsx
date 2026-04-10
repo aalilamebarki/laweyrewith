@@ -287,17 +287,17 @@ const CourtSessions = () => {
         <Table className="min-w-[960px]">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-left">Date</TableHead>
-                <TableHead className="text-left">Heure</TableHead>
-                <TableHead className="text-left">Salle</TableHead>
-                <TableHead className="text-left">Client</TableHead>
-                <TableHead className="text-left">Partie adverse</TableHead>
-                <TableHead className="text-left">N° de dossier</TableHead>
-                <TableHead className="text-left">Tribunal</TableHead>
-                <TableHead className="text-left">Action requise</TableHead>
-                <TableHead className="text-left">Notes</TableHead>
-                <TableHead className="text-left">Statut</TableHead>
-                <TableHead className="text-left w-[80px]">Actions</TableHead>
+                <TableHead className="text-start">Date</TableHead>
+                <TableHead className="text-start">Heure</TableHead>
+                <TableHead className="text-start">Salle</TableHead>
+                <TableHead className="text-start">Client</TableHead>
+                <TableHead className="text-start">Partie adverse</TableHead>
+                <TableHead className="text-start">N° de dossier</TableHead>
+                <TableHead className="text-start">Tribunal</TableHead>
+                <TableHead className="text-start">Action requise</TableHead>
+                <TableHead className="text-start">Notes</TableHead>
+                <TableHead className="text-start">Statut</TableHead>
+                <TableHead className="text-start w-[80px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

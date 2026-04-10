@@ -207,14 +207,14 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
   ];
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((stat, i) => (
           <button
             key={i}
             className={cn(
-              'text-left p-4 rounded-xl bg-background border border-border/40 cursor-pointer transition-all duration-200',
+              'text-start p-4 rounded-xl bg-background border border-border/40 cursor-pointer transition-all duration-200',
               'hover:border-border hover:shadow-sm',
               stat.warn && (stat.value ?? 0) > 0 && 'border-amber-200 dark:border-amber-800',
             )}

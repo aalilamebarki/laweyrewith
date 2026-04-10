@@ -105,7 +105,7 @@ const AccountantDashboard = () => {
   ];
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
       <FinancialSummaryWidget />
 
       <div>
@@ -120,7 +120,7 @@ const AccountantDashboard = () => {
               <div className="h-7 w-7 rounded-lg bg-muted group-hover:bg-background flex items-center justify-center transition-colors shrink-0">
                 <action.icon className={cn('h-3.5 w-3.5', action.cls)} />
               </div>
-              <div className="text-left">
+              <div className="text-start">
                 <p className="text-xs font-semibold text-foreground leading-none">{action.label}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-none">{action.desc}</p>
               </div>

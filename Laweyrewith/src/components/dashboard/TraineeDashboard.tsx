@@ -103,7 +103,7 @@ const TraineeDashboard = () => {
   };
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
 
       <div className="grid grid-cols-3 gap-3">
         <div

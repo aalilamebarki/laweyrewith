@@ -300,7 +300,7 @@ export default function AISettings() {
                   key={p.id}
                   type="button"
                   onClick={() => { setSelectedProvider(p.id); setTestResult(null); }}
-                  className={`p-4 rounded-lg border-2 text-left transition-all ${
+                  className={`p-4 rounded-lg border-2 text-start transition-all ${
                     selectedProvider === p.id
                       ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                       : 'border-muted hover:border-primary/40'

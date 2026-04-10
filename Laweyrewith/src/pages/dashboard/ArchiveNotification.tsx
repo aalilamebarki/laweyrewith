@@ -4,15 +4,17 @@ import { Search, Bell } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import ArchiveCaseTable from '@/components/archive/ArchiveCaseTable';
 import { useArchiveCases, useArchiveStats } from '@/hooks/useArchive';
+import { useLanguage } from '@/context/LanguageContext';
 
 const ArchiveNotification = () => {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchInput), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   useEffect(() => { setPage(1); }, [debouncedSearch]);
@@ -28,17 +30,17 @@ const ArchiveNotification = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title="Dossiers de notification"
-        subtitle={`Procédures de notification et convocations${stats?.notification_count ? ` — ${stats.notification_count} dossier(s)` : ''}`}
+        title={t('archivePage.notificationTitle')}
+        subtitle={`${t('archivePage.notificationSubtitle')}${stats?.notification_count ? ` — ${stats.notification_count} ${t('archivePage.cases')}` : ''}`}
         icon={<Bell className="h-5 w-5" />}
         actions={
           <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Rechercher par nom ou numéro..."
+              placeholder={t('archivePage.search')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-9 h-9 text-sm"
+              className="ps-9 h-9 text-sm"
             />
           </div>
         }
@@ -52,7 +54,7 @@ const ArchiveNotification = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
-        emptyMessage="Aucun dossier de notification pour le moment"
+        emptyMessage={t('archivePage.emptyNotification')}
         emptyIcon={<Bell className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>

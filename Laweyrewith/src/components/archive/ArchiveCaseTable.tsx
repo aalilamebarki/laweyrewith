@@ -17,6 +17,7 @@ import { useArchiveCase, useUnarchiveCase, type CaseCategory } from '@/hooks/use
 import { formatDateShort } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CaseRow {
   id: string;
@@ -48,18 +49,20 @@ interface ArchiveCaseTableProps {
   emptyIcon: React.ReactNode;
 }
 
-const statusMap: Record<string, { label: string; cls: string }> = {
-  active:   { label: 'Actif',     cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800' },
-  closed:   { label: 'Clôturé',    cls: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700' },
-  pending:  { label: 'En attente',    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800' },
-  appealed: { label: 'Appel', cls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800' },
-  archived: { label: 'Archivé',  cls: 'bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800/40 dark:text-neutral-400 dark:border-neutral-700' },
+const STATUS_CLS: Record<string, string> = {
+  active:   'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800',
+  closed:   'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700',
+  pending:  'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800',
+  appealed: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800',
+  archived: 'bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800/40 dark:text-neutral-400 dark:border-neutral-700',
 };
 
-const categoryLabels: Record<string, string> = {
-  primary: 'Première instance',
-  notification: 'Notification',
-  execution: 'Exécution',
+const STATUS_KEYS: Record<string, string> = {
+  active: 'status.active',
+  closed: 'status.closed',
+  pending: 'status.pending',
+  appealed: 'status.appealed',
+  archived: 'status.archived',
 };
 
 const ArchiveCaseTable = ({
@@ -68,6 +71,7 @@ const ArchiveCaseTable = ({
   showArchiveRef = false, emptyMessage, emptyIcon,
 }: ArchiveCaseTableProps) => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const archiveMutation = useArchiveCase();
   const unarchiveMutation = useUnarchiveCase();
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -82,7 +86,7 @@ const ArchiveCaseTable = ({
 
   const copyRef = (ref: string) => {
     navigator.clipboard.writeText(ref);
-    toast.success('Référence copiée');
+    toast.success(t('archive.refCopied'));
   };
 
   if (loading) {
@@ -108,20 +112,22 @@ const ArchiveCaseTable = ({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent border-border/40">
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground w-[180px]">Dossier</TableHead>
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground">Client</TableHead>
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden md:table-cell">Tribunal</TableHead>
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden md:table-cell">Partie adverse</TableHead>
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden sm:table-cell">Statut</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground w-[180px]">{t('archive.case')}</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground">{t('archive.client')}</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden md:table-cell">{t('archive.court')}</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden md:table-cell">{t('archive.opposingParty')}</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden sm:table-cell">{t('archive.status')}</TableHead>
               {showArchiveRef && (
-                <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden lg:table-cell">Réf. archive</TableHead>
+                <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden lg:table-cell">{t('archive.archiveRef')}</TableHead>
               )}
-              <TableHead className="text-left text-xs font-semibold text-muted-foreground w-[60px]"></TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {cases.map((c, i) => {
-              const s = statusMap[c.status] ?? { label: c.status, cls: 'bg-muted text-muted-foreground border-border' };
+              const statusKey = STATUS_KEYS[c.status];
+              const statusLabel = statusKey ? t(statusKey) : c.status;
+              const statusCls = STATUS_CLS[c.status] ?? 'bg-muted text-muted-foreground border-border';
               return (
                 <TableRow
                   key={c.id}
@@ -150,8 +156,8 @@ const ArchiveCaseTable = ({
                     <span className="text-sm text-muted-foreground truncate max-w-[120px] block">{c.opposing_party ?? '—'}</span>
                   </TableCell>
                   <TableCell className="py-3 hidden sm:table-cell">
-                    <Badge variant="outline" className={cn('text-[10px] font-medium border', s.cls)}>
-                      {s.label}
+                    <Badge variant="outline" className={cn('text-[10px] font-medium border', statusCls)}>
+                      {statusLabel}
                     </Badge>
                   </TableCell>
                   {showArchiveRef && (
@@ -176,8 +182,8 @@ const ArchiveCaseTable = ({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="w-48">
                         <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}>
-                          <FolderOpen className="h-4 w-4 mr-2" />
-                          Ouvrir le dossier
+                          <FolderOpen className="h-4 w-4 me-2" />
+                          {t('archive.openCase')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {showArchiveButton && (
@@ -189,8 +195,8 @@ const ArchiveCaseTable = ({
                             }}
                             className="text-amber-600"
                           >
-                            <Archive className="h-4 w-4 mr-2" />
-                            Envoyer aux archives
+                            <Archive className="h-4 w-4 me-2" />
+                            {t('archive.sendToArchive')}
                           </DropdownMenuItem>
                         )}
                         {showUnarchiveButton && (
@@ -202,8 +208,8 @@ const ArchiveCaseTable = ({
                             }}
                             className="text-blue-600"
                           >
-                            <ArchiveRestore className="h-4 w-4 mr-2" />
-                            Désarchiver
+                            <ArchiveRestore className="h-4 w-4 me-2" />
+                            {t('archive.unarchive')}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -223,25 +229,23 @@ const ArchiveCaseTable = ({
       )}
 
       <div className="text-xs text-muted-foreground mt-2">
-        Total : {totalCount} dossier(s)
+        {t('archive.totalCases').replace('{count}', String(totalCount))}
       </div>
 
       <AlertDialog open={!!confirmId} onOpenChange={(v) => !v && setConfirmId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmType === 'archive' ? "Confirmer l'archivage" : "Confirmer le désarchivage"}
+              {confirmType === 'archive' ? t('archive.confirmArchive') : t('archive.confirmUnarchive')}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirmType === 'archive'
-                ? "Ce dossier sera transféré aux archives centrales et une référence d'archivage unique sera générée. Vous pourrez le restaurer ultérieurement."
-                : 'Ce dossier sera restauré des archives vers la liste des dossiers actifs.'}
+              {confirmType === 'archive' ? t('archive.archiveDesc') : t('archive.unarchiveDesc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t('archive.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirm}>
-              {confirmType === 'archive' ? 'Archiver' : 'Restaurer'}
+              {confirmType === 'archive' ? t('archive.archiveAction') : t('archive.restoreAction')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

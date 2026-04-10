@@ -87,7 +87,7 @@ const SEOHead = ({
       <meta name="twitter:site" content="@mohamatazakia" />
 
       {/* ── Language & Alternates ── */}
-      <html lang="fr" dir="ltr" />
+      {/* lang and dir are set dynamically by LanguageContext */}
       <link rel="alternate" hrefLang="fr" href={canonicalUrl} />
       <link rel="alternate" hrefLang="ar-MA" href={canonicalUrl} />
       <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />

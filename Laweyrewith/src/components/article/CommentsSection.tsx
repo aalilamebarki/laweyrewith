@@ -222,7 +222,6 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
                       onChange={e => setReplyContent(e.target.value)}
                       placeholder="Écrivez votre réponse..."
                       className="flex-1 min-h-[60px] rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
-                      dir="ltr"
                     />
                     <Button
                       onClick={() => handleSubmit(comment.id)}
@@ -277,7 +276,6 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
             onChange={e => setNewComment(e.target.value)}
             placeholder="Partagez votre avis ou votre question juridique..."
             className="w-full min-h-[90px] rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
-            dir="ltr"
           />
           <div className="flex items-center justify-between mt-3">
             <p className="text-[10px] text-muted-foreground">Les commentaires sont soumis à modération</p>

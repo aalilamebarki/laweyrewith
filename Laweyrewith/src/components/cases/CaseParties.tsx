@@ -1196,7 +1196,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
 
       {/* ══ حوار إضافة / تعديل طرف ══ */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingParty ? 'تعديل بيانات الطرف' : 'إضافة طرف جديد'}</DialogTitle>
           </DialogHeader>
@@ -1316,7 +1316,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
 
       {/* ══ حوار تعيين الموكل ══ */}
       <Dialog open={clientDialogOpen} onOpenChange={setClientDialogOpen}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserCheck className="h-5 w-5 text-yellow-500" />
@@ -1514,7 +1514,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
           Dialog: تعديل بيانات الموكل من تبويب الأطراف
           ══════════════════════════════════════════════════════ */}
       <Dialog open={inlineClientEditOpen} onOpenChange={setInlineClientEditOpen}>
-        <DialogContent className="max-w-lg" dir="rtl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-amber-500" />
@@ -1528,7 +1528,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Input
                 value={inlineClientEditForm.full_name}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, full_name: e.target.value }))}
-                placeholder="محمد بن أحمد..." dir="rtl"
+                placeholder="محمد بن أحمد..."
               />
             </div>
             <div className="space-y-1.5">
@@ -1536,7 +1536,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Input
                 value={inlineClientEditForm.full_name_fr}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
-                placeholder="Mohammed Ben Ahmed..." dir="ltr" className="text-left"
+                placeholder="Mohammed Ben Ahmed..." dir="ltr" className="text-start"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1545,7 +1545,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                 <Input
                   value={inlineClientEditForm.phone}
                   onChange={e => setInlineClientEditForm(f => ({ ...f, phone: e.target.value }))}
-                  placeholder="0600000000" dir="ltr" className="text-left font-mono"
+                  placeholder="0600000000" dir="ltr" className="text-start font-mono"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1553,7 +1553,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
                 <Input
                   value={inlineClientEditForm.cin}
                   onChange={e => setInlineClientEditForm(f => ({ ...f, cin: e.target.value }))}
-                  placeholder="AB123456" dir="ltr" className="text-left font-mono"
+                  placeholder="AB123456" dir="ltr" className="text-start font-mono"
                 />
               </div>
             </div>
@@ -1562,7 +1562,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Input
                 value={inlineClientEditForm.email}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, email: e.target.value }))}
-                placeholder="example@mail.com" type="email" dir="ltr" className="text-left font-mono text-sm"
+                placeholder="example@mail.com" type="email" dir="ltr" className="text-start font-mono text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -1570,7 +1570,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Input
                 value={inlineClientEditForm.address}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, address: e.target.value }))}
-                placeholder="حي..., مدينة..." dir="rtl"
+                placeholder="حي..., مدينة..."
               />
             </div>
             <div className="space-y-1.5">
@@ -1578,7 +1578,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Textarea
                 value={inlineClientEditForm.notes}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, notes: e.target.value }))}
-                placeholder="ملاحظات إضافية..." rows={2} dir="rtl"
+                placeholder="ملاحظات إضافية..." rows={2}
               />
             </div>
           </div>
@@ -1600,7 +1600,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
           AlertDialog: تأكيد إلغاء تعيين الطرف كموكل
           ══════════════════════════════════════════════════════ */}
       <AlertDialog open={unlinkClientConfirm} onOpenChange={setUnlinkClientConfirm}>
-        <AlertDialogContent dir="rtl">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <UserX className="h-5 w-5 text-destructive" />

@@ -53,11 +53,10 @@ const InfoRow = ({
   children: React.ReactNode;
 }) => (
   <div
-    dir="ltr"
     className={`flex justify-between gap-3 ${align === 'start' ? 'items-start' : 'items-center'}`}
   >
     <span className="text-muted-foreground shrink-0">{label} :</span>
-    <div className="flex-1 min-w-0 text-left">{children}</div>
+    <div className="flex-1 min-w-0 text-start">{children}</div>
   </div>
 );
 
@@ -507,7 +506,7 @@ const CaseDetail = () => {
       {/* ══════════════════════════════════════════
           بطاقة رأس الملف — تصميم احترافي
       ══════════════════════════════════════════ */}
-      <div dir="ltr" className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
 
         {/* ─── شريط التنقل والإجراءات ─── */}
         <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b bg-muted/20">
@@ -595,7 +594,7 @@ const CaseDetail = () => {
           <div className={cn(
             "flex items-start gap-2.5 p-3 rounded-lg border",
             s.urgent ? "bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800"
-          )} dir="ltr">
+          )}>
             <CalendarDays className={cn("h-4 w-4 shrink-0 mt-0.5", s.urgent ? "text-orange-600" : "text-emerald-600")} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -619,7 +618,7 @@ const CaseDetail = () => {
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="overflow-x-auto -mx-1 px-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          <TabsList dir="ltr" className="flex h-auto w-max min-w-full gap-0">
+          <TabsList className="flex h-auto w-max min-w-full gap-0">
             <TabsTrigger value="info" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <MapPin className="h-3.5 w-3.5 hidden sm:block" />
               Détails
@@ -660,7 +659,7 @@ const CaseDetail = () => {
           {isNotificationCase && (
             <Card className="border-amber-400 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700">
               <CardHeader className="pb-2 pt-3 px-4">
-                <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300" dir="ltr">
+                <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300">
                   <span className="text-base">📬</span>
                   Dossier de notification
                   {linkedCase && (
@@ -677,7 +676,7 @@ const CaseDetail = () => {
               </CardHeader>
               {linkedCase && (
                 <CardContent className="px-4 pb-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" dir="ltr">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div>
                       <p className="text-muted-foreground">N° dossier d'origine</p>
                       <p className="font-medium case-number-ltr">{linkedCase.case_number}</p>
@@ -716,7 +715,7 @@ const CaseDetail = () => {
             {caseData.client_id && caseData.clients?.full_name ? (
               <Card>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between" dir="ltr">
+                  <div className="flex items-center justify-between">
                     <CardTitle className="text-base flex items-center gap-2">
                       <User className="h-4 w-4" />
                       Données du client
@@ -815,13 +814,12 @@ const CaseDetail = () => {
                 )}
                 <InfoRow label="Tribunal">
                   {editingCourt ? (
-                    <div className="flex items-center gap-1 flex-wrap" dir="ltr">
+                    <div className="flex items-center gap-1 flex-wrap">
                       <Input
                         value={courtEdit}
                         onChange={e => setCourtEdit(e.target.value)}
-                        className="h-7 text-sm text-left flex-1 min-w-0"
+                        className="h-7 text-sm text-start flex-1 min-w-0"
                         placeholder="Tribunal de première instance de..."
-                        dir="ltr"
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={async () => {
@@ -840,8 +838,8 @@ const CaseDetail = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5" dir="ltr">
-                      <span className="font-medium text-left">{caseData.court || '—'}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-medium text-start">{caseData.court || '—'}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCourtEdit(caseData.court || ''); setEditingCourt(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>
@@ -850,7 +848,7 @@ const CaseDetail = () => {
                 </InfoRow>
                 <InfoRow label="N° de dossier">
                   {editingCaseNumber ? (
-                    <div className="flex items-center gap-1" dir="ltr">
+                    <div className="flex items-center gap-1">
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
@@ -876,7 +874,7 @@ const CaseDetail = () => {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5" dir="ltr">
+                    <div className="flex items-center gap-1.5">
                       <span className="font-mono font-semibold text-primary case-number-ltr">{displayCaseNumber(caseData.case_number)}</span>
                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
@@ -1148,11 +1146,11 @@ const CaseDetail = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-left">Date</TableHead>
-                        <TableHead className="text-left">Type de procédure</TableHead>
-                        <TableHead className="text-left">Titre</TableHead>
-                        <TableHead className="text-left">Prochaine audience</TableHead>
-                        <TableHead className="text-left">Statut</TableHead>
+                        <TableHead className="text-start">Date</TableHead>
+                        <TableHead className="text-start">Type de procédure</TableHead>
+                        <TableHead className="text-start">Titre</TableHead>
+                        <TableHead className="text-start">Prochaine audience</TableHead>
+                        <TableHead className="text-start">Statut</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1194,7 +1192,7 @@ const CaseDetail = () => {
 
       {/* ────────── Session Dialog ────────── */}
       <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) { setEditingSession(null); setActionSearch(''); } }}>
-        <DialogContent className="sm:max-w-md" dir="ltr">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editingSession ? 'Modifier l\'audience' : 'Ajouter une nouvelle audience'}</DialogTitle>
           </DialogHeader>
@@ -1320,7 +1318,7 @@ const CaseDetail = () => {
           Dialog: تعديل بيانات الموكل
           ══════════════════════════════════════════════════════ */}
       <Dialog open={clientEditOpen} onOpenChange={setClientEditOpen}>
-        <DialogContent className="max-w-lg" dir="ltr">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="h-4 w-4" />
@@ -1335,7 +1333,6 @@ const CaseDetail = () => {
                 value={clientEditForm.full_name}
                 onChange={e => setClientEditForm(f => ({ ...f, full_name: e.target.value }))}
                 placeholder="Nom complet..."
-                dir="ltr"
               />
             </div>
             <div className="space-y-1.5">
@@ -1345,7 +1342,7 @@ const CaseDetail = () => {
                 onChange={e => setClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
                 placeholder="Mohammed Ben Ahmed..."
                 dir="ltr"
-                className="text-left"
+                className="text-start"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1387,7 +1384,6 @@ const CaseDetail = () => {
                 value={clientEditForm.address}
                 onChange={e => setClientEditForm(f => ({ ...f, address: e.target.value }))}
                 placeholder="Quartier..., Ville..."
-                dir="ltr"
               />
             </div>
             <div className="space-y-1.5">
@@ -1397,7 +1393,6 @@ const CaseDetail = () => {
                 onChange={e => setClientEditForm(f => ({ ...f, notes: e.target.value }))}
                 placeholder="Notes supplémentaires..."
                 rows={2}
-                dir="ltr"
               />
             </div>
           </div>
@@ -1417,7 +1412,7 @@ const CaseDetail = () => {
           Dialog: تغيير الموكل (اختيار موكل آخر)
           ══════════════════════════════════════════════════════ */}
       <Dialog open={changeClientOpen} onOpenChange={v => { setChangeClientOpen(v); if (!v) setMismatchPending(null); }}>
-        <DialogContent className="max-w-md" dir="ltr">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowLeftRight className="h-4 w-4" />
@@ -1463,7 +1458,6 @@ const CaseDetail = () => {
                 onChange={e => setClientSearch(e.target.value)}
                 placeholder="Rechercher par nom ou CIN..."
                 className="pl-9"
-                dir="ltr"
                 autoFocus
               />
             </div>
@@ -1497,7 +1491,7 @@ const CaseDetail = () => {
                       disabled={changeClientSaving}
                       onClick={() => linkNewClient(c.id)}
                       className={cn(
-                        'w-full text-left px-3 py-2.5 rounded-md transition-colors',
+                        'w-full text-start px-3 py-2.5 rounded-md transition-colors',
                         'flex items-center justify-between gap-2',
                         isCurrent
                           ? 'bg-primary/10 border border-primary/30'
@@ -1542,7 +1536,7 @@ const CaseDetail = () => {
           AlertDialog: تأكيد فصل الموكل من الملف
           ══════════════════════════════════════════════════════ */}
       <AlertDialog open={unlinkClientOpen} onOpenChange={setUnlinkClientOpen}>
-        <AlertDialogContent dir="ltr">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <UserX className="h-5 w-5 text-destructive" />

@@ -48,7 +48,7 @@ function fmtDate(iso: string) {
 function ExpandedRow({ row }: { row: AuditRow }) {
   const verifyUrl = `${window.location.origin}/verify/${row.signature_uuid}`;
   return (
-    <div className="bg-muted/30 border border-border rounded-lg p-4 mt-1 space-y-3 text-sm" dir="ltr">
+    <div className="bg-muted/30 border border-border rounded-lg p-4 mt-1 space-y-3 text-sm">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
           <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">Données du reçu</p>
@@ -166,7 +166,7 @@ export default function AuditLog() {
   }
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -218,7 +218,7 @@ export default function AuditLog() {
                 <div key={row.id}>
                   <button
                     type="button"
-                    className="w-full text-left px-4 py-3 hover:bg-muted/40 transition-colors flex items-center gap-3"
+                    className="w-full text-start px-4 py-3 hover:bg-muted/40 transition-colors flex items-center gap-3"
                     onClick={() => setExpanded(expanded === row.id ? null : row.id)}
                   >
                     <span className="shrink-0">

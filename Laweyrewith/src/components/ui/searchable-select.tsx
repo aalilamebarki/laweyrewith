@@ -79,7 +79,7 @@ const SearchableSelect = ({
           )}
         >
           <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
-          <span className="truncate flex-1 text-left">{selected?.label || placeholder}</span>
+          <span className="truncate flex-1 text-start">{selected?.label || placeholder}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent

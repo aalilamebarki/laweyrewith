@@ -442,7 +442,7 @@ const Tasks = () => {
         if (!open) { setShowCreateDialog(false); setEditingTask(null); resetForm(); }
       }}
     >
-      <DialogContent className="sm:max-w-lg" dir="ltr">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{editingTask ? 'Modifier la tâche' : 'Créer une nouvelle tâche'}</DialogTitle>
         </DialogHeader>
@@ -542,7 +542,7 @@ const Tasks = () => {
   );
 
   return (
-    <div className="space-y-5 page-enter" dir="ltr">
+    <div className="space-y-5 page-enter">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -826,7 +826,7 @@ const Tasks = () => {
 
           {/* Rule Form Dialog */}
           <Dialog open={showRuleDialog} onOpenChange={(o) => { if (!o) { resetRuleForm(); } setShowRuleDialog(o); }}>
-            <DialogContent className="max-w-lg" dir="ltr">
+            <DialogContent className="max-w-lg">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-purple-600" />

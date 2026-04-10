@@ -224,7 +224,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const isImage = (doc: VaultDocument) => doc.file_type.startsWith('image/');
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Lock className="h-4 w-4 text-foreground" />
@@ -324,7 +324,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       )}
 
       <Dialog open={uploadOpen} onOpenChange={v => { setUploadOpen(v); if (!v) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg" dir="ltr">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Lock className="h-4 w-4" />
@@ -383,17 +383,16 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 placeholder="Ex : Procuration, requête introductive..."
-                dir="ltr"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label>Catégorie</Label>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger dir="ltr">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent dir="ltr">
+                <SelectContent>
                   {VAULT_CATEGORIES.map(cat => (
                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                   ))}
@@ -441,7 +440,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       </Dialog>
 
       <Dialog open={!!detailDoc} onOpenChange={v => { if (!v) { setDetailDoc(null); setPreviewUrl(null); } }}>
-        <DialogContent className="sm:max-w-md" dir="ltr">
+        <DialogContent className="sm:max-w-md">
           {detailDoc && (
             <>
               <DialogHeader>
@@ -527,7 +526,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       </Dialog>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={v => { if (!v) setDeleteTarget(null); }}>
-        <AlertDialogContent dir="ltr">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer le document</AlertDialogTitle>
             <AlertDialogDescription>

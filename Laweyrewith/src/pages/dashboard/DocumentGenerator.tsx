@@ -1036,7 +1036,7 @@ const DocumentGenerator = () => {
                 }`}>
                   {msg.role === 'assistant' ? (
                     <div className="space-y-2">
-                      <div dir="rtl" className="whitespace-pre-wrap leading-7 text-sm"
+                      <div className="whitespace-pre-wrap leading-7 text-sm"
                         style={{ fontFamily: "'Traditional Arabic', 'Amiri', serif" }}>
                         {msg.content || (
                           <span className="flex items-center gap-2 text-muted-foreground text-xs">
@@ -1125,14 +1125,14 @@ const DocumentGenerator = () => {
             <DialogHeader><DialogTitle>{previewDoc?.doc_type}</DialogTitle></DialogHeader>
             <ScrollArea className="h-[60vh]">
               {previewDoc?.content && (
-                <div dir="rtl" className="whitespace-pre-wrap leading-8 p-4" style={{ fontFamily: "'Traditional Arabic', 'Amiri', serif" }}>
+                <div className="whitespace-pre-wrap leading-8 p-4" style={{ fontFamily: "'Traditional Arabic', 'Amiri', serif" }}>
                   {previewDoc.content}
                 </div>
               )}
               {previewDoc?.opponent_memo && (
                 <div className="p-4 space-y-2">
                   <Badge variant="destructive" className="text-xs">📨 مذكرة الخصم</Badge>
-                  <div dir="rtl" className="whitespace-pre-wrap leading-7 text-sm bg-destructive/5 p-4 rounded-lg border border-destructive/20">
+                  <div className="whitespace-pre-wrap leading-7 text-sm bg-destructive/5 p-4 rounded-lg border border-destructive/20">
                     {previewDoc.opponent_memo}
                   </div>
                 </div>

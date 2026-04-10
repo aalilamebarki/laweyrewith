@@ -167,7 +167,7 @@ export default function LegalRequests() {
             type="button"
             onClick={() => onSelect(c.id)}
             className={cn(
-              "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150 flex items-center gap-2.5",
+              "w-full text-start px-3 py-2.5 rounded-lg transition-all duration-150 flex items-center gap-2.5",
               selectedCaseId === c.id ? "bg-primary/10 text-primary" : "hover:bg-muted/60 text-foreground"
             )}
           >
@@ -190,7 +190,7 @@ export default function LegalRequests() {
   );
 
   return (
-    <div dir="ltr">
+    <div>
       <div className="flex items-center gap-3 mb-5">
         <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
           <Send className="h-4 w-4 text-amber-500" />
@@ -225,7 +225,7 @@ export default function LegalRequests() {
         <button
           type="button"
           onClick={() => setMobilePickerOpen(!mobilePickerOpen)}
-          className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-card text-left transition-colors hover:bg-muted/40"
+          className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-card text-start transition-colors hover:bg-muted/40"
         >
           <Gavel className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 text-sm truncate">
@@ -343,15 +343,15 @@ export default function LegalRequests() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs" dir="ltr">
+                    <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-border/60 bg-muted/30">
-                          <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">N° de dossier</th>
-                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Type de requête</th>
-                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">Client</th>
-                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">Format</th>
-                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Sceau de sécurité</th>
-                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Date</th>
+                          <th className="text-start px-4 py-2.5 font-semibold text-muted-foreground">N° de dossier</th>
+                          <th className="text-start px-3 py-2.5 font-semibold text-muted-foreground">Type de requête</th>
+                          <th className="text-start px-3 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">Client</th>
+                          <th className="text-start px-3 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">Format</th>
+                          <th className="text-start px-3 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Sceau de sécurité</th>
+                          <th className="text-start px-3 py-2.5 font-semibold text-muted-foreground">Date</th>
                         </tr>
                       </thead>
                       <tbody>

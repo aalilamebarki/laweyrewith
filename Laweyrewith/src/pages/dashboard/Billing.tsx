@@ -22,6 +22,7 @@ import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadO
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/context/LanguageContext';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
@@ -49,11 +50,6 @@ class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: s
 /* ── helpers ─────────────────────────────────────── */
 
 const PAYMENT_META = PAYMENT_METHOD_META;
-
-const ENTRY_TYPE_META: Record<string, { label: string; dot: string }> = {
-  invoice:       { label: 'Reçu de paiement',    dot: 'bg-emerald-500' },
-  fee_statement: { label: 'Note d\'honoraires', dot: 'bg-blue-500'    },
-};
 
 const getCaseNums = (s: FeeStatementRecord) => {
   if (s.fee_statement_cases && s.fee_statement_cases.length > 0)
@@ -87,6 +83,12 @@ const Billing = () => {
   const { statements, loading: fsLoading, refetch: refetchFs } = useFeeStatements();
   const letterheads = useLetterheadOptions();
   const { toast } = useToast();
+  const { t } = useLanguage();
+
+  const ENTRY_TYPE_META: Record<string, { label: string; dot: string }> = {
+    invoice:       { label: t('billing.receiptPayment'), dot: 'bg-emerald-500' },
+    fee_statement: { label: t('billing.feeStatement'),   dot: 'bg-blue-500'    },
+  };
 
   const [searchParams, setSearchParams]   = useSearchParams();
   const VALID_TABS = ['invoices', 'fee-statements', 'accounting'] as const;
@@ -154,7 +156,7 @@ const Billing = () => {
       const { downloadInvoicePdf } = await import('@/lib/dynamic-pdf-downloads');
       await downloadInvoicePdf(inv);
     }
-    catch (e: unknown) { toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: t('billing.error'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
@@ -199,7 +201,7 @@ const Billing = () => {
       setPreviewHtml(html);
       setPreviewInvRecord(effectiveInv as InvoiceRecord);
     }
-    catch (e: unknown) { toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: t('billing.error'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
   };
 
@@ -214,7 +216,7 @@ const Billing = () => {
         : undefined;
       await downloadInvoiceDocx(inv, overrideLh);
     }
-    catch (e: unknown) { toast({ title: 'Erreur', description: String(e), variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: t('billing.error'), description: String(e), variant: 'destructive' }); }
     finally { setDownloading(null); }
   };
 
@@ -277,7 +279,7 @@ const Billing = () => {
       setPreviewFsHtml(html);
       setPreviewFsRecord(effectiveS as FeeStatementRecord);
     }
-    catch (e: unknown) { toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
+    catch (e: unknown) { toast({ title: t('billing.error'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' }); }
     finally { setPreviewing(null); }
   };
 
@@ -296,7 +298,7 @@ const Billing = () => {
 
   return (
     <>
-    <div className="space-y-5" dir="ltr">
+    <div className="space-y-5">
 
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -305,38 +307,38 @@ const Billing = () => {
             <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Scale className="h-4 w-4 text-primary" />
             </div>
-            Facturation & Finance
+            {t('billing.title')}
           </h1>
-          <p className="text-muted-foreground text-xs mt-1 ml-10">Gestion des reçus, notes d'honoraires et registre comptable</p>
+          <p className="text-muted-foreground text-xs mt-1 ms-10">{t('billing.subtitle')}</p>
         </div>
         {activeTab === 'invoices' && (
           <Button onClick={() => setInvDialogOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
-            <Plus className="h-4 w-4" /> Nouveau reçu
+            <Plus className="h-4 w-4" /> {t('billing.newReceipt')}
           </Button>
         )}
         {activeTab === 'fee-statements' && (
           <Button onClick={openCreateFs} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
-            <Plus className="h-4 w-4" /> Nouvelle note
+            <Plus className="h-4 w-4" /> {t('billing.newStatement')}
           </Button>
         )}
       </div>
 
       {/* ── Tabs ── */}
-      <Tabs value={activeTab} onValueChange={v => { setActiveTab(v); setSearch(''); }} dir="ltr">
+      <Tabs value={activeTab} onValueChange={v => { setActiveTab(v); setSearch(''); }}>
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="invoices" className="gap-1.5 flex-1 sm:flex-none">
             <Receipt className="h-4 w-4" />
-            Reçus
+            {t('billing.receipts')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{invoices.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="fee-statements" className="gap-1.5 flex-1 sm:flex-none">
             <FileText className="h-4 w-4" />
-            Notes d'honoraires
+            {t('billing.feeStatements')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{statements.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="accounting" className="gap-1.5 flex-1 sm:flex-none">
             <BookOpen className="h-4 w-4" />
-            Registre comptable
+            {t('billing.ledger')}
           </TabsTrigger>
         </TabsList>
 
@@ -347,23 +349,23 @@ const Billing = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="border-0 bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-md col-span-2 sm:col-span-1">
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] font-medium text-emerald-100 uppercase tracking-wide">Total général</p>
+                <p className="text-[10px] font-medium text-emerald-100 uppercase tracking-wide">{t('billing.totalGeneral')}</p>
                 <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalInvoices)}</p>
                 <p className="text-[11px] text-emerald-100 mt-0.5">MAD</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] text-muted-foreground">Nombre de reçus</p>
+                <p className="text-[10px] text-muted-foreground">{t('billing.receiptCount')}</p>
                 <p className="text-2xl font-extrabold text-foreground">{filteredInvoices.length}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">reçus archivés</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('billing.archivedReceipts')}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Banknote className="h-3.5 w-3.5 text-emerald-500" />
-                  <p className="text-[10px] text-muted-foreground">Espèces</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.cash')}</p>
                 </div>
                 <p className="text-lg font-bold" dir="ltr">{fmtMoney(cashTotal)} <span className="text-xs font-normal text-muted-foreground">MAD</span></p>
               </CardContent>
@@ -372,7 +374,7 @@ const Billing = () => {
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Building2 className="h-3.5 w-3.5 text-violet-500" />
-                  <p className="text-[10px] text-muted-foreground">Virement bancaire</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.bankTransfer')}</p>
                 </div>
                 <p className="text-lg font-bold" dir="ltr">{fmtMoney(transferTotal)} <span className="text-xs font-normal text-muted-foreground">MAD</span></p>
               </CardContent>
@@ -381,12 +383,12 @@ const Billing = () => {
 
           {/* Search */}
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Rechercher par n° de reçu ou nom du client..."
+              placeholder={t('billing.searchReceipt')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-9 text-sm"
+              className="ps-9 text-sm"
             />
           </div>
 
@@ -397,10 +399,10 @@ const Billing = () => {
                 <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
                   <Receipt className="h-8 w-8 opacity-30" />
                 </div>
-                <p className="font-medium text-sm">Aucun reçu pour le moment</p>
-                <p className="text-xs mt-1">Commencez par créer votre premier reçu de paiement</p>
+                <p className="font-medium text-sm">{t('billing.noReceipts')}</p>
+                <p className="text-xs mt-1">{t('billing.noReceiptsHint')}</p>
                 <Button onClick={() => setInvDialogOpen(true)} size="sm" className="mt-4 gap-1.5">
-                  <Plus className="h-3.5 w-3.5" /> Nouveau reçu
+                  <Plus className="h-3.5 w-3.5" /> {t('billing.newReceipt')}
                 </Button>
               </CardContent>
             </Card>
@@ -416,18 +418,18 @@ const Billing = () => {
                         <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 p-3">
 
                           <div className="min-w-[90px]">
-                            <p className="text-[10px] text-muted-foreground">N° du reçu</p>
+                            <p className="text-[10px] text-muted-foreground">{t('billing.receiptNo')}</p>
                             <p className="text-sm font-bold font-mono" dir="ltr">{inv.invoice_number}</p>
                           </div>
 
                           <div className="flex-1 min-w-[120px]">
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> Client</p>
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> {t('billing.client')}</p>
                             <p className="text-sm font-semibold">{inv.clients?.full_name || '—'}</p>
                             {inv.cases?.title && <p className="text-[10px] text-muted-foreground truncate max-w-[180px]">{inv.cases.title}</p>}
                           </div>
 
                           <div className="min-w-[100px]">
-                            <p className="text-[10px] text-muted-foreground">Montant</p>
+                            <p className="text-[10px] text-muted-foreground">{t('billing.amount')}</p>
                             <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400" dir="ltr">
                               {fmtMoney(Number(inv.amount))} <span className="text-xs font-normal text-muted-foreground">MAD</span>
                             </p>
@@ -440,20 +442,20 @@ const Billing = () => {
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1 ml-auto">
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Aperçu PDF" onClick={() => previewInv(inv)} disabled={previewing === inv.id}>
+                          <div className="flex items-center gap-1 ms-auto">
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={t('billing.previewPdf')} onClick={() => previewInv(inv)} disabled={previewing === inv.id}>
                               {previewing === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
                             </Button>
-                            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoicePdf(inv)} disabled={downloading === inv.id} title="Télécharger PDF">
+                            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoicePdf(inv)} disabled={downloading === inv.id} title={t('billing.downloadPdf')}>
                               {downloading === inv.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                               <span className="hidden sm:inline">PDF</span>
                             </Button>
-                            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoiceDocx(inv)} disabled={downloading === `docx-${inv.id}`} title="Télécharger Word">
+                            <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => dlInvoiceDocx(inv)} disabled={downloading === `docx-${inv.id}`} title={t('billing.downloadWord')}>
                               {downloading === `docx-${inv.id}` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                               <span className="hidden sm:inline">Word</span>
                             </Button>
                             <Link to={`/verify/${inv.signature_uuid}`}>
-                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Vérifier le reçu">
+                              <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title={t('billing.verifyReceipt')}>
                                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                               </Button>
                             </Link>
@@ -475,42 +477,42 @@ const Billing = () => {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md col-span-2 sm:col-span-1">
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">Total TTC</p>
+                <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">{t('billing.totalTTC')}</p>
                 <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalStatements)}</p>
                 <p className="text-[11px] text-blue-100 mt-0.5">MAD</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] text-muted-foreground">Nombre de notes</p>
+                <p className="text-[10px] text-muted-foreground">{t('billing.statementCount')}</p>
                 <p className="text-2xl font-extrabold text-foreground">{filteredStatements.length}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">notes d'honoraires</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('billing.feeStatementsLabel')}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] text-muted-foreground">Honoraires HT</p>
+                <p className="text-[10px] text-muted-foreground">{t('billing.feesHT')}</p>
                 <p className="text-lg font-bold" dir="ltr">{fmtMoney(fsFeesTotal)}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">avant TVA</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('billing.beforeVAT')}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4 pb-4">
-                <p className="text-[10px] text-muted-foreground">TVA</p>
+                <p className="text-[10px] text-muted-foreground">{t('billing.vat')}</p>
                 <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(fsTaxTotal)}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">total TVA</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('billing.totalVAT')}</p>
               </CardContent>
             </Card>
           </div>
 
           {/* Search */}
           <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Rechercher par n° de note ou nom du client..."
+              placeholder={t('billing.searchStatement')}
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pl-9 text-sm"
+              className="ps-9 text-sm"
             />
           </div>
 
@@ -521,10 +523,10 @@ const Billing = () => {
                 <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
                   <Scale className="h-8 w-8 opacity-30" />
                 </div>
-                <p className="font-medium text-sm">Aucune note d'honoraires pour le moment</p>
-                <p className="text-xs mt-1">Commencez par créer votre première note d'honoraires</p>
+                <p className="font-medium text-sm">{t('billing.noStatements')}</p>
+                <p className="text-xs mt-1">{t('billing.noStatementsHint')}</p>
                 <Button onClick={openCreateFs} size="sm" className="mt-4 gap-1.5">
-                  <Plus className="h-3.5 w-3.5" /> Nouvelle note
+                  <Plus className="h-3.5 w-3.5" /> {t('billing.newStatement')}
                 </Button>
               </CardContent>
             </Card>
@@ -547,7 +549,7 @@ const Billing = () => {
                               <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                             </div>
                             <div>
-                              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">N° de note</p>
+                              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{t('billing.statementNo')}</p>
                               <p className="text-sm font-bold font-mono" dir="ltr">{s.statement_number}</p>
                             </div>
                           </div>
@@ -558,7 +560,7 @@ const Billing = () => {
                           {caseCount > 0 && (
                             <Badge variant="secondary" className="text-[10px] gap-1">
                               <Briefcase className="h-2.5 w-2.5" />
-                              {caseCount} {caseCount === 1 ? 'dossier' : 'dossiers'}
+                              {caseCount} {caseCount === 1 ? t('billing.case') : t('billing.cases')}
                             </Badge>
                           )}
                         </div>
@@ -572,7 +574,7 @@ const Billing = () => {
                       <div className="flex flex-wrap">
                         {caseNums && (
                           <div className="px-4 py-3 border-r border-border/60 min-w-[160px] flex-1">
-                            <p className="text-[10px] text-muted-foreground mb-1">N° des dossiers</p>
+                            <p className="text-[10px] text-muted-foreground mb-1">{t('billing.caseNumbers')}</p>
                             {s.fee_statement_cases && s.fee_statement_cases.length > 0 ? (
                               <div className="space-y-0.5">
                                 {s.fee_statement_cases.slice(0, 3).map(fc => (
@@ -582,7 +584,7 @@ const Billing = () => {
                                   </p>
                                 ))}
                                 {s.fee_statement_cases.length > 3 && (
-                                  <p className="text-[10px] text-muted-foreground">+{s.fee_statement_cases.length - 3} autres</p>
+                                  <p className="text-[10px] text-muted-foreground">+{s.fee_statement_cases.length - 3} {t('billing.others')}</p>
                                 )}
                               </div>
                             ) : (
@@ -594,23 +596,23 @@ const Billing = () => {
                         <div className="flex flex-1 flex-wrap">
                           {expTotal > 0 && (
                             <div className="px-4 py-3 border-r border-border/60 text-center">
-                              <p className="text-[10px] text-muted-foreground">Frais</p>
+                              <p className="text-[10px] text-muted-foreground">{t('billing.expenses')}</p>
                               <p className="text-sm font-semibold" dir="ltr">{fmtMoney(expTotal)}</p>
                               <p className="text-[9px] text-muted-foreground">MAD</p>
                             </div>
                           )}
                           <div className="px-4 py-3 border-r border-border/60 text-center">
-                            <p className="text-[10px] text-muted-foreground">Honoraires HT</p>
+                            <p className="text-[10px] text-muted-foreground">{t('billing.feesHT')}</p>
                             <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(s.lawyer_fees))}</p>
                             <p className="text-[9px] text-muted-foreground">MAD</p>
                           </div>
                           <div className="px-4 py-3 border-r border-border/60 text-center">
-                            <p className="text-[10px] text-muted-foreground">TVA {s.tax_rate}%</p>
+                            <p className="text-[10px] text-muted-foreground">{t('billing.vat')} {s.tax_rate}%</p>
                             <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(s.tax_amount))}</p>
                             <p className="text-[9px] text-muted-foreground">MAD</p>
                           </div>
                           <div className="px-4 py-3 text-center bg-blue-50 dark:bg-blue-950/30">
-                            <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Total TTC</p>
+                            <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">{t('billing.totalTTC')}</p>
                             <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmtMoney(Number(s.total_amount))}</p>
                             <p className="text-[9px] text-blue-500">MAD</p>
                           </div>
@@ -621,11 +623,11 @@ const Billing = () => {
                       <div className="flex items-center justify-between px-4 py-2 border-t border-border/60 bg-muted/10">
                         <div className="flex items-center gap-1 flex-wrap">
                           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => openEditFs(s)}>
-                            <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">Modifier</span>
+                            <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t('billing.edit')}</span>
                           </Button>
                           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950" onClick={() => previewFs(s)} disabled={previewing === s.id}>
                             {previewing === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
-                            <span className="hidden sm:inline">Aperçu</span>
+                            <span className="hidden sm:inline">{t('billing.preview')}</span>
                           </Button>
                           <Button
                             variant="ghost"
@@ -638,7 +640,7 @@ const Billing = () => {
                                 const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
                                 await downloadFeeStatementPdf(effectiveS);
                               } catch (err: unknown) {
-                                toast({ title: 'Erreur', description: err instanceof Error ? err.message : 'Échec du téléchargement', variant: 'destructive' });
+                                toast({ title: t('billing.error'), description: err instanceof Error ? err.message : t('billing.downloadFailed'), variant: 'destructive' });
                               } finally {
                                 setDownloadingFsPdf(null);
                               }
@@ -661,7 +663,7 @@ const Billing = () => {
                                 const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
                                 await downloadFeeStatementDocx(effectiveS);
                               } catch (err: unknown) {
-                                toast({ title: 'Erreur', description: err instanceof Error ? err.message : 'Échec du téléchargement', variant: 'destructive' });
+                                toast({ title: t('billing.error'), description: err instanceof Error ? err.message : t('billing.downloadFailed'), variant: 'destructive' });
                               } finally {
                                 setDownloadingFsDocx(null);
                               }
@@ -695,7 +697,7 @@ const Billing = () => {
                   {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <span className="text-xs text-muted-foreground">Exercice</span>
+              <span className="text-xs text-muted-foreground">{t('billing.fiscalYear')}</span>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={async () => { const { exportAccountingExcel } = await import('@/lib/export-accounting'); exportAccountingExcel(entries, accYear); }} disabled={entries.length === 0}>
@@ -712,7 +714,7 @@ const Billing = () => {
             <Card className="border-0 bg-gradient-to-br from-slate-700 to-slate-900 text-white shadow-md col-span-2 sm:col-span-1">
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">Total TTC</p>
+                  <p className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">{t('billing.totalTTC')}</p>
                   <TrendingUp className="h-4 w-4 text-emerald-400" />
                 </div>
                 <p className="text-2xl font-extrabold" dir="ltr">{fmtMoney(stats.totalTTC)}</p>
@@ -722,7 +724,7 @@ const Billing = () => {
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[10px] text-muted-foreground">HT avant TVA</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.htBeforeVAT')}</p>
                   <Calculator className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <p className="text-lg font-bold" dir="ltr">{fmtMoney(stats.totalHT)}</p>
@@ -732,7 +734,7 @@ const Billing = () => {
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[10px] text-muted-foreground">TVA {taxRateLabel}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.vat')} {taxRateLabel}</p>
                   <Receipt className="h-3.5 w-3.5 text-orange-400" />
                 </div>
                 <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(stats.totalTax)}</p>
@@ -742,11 +744,11 @@ const Billing = () => {
             <Card>
               <CardContent className="pt-4 pb-4">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-[10px] text-muted-foreground">Nombre d'écritures</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.entryCount')}</p>
                   <PiggyBank className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <p className="text-2xl font-extrabold">{stats.count}</p>
-                <p className="text-[10px] text-muted-foreground">écritures</p>
+                <p className="text-[10px] text-muted-foreground">{t('billing.entries')}</p>
               </CardContent>
             </Card>
           </div>
@@ -759,11 +761,11 @@ const Billing = () => {
                   <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground">Reçus de paiement</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.paymentReceipts')}</p>
                   <p className="text-base font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">{fmtMoney(stats.totalInvoices)}</p>
                 </div>
-                <div className="ms-auto text-right">
-                  <p className="text-[10px] text-muted-foreground">Part</p>
+                <div className="ms-auto text-end">
+                  <p className="text-[10px] text-muted-foreground">{t('billing.share')}</p>
                   <p className="text-sm font-semibold">
                     {stats.totalTTC > 0 ? Math.round((stats.totalInvoices / stats.totalTTC) * 100) : 0}%
                   </p>
@@ -776,11 +778,11 @@ const Billing = () => {
                   <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-[10px] text-muted-foreground">Notes d'honoraires</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.feeStatements')}</p>
                   <p className="text-base font-bold text-blue-700 dark:text-blue-400" dir="ltr">{fmtMoney(stats.totalFeeStatements)}</p>
                 </div>
-                <div className="ms-auto text-right">
-                  <p className="text-[10px] text-muted-foreground">Part</p>
+                <div className="ms-auto text-end">
+                  <p className="text-[10px] text-muted-foreground">{t('billing.share')}</p>
                   <p className="text-sm font-semibold">
                     {stats.totalTTC > 0 ? Math.round((stats.totalFeeStatements / stats.totalTTC) * 100) : 0}%
                   </p>
@@ -795,9 +797,9 @@ const Billing = () => {
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Banknote className="h-4 w-4 text-muted-foreground" />
-                  Journal des écritures — {accYear}
+                  {t('billing.journalTitle')} — {accYear}
                 </CardTitle>
-                {entries.length > 0 && <Badge variant="secondary" className="text-xs">{entries.length} écritures</Badge>}
+                {entries.length > 0 && <Badge variant="secondary" className="text-xs">{entries.length} {t('billing.entries')}</Badge>}
               </div>
             </CardHeader>
             <CardContent className="p-0">
@@ -806,24 +808,24 @@ const Billing = () => {
                   <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
                     <BookOpen className="h-8 w-8 opacity-30" />
                   </div>
-                  <p className="text-sm font-medium">Aucune écriture pour {accYear}</p>
-                  <p className="text-xs mt-1">Les écritures seront enregistrées automatiquement lors de la création des reçus et notes</p>
+                  <p className="text-sm font-medium">{t('billing.noEntries')} {accYear}</p>
+                  <p className="text-xs mt-1">{t('billing.noEntriesHint')}</p>
                 </div>
               ) : (
                 <div className="overflow-x-auto touch-pan-x">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
-                        <TableHead className="text-left text-xs">#</TableHead>
-                        <TableHead className="text-left text-xs">N°</TableHead>
-                        <TableHead className="text-left text-xs">Type</TableHead>
-                        <TableHead className="text-left text-xs">Client</TableHead>
-                        <TableHead className="text-left text-xs">Libellé</TableHead>
-                        <TableHead className="text-left text-xs">HT</TableHead>
-                        <TableHead className="text-left text-xs">TVA</TableHead>
-                        <TableHead className="text-left text-xs">TTC</TableHead>
-                        <TableHead className="text-left text-xs">Paiement</TableHead>
-                        <TableHead className="text-left text-xs">Date</TableHead>
+                        <TableHead className="text-start text-xs">#</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colNo')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colType')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colClient')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colDescription')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colHT')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colVAT')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colTTC')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colPayment')}</TableHead>
+                        <TableHead className="text-start text-xs">{t('billing.colDate')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -846,9 +848,9 @@ const Billing = () => {
                             <TableCell className="py-2.5 max-w-[130px]">
                               <p className="text-xs text-muted-foreground truncate">{entry.description || '—'}</p>
                             </TableCell>
-                            <TableCell className="text-xs py-2.5 text-left" dir="ltr">{fmtMoney(Number(entry.amount_ht))}</TableCell>
-                            <TableCell className="text-xs py-2.5 text-left text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(entry.tax_amount))}</TableCell>
-                            <TableCell className="py-2.5 text-left">
+                            <TableCell className="text-xs py-2.5 text-start" dir="ltr">{fmtMoney(Number(entry.amount_ht))}</TableCell>
+                            <TableCell className="text-xs py-2.5 text-start text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(entry.tax_amount))}</TableCell>
+                            <TableCell className="py-2.5 text-start">
                               <p className="text-sm font-extrabold" dir="ltr">{fmtMoney(Number(entry.amount_ttc))}</p>
                             </TableCell>
                             <TableCell className="py-2.5">
@@ -865,7 +867,7 @@ const Billing = () => {
 
                   {/* Totals row */}
                   <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/30">
-                    <p className="text-sm font-semibold text-muted-foreground">Total — {accYear}</p>
+                    <p className="text-sm font-semibold text-muted-foreground">{t('billing.total')} — {accYear}</p>
                     <div className="flex items-center gap-6">
                       <div className="text-right">
                         <p className="text-[10px] text-muted-foreground">HT</p>
@@ -893,14 +895,14 @@ const Billing = () => {
 
       {/* Letterhead Picker Dialog */}
       <Dialog open={lhPickerOpen} onOpenChange={setLhPickerOpen}>
-        <DialogContent className="max-w-sm" dir="ltr">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <LayoutTemplate className="h-4 w-4 text-primary" />
-              Choisir l'en-tête
+              {t('billing.chooseHeader')}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Choisissez l'en-tête à utiliser pour le reçu
+              {t('billing.chooseHeaderDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
@@ -908,7 +910,7 @@ const Billing = () => {
               <button
                 key={lh.id}
                 onClick={() => setSelectedLhId(lh.id)}
-                className={`w-full flex items-center justify-between gap-3 p-3 rounded-lg border text-left transition-colors ${
+                className={`w-full flex items-center justify-between gap-3 p-3 rounded-lg border text-start transition-colors ${
                   selectedLhId === lh.id
                     ? 'border-primary bg-primary/5'
                     : 'border-border hover:border-primary/40 hover:bg-muted/40'
@@ -917,7 +919,7 @@ const Billing = () => {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{lh.lawyer_name}</p>
                   {lh.bar_name_ar && (
-                    <p className="text-xs text-muted-foreground truncate">Barreau de {lh.bar_name_ar}</p>
+                    <p className="text-xs text-muted-foreground truncate">{t('billing.barOf')} {lh.bar_name_ar}</p>
                   )}
                   {lh.city && (
                     <p className="text-xs text-muted-foreground truncate">{lh.city}</p>
@@ -930,10 +932,10 @@ const Billing = () => {
             ))}
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" size="sm" onClick={() => setLhPickerOpen(false)}>Annuler</Button>
+            <Button variant="outline" size="sm" onClick={() => setLhPickerOpen(false)}>{t('billing.cancel')}</Button>
             <Button size="sm" onClick={confirmLhAndDownload} disabled={!selectedLhId}>
-              <Download className="h-3.5 w-3.5 mr-1.5" />
-              Télécharger
+              <Download className="h-3.5 w-3.5 me-1.5" />
+              {t('billing.download')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -946,11 +948,11 @@ const Billing = () => {
         className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
         role="dialog"
         aria-modal="true"
-        aria-label="Aperçu du reçu"
+        aria-label={t('billing.receiptPreview')}
       >
         {/* Toolbar */}
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
-          <span className="font-semibold text-sm text-gray-700 truncate">Aperçu du reçu</span>
+          <span className="font-semibold text-sm text-gray-700 truncate">{t('billing.receiptPreview')}</span>
           <div className="flex items-center gap-2">
             {/* PDF download */}
             {previewInvRecord && (
@@ -990,12 +992,12 @@ const Billing = () => {
               onClick={() => previewIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              Imprimer
+              {t('billing.print')}
             </Button>
             <button
               onClick={() => { setPreviewHtml(null); setPreviewInvRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
-              aria-label="Fermer"
+              aria-label={t('billing.close')}
             >
               <X className="h-5 w-5 text-gray-600" />
             </button>
@@ -1006,7 +1008,7 @@ const Billing = () => {
           ref={previewIframeRef}
           srcDoc={previewHtml}
           className="flex-1 w-full border-0"
-          title="Aperçu du reçu"
+          title={t('billing.receiptPreview')}
           sandbox="allow-same-origin allow-scripts allow-modals"
         />
       </div>
@@ -1018,11 +1020,11 @@ const Billing = () => {
         className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
         role="dialog"
         aria-modal="true"
-        aria-label="Aperçu de la note d'honoraires"
+        aria-label={t('billing.fsPreview')}
       >
         {/* Toolbar */}
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
-          <span className="font-semibold text-sm text-gray-700 truncate">Aperçu de la note d'honoraires</span>
+          <span className="font-semibold text-sm text-gray-700 truncate">{t('billing.fsPreview')}</span>
           <div className="flex items-center gap-2">
             {/* PDF download */}
             {previewFsRecord && (
@@ -1038,7 +1040,7 @@ const Billing = () => {
                     const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
                     await downloadFeeStatementPdf(previewFsRecord);
                   } catch (e: unknown) {
-                    toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                    toast({ title: t('billing.error'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
                   } finally { setDownloading(null); }
                 }}
               >
@@ -1062,7 +1064,7 @@ const Billing = () => {
                     const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
                     await downloadFeeStatementDocx(previewFsRecord);
                   } catch (e: unknown) {
-                    toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                    toast({ title: t('billing.error'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
                   } finally { setDownloading(null); }
                 }}
               >
@@ -1080,12 +1082,12 @@ const Billing = () => {
               onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              Imprimer
+              {t('billing.print')}
             </Button>
             <button
               onClick={() => { setPreviewFsHtml(null); setPreviewFsRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
-              aria-label="Fermer"
+              aria-label={t('billing.close')}
             >
               <X className="h-5 w-5 text-gray-600" />
             </button>
@@ -1096,7 +1098,7 @@ const Billing = () => {
           ref={previewFsIframeRef}
           srcDoc={previewFsHtml}
           className="flex-1 w-full border-0"
-          title="Aperçu de la note d'honoraires"
+          title={t('billing.fsPreview')}
           sandbox="allow-same-origin allow-scripts allow-modals"
         />
       </div>

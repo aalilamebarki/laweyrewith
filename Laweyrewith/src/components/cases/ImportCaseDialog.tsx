@@ -174,7 +174,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!v) handleClose(); else onOpenChange(v); }}>
-      <DialogContent className="max-w-lg" dir="ltr">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Download className="h-5 w-5 text-primary" />

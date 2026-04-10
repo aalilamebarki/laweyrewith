@@ -110,7 +110,7 @@ const FinancialSummaryWidget = () => {
             <button
               key={i}
               className={cn(
-                'text-left p-3 rounded-xl border transition-all hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer',
+                'text-start p-3 rounded-xl border transition-all hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer',
                 card.bgCls, card.borderCls,
                 card.alert && 'ring-2 ring-amber-400/30',
               )}

@@ -4,15 +4,17 @@ import { Search, CheckCircle2 } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import ArchiveCaseTable from '@/components/archive/ArchiveCaseTable';
 import { useArchiveCases, useArchiveStats } from '@/hooks/useArchive';
+import { useLanguage } from '@/context/LanguageContext';
 
 const ArchiveExecution = () => {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(searchInput), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
+    return () => clearTimeout(timer);
   }, [searchInput]);
 
   useEffect(() => { setPage(1); }, [debouncedSearch]);
@@ -28,17 +30,17 @@ const ArchiveExecution = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title="Dossiers d'exécution"
-        subtitle={`Dossiers en phase d'exécution finale${stats?.execution_count ? ` — ${stats.execution_count} dossier(s)` : ''}`}
+        title={t('archivePage.executionTitle')}
+        subtitle={`${t('archivePage.executionSubtitle')}${stats?.execution_count ? ` — ${stats.execution_count} ${t('archivePage.cases')}` : ''}`}
         icon={<CheckCircle2 className="h-5 w-5" />}
         actions={
           <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Rechercher par nom ou numéro..."
+              placeholder={t('archivePage.search')}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-9 h-9 text-sm"
+              className="ps-9 h-9 text-sm"
             />
           </div>
         }
@@ -52,7 +54,7 @@ const ArchiveExecution = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
-        emptyMessage="Aucun dossier d'exécution pour le moment"
+        emptyMessage={t('archivePage.emptyExecution')}
         emptyIcon={<CheckCircle2 className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>

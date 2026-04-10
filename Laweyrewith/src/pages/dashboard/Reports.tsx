@@ -200,12 +200,12 @@ const Reports = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-left">Période</TableHead>
-                    <TableHead className="text-left">Reçus</TableHead>
-                    <TableHead className="text-left">Relevés d'honoraires</TableHead>
-                    <TableHead className="text-left">Montant HT</TableHead>
-                    <TableHead className="text-left">TVA due</TableHead>
-                    <TableHead className="text-left">Montant TTC</TableHead>
+                    <TableHead className="text-start">Période</TableHead>
+                    <TableHead className="text-start">Reçus</TableHead>
+                    <TableHead className="text-start">Relevés d'honoraires</TableHead>
+                    <TableHead className="text-start">Montant HT</TableHead>
+                    <TableHead className="text-start">TVA due</TableHead>
+                    <TableHead className="text-start">Montant TTC</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

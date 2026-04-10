@@ -666,7 +666,7 @@ export function CaseRequestsTab({ caseId }: Props) {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4">
       {/* رأس التبويب */}
       <div className="flex items-center justify-between">
         <div>
@@ -746,7 +746,7 @@ export function CaseRequestsTab({ caseId }: Props) {
 
       {/* نافذة اختيار / إنشاء قالب مخصص */}
       <Dialog open={customDialogOpen} onOpenChange={setCustomDialogOpen}>
-        <DialogContent className="max-w-lg" dir="rtl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <FilePlus2 className="h-4 w-4 text-purple-600" />
@@ -782,15 +782,15 @@ export function CaseRequestsTab({ caseId }: Props) {
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs">اسم القالب <span className="text-red-500">*</span></Label>
-                  <Input dir="rtl" className="h-8 text-sm" value={newTplName} onChange={e => setNewTplName(e.target.value)} placeholder="مثال: تظلم إداري" />
+                  <Input className="h-8 text-sm" value={newTplName} onChange={e => setNewTplName(e.target.value)} placeholder="مثال: تظلم إداري" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">الجهة المرفوع إليها الطلب <span className="text-red-500">*</span></Label>
-                  <Input dir="rtl" className="h-8 text-sm" value={newTplRecipient} onChange={e => setNewTplRecipient(e.target.value)} placeholder="مثال: السيد الوالي" />
+                  <Input className="h-8 text-sm" value={newTplRecipient} onChange={e => setNewTplRecipient(e.target.value)} placeholder="مثال: السيد الوالي" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">موضوع الطلب <span className="text-red-500">*</span></Label>
-                  <Input dir="rtl" className="h-8 text-sm" value={newTplSubject} onChange={e => setNewTplSubject(e.target.value)} placeholder="مثال: تظلم إداري في شأن..." />
+                  <Input className="h-8 text-sm" value={newTplSubject} onChange={e => setNewTplSubject(e.target.value)} placeholder="مثال: تظلم إداري في شأن..." />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">نص الطلب</Label>
@@ -798,13 +798,12 @@ export function CaseRequestsTab({ caseId }: Props) {
                     value={newTplBody}
                     onChange={setNewTplBody}
                     placeholder="اكتب نص الطلب هنا... يمكنك كتابة عدة فقرات بتخطي الأسطر"
-                    dir="rtl"
                     minHeight="140px"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">المرفقات (كل مرفق في سطر)</Label>
-                  <Textarea dir="rtl" rows={3} className="text-sm resize-none" value={newTplAttachments} onChange={e => setNewTplAttachments(e.target.value)} placeholder="نسخة من البطاقة الوطنية&#10;نسخة من عقد الملكية&#10;..." />
+                  <Textarea rows={3} className="text-sm resize-none" value={newTplAttachments} onChange={e => setNewTplAttachments(e.target.value)} placeholder="نسخة من البطاقة الوطنية&#10;نسخة من عقد الملكية&#10;..." />
                 </div>
               </div>
             )}
@@ -836,7 +835,7 @@ export function CaseRequestsTab({ caseId }: Props) {
 
       {/* نافذة الطلب */}
       <Dialog open={!!dialogCard} onOpenChange={(open) => !open && setDialogCard(null)}>
-        <DialogContent className="max-w-lg" dir="rtl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               {dialogCard && (
@@ -937,10 +936,10 @@ export function CaseRequestsTab({ caseId }: Props) {
                 </p>
               ) : (
                 <Select value={letterheadId} onValueChange={setLetterheadId}>
-                  <SelectTrigger dir="rtl" className="h-9 text-sm">
+                  <SelectTrigger className="h-9 text-sm">
                     <SelectValue placeholder="اختر الترويسة..." />
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
+                  <SelectContent>
                     {letterheads.map((lh) => (
                       <SelectItem key={lh.id} value={lh.id}>
                         <span className="font-medium">{lh.lawyer_name}</span>
@@ -961,7 +960,6 @@ export function CaseRequestsTab({ caseId }: Props) {
                     عنوان الموكل (المدّعي) <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    dir="rtl"
                     type="text"
                     className={`h-8 text-sm ${!extras.clientAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
                     value={extras.clientAddress || ""}
@@ -974,7 +972,6 @@ export function CaseRequestsTab({ caseId }: Props) {
                     عنوان المدّعى عليه (الخصم) <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    dir="rtl"
                     type="text"
                     className={`h-8 text-sm ${!extras.opponentAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
                     value={extras.opponentAddress || ""}
@@ -1013,7 +1010,6 @@ export function CaseRequestsTab({ caseId }: Props) {
                       <div key={field.key} className="space-y-1.5">
                         <Label className="text-xs">{field.label}</Label>
                         <Textarea
-                          dir="rtl"
                           rows={3}
                           className="text-sm resize-none"
                           value={extras[field.key] || ""}
@@ -1027,7 +1023,6 @@ export function CaseRequestsTab({ caseId }: Props) {
                     <div key={field.key} className="space-y-1.5">
                       <Label className="text-xs">{field.label}</Label>
                       <Input
-                        dir="rtl"
                         type={field.type === "date" ? "date" : "text"}
                         className="h-8 text-sm"
                         value={extras[field.key] || ""}
@@ -1066,7 +1061,7 @@ export function CaseRequestsTab({ caseId }: Props) {
         open={previewOpen}
         onOpenChange={(open) => { setPreviewOpen(open); if (!open) setPreviewHtml(null); }}
       >
-        <SheetContent side="bottom" className="h-[92dvh] flex flex-col p-0 gap-0" dir="rtl">
+        <SheetContent side="bottom" className="h-[92dvh] flex flex-col p-0 gap-0">
           <SheetHeader className="flex flex-row items-center justify-between px-4 py-3 border-b shrink-0 gap-3">
             <SheetTitle className="text-base font-bold flex items-center gap-2">
               <Eye className="h-4 w-4 text-muted-foreground" />

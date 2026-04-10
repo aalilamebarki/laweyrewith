@@ -184,7 +184,7 @@ const ProceduresClerkDashboard = () => {
   };
 
   return (
-    <div className="space-y-6" dir="ltr">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
@@ -313,7 +313,7 @@ const ProceduresClerkDashboard = () => {
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md" dir="ltr">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editingId ? 'Modifier la procédure' : 'Ajouter une nouvelle procédure'}</DialogTitle>
           </DialogHeader>

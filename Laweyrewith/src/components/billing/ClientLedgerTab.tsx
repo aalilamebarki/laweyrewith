@@ -127,14 +127,14 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-left">Client</TableHead>
-                      <TableHead className="text-left">Convenu</TableHead>
-                      <TableHead className="text-left">Payé</TableHead>
-                      <TableHead className="text-left">Restant</TableHead>
-                      <TableHead className="text-left">Progression</TableHead>
-                      <TableHead className="text-left">Relevés</TableHead>
-                      <TableHead className="text-left">Reçus</TableHead>
-                      <TableHead className="text-left">Statut</TableHead>
+                      <TableHead className="text-start">Client</TableHead>
+                      <TableHead className="text-start">Convenu</TableHead>
+                      <TableHead className="text-start">Payé</TableHead>
+                      <TableHead className="text-start">Restant</TableHead>
+                      <TableHead className="text-start">Progression</TableHead>
+                      <TableHead className="text-start">Relevés</TableHead>
+                      <TableHead className="text-start">Reçus</TableHead>
+                      <TableHead className="text-start">Statut</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

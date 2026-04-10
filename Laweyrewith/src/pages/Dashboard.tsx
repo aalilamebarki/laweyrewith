@@ -8,22 +8,27 @@ import UpdateNotifier from '@/components/UpdateNotifier';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/context/LanguageContext';
 import { useSyncQueue } from '@/hooks/useSyncQueue';
 import SetupWizard, { isWizardDone } from '@/components/SetupWizard';
 import { SetupWizardProvider, useSetupWizard } from '@/context/SetupWizardContext';
 import { useLastRoute } from '@/hooks/useLastRoute';
 
-const PageLoader = () => (
-  <div className="flex items-center justify-center min-h-[40vh]">
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      <p className="text-xs text-muted-foreground">Chargement...</p>
+const PageLoader = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="flex items-center justify-center min-h-[40vh]">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+        <p className="text-xs text-muted-foreground">{t('dashboard.loading')}</p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const DashboardInner = () => {
   const { role, user, loading } = useAuth();
+  const { t } = useLanguage();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
 
@@ -43,7 +48,7 @@ const DashboardInner = () => {
   return (
     <>
       <Helmet>
-        <title>{role === 'client' ? 'Espace Client' : 'Tableau de bord'} — NIBRAS - Elite Juris</title>
+        <title>{role === 'client' ? t('dashboard.clientSpace') : t('dashboard.boardTitle')} — {t('app.name')}</title>
       </Helmet>
 
       <div className="min-h-screen bg-background flex">

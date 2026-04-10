@@ -232,8 +232,8 @@ const Cases = () => {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortBy !== field) return null;
     return sortOrder === 'asc'
-      ? <SortAsc className="h-3 w-3 inline ml-1 text-primary" />
-      : <SortDesc className="h-3 w-3 inline ml-1 text-primary" />;
+      ? <SortAsc className="h-3 w-3 inline ms-1 text-primary" />
+      : <SortDesc className="h-3 w-3 inline ms-1 text-primary" />;
   };
 
   const SortableHead = ({ field, children }: { field: SortField; children: React.ReactNode }) => (
@@ -443,12 +443,12 @@ const Cases = () => {
       <div className="flex flex-col gap-2">
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="بحث بالعنوان أو رقم الملف أو الموكل..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-9 h-9 text-sm"
+              className="ps-9 h-9 text-sm"
             />
           </div>
           <SearchableSelect
@@ -741,10 +741,9 @@ const Cases = () => {
               return (
                 <div
                   key={c.id}
-                  dir="ltr"
                   className={cn(
                     "group relative rounded-xl border bg-card shadow-sm overflow-hidden cursor-pointer",
-                    "border-l-4 transition-all duration-200",
+                    "border-s-4 transition-all duration-200",
                     "hover:shadow-md hover:-translate-y-[1px] active:translate-y-0",
                     accentClass,
                     isSelected && 'ring-2 ring-primary/30'
@@ -775,7 +774,7 @@ const Cases = () => {
                       <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
-                      <ChevronLeft className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors mr-0.5" />
+                      <ChevronLeft className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors me-0.5" />
                     </div>
                   </div>
 
@@ -789,7 +788,7 @@ const Cases = () => {
                       <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5 leading-tight shrink-0">ضد</span>
                       <div className="flex-1 h-px bg-border/60" />
                     </div>
-                    <p className="text-xs text-muted-foreground leading-snug truncate pl-1">{opposing}</p>
+                    <p className="text-xs text-muted-foreground leading-snug truncate ps-1">{opposing}</p>
                   </div>
 
                   <div className="flex items-center gap-2 px-3 pb-2.5 flex-wrap">
@@ -944,7 +943,7 @@ const Cases = () => {
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSaveFilterDialogOpen(false)}>إلغاء</Button>
             <Button onClick={saveCurrentFilter} disabled={!saveFilterName.trim()}>
-              <BookmarkPlus className="h-3.5 w-3.5 mr-1.5" /> حفظ
+              <BookmarkPlus className="h-3.5 w-3.5 me-1.5" /> حفظ
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -984,7 +983,7 @@ const Cases = () => {
         <TableCell>{getOpposingLabel(c)}</TableCell>
         <TableCell>{c.case_type || '—'}</TableCell>
         <TableCell>{c.court || '—'}</TableCell>
-        <TableCell className="text-left font-mono text-sm case-number-ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
+        <TableCell className="text-start font-mono text-sm case-number-ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
         <TableCell>
           <div className="flex items-center gap-1.5 flex-wrap">
             <StatusBadge status={c.status} />

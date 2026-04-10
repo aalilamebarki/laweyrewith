@@ -124,26 +124,12 @@
   }
 
   html {
-    direction: ltr;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
-    direction: ltr;
-    text-align: left;
-  }
-
-  #root {
-    direction: ltr;
-  }
-
-  input,
-  textarea,
-  select {
-    direction: ltr;
-    text-align: left;
   }
 
   .case-number-ltr {
@@ -154,11 +140,11 @@
     letter-spacing: 0.02em;
   }
 
-  input[dir="rtl"],
-  textarea[dir="rtl"],
-  select[dir="rtl"] {
-    direction: rtl;
-    text-align: right;
+  input[dir="ltr"],
+  textarea[dir="ltr"],
+  select[dir="ltr"] {
+    direction: ltr;
+    text-align: left;
   }
 }
 
@@ -649,7 +635,7 @@ ul.list-disc, ol.list-decimal {
 .sidebar-active::before {
   content: '';
   position: absolute;
-  right: 0;
+  inset-inline-start: 0;
   top: 50%;
   transform: translateY(-50%);
   height: 60%;
@@ -874,7 +860,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ── Data table ── */
 .data-table th {
-  @apply text-xs font-semibold text-muted-foreground uppercase tracking-wide px-4 py-3 text-right;
+  @apply text-xs font-semibold text-muted-foreground uppercase tracking-wide px-4 py-3 text-start;
   letter-spacing: 0.04em;
 }
 .data-table td {
@@ -908,7 +894,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ── Notification badge ── */
 .notif-dot {
-  @apply absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background;
+  @apply absolute -top-0.5 -end-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background;
 }
 
 /* ── Smooth transition for all interactive elements ── */

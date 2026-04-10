@@ -151,7 +151,7 @@ const UserManagement = () => {
               Ajouter un utilisateur
             </Button>
           </DialogTrigger>
-          <DialogContent dir="ltr">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>Ajouter un nouvel utilisateur</DialogTitle>
             </DialogHeader>
@@ -282,7 +282,7 @@ const UserManagement = () => {
       </Card>
 
       <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
-        <DialogContent dir="ltr">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>Modifier le rôle de l'utilisateur</DialogTitle>
           </DialogHeader>

@@ -6,6 +6,7 @@ import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation, Location } from 'react-router-dom';
 import { useAuth, AppRole } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
+import { useDirection } from '@/hooks/useDirection';
 import { clearLastRoute } from '@/hooks/useLastRoute';
 import { cn } from '@/lib/utils';
 import {
@@ -124,7 +125,7 @@ const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolea
           : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
       )}
     >
-      {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />}
+      {isActive && <span className="absolute start-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />}
       <item.icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground/70')} />
       <span className="flex-1 truncate">{t(item.label)}</span>
     </Link>
@@ -227,7 +228,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground truncate">
-              {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Utilisateur'}
+              {user?.user_metadata?.full_name || user?.email?.split('@')[0] || t('dashboard.user')}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {(role && roleLabel[role]?.[lang]) || role}
@@ -286,8 +287,8 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
 const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const { t, lang } = useLanguage();
-  const isRTL = lang === 'ar';
+  const { t } = useLanguage();
+  const { sheetSide } = useDirection();
 
   return (
     <>
@@ -299,8 +300,8 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
             </Button>
           </SheetTrigger>
           <SheetContent
-            side={isRTL ? 'right' : 'left'}
-            className={cn('p-0 w-[272px] bg-background', isRTL ? 'border-l border-border/40' : 'border-r border-border/40')}
+            side={sheetSide}
+            className="p-0 w-[272px] bg-background [&>button]:hidden"
           >
             <SidebarContent onNavigate={() => setOpen(false)} syncIndicator={syncIndicator} />
           </SheetContent>
@@ -317,7 +318,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
 
         <Sheet open={searchOpen} onOpenChange={setSearchOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Rechercher">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={t('dashboard.search')}>
               <Search className="h-4 w-4" />
             </Button>
           </SheetTrigger>
@@ -335,7 +336,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
         </div>
       </div>
 
-      <aside className={cn('hidden lg:flex w-60 bg-background flex-col h-screen sticky top-0 shrink-0', isRTL ? 'border-l border-border/30' : 'border-r border-border/30')}>
+      <aside className="hidden lg:flex w-60 bg-background flex-col h-screen sticky top-0 shrink-0 border-e border-border/30">
         <SidebarContent syncIndicator={syncIndicator} />
       </aside>
 

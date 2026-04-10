@@ -436,7 +436,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingCase ? 'تعديل الملف' : 'إنشاء ملف جديد'}</DialogTitle>
             <DialogDescription>{editingCase ? 'قم بتعديل بيانات الملف' : 'أدخل بيانات الملف الجديد'}</DialogDescription>
@@ -739,7 +739,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
       {/* Quick Add Client Dialog */}
       <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
-        <DialogContent className="max-w-sm" dir="rtl">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>إضافة موكل جديد</DialogTitle>
             <DialogDescription>أدخل اسم الموكل لإضافته بسرعة</DialogDescription>

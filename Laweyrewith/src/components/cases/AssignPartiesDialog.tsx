@@ -145,7 +145,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!saving) onOpenChange(v); }}>
-      <DialogContent className="max-w-lg" dir="ltr">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Users className="h-5 w-5 text-primary" />

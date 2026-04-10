@@ -853,12 +853,11 @@ const DocumentTemplates = () => {
                   value={editorContent}
                   onChange={e => setEditorContent(e.target.value)}
                   className="min-h-[60vh] border-0 rounded-none focus-visible:ring-0 text-sm leading-relaxed resize-none font-[IBM_Plex_Sans_Arabic] p-6"
-                  dir="rtl"
                   placeholder="محتوى المستند..."
                 />
               ) : (
                 <ScrollArea className="h-[60vh]">
-                  <div className="p-6 max-w-3xl mx-auto" dir="rtl">
+                  <div className="p-6 max-w-3xl mx-auto">
                     {editorContent.split('\n').map((line, i) => {
                       const trimmed = line.trim();
                       if (!trimmed) return <div key={i} className="h-3" />;
@@ -1018,7 +1017,6 @@ const DocumentTemplates = () => {
                 onChange={e => setNewTemplateContent(e.target.value)}
                 placeholder="اكتب محتوى القالب هنا مع المتغيرات..."
                 className="min-h-[300px] text-sm leading-relaxed"
-                dir="rtl"
               />
             </div>
             <div className="flex gap-4">

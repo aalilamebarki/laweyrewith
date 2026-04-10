@@ -149,7 +149,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => { if (!open) clear(); }}>
-        <DrawerContent className="flex h-[92dvh] max-h-[92dvh] flex-col" dir="ltr">
+        <DrawerContent className="flex h-[92dvh] max-h-[92dvh] flex-col">
           <DrawerHeader className="shrink-0 border-b px-4 py-3">
             <DrawerTitle>{headerContent}</DrawerTitle>
           </DrawerHeader>
@@ -161,7 +161,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) clear(); }}>
-      <DialogContent className="flex h-[88dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0 md:max-w-5xl xl:max-w-6xl" dir="ltr">
+      <DialogContent className="flex h-[88dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0 md:max-w-5xl xl:max-w-6xl">
         <DialogHeader className="shrink-0 border-b px-4 py-3">
           <DialogTitle>{headerContent}</DialogTitle>
         </DialogHeader>

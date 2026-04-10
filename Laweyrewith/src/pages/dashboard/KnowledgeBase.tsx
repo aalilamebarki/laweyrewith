@@ -880,7 +880,7 @@ const KnowledgeBase = () => {
                 )}
               </div>
               {fcLogs.length > 0 && (
-                <div className="bg-muted rounded-md p-2 max-h-48 overflow-y-auto text-xs font-mono space-y-1" dir="rtl">
+                <div className="bg-muted rounded-md p-2 max-h-48 overflow-y-auto text-xs font-mono space-y-1">
                   {fcLogs.map((log, i) => (
                     <div key={i} className={log.type === 'error' ? 'text-destructive' : log.type === 'success' ? 'text-green-600 dark:text-green-400' : log.type === 'warning' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'}>
                       <span className="text-muted-foreground/60">[{log.time}]</span> {log.message}

@@ -84,7 +84,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md" dir="ltr">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bookmark className="h-5 w-5 text-primary" />

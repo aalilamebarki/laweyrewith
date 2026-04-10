@@ -95,7 +95,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
     <div className="mx-4 mb-3 rounded-lg border border-destructive/20 bg-destructive/5 overflow-hidden">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 p-2.5 text-left hover:bg-destructive/10 transition-colors"
+        className="w-full flex items-center gap-2 p-2.5 text-start hover:bg-destructive/10 transition-colors"
       >
         <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
         <div className="flex-1 min-w-0">
@@ -144,7 +144,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
                     <button
                       key={f.caseId}
                       onClick={() => navigate(`/dashboard/cases/${f.caseId}`)}
-                      className="w-full text-left flex items-center gap-1.5 px-2 py-1 rounded text-[10px] hover:bg-muted/50 transition-colors"
+                      className="w-full text-start flex items-center gap-1.5 px-2 py-1 rounded text-[10px] hover:bg-muted/50 transition-colors"
                     >
                       <span className="text-muted-foreground truncate flex-1">
                         {f.caseTitle}

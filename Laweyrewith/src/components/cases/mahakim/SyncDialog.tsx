@@ -51,7 +51,7 @@ export const SyncDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" dir="ltr">
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Synchroniser le dossier depuis le portail Mahakim</DialogTitle>
           <DialogDescription>Vérifiez le numéro du dossier avant la synchronisation</DialogDescription>

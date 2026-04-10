@@ -224,7 +224,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
   };
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4">
       <Card>
         <CardContent className="pt-4 pb-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
