@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import SEOHead from '@/components/SEOHead';
+import { useLanguage } from '@/context/LanguageContext';
 
 const LiveTicker = lazy(() => import('@/components/landing/LiveTicker'));
 const StatsStrip = lazy(() => import('@/components/landing/StatsStrip'));
@@ -29,7 +30,9 @@ const organizationLd = {
   },
 };
 
-const Index = () => (
+const Index = () => {
+  const { lang } = useLanguage();
+  return (
   <>
     <SEOHead
       title="NIBRAS - Elite Juris"
@@ -37,7 +40,7 @@ const Index = () => (
       path="/"
       jsonLd={organizationLd}
     />
-    <div className="min-h-screen flex flex-col bg-background" dir="ltr">
+    <div className="min-h-screen flex flex-col bg-background" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <Navbar />
       <main className="flex-1">
         <HeroSection />
@@ -58,6 +61,7 @@ const Index = () => (
       </Suspense>
     </div>
   </>
-);
+  );
+};
 
 export default Index;

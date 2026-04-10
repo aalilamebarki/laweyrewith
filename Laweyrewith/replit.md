@@ -350,7 +350,7 @@ warp-cli connect
 - `SyncBanners.tsx` uses `useLanguage()` and formats dates with `lang === 'ar' ? 'ar-MA' : 'fr-MA'` locale
 
 ### Arrows & Direction in RTL context
-- Back/navigation arrows: use `ArrowLeft` in Arabic UI (not `ArrowRight`)
+- Back/navigation arrows: use `ArrowLeft` in Arabic UI, `ArrowRight` in French — `lang === 'ar' ? <ArrowLeft /> : <ArrowRight />`
 - Calendar navigation: in RTL, ChevronLeft = next (+1), ChevronRight = prev (-1)
 - Breadcrumb separators: use `ChevronLeft` in Arabic, `ChevronRight` in French
 - Icon margins: use `me-*` (margin-end) not `mr-*`/`ml-*` — `me` adapts to RTL/LTR automatically
@@ -359,6 +359,18 @@ warp-cli connect
 - Sidebar sheet: opens from RIGHT in Arabic (RTL), LEFT in French (LTR) — `useDirection().sheetSide`
 - Notification sheet: opens from LEFT in Arabic (RTL), RIGHT in French (LTR) — opposite of sidebar
 - Stat cards: use vertical stack (label above, count below) not horizontal flex to avoid RTL confusion
+
+### Sheet Component (IMPORTANT)
+- `sheet.tsx` uses **physical** CSS positioning (`left-0`/`right-0`) NOT logical (`start-0`/`end-0`)
+- This is intentional: the slide animations (`slide-in-from-left`/`slide-in-from-right`) are physical
+- `useDirection()` handles the flipping: `sheetSide = isRTL ? 'right' : 'left'` for sidebar
+- DO NOT convert Sheet to logical CSS — it will break animations in RTL
+
+### Landing Page Direction (IMPORTANT)
+- `Index.tsx` must use `dir={lang === 'ar' ? 'rtl' : 'ltr'}` — NEVER hardcode `dir="ltr"`
+- All pages with hardcoded `dir="rtl"` (Blog, DocumentCenter, etc.) should use dynamic dir for bilingual support
+- Landing page components (BentoGrid, ToolsSection, DomainsSection, etc.) use `flex justify-between` which auto-adapts with RTL
+- Top bar position: use `inset-x-0` not `left-0 right-0` for decorative overlays
 
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)

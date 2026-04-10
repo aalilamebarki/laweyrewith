@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
-import { Brain, Scale, Gavel, ArrowLeft, Zap } from 'lucide-react';
+import { Brain, Scale, Gavel, ArrowLeft, ArrowRight, Zap } from 'lucide-react';
 import AnimatedSection from './AnimatedSection';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -34,7 +34,7 @@ const ToolsSection = () => {
             <motion.div key={i} whileHover={{ y: -6 }} transition={{ type: 'spring', stiffness: 300 }}>
               <Link to={tool.link} className="block h-full">
                 <div className="relative h-full rounded-2xl border border-border/50 bg-card p-6 md:p-7 hover:shadow-xl hover:shadow-primary/[0.04] transition-all group overflow-hidden">
-                  <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-l ${tool.gradient} opacity-60`} />
+                  <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-l ${tool.gradient} opacity-60`} />
                   <div className="space-y-5">
                     <div className="flex items-start justify-between">
                       <div className={`h-12 w-12 rounded-2xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center text-primary-foreground`}>
@@ -48,7 +48,7 @@ const ToolsSection = () => {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-primary font-medium pt-2 group-hover:gap-3 transition-all">
                       <span>{t('جرّب الآن', 'Essayez maintenant')}</span>
-                      <ArrowLeft className="h-4 w-4" />
+                      {lang === 'ar' ? <ArrowLeft className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
                     </div>
                   </div>
                 </div>

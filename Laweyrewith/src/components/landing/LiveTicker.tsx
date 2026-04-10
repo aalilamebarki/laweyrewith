@@ -49,13 +49,13 @@ const LiveTicker = () => {
             </AnimatePresence>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <button onClick={() => setCurrent((current - 1 + bulletins.length) % bulletins.length)}
+            <button onClick={() => setCurrent((current + (lang === 'ar' ? -1 : 1) + bulletins.length) % bulletins.length)}
               className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
-              <ChevronRight className="h-3 w-3" />
+              {lang === 'ar' ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
             </button>
-            <button onClick={() => setCurrent((current + 1) % bulletins.length)}
+            <button onClick={() => setCurrent((current + (lang === 'ar' ? 1 : -1) + bulletins.length) % bulletins.length)}
               className="h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-all">
-              <ChevronLeft className="h-3 w-3" />
+              {lang === 'ar' ? <ChevronLeft className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
             </button>
           </div>
         </div>

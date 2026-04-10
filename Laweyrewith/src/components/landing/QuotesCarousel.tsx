@@ -64,9 +64,9 @@ const QuotesCarousel = () => {
         </div>
 
         <div className="flex items-center justify-center gap-4 mt-6">
-          <button onClick={() => setActive((active - 1 + famousQuotes.length) % famousQuotes.length)}
+          <button onClick={() => setActive((active + (lang === 'ar' ? -1 : 1) + famousQuotes.length) % famousQuotes.length)}
             className="h-8 w-8 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border transition-all hover:bg-accent">
-            <ChevronRight className="h-4 w-4" />
+            {lang === 'ar' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
           <div className="flex gap-1.5">
             {famousQuotes.map((_, i) => (
@@ -76,9 +76,9 @@ const QuotesCarousel = () => {
                 }`} />
             ))}
           </div>
-          <button onClick={() => setActive((active + 1) % famousQuotes.length)}
+          <button onClick={() => setActive((active + (lang === 'ar' ? 1 : -1) + famousQuotes.length) % famousQuotes.length)}
             className="h-9 w-9 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border transition-all hover:bg-accent">
-            <ChevronLeft className="h-4 w-4" />
+            {lang === 'ar' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
           </button>
         </div>
       </div>

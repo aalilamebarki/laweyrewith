@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, HeartHandshake, Siren, ScrollText, Handshake, Landmark, Globe } from 'lucide-react';
+import { ArrowLeft, ArrowRight, HeartHandshake, Siren, ScrollText, Handshake, Landmark, Globe } from 'lucide-react';
 import AnimatedSection from './AnimatedSection';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -35,7 +35,7 @@ const DomainsSection = () => {
             <motion.div key={i} whileHover={{ y: -4, scale: 1.01 }} transition={{ type: 'spring', stiffness: 300 }}>
               <Link to="/blog" className="block h-full">
                 <div className={`relative h-full rounded-2xl border border-border/50 bg-gradient-to-br ${domain.color} p-6 md:p-7 hover:border-border transition-all group overflow-hidden`}>
-                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-l from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-l from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className={`h-11 w-11 rounded-xl bg-background/80 border border-border/50 flex items-center justify-center ${domain.iconColor}`}>
@@ -49,7 +49,7 @@ const DomainsSection = () => {
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
                       <span>{t('تصفّح المقالات', 'Parcourir les articles')}</span>
-                      <ArrowLeft className="h-3 w-3" />
+                      {lang === 'ar' ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
                     </div>
                   </div>
                 </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Scale, ArrowLeft, Menu, X } from 'lucide-react';
+import { Scale, ArrowLeft, ArrowRight, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ThemeToggle from '@/components/ThemeToggle';
 import SmartLink from '@/components/SmartLink';
@@ -39,7 +39,7 @@ const Navbar = () => {
   const isActive = (to: string) => location.pathname === to || location.pathname.startsWith(to + '/');
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+    <nav className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
       scrolled
         ? 'bg-background/90 backdrop-blur-xl border-b border-border shadow-sm'
         : 'bg-transparent'
@@ -67,7 +67,7 @@ const Navbar = () => {
               {isActive(link.to) && (
                 <motion.span
                   layoutId="navbar-active-indicator"
-                  className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full"
+                  className="absolute bottom-0 start-2 end-2 h-0.5 bg-primary rounded-full"
                   transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                 />
               )}
@@ -78,7 +78,7 @@ const Navbar = () => {
           <SmartLink to="/auth">
             <Button size="sm" className="rounded-full px-5 gap-2">
               {t('ابدأ الآن', 'Commencer')}
-              <ArrowLeft className="h-3.5 w-3.5" />
+              {lang === 'ar' ? <ArrowLeft className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
             </Button>
           </SmartLink>
         </div>
@@ -107,7 +107,7 @@ const Navbar = () => {
                   to={link.to}
                   className={`block px-4 py-3 rounded-xl text-sm transition-all ${
                     isActive(link.to)
-                      ? 'text-primary font-medium bg-primary/5 border-r-2 border-primary'
+                      ? 'text-primary font-medium bg-primary/5 border-e-2 border-primary'
                       : 'text-muted-foreground hover:text-foreground hover:bg-accent'
                   }`}
                   onClick={() => setMobileOpen(false)}
