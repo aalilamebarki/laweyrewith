@@ -337,9 +337,12 @@ warp-cli connect
 | date-fns locale | `ar` (import from `date-fns/locale`) | `fr` |
 
 ### Number / Case-Number Display Rule
-- **Case numbers** (e.g. `2026/1403/48`) are structured numeric codes — always render with `dir="ltr"` and `text-left` regardless of UI language
-- The **placeholder overlay** position for case number inputs must be: `right-3` in Arabic, `left-3` in French
-- **Helper text** below case number inputs: Arabic in `ar` mode, French in `fr` mode — use `dir={lang === 'ar' ? 'rtl' : 'ltr'}`
+- **Case number input** (`CaseNumberInput.tsx`):
+  - Arabic: `dir="rtl"`, `textAlign: 'right'` — cursor on the RIGHT, placeholder on the RIGHT
+  - French: `dir="ltr"`, `textAlign: 'left'` — cursor on the LEFT, placeholder on the LEFT
+  - Uses native `placeholder` prop (no custom overlay div) — the parent component passes the localized placeholder
+  - Numbers still display LTR within RTL context (Unicode bidi algorithm handles this automatically)
+  - DO NOT force `dir="ltr"` on the input — the direction must follow the active language
 
 ### Toast / Notification Rules
 - ALL `toast.success()`, `toast.error()`, `toast.warning()` calls **must** use `t('ar text', 'fr text')` or `lang === 'ar' ? 'ar text' : 'fr text'`

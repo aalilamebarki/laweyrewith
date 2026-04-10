@@ -16,6 +16,7 @@ interface CaseNumberInputProps {
   placeholder?: string;
   autoFocus?: boolean;
   showCategory?: boolean;
+  disabled?: boolean;
 }
 
 function toDisplayFormat(stored: string): string {
@@ -42,10 +43,14 @@ function toStorageFormat(display: string): string {
   return display;
 }
 
-export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showCategory = true }: CaseNumberInputProps) {
+export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showCategory = true, disabled }: CaseNumberInputProps) {
   const [rawInput, setRawInput] = useState(() => toDisplayFormat(value || ''));
-  const { lang } = useLanguage();
+  const { t, lang } = useLanguage();
   const isAr = lang === 'ar';
+
+  const defaultPlaceholder = isAr
+    ? 'مثال: 2025/1401/1'
+    : 'ex : 1/1401/2025';
 
   useEffect(() => {
     const displayVal = toDisplayFormat(value || '');
@@ -95,43 +100,28 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
   const category = code.length === 4 ? getCategoryFromCode(code) : null;
   const subCategory = code.length === 4 ? getCodeSubCategory(code) : '';
 
-  const helperText = isAr
-    ? 'اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يُضاف تلقائياً'
-    : "Saisissez le numéro puis / puis le code (4 chiffres) puis / puis l'année";
-
   return (
     <div className="space-y-1.5">
-      <div className="relative">
-        <Input
-          value={rawInput}
-          onChange={handleChange}
-          placeholder={placeholder || ''}
-          className="text-left text-base tracking-wider font-mono"
-          dir="ltr"
-          style={{ direction: 'ltr', textAlign: 'left' }}
-          autoFocus={autoFocus}
-        />
-        {!rawInput && (
-          <div
-            className={`pointer-events-none absolute inset-y-0 ${isAr ? 'right-3' : 'left-3'} flex items-center text-sm text-muted-foreground md:text-base font-mono`}
-            dir="ltr"
-          >
-            <span>2026/1403/48</span>
-          </div>
-        )}
-      </div>
+      <Input
+        value={rawInput}
+        onChange={handleChange}
+        placeholder={placeholder || defaultPlaceholder}
+        className="text-base tracking-wider font-mono"
+        dir={isAr ? 'rtl' : 'ltr'}
+        style={{
+          direction: isAr ? 'rtl' : 'ltr',
+          textAlign: isAr ? 'right' : 'left',
+        }}
+        autoFocus={autoFocus}
+        disabled={disabled}
+      />
       {showCategory && category && (
-        <div className={`text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap ${isAr ? 'flex-row-reverse justify-end' : ''}`} dir="ltr">
+        <div className={`text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap ${isAr ? 'justify-end' : 'justify-start'}`}>
           <Badge variant="outline" className="text-[10px] px-1.5 py-0">
             {categoryLabels[category]?.[lang] ?? categoryLabels[category]?.fr}
           </Badge>
-          {subCategory && <span className="text-muted-foreground">— {subCategory}</span>}
+          {subCategory && <span className="text-muted-foreground">{subCategory}</span>}
         </div>
-      )}
-      {showCategory && (
-        <p className={`text-[10px] text-muted-foreground ${isAr ? 'text-right' : 'text-left'}`} dir={isAr ? 'rtl' : 'ltr'}>
-          {helperText}
-        </p>
       )}
     </div>
   );
