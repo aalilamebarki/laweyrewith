@@ -76,3 +76,41 @@ Preferred communication style: Simple, everyday language.
 - `Laweyrewith/src/lib/generate-request-html.ts` — PDF HTML generation with colored security footer.
 - `Laweyrewith/src/pages/VerifyRequest.tsx` — Public verification page.
 - `Laweyrewith/src/components/cases/CaseRequestsTab.tsx` — Frontend request generation with dedup handling.
+
+## Mobile Application (LaweyrewithMobile/)
+
+### Tech Stack
+- **Framework**: Expo SDK 52 with Expo Router v4 (file-based routing)
+- **Design**: Minimalist Black & White theme (`#0a0a0a` background, pure white accents)
+- **Language**: Full Arabic RTL support
+
+### Key Screens
+- `app/(app)/scanner.tsx` — Camera scanner with document frame overlay, 5 image filters (original/magic/bw/grayscale/shadow), multi-page capture, gallery import, direct PDF upload
+- `app/(app)/crop.tsx` — Perspective correction screen: 4 draggable corner handles using PanResponder, crops image to selected region using expo-image-manipulator, then applies filter
+- `app/(app)/review.tsx` — Document review: upload destination (Digital Vault / Case Documents), category selection, OCR text, PDF preview via expo-sharing, QR Code display after vault upload
+- `app/(app)/index.tsx` — Case list with search, status filters, pull-to-refresh
+- `app/(app)/clients.tsx` — Client management
+
+### Data Flow (Scanner → Crop → Review)
+1. Scanner captures photo → navigates to `crop.tsx` with URI, filter, and image dimensions
+2. Crop screen user adjusts 4 corners → on confirm crops image → stores result in `lib/cropStore.ts` (singleton) → navigates back
+3. Scanner reads result via `useFocusEffect` + `consumeCropResult()` → adds page to multi-page array → user can continue scanning more pages
+4. When done → navigates to `review.tsx` with all page URIs → generates PDF, runs OCR, uploads to server
+
+### Image Processing
+- `expo-image-manipulator` for crop + resize + quality compression
+- Filter modes: original (no-op), magic (2000px), bw/grayscale (1800px), shadow (2200px max quality)
+
+### Key Libraries
+- `react-native-qrcode-svg` + `react-native-svg` — QR code per vault document
+- `expo-sharing` — PDF preview before upload (opens native share sheet)
+- `expo-print` — PDF generation from HTML with RTL support
+- `@react-navigation/native` — `useFocusEffect` for crop result consumption
+- `expo-camera`, `expo-image-manipulator`, `expo-image-picker`, `expo-document-picker`
+
+### Backend Integration
+- Auth: Bearer token stored in `expo-secure-store`
+- Cases: `GET /api/mobile/cases` — list with search/filter
+- Upload to vault: `POST /api/cases/:caseId/vault` (multipart)
+- Upload to documents: `POST /api/mobile/upload-document` (multipart)
+- OCR: `POST /api/mobile/ocr` (multipart image)

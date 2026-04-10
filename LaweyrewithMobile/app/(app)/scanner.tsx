@@ -11,10 +11,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
 import { useColors } from "@/hooks/useColors";
 import { apiRequest, getToken, getServerUrl } from "@/lib/api";
 import FilterBar, { FilterMode } from "@/components/FilterBar";
+import { consumeCropResult } from "@/lib/cropStore";
 
 interface CapturedPage {
   uri: string;
@@ -30,62 +32,27 @@ interface Case {
 
 async function applyFilter(uri: string, mode: FilterMode): Promise<string> {
   if (mode === "original") return uri;
-
-  if (mode === "bw") {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 1800 } }],
-      { compress: 0.95, format: ImageManipulator.SaveFormat.JPEG }
-    );
-    return result.uri;
-  }
-
-  if (mode === "grayscale") {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 1800 } }],
-      { compress: 0.90, format: ImageManipulator.SaveFormat.JPEG }
-    );
-    return result.uri;
-  }
-
-  if (mode === "magic") {
-    const step1 = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 2000 } }],
-      { compress: 0.95, format: ImageManipulator.SaveFormat.JPEG }
-    );
-    return step1.uri;
-  }
-
-  if (mode === "shadow") {
-    const result = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ resize: { width: 2200 } }],
-      { compress: 0.98, format: ImageManipulator.SaveFormat.JPEG }
-    );
-    return result.uri;
-  }
-
-  return uri;
+  const width = mode === "shadow" ? 2200 : mode === "magic" ? 2000 : 1800;
+  const compress = mode === "shadow" ? 0.98 : mode === "magic" ? 0.95 : 0.93;
+  const result = await ImageManipulator.manipulateAsync(
+    uri,
+    [{ resize: { width } }],
+    { compress, format: ImageManipulator.SaveFormat.JPEG }
+  );
+  return result.uri;
 }
 
 async function uploadPdfDirectly(fileUri: string, caseId: string, fileName: string): Promise<void> {
   const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
   if (!serverUrl) throw new Error("لم يتم إعداد عنوان الخادم");
-
   const formData = new FormData();
   formData.append("file", { uri: fileUri, type: "application/pdf", name: fileName } as any);
   formData.append("case_id", caseId);
   formData.append("title", fileName.replace(/\.pdf$/i, "") || "مستند مستورد");
-
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
-
   const res = await fetch(`${serverUrl}/api/mobile/upload-document`, {
-    method: "POST",
-    body: formData,
-    headers,
+    method: "POST", body: formData, headers,
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -118,6 +85,21 @@ export default function ScannerScreen() {
     select: (d) => d.cases,
   });
 
+  /* Consume crop result when we return from crop screen */
+  useFocusEffect(
+    useCallback(() => {
+      const result = consumeCropResult();
+      if (result) {
+        setPages(prev => [...prev, {
+          uri: result.uri,
+          originalUri: result.originalUri,
+          filter: result.filter as FilterMode,
+        }]);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    }, [])
+  );
+
   const capturePhoto = useCallback(async () => {
     if (!cameraRef.current || capturing) return;
     setCapturing(true);
@@ -125,13 +107,24 @@ export default function ScannerScreen() {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.95, skipProcessing: false });
       if (!photo) return;
+
       setProcessing(true);
       const processedUri = await applyFilter(photo.uri, filter);
-      setPages(prev => [...prev, { uri: processedUri, originalUri: photo.uri, filter }]);
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setProcessing(false);
+      setCapturing(false);
+
+      router.push({
+        pathname: "/(app)/crop",
+        params: {
+          uri: processedUri,
+          originalUri: photo.uri,
+          filter,
+          imgW: String(photo.width || 1080),
+          imgH: String(photo.height || 1440),
+        },
+      });
     } catch (err: any) {
       Alert.alert("خطأ", "فشل التقاط الصورة: " + err.message);
-    } finally {
       setCapturing(false);
       setProcessing(false);
     }
@@ -175,35 +168,27 @@ export default function ScannerScreen() {
         multiple: false,
       });
       if (result.canceled || !result.assets?.length) return;
-
       const asset = result.assets[0];
-      const fileName = asset.name || "document.pdf";
-      const fileUri = asset.uri;
-
-      Alert.alert(
-        "رفع مباشر",
-        `هل تريد رفع "${fileName}" للملف القضائي؟`,
-        [
-          { text: "إلغاء", style: "cancel" },
-          {
-            text: "رفع",
-            onPress: async () => {
-              setUploadingPdf(true);
-              try {
-                await uploadPdfDirectly(fileUri, selectedCase.id, fileName);
-                await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                Alert.alert("تم", "تم رفع ملف PDF بنجاح", [
-                  { text: "حسناً", onPress: () => router.back() },
-                ]);
-              } catch (err: any) {
-                Alert.alert("خطأ في الرفع", err.message);
-              } finally {
-                setUploadingPdf(false);
-              }
-            },
+      Alert.alert("رفع مباشر", `هل تريد رفع "${asset.name}" للملف القضائي؟`, [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "رفع",
+          onPress: async () => {
+            setUploadingPdf(true);
+            try {
+              await uploadPdfDirectly(asset.uri, selectedCase.id, asset.name || "document.pdf");
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              Alert.alert("تم", "تم رفع ملف PDF بنجاح", [
+                { text: "حسناً", onPress: () => router.back() },
+              ]);
+            } catch (err: any) {
+              Alert.alert("خطأ في الرفع", err.message);
+            } finally {
+              setUploadingPdf(false);
+            }
           },
-        ]
-      );
+        },
+      ]);
     } catch (err: any) {
       Alert.alert("خطأ", "فشل اختيار الملف: " + err.message);
     }
@@ -294,7 +279,7 @@ export default function ScannerScreen() {
                         {item.title}
                       </Text>
                       {item.case_number ? (
-                        <Text style={[styles.casePickerSub, { color: c.textMuted }]} dir="ltr">{item.case_number}</Text>
+                        <Text style={[styles.casePickerSub, { color: c.textMuted }]}>{item.case_number}</Text>
                       ) : null}
                     </View>
                     {isSelected && <Ionicons name="checkmark" size={16} color={c.white} />}
@@ -332,6 +317,8 @@ export default function ScannerScreen() {
               <View style={[styles.corner, styles.cornerTR]} />
               <View style={[styles.corner, styles.cornerBL]} />
               <View style={[styles.corner, styles.cornerBR]} />
+              {/* Crosshair center dot */}
+              <View style={styles.centerDot} />
             </View>
             <View style={styles.overlaySide} />
           </View>
@@ -347,7 +334,10 @@ export default function ScannerScreen() {
           <TouchableOpacity
             style={[
               styles.caseSelector,
-              { backgroundColor: selectedCase ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.5)", borderColor: selectedCase ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.1)" },
+              {
+                backgroundColor: selectedCase ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.5)",
+                borderColor: selectedCase ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.1)",
+              },
             ]}
             onPress={() => setShowCasePicker(true)}
           >
@@ -367,14 +357,18 @@ export default function ScannerScreen() {
 
         {/* Guide text */}
         <View style={styles.guideWrap} pointerEvents="none">
-          <Text style={styles.guideText}>ضع المستند داخل الإطار</Text>
+          <Text style={styles.guideText}>
+            {pages.length > 0
+              ? `${pages.length} صفحة — التقط المزيد أو اضغط ✓`
+              : "ضع المستند داخل الإطار ثم التقط"}
+          </Text>
         </View>
 
         {/* Processing overlay */}
-        {processing && (
+        {(capturing || processing) && (
           <View style={styles.processingOverlay}>
-            <ActivityIndicator color="#fff" size="small" />
-            <Text style={styles.processingText}>معالجة...</Text>
+            <ActivityIndicator color="#fff" size="large" />
+            <Text style={styles.processingText}>{capturing ? "جاري الالتقاط..." : "جاري المعالجة..."}</Text>
           </View>
         )}
       </View>
@@ -409,24 +403,22 @@ export default function ScannerScreen() {
 
         {/* Action row */}
         <View style={styles.actionRow}>
-          {/* Gallery */}
-          <TouchableOpacity style={[styles.roundBtn, { borderColor: c.border, backgroundColor: c.surface }]} onPress={pickFromGallery}>
+          <TouchableOpacity
+            style={[styles.roundBtn, { borderColor: c.border, backgroundColor: c.surface }]}
+            onPress={pickFromGallery}
+          >
             <Ionicons name="images-outline" size={22} color={c.textSecondary} />
           </TouchableOpacity>
 
-          {/* Capture */}
           <TouchableOpacity
-            style={[styles.captureBtn, { borderColor: c.white, opacity: capturing || processing ? 0.5 : 1 }]}
+            style={[styles.captureBtn, { borderColor: c.white, opacity: (capturing || processing) ? 0.5 : 1 }]}
             onPress={capturePhoto}
             disabled={capturing || processing}
             activeOpacity={0.8}
           >
-            <View style={[styles.captureBtnInner, { backgroundColor: c.white }]}>
-              {(capturing || processing) && <ActivityIndicator color={c.black} size="small" />}
-            </View>
+            <View style={[styles.captureBtnInner, { backgroundColor: c.white }]} />
           </TouchableOpacity>
 
-          {/* Done / PDF import */}
           {pages.length > 0 ? (
             <TouchableOpacity
               style={[styles.roundBtn, { borderColor: c.white, backgroundColor: c.white }]}
@@ -449,18 +441,17 @@ export default function ScannerScreen() {
           )}
         </View>
 
-        {/* Hint */}
         <Text style={[styles.hint, { color: c.textMuted }]}>
           {pages.length > 0
-            ? `${pages.length} صفحة — اضغط مطوّلاً على الصورة للحذف`
-            : "الزر الأيسر لاستيراد PDF مباشرة"}
+            ? "اضغط مطوّلاً على الصورة للحذف — زر ✓ للمراجعة"
+            : "زر الكاميرا: يفتح ضبط الحواف — زر PDF: رفع مباشر"}
         </Text>
       </View>
     </View>
   );
 }
 
-const OVERLAY_DARK = "rgba(0,0,0,0.62)";
+const OVERLAY_DARK = "rgba(0,0,0,0.60)";
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
@@ -476,7 +467,7 @@ const styles = StyleSheet.create({
   overlayTop: { height: "12%", backgroundColor: OVERLAY_DARK },
   overlayRow: { height: "72%", flexDirection: "row" },
   overlaySide: { flex: 1, backgroundColor: OVERLAY_DARK },
-  frameArea: { flex: 5 },
+  frameArea: { flex: 5, position: "relative", justifyContent: "center", alignItems: "center" },
   overlayBottom: { flex: 1, backgroundColor: OVERLAY_DARK },
 
   corner: { position: "absolute", width: 24, height: 24, borderColor: "#fff", borderWidth: 0 },
@@ -484,6 +475,10 @@ const styles = StyleSheet.create({
   cornerTR: { top: 0, right: 0, borderTopWidth: 2.5, borderRightWidth: 2.5 },
   cornerBL: { bottom: 0, left: 0, borderBottomWidth: 2.5, borderLeftWidth: 2.5 },
   cornerBR: { bottom: 0, right: 0, borderBottomWidth: 2.5, borderRightWidth: 2.5 },
+  centerDot: {
+    width: 6, height: 6, borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.4)",
+  },
 
   topBar: {
     position: "absolute",
@@ -495,45 +490,38 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   topIconBtn: {
-    width: 36, height: 36,
-    borderRadius: 18,
+    width: 36, height: 36, borderRadius: 18,
     alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.4)",
   },
   caseSelector: {
-    flex: 1,
-    flexDirection: "row-reverse",
+    flex: 1, flexDirection: "row-reverse",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 6,
+    paddingHorizontal: 12, paddingVertical: 8,
+    borderRadius: 20, borderWidth: 1, gap: 6,
   },
   caseSelectorText: { color: "#fff", fontWeight: "600", fontSize: 12, flex: 1, textAlign: "right" },
   pageCounter: {
     width: 32, height: 32, borderRadius: 16,
-    alignItems: "center", justifyContent: "center",
-    borderWidth: 1,
+    alignItems: "center", justifyContent: "center", borderWidth: 1,
   },
   pageCounterText: { color: "#fff", fontWeight: "800", fontSize: 13 },
 
   guideWrap: { position: "absolute", bottom: "18%", left: 0, right: 0, alignItems: "center" },
   guideText: {
-    color: "rgba(255,255,255,0.75)",
+    color: "rgba(255,255,255,0.85)",
     fontSize: 12,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     paddingHorizontal: 14, paddingVertical: 5,
     borderRadius: 20,
   },
 
   processingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center", justifyContent: "center",
-    gap: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center", justifyContent: "center", gap: 12,
   },
-  processingText: { color: "#fff", fontSize: 13, fontWeight: "600" },
+  processingText: { color: "#fff", fontSize: 14, fontWeight: "600" },
 
   bottomPanel: { borderTopWidth: 1, paddingTop: 6 },
 
@@ -552,53 +540,36 @@ const styles = StyleSheet.create({
   },
 
   actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 24,
-    paddingHorizontal: 24,
-    paddingTop: 6,
-    paddingBottom: 6,
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 24, paddingHorizontal: 24, paddingVertical: 6,
   },
   roundBtn: {
-    width: 52, height: 52, borderRadius: 26,
-    borderWidth: 1,
+    width: 52, height: 52, borderRadius: 26, borderWidth: 1,
     alignItems: "center", justifyContent: "center",
   },
   captureBtn: {
-    width: 72, height: 72, borderRadius: 36,
-    borderWidth: 3,
-    alignItems: "center", justifyContent: "center",
-    padding: 4,
+    width: 72, height: 72, borderRadius: 36, borderWidth: 3,
+    alignItems: "center", justifyContent: "center", padding: 4,
   },
-  captureBtnInner: { flex: 1, width: "100%", borderRadius: 32, alignItems: "center", justifyContent: "center" },
+  captureBtnInner: { flex: 1, width: "100%", borderRadius: 32 },
 
-  hint: { textAlign: "center", fontSize: 11, paddingBottom: 6, paddingTop: 2 },
+  hint: { textAlign: "center", fontSize: 11, paddingBottom: 6, paddingTop: 2, paddingHorizontal: 16 },
 
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "flex-end" },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 36 },
   modalHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: "center", marginTop: 10, marginBottom: 4 },
   modalHeader: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
+    padding: 16, paddingBottom: 12, borderBottomWidth: 1,
   },
   modalTitle: { fontSize: 16, fontWeight: "700" },
   modalClose: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   casePickerItem: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    gap: 12,
+    flexDirection: "row-reverse", alignItems: "center", padding: 14, gap: 12, borderBottomWidth: 1,
   },
   casePickerDot: { width: 8, height: 8, borderRadius: 4 },
   casePickerTitle: { fontSize: 14, fontWeight: "600", textAlign: "right" },
   casePickerSub: { fontSize: 11, textAlign: "right", marginTop: 2 },
-  emptyWrap: { alignItems: "center", padding: 32 },
-  casePickerEmpty: { textAlign: "center", fontSize: 14 },
+  emptyWrap: { padding: 32, alignItems: "center" },
+  casePickerEmpty: { fontSize: 14 },
 });

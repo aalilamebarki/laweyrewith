@@ -87,6 +87,7 @@ export default function AppLayout() {
       />
       {/* Hidden screens — accessible via router.push */}
       <Tabs.Screen name="review" options={{ href: null }} />
+      <Tabs.Screen name="crop" options={{ href: null }} />
       <Tabs.Screen name="client-detail" options={{ href: null }} />
       <Tabs.Screen name="add-case" options={{ href: null }} />
       <Tabs.Screen name="add-client" options={{ href: null }} />
