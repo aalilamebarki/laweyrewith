@@ -45,7 +45,7 @@ const Navbar = () => {
         : 'bg-transparent'
     }`}>
       <div className="container mx-auto px-4 flex items-center justify-between h-16 md:h-20">
-        <SmartLink to="/" className="order-2 md:order-1 flex items-center gap-2.5">
+        <SmartLink to="/" className="flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>
@@ -83,12 +83,15 @@ const Navbar = () => {
           </SmartLink>
         </div>
 
-        <button
-          className="order-1 md:hidden p-2 rounded-lg hover:bg-accent"
-          onClick={() => setMobileOpen(!mobileOpen)}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <button
+            className="p-2 rounded-lg hover:bg-accent"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence>
