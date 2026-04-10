@@ -139,7 +139,7 @@ const VerifyRequest = () => {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          Avocat Intelligent — Système de vérification de documents
+          NIBRAS - Elite Juris — Système de vérification de documents
         </p>
       </div>
     </div>

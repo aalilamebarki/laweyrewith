@@ -138,7 +138,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleDismiss(); }}>
       <DialogContent
-        className="max-w-lg w-full p-0 gap-0 overflow-hidden rounded-2xl"
+        className="max-w-lg w-full p-0 gap-0 overflow-hidden rounded-2xl [&>button]:hidden"
         dir="ltr"
       >
         {/* Header */}

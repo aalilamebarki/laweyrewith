@@ -205,7 +205,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
             <Scale className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-sm font-bold text-foreground">{t('app.name')}</span>
+          <span className="text-sm font-bold text-foreground truncate whitespace-nowrap">{t('app.name')}</span>
         </Link>
         <div className="flex items-center gap-0.5">
           <ThemeToggle />
@@ -306,7 +306,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center">
             <Scale className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
-          <span className="font-bold text-sm text-foreground">{t('app.name')}</span>
+          <span className="font-bold text-sm text-foreground truncate whitespace-nowrap">{t('app.name')}</span>
         </Link>
 
         <div className="flex-1" />

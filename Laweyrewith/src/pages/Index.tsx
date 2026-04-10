@@ -17,7 +17,7 @@ const TeamSectionComponent = lazy(() => import('@/components/TeamSection'));
 const organizationLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Avocat Intelligent',
+  name: 'NIBRAS - Elite Juris',
   url: typeof window !== 'undefined' ? window.location.origin : '',
   logo: typeof window !== 'undefined' ? `${window.location.origin}/og-image.png` : '',
   description: 'Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement.',
@@ -32,7 +32,7 @@ const organizationLd = {
 const Index = () => (
   <>
     <SEOHead
-      title="Avocat Intelligent"
+      title="NIBRAS - Elite Juris"
       description="Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement."
       path="/"
       jsonLd={organizationLd}

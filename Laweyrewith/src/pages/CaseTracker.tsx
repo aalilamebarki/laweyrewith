@@ -74,7 +74,7 @@ const CaseTracker = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">Avocat Intelligent</span>
+              <span className="text-sm font-bold text-foreground">NIBRAS - Elite Juris</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">Articles</Link>

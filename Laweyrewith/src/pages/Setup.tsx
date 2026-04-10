@@ -139,7 +139,7 @@ export default function Setup() {
         <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary shadow-lg shadow-primary/30 mb-4">
           <Scale className="h-7 w-7 text-white" />
         </div>
-        <h1 className="text-2xl font-bold text-foreground">Avocat Intelligent</h1>
+        <h1 className="text-2xl font-bold text-foreground">NIBRAS - Elite Juris</h1>
         <p className="text-sm text-muted-foreground mt-1">
           {t('معالج الإعداد والتثبيت', "Assistant d'installation")}
         </p>
@@ -190,7 +190,7 @@ export default function Setup() {
             {step === 0 && (
               <>
                 <div>
-                  <h2 className="text-xl font-bold">{t('مرحباً بك في نِـبـراس - الخبير القانوني', 'Bienvenue dans Avocat Intelligent')}</h2>
+                  <h2 className="text-xl font-bold">{t('مرحباً بك في نِـبـراس - الخبير القانوني', 'Bienvenue dans NIBRAS - Elite Juris')}</h2>
                   <p className="text-sm text-muted-foreground mt-1">
                     {t('سنُعدّ النظام معك خطوة بخطوة. تأكد من جاهزية قاعدة البيانات وكود الترخيص قبل البدء.', 'Nous allons configurer le système étape par étape.')}
                   </p>
@@ -398,7 +398,7 @@ export default function Setup() {
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground text-center">
-        {t('نِـبـراس - الخبير القانوني — نظام إدارة مكاتب المحاماة', 'Avocat Intelligent — Système de gestion de cabinet')}
+        {t('نِـبـراس - الخبير القانوني — نظام إدارة مكاتب المحاماة', 'NIBRAS - Elite Juris — Système de gestion de cabinet')}
       </p>
     </div>
   );

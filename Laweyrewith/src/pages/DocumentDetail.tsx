@@ -142,7 +142,7 @@ const DocumentDetail = () => {
               <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">Avocat Intelligent</span>
+              <span className="text-sm font-bold text-foreground">NIBRAS - Elite Juris</span>
             </Link>
             <div className="flex items-center gap-2">
               <ThemeToggle />
@@ -334,7 +334,7 @@ const DocumentDetail = () => {
 
         <footer className="border-t border-border/20 py-6">
           <div className="container mx-auto px-4 text-center">
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} Avocat Intelligent. Tous droits réservés.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} NIBRAS - Elite Juris. Tous droits réservés.</p>
           </div>
         </footer>
       </div>

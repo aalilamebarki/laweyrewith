@@ -33,7 +33,7 @@ const ForgotPassword = () => {
 
   return (
     <>
-      <Helmet><title>Mot de passe oublié - Avocat Intelligent</title></Helmet>
+      <Helmet><title>Mot de passe oublié - NIBRAS - Elite Juris</title></Helmet>
       <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-4" dir="ltr">
         <div className="absolute inset-0 bg-gradient-to-br from-legal-navy/[0.03] via-background to-background" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-primary/[0.04] blur-[120px]" />
@@ -45,7 +45,7 @@ const ForgotPassword = () => {
               <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center shadow-lg shadow-primary/20">
                 <Scale className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold text-foreground">Avocat Intelligent</span>
+              <span className="text-xl font-bold text-foreground">NIBRAS - Elite Juris</span>
             </Link>
           </div>
 

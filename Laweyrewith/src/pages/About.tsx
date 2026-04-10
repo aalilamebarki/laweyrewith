@@ -24,7 +24,7 @@ const AnimatedSection = ({ children, className = '' }: { children: React.ReactNo
 };
 
 const timeline = [
-  { year: '2024', title: 'Lancement du projet', desc: "L'idée d'Avocat Intelligent a débuté comme un petit blog pour simplifier le droit marocain.", icon: Landmark },
+  { year: '2024', title: 'Lancement du projet', desc: "L'idée d'NIBRAS - Elite Juris a débuté comme un petit blog pour simplifier le droit marocain.", icon: Landmark },
   { year: '2025', title: 'Expansion du contenu', desc: 'Plus de 200 articles juridiques spécialisés couvrant toutes les branches du droit marocain.', icon: BookOpen },
   { year: '2025', title: "L'assistant intelligent", desc: "Lancement du système de consultation juridique par intelligence artificielle appuyé par des références officielles.", icon: Scale },
   { year: '2026', title: 'Plateforme intégrée', desc: 'Outils intelligents, centre de documents et système de suivi des affaires sur une plateforme complète.', icon: Globe },
@@ -51,13 +51,13 @@ const About = () => {
   return (
     <>
       <SEOHead
-        title="À propos - Avocat Intelligent"
-        description="Découvrez l'équipe d'Avocat Intelligent et notre mission de simplifier le droit marocain et de rendre le savoir juridique accessible à tous."
+        title="À propos - NIBRAS - Elite Juris"
+        description="Découvrez l'équipe d'NIBRAS - Elite Juris et notre mission de simplifier le droit marocain et de rendre le savoir juridique accessible à tous."
         path="/about"
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'LegalService',
-          name: 'Avocat Intelligent',
+          name: 'NIBRAS - Elite Juris',
           description: 'Plateforme juridique marocaine pionnière visant à simplifier le savoir juridique et le rendre accessible à tous.',
           url: typeof window !== 'undefined' ? `${window.location.origin}/about` : '',
           areaServed: { '@type': 'Country', name: 'Maroc' },
@@ -74,7 +74,7 @@ const About = () => {
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-lg font-bold text-foreground">Avocat Intelligent</span>
+              <span className="text-lg font-bold text-foreground">NIBRAS - Elite Juris</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">Articles</Link>
@@ -110,7 +110,7 @@ const About = () => {
                 <span className="bg-gradient-to-r from-primary via-legal-gold to-legal-emerald bg-clip-text text-transparent">accessible à tous</span>
               </h1>
               <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
-                Avocat Intelligent est une plateforme juridique marocaine qui vise à aider les citoyens à comprendre leurs droits et à les défendre grâce à un contenu approfondi et des outils intelligents.
+                NIBRAS - Elite Juris est une plateforme juridique marocaine qui vise à aider les citoyens à comprendre leurs droits et à les défendre grâce à un contenu approfondi et des outils intelligents.
               </p>
             </motion.div>
           </div>
@@ -201,9 +201,9 @@ const About = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">Avocat Intelligent</span>
+              <span className="font-bold text-foreground text-sm">NIBRAS - Elite Juris</span>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} Avocat Intelligent. Tous droits réservés.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} NIBRAS - Elite Juris. Tous droits réservés.</p>
           </div>
         </footer>
       </div>
