@@ -6,6 +6,7 @@ const router = Router();
 router.use(requireAuth);
 
 let migrated = false;
+export async function ensureArchiveSchema() { return ensureSchema(); }
 async function ensureSchema() {
   if (migrated) return;
   try {

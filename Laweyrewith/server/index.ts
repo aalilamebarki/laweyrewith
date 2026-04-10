@@ -36,7 +36,7 @@ import licenseAdminRouter from "./routes/licenseAdmin.js";
 import mobileRouter from "./routes/mobile.js";
 import customTemplatesRouter from "./routes/customTemplates.js";
 import vaultRouter from "./routes/vault.js";
-import archiveRouter from "./routes/archive.js";
+import archiveRouter, { ensureArchiveSchema } from "./routes/archive.js";
 import { runSessionReminders, runFridaySessionAudit } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -214,10 +214,11 @@ app.get("/{*path}", (_req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
 });
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
 
+  await ensureArchiveSchema();
   startNotificationListener();
   console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
 

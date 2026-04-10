@@ -147,9 +147,11 @@
   }
 
   .case-number-rtl {
-    direction: rtl;
-    unicode-bidi: isolate;
+    direction: rtl !important;
+    unicode-bidi: isolate-override !important;
     text-align: right;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
   }
 
   /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */

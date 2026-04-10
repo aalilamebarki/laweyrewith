@@ -672,7 +672,7 @@ const CaseDetail = () => {
                       className="h-auto p-0 text-xs text-amber-700 dark:text-amber-400 underline mr-2"
                       onClick={() => navigate(`/dashboard/cases/${linkedCase.id}`)}
                     >
-                      ← الملف الأصلي: {linkedCase.case_number}
+                      ← الملف الأصلي: <span className="case-number-rtl">{linkedCase.case_number}</span>
                     </Button>
                   )}
                 </CardTitle>
@@ -682,7 +682,7 @@ const CaseDetail = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" dir="rtl">
                     <div>
                       <p className="text-muted-foreground">رقم الملف الأصلي</p>
-                      <p className="font-medium">{linkedCase.case_number}</p>
+                      <p className="font-medium case-number-rtl">{linkedCase.case_number}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">نوع القضية</p>

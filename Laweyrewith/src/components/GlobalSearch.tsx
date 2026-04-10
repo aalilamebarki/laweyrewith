@@ -335,7 +335,7 @@ const GlobalSearch = () => {
                             {result.title}
                           </p>
                           {result.subtitle && (
-                            <p className="text-[11px] text-muted-foreground truncate mt-0.5 leading-tight">
+                            <p className={`text-[11px] text-muted-foreground truncate mt-0.5 leading-tight ${result.type === 'case' ? 'case-number-rtl' : ''}`}>
                               {result.subtitle}
                             </p>
                           )}

@@ -324,7 +324,8 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
                text-align:${r.bold ? 'center' : 'right'};
                font-size:${r.bold ? '13px' : '12.5px'};
                font-weight:${r.bold ? '700' : '400'};
-               color:${DARK}; vertical-align:middle;">
+               color:${DARK}; vertical-align:middle;
+               ${r.label === 'رقم الملف' ? 'direction:rtl; unicode-bidi:isolate-override;' : ''}">
       ${esc(r.val)}
     </td>
   </tr>`).join('');

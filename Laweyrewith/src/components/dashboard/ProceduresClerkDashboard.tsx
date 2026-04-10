@@ -242,7 +242,7 @@ const ProceduresClerkDashboard = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{p.action_type}</p>
                       <p className="text-[10px] text-muted-foreground truncate">
-                        {p.cases?.title || p.cases?.case_number || '—'} {p.action_date && `· ${p.action_date}`}
+                        {p.cases?.title || (p.cases?.case_number && <span className="case-number-rtl">{p.cases.case_number}</span>) || '—'} {p.action_date && `· ${p.action_date}`}
                       </p>
                     </div>
                     {p.decision && (
