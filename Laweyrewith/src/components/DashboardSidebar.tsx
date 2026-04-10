@@ -13,9 +13,9 @@ import {
   Scale, LayoutDashboard, Gavel, CalendarDays, Users,
   FileText, DollarSign, BarChart3, Settings, User,
   UserCog, Mail, FileBarChart, Globe, ScrollText,
-  BookOpen, LogOut, Menu, Stamp, FileSignature, Home,
+  LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, Brain, ListTodo, Shield, Search, Inbox,
-  Archive, Bell, CheckCircle2,
+  Archive, BookOpen,
 } from 'lucide-react';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
@@ -63,8 +63,8 @@ const menuGroups: MenuGroup[] = [
     defaultOpen: false,
     items: [
       { icon: Gavel, label: 'nav.archivePrimary', path: '/dashboard/archive-primary', roles: ['director', 'partner', 'clerk'] },
-      { icon: Bell, label: 'nav.archiveNotification', path: '/dashboard/archive-notification', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
-      { icon: CheckCircle2, label: 'nav.archiveExecution', path: '/dashboard/archive-execution', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
+      { icon: Scale, label: 'nav.archiveAppeal', path: '/dashboard/archive-appeal', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
+      { icon: BookOpen, label: 'nav.archiveCassation', path: '/dashboard/archive-cassation', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
       { icon: Archive, label: 'nav.centralArchive', path: '/dashboard/central-archive', roles: ['director', 'partner', 'clerk'] },
     ],
   },

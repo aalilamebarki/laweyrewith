@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
-import { Search, CheckCircle2 } from 'lucide-react';
+import { Search, Scale } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import ArchiveCaseTable from '@/components/archive/ArchiveCaseTable';
 import { useArchiveCases, useArchiveStats } from '@/hooks/useArchive';
 import { useLanguage } from '@/context/LanguageContext';
 
-const ArchiveExecution = () => {
+const ArchiveAppeal = () => {
   const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -20,7 +20,7 @@ const ArchiveExecution = () => {
   useEffect(() => { setPage(1); }, [debouncedSearch]);
 
   const { cases, totalCount, pageCount, loading } = useArchiveCases({
-    category: 'execution',
+    category: 'appeal',
     search: debouncedSearch,
     page,
   });
@@ -30,9 +30,9 @@ const ArchiveExecution = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title={t('archivePage.executionTitle')}
-        subtitle={`${t('archivePage.executionSubtitle')}${stats?.execution_count ? ` — ${stats.execution_count} ${t('archivePage.cases')}` : ''}`}
-        icon={<CheckCircle2 className="h-5 w-5" />}
+        title={t('archivePage.appealTitle')}
+        subtitle={`${t('archivePage.appealSubtitle')}${stats?.appeal_count ? ` — ${stats.appeal_count} ${t('archivePage.cases')}` : ''}`}
+        icon={<Scale className="h-5 w-5" />}
         actions={
           <div className="relative w-64">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -54,11 +54,13 @@ const ArchiveExecution = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
-        emptyMessage={t('archivePage.emptyExecution')}
-        emptyIcon={<CheckCircle2 className="h-10 w-10 text-muted-foreground/30" />}
+        showEscalateButton
+        currentCategory="appeal"
+        emptyMessage={t('archivePage.emptyAppeal')}
+        emptyIcon={<Scale className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>
   );
 };
 
-export default ArchiveExecution;
+export default ArchiveAppeal;

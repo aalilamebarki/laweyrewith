@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Archive, Download, FileSpreadsheet, Loader2, X } from 'lucide-react';
+import { Search, Archive, FileSpreadsheet, Loader2, X } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import ArchiveCaseTable from '@/components/archive/ArchiveCaseTable';
 import { useCentralArchive, useArchiveYears, useArchiveStats, downloadArchiveExport } from '@/hooks/useArchive';
@@ -99,13 +98,13 @@ const CentralArchive = () => {
 
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
           <SelectTrigger className="w-36 h-9 text-sm">
-            <SelectValue placeholder={t('archivePage.typePlaceholder')} />
+            <SelectValue placeholder={t('archivePage.stagePlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('archivePage.allCategories')}</SelectItem>
             <SelectItem value="primary">{t('category.primary')}</SelectItem>
-            <SelectItem value="notification">{t('category.notification')}</SelectItem>
-            <SelectItem value="execution">{t('category.execution')}</SelectItem>
+            <SelectItem value="appeal">{t('category.appeal')}</SelectItem>
+            <SelectItem value="cassation">{t('category.cassation')}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -120,8 +119,8 @@ const CentralArchive = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
           {[
             { label: t('category.primary'), count: stats.primary_count, color: 'text-blue-600' },
-            { label: t('category.notification'), count: stats.notification_count, color: 'text-amber-600' },
-            { label: t('category.execution'), count: stats.execution_count, color: 'text-emerald-600' },
+            { label: t('category.appeal'), count: stats.appeal_count, color: 'text-orange-600' },
+            { label: t('category.cassation'), count: stats.cassation_count, color: 'text-purple-600' },
             { label: t('status.archived'), count: stats.archived_count, color: 'text-violet-600' },
           ].map((s, i) => (
             <div key={i} className="bg-background rounded-xl border border-border/40 px-4 py-3">

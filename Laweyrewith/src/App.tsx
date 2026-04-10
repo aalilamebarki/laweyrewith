@@ -81,8 +81,8 @@ const LegalDeadlines = lazy(() => import("./pages/dashboard/LegalDeadlines"));
 const AISettings = lazy(() => import("./pages/dashboard/AISettings"));
 const LegalRequests = lazy(() => import("./pages/dashboard/LegalRequests"));
 const ArchivePrimary = lazy(() => import("./pages/dashboard/ArchivePrimary"));
-const ArchiveNotification = lazy(() => import("./pages/dashboard/ArchiveNotification"));
-const ArchiveExecution = lazy(() => import("./pages/dashboard/ArchiveExecution"));
+const ArchiveAppeal = lazy(() => import("./pages/dashboard/ArchiveAppeal"));
+const ArchiveCassation = lazy(() => import("./pages/dashboard/ArchiveCassation"));
 const CentralArchive = lazy(() => import("./pages/dashboard/CentralArchive"));
 const DevPanel = lazy(() => import("./pages/DevPanel"));
 
@@ -188,8 +188,8 @@ const AnimatedRoutes = () => {
             <Route path="legal-deadlines" element={<LegalDeadlines />} />
             <Route path="legal-requests" element={<LegalRequests />} />
             <Route path="archive-primary" element={<ArchivePrimary />} />
-            <Route path="archive-notification" element={<ArchiveNotification />} />
-            <Route path="archive-execution" element={<ArchiveExecution />} />
+            <Route path="archive-appeal" element={<ArchiveAppeal />} />
+            <Route path="archive-cassation" element={<ArchiveCassation />} />
             <Route path="central-archive" element={<CentralArchive />} />
             <Route path="ai-settings" element={<AISettings />} />
           </Route>

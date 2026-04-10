@@ -2,7 +2,15 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { toast } from 'sonner';
 
-export type CaseCategory = 'primary' | 'notification' | 'execution';
+export type CaseCategory = 'primary' | 'appeal' | 'cassation';
+
+interface LinkedCaseInfo {
+  id: string;
+  title: string;
+  case_number: string | null;
+  case_category: string | null;
+  is_archived?: boolean;
+}
 
 interface ArchiveCase {
   id: string;
@@ -21,7 +29,11 @@ interface ArchiveCase {
   mahakim_registration_date: string | null;
   last_synced_at: string | null;
   created_at: string | null;
+  parent_case_id: string | null;
+  judgment_text: string | null;
   clients: { full_name: string; phone: string | null } | null;
+  parent_case: LinkedCaseInfo | null;
+  child_cases: LinkedCaseInfo[] | null;
 }
 
 interface PaginatedResult {
@@ -107,8 +119,8 @@ export function useArchiveYears() {
 export function useArchiveStats() {
   return useQuery<{
     primary_count: number;
-    notification_count: number;
-    execution_count: number;
+    appeal_count: number;
+    cassation_count: number;
     archived_count: number;
     uncategorized_count: number;
   }>({
@@ -134,6 +146,67 @@ export function useArchiveCase() {
       qc.invalidateQueries({ queryKey: ['cases_paginated'] });
     },
     onError: () => toast.error('خطأ في عملية الأرشفة'),
+  });
+}
+
+export function useArchiveAndEscalate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ caseId, nextStage, judgmentText }: {
+      caseId: string;
+      nextStage: 'appeal' | 'cassation';
+      judgmentText?: string;
+    }) => {
+      const res = await apiPost<{
+        archived: { id: string; archiveRef: string };
+        newCase: { id: string; title: string };
+      }>(`/api/archive/cases/${caseId}/archive-and-escalate`, {
+        nextStage,
+        judgmentText,
+      });
+      return res;
+    },
+    onSuccess: (data) => {
+      const stageLabel = data.newCase.title.includes('استئناف') ? 'استئنافي' : 'نقض';
+      toast.success(`تمت الأرشفة وفتح ملف ${stageLabel} جديد`);
+      qc.invalidateQueries({ queryKey: ['archive_cases'] });
+      qc.invalidateQueries({ queryKey: ['central_archive'] });
+      qc.invalidateQueries({ queryKey: ['archive_stats'] });
+      qc.invalidateQueries({ queryKey: ['archive_years'] });
+      qc.invalidateQueries({ queryKey: ['cases_paginated'] });
+    },
+    onError: () => toast.error('خطأ في عملية الأرشفة والانتقال'),
+  });
+}
+
+export function useLinkedCases(caseId: string | undefined) {
+  return useQuery<{ chain: any[] }>({
+    queryKey: ['linked_cases', caseId],
+    queryFn: () => apiGet(`/api/archive/cases/${caseId}/linked-cases`),
+    enabled: !!caseId,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useImportDocuments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ targetCaseId, sourceCaseId, documentIds }: {
+      targetCaseId: string;
+      sourceCaseId: string;
+      documentIds?: string[];
+    }) => {
+      const res = await apiPost<{ imported: number }>(`/api/archive/cases/${targetCaseId}/import-documents`, {
+        sourceCaseId,
+        documentIds,
+      });
+      return res;
+    },
+    onSuccess: (data) => {
+      toast.success(`تم استيراد ${data.imported} وثيقة(وثائق)`);
+      qc.invalidateQueries({ queryKey: ['generated_documents'] });
+    },
+    onError: () => toast.error('خطأ في استيراد الوثائق'),
   });
 }
 

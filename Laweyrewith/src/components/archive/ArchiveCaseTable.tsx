@@ -4,17 +4,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle
 } from '@/components/ui/alert-dialog';
 import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
+} from '@/components/ui/dialog';
+import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
-import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Copy, CheckCircle2 } from 'lucide-react';
-import { useArchiveCase, useUnarchiveCase, type CaseCategory } from '@/hooks/useArchive';
-import { formatDateShort } from '@/lib/formatters';
+import { Archive, ArchiveRestore, FolderOpen, MoreHorizontal, Copy, ArrowUpRight, Link2, Download } from 'lucide-react';
+import { useArchiveCase, useUnarchiveCase, useArchiveAndEscalate, useImportDocuments, type CaseCategory } from '@/hooks/useArchive';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useLanguage } from '@/context/LanguageContext';
@@ -32,7 +35,11 @@ interface CaseRow {
   archive_ref: string | null;
   opposing_party: string | null;
   created_at: string | null;
+  parent_case_id?: string | null;
+  judgment_text?: string | null;
   clients: { full_name: string; phone: string | null } | null;
+  parent_case?: { id: string; title: string; case_number: string | null; case_category: string | null } | null;
+  child_cases?: { id: string; title: string; case_number: string | null; case_category: string | null; is_archived: boolean }[] | null;
 }
 
 interface ArchiveCaseTableProps {
@@ -45,6 +52,8 @@ interface ArchiveCaseTableProps {
   showArchiveButton?: boolean;
   showUnarchiveButton?: boolean;
   showArchiveRef?: boolean;
+  showEscalateButton?: boolean;
+  currentCategory?: CaseCategory;
   emptyMessage: string;
   emptyIcon: React.ReactNode;
 }
@@ -65,17 +74,34 @@ const STATUS_KEYS: Record<string, string> = {
   archived: 'status.archived',
 };
 
+const STAGE_KEYS: Record<string, string> = {
+  primary: 'category.primary',
+  appeal: 'category.appeal',
+  cassation: 'category.cassation',
+};
+
+const STAGE_COLORS: Record<string, string> = {
+  primary: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800',
+  appeal: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-800',
+  cassation: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/30 dark:text-purple-400 dark:border-purple-800',
+};
+
 const ArchiveCaseTable = ({
   cases, totalCount, pageCount, page, onPageChange,
   loading, showArchiveButton = true, showUnarchiveButton = false,
-  showArchiveRef = false, emptyMessage, emptyIcon,
+  showArchiveRef = false, showEscalateButton = false, currentCategory,
+  emptyMessage, emptyIcon,
 }: ArchiveCaseTableProps) => {
   const navigate = useNavigate();
   const { t } = useLanguage();
   const archiveMutation = useArchiveCase();
   const unarchiveMutation = useUnarchiveCase();
+  const escalateMutation = useArchiveAndEscalate();
+  const importDocsMutation = useImportDocuments();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [confirmType, setConfirmType] = useState<'archive' | 'unarchive'>('archive');
+  const [escalateDialog, setEscalateDialog] = useState<{ caseId: string; nextStage: 'appeal' | 'cassation' } | null>(null);
+  const [judgmentText, setJudgmentText] = useState('');
 
   const handleConfirm = () => {
     if (!confirmId) return;
@@ -84,9 +110,32 @@ const ArchiveCaseTable = ({
     setConfirmId(null);
   };
 
+  const handleEscalate = () => {
+    if (!escalateDialog) return;
+    escalateMutation.mutate({
+      caseId: escalateDialog.caseId,
+      nextStage: escalateDialog.nextStage,
+      judgmentText: judgmentText || undefined,
+    }, {
+      onSuccess: (data) => {
+        setEscalateDialog(null);
+        setJudgmentText('');
+        if (data.newCase) {
+          navigate(`/dashboard/cases/${data.newCase.id}`);
+        }
+      },
+    });
+  };
+
   const copyRef = (ref: string) => {
     navigator.clipboard.writeText(ref);
     toast.success(t('archive.refCopied'));
+  };
+
+  const getNextStage = (category: string | null): 'appeal' | 'cassation' | null => {
+    if (category === 'primary') return 'appeal';
+    if (category === 'appeal') return 'cassation';
+    return null;
   };
 
   if (loading) {
@@ -115,11 +164,12 @@ const ArchiveCaseTable = ({
               <TableHead className="text-start text-xs font-semibold text-muted-foreground w-[180px]">{t('archive.case')}</TableHead>
               <TableHead className="text-start text-xs font-semibold text-muted-foreground">{t('archive.client')}</TableHead>
               <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden md:table-cell">{t('archive.court')}</TableHead>
-              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden md:table-cell">{t('archive.opposingParty')}</TableHead>
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden md:table-cell">{t('archive.stage')}</TableHead>
               <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden sm:table-cell">{t('archive.status')}</TableHead>
               {showArchiveRef && (
                 <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden lg:table-cell">{t('archive.archiveRef')}</TableHead>
               )}
+              <TableHead className="text-start text-xs font-semibold text-muted-foreground hidden lg:table-cell">{t('archive.linkedCases')}</TableHead>
               <TableHead className="text-start text-xs font-semibold text-muted-foreground w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -128,6 +178,13 @@ const ArchiveCaseTable = ({
               const statusKey = STATUS_KEYS[c.status];
               const statusLabel = statusKey ? t(statusKey) : c.status;
               const statusCls = STATUS_CLS[c.status] ?? 'bg-muted text-muted-foreground border-border';
+              const stageKey = c.case_category ? STAGE_KEYS[c.case_category] : null;
+              const stageLabel = stageKey ? t(stageKey) : '—';
+              const stageCls = c.case_category ? (STAGE_COLORS[c.case_category] ?? '') : '';
+              const nextStage = getNextStage(c.case_category);
+              const hasParent = !!c.parent_case;
+              const hasChildren = c.child_cases && c.child_cases.length > 0;
+
               return (
                 <TableRow
                   key={c.id}
@@ -153,7 +210,11 @@ const ArchiveCaseTable = ({
                     <span className="text-sm text-muted-foreground truncate max-w-[140px] block">{c.court ?? '—'}</span>
                   </TableCell>
                   <TableCell className="py-3 hidden md:table-cell">
-                    <span className="text-sm text-muted-foreground truncate max-w-[120px] block">{c.opposing_party ?? '—'}</span>
+                    {c.case_category ? (
+                      <Badge variant="outline" className={cn('text-[10px] font-medium border', stageCls)}>
+                        {stageLabel}
+                      </Badge>
+                    ) : '—'}
                   </TableCell>
                   <TableCell className="py-3 hidden sm:table-cell">
                     <Badge variant="outline" className={cn('text-[10px] font-medium border', statusCls)}>
@@ -173,6 +234,38 @@ const ArchiveCaseTable = ({
                       ) : '—'}
                     </TableCell>
                   )}
+                  <TableCell className="py-3 hidden lg:table-cell">
+                    <div className="flex items-center gap-1">
+                      {hasParent && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/dashboard/cases/${c.parent_case!.id}`);
+                          }}
+                          className="flex items-center gap-0.5 text-[10px] text-blue-600 hover:underline"
+                          title={t('archive.parentCase')}
+                        >
+                          <Link2 className="h-3 w-3" />
+                          {t(STAGE_KEYS[c.parent_case!.case_category ?? ''] ?? '')}
+                        </button>
+                      )}
+                      {hasChildren && c.child_cases!.map((child) => (
+                        <button
+                          key={child.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/dashboard/cases/${child.id}`);
+                          }}
+                          className="flex items-center gap-0.5 text-[10px] text-emerald-600 hover:underline"
+                          title={t('archive.childCase')}
+                        >
+                          <ArrowUpRight className="h-3 w-3" />
+                          {t(STAGE_KEYS[child.case_category ?? ''] ?? '')}
+                        </button>
+                      ))}
+                      {!hasParent && !hasChildren && '—'}
+                    </div>
+                  </TableCell>
                   <TableCell className="py-3">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -180,11 +273,27 @@ const ArchiveCaseTable = ({
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-48">
+                      <DropdownMenuContent align="start" className="w-56">
                         <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}>
                           <FolderOpen className="h-4 w-4 me-2" />
                           {t('archive.openCase')}
                         </DropdownMenuItem>
+                        {c.parent_case_id && c.parent_case && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              importDocsMutation.mutate({
+                                targetCaseId: c.id,
+                                sourceCaseId: c.parent_case!.id,
+                              });
+                            }}
+                            className="text-emerald-600"
+                            disabled={importDocsMutation.isPending}
+                          >
+                            <Download className="h-4 w-4 me-2" />
+                            {t('archive.importDocuments')}
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         {showArchiveButton && (
                           <DropdownMenuItem
@@ -197,6 +306,21 @@ const ArchiveCaseTable = ({
                           >
                             <Archive className="h-4 w-4 me-2" />
                             {t('archive.sendToArchive')}
+                          </DropdownMenuItem>
+                        )}
+                        {showEscalateButton && nextStage && (
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEscalateDialog({ caseId: c.id, nextStage });
+                              setJudgmentText('');
+                            }}
+                            className="text-primary"
+                          >
+                            <ArrowUpRight className="h-4 w-4 me-2" />
+                            {nextStage === 'appeal'
+                              ? t('archive.archiveAndOpenAppeal')
+                              : t('archive.archiveAndOpenCassation')}
                           </DropdownMenuItem>
                         )}
                         {showUnarchiveButton && (
@@ -250,6 +374,45 @@ const ArchiveCaseTable = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!escalateDialog} onOpenChange={(v) => { if (!v) { setEscalateDialog(null); setJudgmentText(''); } }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {escalateDialog?.nextStage === 'appeal'
+                ? t('archive.escalateToAppealTitle')
+                : t('archive.escalateToCassationTitle')}
+            </DialogTitle>
+            <DialogDescription>
+              {escalateDialog?.nextStage === 'appeal'
+                ? t('archive.escalateToAppealDesc')
+                : t('archive.escalateToCassationDesc')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <label className="text-sm font-medium">{t('archive.judgmentText')}</label>
+            <Textarea
+              value={judgmentText}
+              onChange={(e) => setJudgmentText(e.target.value)}
+              placeholder={t('archive.judgmentPlaceholder')}
+              rows={4}
+              className="resize-none"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setEscalateDialog(null); setJudgmentText(''); }}>
+              {t('archive.cancel')}
+            </Button>
+            <Button onClick={handleEscalate} disabled={escalateMutation.isPending}>
+              {escalateMutation.isPending
+                ? t('archive.processing')
+                : escalateDialog?.nextStage === 'appeal'
+                  ? t('archive.archiveAndOpenAppeal')
+                  : t('archive.archiveAndOpenCassation')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

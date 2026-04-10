@@ -54,6 +54,8 @@ const ArchivePrimary = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
+        showEscalateButton
+        currentCategory="primary"
         emptyMessage={t('archivePage.emptyPrimary')}
         emptyIcon={<Gavel className="h-10 w-10 text-muted-foreground/30" />}
       />

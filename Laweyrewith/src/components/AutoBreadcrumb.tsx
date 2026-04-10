@@ -54,8 +54,8 @@ const AutoBreadcrumb = ({ overrideLastLabel }: AutoBreadcrumbProps = {}) => {
     'finance': { ar: 'المالية', fr: 'Finances' },
     'fee-statements': { ar: 'مذكرات الأتعاب', fr: "Notes d'honoraires" },
     'archive-primary': { ar: 'الملفات الابتدائية', fr: 'Dossiers de première instance' },
-    'archive-notification': { ar: 'الملفات التبليغية', fr: 'Dossiers de notification' },
-    'archive-execution': { ar: 'الملفات التنفيذية', fr: "Dossiers d'exécution" },
+    'archive-appeal': { ar: 'ملفات الاستئناف', fr: "Dossiers d'appel" },
+    'archive-cassation': { ar: 'ملفات النقض', fr: 'Dossiers de cassation' },
     'central-archive': { ar: 'الأرشيف المركزي', fr: 'Archives centrales' },
     'ai-settings': { ar: 'إعدادات الذكاء الاصطناعي', fr: 'Paramètres IA' },
   };
