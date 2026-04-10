@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiGet } from '@/lib/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPost, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 
 export interface CaseRecord {
@@ -25,6 +25,7 @@ export interface CaseRecord {
   mahakim_judge: string | null;
   mahakim_department: string | null;
   mahakim_national_number: string | null;
+  case_category: string | null;
   clients?: { full_name: string } | null;
 }
 
@@ -70,6 +71,14 @@ export interface UseCasesPaginatedOptions {
   search?: string;
   statusFilter?: string;
   clientId?: string;
+  caseType?: string;
+  court?: string;
+  category?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  assignedLawyerId?: string;
 }
 
 export interface CasesPaginatedResult {
@@ -84,9 +93,17 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
   const { user } = useAuth();
   const userId = user?.id;
 
-  const { page, pageSize, search = '', statusFilter = '', clientId = '' } = options;
+  const {
+    page, pageSize, search = '', statusFilter = '', clientId = '',
+    caseType = '', court = '', category = '',
+    dateFrom = '', dateTo = '', sortBy = 'created_at', sortOrder = 'desc',
+    assignedLawyerId = '',
+  } = options;
 
-  const queryKey = ['cases_paginated', userId, page, pageSize, search, statusFilter, clientId] as const;
+  const queryKey = [
+    'cases_paginated', userId, page, pageSize, search, statusFilter, clientId,
+    caseType, court, category, dateFrom, dateTo, sortBy, sortOrder, assignedLawyerId,
+  ] as const;
 
   const { data, isLoading: loading, refetch } = useQuery({
     queryKey,
@@ -100,6 +117,14 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (clientId) params.set('client_id', clientId);
+      if (caseType) params.set('case_type', caseType);
+      if (court) params.set('court', court);
+      if (category) params.set('category', category);
+      if (dateFrom) params.set('date_from', dateFrom);
+      if (dateTo) params.set('date_to', dateTo);
+      if (sortBy) params.set('sort_by', sortBy);
+      if (sortOrder) params.set('sort_order', sortOrder);
+      if (assignedLawyerId) params.set('assigned_lawyer_id', assignedLawyerId);
 
       const res = await apiGet<{ data: CaseRecord[]; totalCount: number }>(
         `/api/crud/cases?${params.toString()}`
@@ -123,5 +148,68 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
     pageCount,
     loading,
     refetch,
+  };
+};
+
+export interface CasesStats {
+  active: number;
+  pending: number;
+  appealed: number;
+  closed: number;
+}
+
+export const useCasesStats = () => {
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  return useQuery<CasesStats>({
+    queryKey: ['cases_stats', userId],
+    queryFn: async () => {
+      if (!userId) return { active: 0, pending: 0, appealed: 0, closed: 0 };
+      return apiGet<CasesStats>('/api/crud/cases/stats');
+    },
+    enabled: !!userId,
+    staleTime: 30_000,
+  });
+};
+
+export interface SavedFilterRecord {
+  id: string;
+  name: string;
+  filters: Record<string, string>;
+  created_at: string;
+}
+
+export const useCaseSavedFilters = () => {
+  const { user } = useAuth();
+  const userId = user?.id;
+  const qc = useQueryClient();
+
+  const query = useQuery<SavedFilterRecord[]>({
+    queryKey: ['case_saved_filters', userId],
+    queryFn: async () => {
+      if (!userId) return [];
+      const res = await apiGet<{ data: SavedFilterRecord[] }>('/api/crud/cases/saved-filters');
+      return res.data || [];
+    },
+    enabled: !!userId,
+  });
+
+  const createMut = useMutation({
+    mutationFn: (payload: { name: string; filters: Record<string, string> }) =>
+      apiPost<{ data: SavedFilterRecord }>('/api/crud/cases/saved-filters', payload),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['case_saved_filters'] }),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => apiDelete(`/api/crud/cases/saved-filters/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['case_saved_filters'] }),
+  });
+
+  return {
+    savedFilters: query.data ?? [],
+    loading: query.isLoading,
+    createFilter: createMut.mutateAsync,
+    deleteFilter: deleteMut.mutateAsync,
   };
 };

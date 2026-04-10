@@ -4,10 +4,93 @@ import { enqueueCaseSync, isMahakimSyncHours, getNextBusinessMorning } from "../
 
 const router = Router();
 
+// Ensure case_saved_filters table exists (idempotent)
+async function ensureSavedFiltersTable() {
+  await dbQuery(`
+    CREATE TABLE IF NOT EXISTS case_saved_filters (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id text NOT NULL,
+      name text NOT NULL,
+      filters jsonb NOT NULL DEFAULT '{}',
+      created_at timestamptz DEFAULT now()
+    )
+  `, []);
+}
+ensureSavedFiltersTable().catch(e => console.error("[case_saved_filters] schema error:", e.message));
+
+router.get("/cases/saved-filters", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { rows } = await dbQuery(
+      `SELECT id, name, filters, created_at FROM case_saved_filters WHERE user_id = $1 ORDER BY created_at DESC`,
+      [userId]
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/cases/saved-filters GET]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.post("/cases/saved-filters", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { name, filters } = req.body;
+    if (!name || !filters) return res.status(400).json({ error: "name and filters required" });
+    const { rows } = await dbQuery(
+      `INSERT INTO case_saved_filters (user_id, name, filters) VALUES ($1, $2, $3) RETURNING id, name, filters, created_at`,
+      [userId, String(name).slice(0, 100), JSON.stringify(filters)]
+    );
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/cases/saved-filters POST]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/cases/saved-filters/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    await dbQuery(
+      `DELETE FROM case_saved_filters WHERE id = $1 AND user_id = $2`,
+      [req.params.id, userId]
+    );
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[crud/cases/saved-filters DELETE]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/cases/stats", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const { rows } = await dbQuery(
+      `SELECT status, COUNT(*)::int as count
+       FROM cases
+       WHERE assigned_to = $1 AND (is_archived IS NOT TRUE)
+       GROUP BY status`,
+      [userId]
+    );
+    const stats: Record<string, number> = { active: 0, pending: 0, appealed: 0, closed: 0 };
+    for (const row of rows) {
+      stats[row.status] = row.count;
+    }
+    res.json(stats);
+  } catch (err: any) {
+    console.error("[crud/cases/stats]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.get("/cases", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const { status, client_id, search, page, pageSize, count } = req.query;
+    const {
+      status, client_id, search, page, pageSize, count,
+      case_type, court, assigned_lawyer_id, category,
+      date_from, date_to, sort_by, sort_order,
+    } = req.query;
     const conditions: string[] = [];
     const params: any[] = [];
     let idx = 1;
@@ -15,11 +98,22 @@ router.get("/cases", async (req, res) => {
     conditions.push(`(c.is_archived IS NOT TRUE)`);
     if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
     if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
+    if (case_type) { conditions.push(`c.case_type = $${idx++}`); params.push(case_type); }
+    if (court) { conditions.push(`c.court = $${idx++}`); params.push(court); }
+    if (assigned_lawyer_id) { conditions.push(`c.assigned_to = $${idx++}`); params.push(assigned_lawyer_id); }
+    if (category) { conditions.push(`c.case_category = $${idx++}`); params.push(category); }
+    if (date_from) { conditions.push(`c.created_at >= $${idx++}`); params.push(date_from); }
+    if (date_to) { conditions.push(`c.created_at <= $${idx++}`); params.push(date_to + 'T23:59:59.999Z'); }
     if (search) {
       conditions.push(`(c.title ILIKE $${idx} OR c.case_number ILIKE $${idx} OR cl.full_name ILIKE $${idx})`);
       params.push(`%${search}%`);
       idx++;
     }
+
+    const ALLOWED_SORT = ['created_at', 'title', 'case_number', 'court', 'status'];
+    const sortCol = ALLOWED_SORT.includes(sort_by as string) ? (sort_by as string) : 'created_at';
+    const sortDir = sort_order === 'asc' ? 'ASC' : 'DESC';
+    const orderClause = `c.${sortCol} ${sortDir}`;
 
     const where = conditions.length ? "AND " + conditions.join(" AND ") : "";
 
@@ -33,7 +127,7 @@ router.get("/cases", async (req, res) => {
           `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
            FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
            WHERE c.assigned_to = $${idx} ${where}
-           ORDER BY c.created_at DESC LIMIT $${idx + 1} OFFSET $${idx + 2}`,
+           ORDER BY ${orderClause} LIMIT $${idx + 1} OFFSET $${idx + 2}`,
           [...params, userId, ps, offset]
         ),
         dbQuery(
@@ -47,7 +141,7 @@ router.get("/cases", async (req, res) => {
         `SELECT c.*, json_build_object('full_name', cl.full_name) as clients
          FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
          WHERE c.assigned_to = $${idx} ${where}
-         ORDER BY c.created_at DESC`,
+         ORDER BY ${orderClause}`,
         [...params, userId]
       );
       res.json({ data: rows });
