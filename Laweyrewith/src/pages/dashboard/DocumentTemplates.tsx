@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -71,6 +72,7 @@ type ViewState = 'library' | 'select' | 'editor' | 'manage';
 const DocumentTemplates = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -835,7 +837,7 @@ const DocumentTemplates = () => {
                     !previewMode ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <Edit2 className="h-3.5 w-3.5 inline ml-1.5" /> تحرير
+                  <Edit2 className="h-3.5 w-3.5 inline ms-1.5" /> {t('تحرير', 'Éditer')}
                 </button>
                 <button
                   onClick={() => setPreviewMode(true)}
@@ -843,7 +845,7 @@ const DocumentTemplates = () => {
                     previewMode ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <Eye className="h-3.5 w-3.5 inline ml-1.5" /> معاينة
+                  <Eye className="h-3.5 w-3.5 inline ms-1.5" /> {t('معاينة', 'Aperçu')}
                 </button>
               </div>
 

@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import { downloadFeeStatementPdf, downloadFeeStatementDocx } from '@/lib/dynamic-pdf-downloads';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
+import { useLanguage } from '@/context/LanguageContext';
 
 
 const getCaseNumbers = (s: FeeStatementRecord) => {
@@ -23,6 +24,7 @@ const getCaseNumbers = (s: FeeStatementRecord) => {
 };
 
 const FeeStatements = () => {
+  const { t, lang } = useLanguage();
   const { statements, loading, refetch } = useFeeStatements();
   const { letterheads } = useLetterheadOptions();
   const { toast } = useToast();
@@ -89,7 +91,7 @@ const FeeStatements = () => {
       setPreviewFsHtml(html);
       setPreviewFsRecord(effectiveS as FeeStatementRecord);
     } catch (e: unknown) {
-      toast({ title: 'Erreur d\'aperçu', description: (e as Error).message, variant: 'destructive' });
+      toast({ title: t('خطأ في المعاينة', "Erreur d'aperçu"), description: (e as Error).message, variant: 'destructive' });
     } finally { setPreviewing(null); }
   };
 
@@ -116,13 +118,13 @@ const FeeStatements = () => {
             <div className="h-8 w-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
               <Scale className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
-            Notes d'honoraires et frais
+            {t('مذكرات الأتعاب والمصاريف', "Notes d'honoraires et frais")}
           </h1>
-          <p className="text-muted-foreground text-xs mt-1 ml-10">Notes détaillées des honoraires d'avocat et frais judiciaires</p>
+          <p className="text-muted-foreground text-xs mt-1 ms-10">{t('مذكرات تفصيلية لأتعاب المحامي والمصاريف القضائية', "Notes détaillées des honoraires d'avocat et frais judiciaires")}</p>
         </div>
         <Button onClick={openCreate} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-sm">
           <Plus className="h-4 w-4" />
-          Nouvelle note
+          {t('مذكرة جديدة', 'Nouvelle note')}
         </Button>
       </div>
 
@@ -130,42 +132,42 @@ const FeeStatements = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md col-span-2 sm:col-span-1">
           <CardContent className="pt-4 pb-4">
-            <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">Total général TTC</p>
+            <p className="text-[10px] font-medium text-blue-100 uppercase tracking-wide">{t('المجموع الإجمالي شامل الضريبة', 'Total général TTC')}</p>
             <p className="text-2xl font-extrabold mt-1" dir="ltr">{fmtMoney(totalAmount)}</p>
             <p className="text-[11px] text-blue-100 mt-0.5">MAD</p>
           </CardContent>
         </Card>
         <Card className="border border-border">
           <CardContent className="pt-4 pb-4">
-            <p className="text-[10px] text-muted-foreground">Nombre de notes</p>
+            <p className="text-[10px] text-muted-foreground">{t('عدد المذكرات', 'Nombre de notes')}</p>
             <p className="text-2xl font-extrabold text-foreground">{filtered.length}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">notes d'honoraires</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{t('مذكرات أتعاب', "notes d'honoraires")}</p>
           </CardContent>
         </Card>
         <Card className="border border-border">
           <CardContent className="pt-4 pb-4">
-            <p className="text-[10px] text-muted-foreground">Honoraires HT</p>
+            <p className="text-[10px] text-muted-foreground">{t('الأتعاب قبل الضريبة', 'Honoraires HT')}</p>
             <p className="text-lg font-bold text-foreground" dir="ltr">{fmtMoney(totalFees)}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">avant TVA</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{t('قبل الضريبة', 'avant TVA')}</p>
           </CardContent>
         </Card>
         <Card className="border border-border">
           <CardContent className="pt-4 pb-4">
             <p className="text-[10px] text-muted-foreground">TVA</p>
             <p className="text-lg font-bold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(totalTax)}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">total TVA</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{t('إجمالي الضريبة', 'total TVA')}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* ── Search ── */}
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Rechercher par n° de note ou nom du client..."
+          placeholder={t('ابحث برقم المذكرة أو اسم الموكل...', 'Rechercher par n° de note ou nom du client...')}
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="pl-9 text-sm bg-background"
+          className="ps-9 text-sm bg-background"
         />
       </div>
 
@@ -176,10 +178,10 @@ const FeeStatements = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Scale className="h-8 w-8 opacity-30" />
             </div>
-            <p className="font-medium text-sm">Aucune note d'honoraires pour le moment</p>
-            <p className="text-xs mt-1">Commencez par créer votre première note d'honoraires</p>
+            <p className="font-medium text-sm">{t('لا توجد مذكرات أتعاب حالياً', "Aucune note d'honoraires pour le moment")}</p>
+            <p className="text-xs mt-1">{t('ابدأ بإنشاء أول مذكرة أتعاب', "Commencez par créer votre première note d'honoraires")}</p>
             <Button onClick={openCreate} size="sm" className="mt-4 gap-1.5">
-              <Plus className="h-3.5 w-3.5" /> Nouvelle note
+              <Plus className="h-3.5 w-3.5" /> {t('مذكرة جديدة', 'Nouvelle note')}
             </Button>
           </CardContent>
         </Card>
@@ -201,7 +203,7 @@ const FeeStatements = () => {
                           <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                         </div>
                         <div>
-                          <p className="text-[9px] text-muted-foreground uppercase tracking-wide">N° de note</p>
+                          <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{t('رقم المذكرة', 'N° de note')}</p>
                           <p className="text-sm font-bold text-foreground font-mono" dir="ltr">{s.statement_number}</p>
                         </div>
                       </div>
@@ -213,7 +215,7 @@ const FeeStatements = () => {
                       {caseCount > 0 && (
                         <Badge variant="secondary" className="text-[10px] gap-1">
                           <Briefcase className="h-2.5 w-2.5" />
-                          {caseCount} {caseCount === 1 ? 'dossier' : 'dossiers'}
+                          {caseCount} {caseCount === 1 ? t('ملف', 'dossier') : t('ملفات', 'dossiers')}
                         </Badge>
                       )}
                     </div>
@@ -227,17 +229,17 @@ const FeeStatements = () => {
                   <div className="flex flex-wrap items-center gap-x-0 gap-y-0 p-0">
                     {(caseNums || s.fee_statement_cases?.length) ? (
                       <div className="px-4 py-3 border-b sm:border-b-0 sm:border-r border-border/60 min-w-[160px] flex-1">
-                        <p className="text-[10px] text-muted-foreground mb-0.5">N° des dossiers</p>
+                        <p className="text-[10px] text-muted-foreground mb-0.5">{t('أرقام الملفات', 'N° des dossiers')}</p>
                         {s.fee_statement_cases && s.fee_statement_cases.length > 0 ? (
                           <div className="space-y-0.5">
                             {s.fee_statement_cases.slice(0, 3).map(fc => (
                               <p key={fc.id} className="text-xs text-foreground font-medium case-number-ltr">
                                 {fc.cases?.case_number || '—'}
-                                {fc.cases?.court && <span className="text-muted-foreground text-[10px] ml-1">— {fc.cases.court}</span>}
+                                {fc.cases?.court && <span className="text-muted-foreground text-[10px] ms-1">— {fc.cases.court}</span>}
                               </p>
                             ))}
                             {s.fee_statement_cases.length > 3 && (
-                              <p className="text-[10px] text-muted-foreground">+{s.fee_statement_cases.length - 3} autres</p>
+                              <p className="text-[10px] text-muted-foreground">+{s.fee_statement_cases.length - 3} {t('أخرى', 'autres')}</p>
                             )}
                           </div>
                         ) : (
@@ -250,13 +252,13 @@ const FeeStatements = () => {
                     <div className="flex flex-1 flex-wrap">
                       {expTotal > 0 && (
                         <div className="px-4 py-3 border-r border-border/60 text-center">
-                          <p className="text-[10px] text-muted-foreground">Frais</p>
+                          <p className="text-[10px] text-muted-foreground">{t('المصاريف', 'Frais')}</p>
                           <p className="text-sm font-semibold text-foreground" dir="ltr">{fmtMoney(expTotal)}</p>
                           <p className="text-[9px] text-muted-foreground">MAD</p>
                         </div>
                       )}
                       <div className="px-4 py-3 border-r border-border/60 text-center">
-                        <p className="text-[10px] text-muted-foreground">Honoraires HT</p>
+                        <p className="text-[10px] text-muted-foreground">{t('الأتعاب', 'Honoraires HT')}</p>
                         <p className="text-sm font-semibold text-foreground" dir="ltr">{fmtMoney(Number(s.lawyer_fees))}</p>
                         <p className="text-[9px] text-muted-foreground">MAD</p>
                       </div>
@@ -266,7 +268,7 @@ const FeeStatements = () => {
                         <p className="text-[9px] text-muted-foreground">MAD</p>
                       </div>
                       <div className="px-4 py-3 text-center bg-blue-50 dark:bg-blue-950/30">
-                        <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">Total TTC</p>
+                        <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">{t('المجموع شامل الضريبة', 'Total TTC')}</p>
                         <p className="text-base font-extrabold text-blue-700 dark:text-blue-300" dir="ltr">{fmtMoney(Number(s.total_amount))}</p>
                         <p className="text-[9px] text-blue-500">MAD</p>
                       </div>
@@ -275,7 +277,6 @@ const FeeStatements = () => {
 
                   {/* ── Footer: Actions ── */}
                   <div className="flex flex-wrap items-center px-4 py-2 border-t border-border/60 bg-muted/10 gap-1.5">
-                    {/* Modifier */}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -283,12 +284,11 @@ const FeeStatements = () => {
                       onClick={() => openEdit(s)}
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Modifier</span>
+                      <span className="hidden sm:inline">{t('تعديل', 'Modifier')}</span>
                     </Button>
 
                     <Separator orientation="vertical" className="hidden sm:block h-4" />
 
-                    {/* Aperçu HTML */}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -299,12 +299,11 @@ const FeeStatements = () => {
                       {previewing === s.id
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         : <Eye className="h-3.5 w-3.5" />}
-                      <span className="hidden sm:inline">Aperçu</span>
+                      <span className="hidden sm:inline">{t('معاينة', 'Aperçu')}</span>
                     </Button>
 
                     <Separator orientation="vertical" className="hidden sm:block h-4" />
 
-                    {/* Télécharger PDF */}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -317,7 +316,7 @@ const FeeStatements = () => {
                             : { ...s, letterheads: letterheads[0] || null };
                           await downloadFeeStatementPdf(effectiveS);
                         } catch (err: unknown) {
-                          toast({ title: 'Erreur', description: err instanceof Error ? err.message : 'Échec du téléchargement', variant: 'destructive' });
+                          toast({ title: t('خطأ', 'Erreur'), description: err instanceof Error ? err.message : t('فشل التحميل', 'Échec du téléchargement'), variant: 'destructive' });
                         } finally {
                           setDownloadingPdf(null);
                         }
@@ -330,7 +329,6 @@ const FeeStatements = () => {
                       <span className="hidden sm:inline">PDF</span>
                     </Button>
 
-                    {/* Télécharger Word */}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -343,7 +341,7 @@ const FeeStatements = () => {
                             : { ...s, letterheads: letterheads[0] || null };
                           await downloadFeeStatementDocx(effectiveS);
                         } catch (err: unknown) {
-                          toast({ title: 'Erreur', description: err instanceof Error ? err.message : 'Échec du téléchargement', variant: 'destructive' });
+                          toast({ title: t('خطأ', 'Erreur'), description: err instanceof Error ? err.message : t('فشل التحميل', 'Échec du téléchargement'), variant: 'destructive' });
                         } finally {
                           setDownloadingDocx(null);
                         }
@@ -377,12 +375,11 @@ const FeeStatements = () => {
         className="fixed inset-0 z-50 flex flex-col bg-[#525659]"
         role="dialog"
         aria-modal="true"
-        aria-label="Aperçu de la note d'honoraires"
+        aria-label={t('معاينة مذكرة الأتعاب', "Aperçu de la note d'honoraires")}
       >
         <div className="flex items-center justify-between bg-white border-b px-3 py-2 shrink-0 gap-2">
-          <span className="font-semibold text-sm text-gray-700 truncate">Aperçu de la note d'honoraires</span>
+          <span className="font-semibold text-sm text-gray-700 truncate">{t('معاينة مذكرة الأتعاب', "Aperçu de la note d'honoraires")}</span>
           <div className="flex items-center gap-2">
-            {/* PDF download */}
             {previewFsRecord && (
               <Button
                 size="sm"
@@ -396,7 +393,7 @@ const FeeStatements = () => {
                     const { downloadFeeStatementPdf } = await import('@/lib/dynamic-pdf-downloads');
                     await downloadFeeStatementPdf(previewFsRecord);
                   } catch (e: unknown) {
-                    toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                    toast({ title: t('خطأ', 'Erreur'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
                   } finally { setDownloading(null); }
                 }}
               >
@@ -406,7 +403,6 @@ const FeeStatements = () => {
                 PDF
               </Button>
             )}
-            {/* Word download */}
             {previewFsRecord && (
               <Button
                 size="sm"
@@ -420,7 +416,7 @@ const FeeStatements = () => {
                     const { downloadFeeStatementDocx } = await import('@/lib/dynamic-pdf-downloads');
                     await downloadFeeStatementDocx(previewFsRecord);
                   } catch (e: unknown) {
-                    toast({ title: 'Erreur', description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
+                    toast({ title: t('خطأ', 'Erreur'), description: String(e instanceof Error ? e.message : e), variant: 'destructive' });
                   } finally { setDownloading(null); }
                 }}
               >
@@ -430,7 +426,6 @@ const FeeStatements = () => {
                 Word
               </Button>
             )}
-            {/* Print */}
             <Button
               size="sm"
               variant="default"
@@ -438,12 +433,12 @@ const FeeStatements = () => {
               onClick={() => previewFsIframeRef.current?.contentWindow?.print()}
             >
               <Printer className="h-3 w-3" />
-              Imprimer
+              {t('طباعة', 'Imprimer')}
             </Button>
             <button
               onClick={() => { setPreviewFsHtml(null); setPreviewFsRecord(null); }}
               className="rounded-full p-1.5 hover:bg-gray-100 transition-colors shrink-0"
-              aria-label="Fermer"
+              aria-label={t('إغلاق', 'Fermer')}
             >
               <X className="h-5 w-5 text-gray-600" />
             </button>
@@ -453,7 +448,7 @@ const FeeStatements = () => {
           ref={previewFsIframeRef}
           srcDoc={previewFsHtml}
           className="flex-1 w-full border-0"
-          title="Aperçu de la note d'honoraires"
+          title={t('معاينة مذكرة الأتعاب', "Aperçu de la note d'honoraires")}
           sandbox="allow-same-origin allow-scripts allow-modals"
         />
       </div>

@@ -5,7 +5,7 @@ export type Language = 'ar' | 'fr';
 interface LanguageContextType {
   lang: Language;
   setLang: (l: Language) => void;
-  t: (key: string) => string;
+  t: (key: string, fr?: string) => string;
   dir: 'rtl' | 'ltr';
 }
 
@@ -171,18 +171,15 @@ export const translations: Record<Language, Record<string, string>> = {
     'tasks.status.pending':   'معلّقة',
     'tasks.status.done':      'مكتملة',
     'tasks.status.cancelled': 'ملغاة',
-    // ── الفوترة ──
-    'billing.title':          'الفوترة والمالية',
+    // ── الفوترة (مفاتيح إضافية) ──
     'billing.invoices':       'الفواتير',
     'billing.newInvoice':     'فاتورة جديدة',
     'billing.invoiceNo':      'رقم الفاتورة',
     'billing.dueDate':        'تاريخ الاستحقاق',
-    'billing.amount':         'المبلغ',
     'billing.paid':           'مدفوع',
     'billing.unpaid':         'غير مدفوع',
     'billing.partial':        'مدفوع جزئياً',
     'billing.status':         'حالة الفاتورة',
-    'billing.total':          'الإجمالي',
     'billing.tax':            'الضريبة',
     // ── الإعدادات ──
     'settings.title':    'الإعدادات',
@@ -460,8 +457,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'billing.downloadFailed':  'فشل التحميل',
     'billing.errorLoading':    'خطأ أثناء تحميل صفحة الفوترة',
     'billing.retry':           'إعادة المحاولة',
-    'billing.print':           'طباعة',
-    'billing.close':           'إغلاق',
     'archive.case':            'الملف',
     'archive.client':          'الموكل',
     'archive.court':           'المحكمة',
@@ -680,18 +675,15 @@ export const translations: Record<Language, Record<string, string>> = {
     'tasks.status.pending':   'En attente',
     'tasks.status.done':      'Terminée',
     'tasks.status.cancelled': 'Annulée',
-    // ── Facturation ──
-    'billing.title':          'Facturation & Finance',
+    // ── Facturation (clés supplémentaires) ──
     'billing.invoices':       'Factures',
     'billing.newInvoice':     'Nouvelle facture',
     'billing.invoiceNo':      'N° de facture',
     'billing.dueDate':        'Date d\'échéance',
-    'billing.amount':         'Montant',
     'billing.paid':           'Payée',
     'billing.unpaid':         'Impayée',
     'billing.partial':        'Partiellement payée',
     'billing.status':         'Statut de la facture',
-    'billing.total':          'Total',
     'billing.tax':            'TVA',
     // ── Paramètres ──
     'settings.title':    'Paramètres',
@@ -969,8 +961,6 @@ export const translations: Record<Language, Record<string, string>> = {
     'billing.downloadFailed':  'Échec du téléchargement',
     'billing.errorLoading':    'Erreur lors du chargement de la page de facturation',
     'billing.retry':           'Réessayer',
-    'billing.print':           'Imprimer',
-    'billing.close':           'Fermer',
     'archive.case':            'Dossier',
     'archive.client':          'Client',
     'archive.court':           'Tribunal',
@@ -1053,7 +1043,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const t = (key: string): string => {
+  const t = (key: string, fr?: string): string => {
+    if (fr !== undefined) {
+      return lang === 'ar' ? key : fr;
+    }
     return translations[lang]?.[key] ?? translations['ar']?.[key] ?? key;
   };
 

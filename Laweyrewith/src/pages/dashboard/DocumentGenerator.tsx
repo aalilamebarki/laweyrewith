@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 import { extractAllFiles } from '@/lib/parse-files';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -129,6 +130,71 @@ const DOCS_NOT_REQUIRED_TYPES: string[] = [];
 const DocumentGenerator = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t, lang } = useLanguage();
+
+  const courtLevelLabel = (level: string) => {
+    const map: Record<string, string> = {
+      'Première instance': t('المحكمة الابتدائية', 'Première instance'),
+      'Appel': t('الاستئناف', 'Appel'),
+      'Cassation': t('النقض', 'Cassation'),
+    };
+    return map[level] || level;
+  };
+
+  const courtTypeLabel = (ct: string) => {
+    const map: Record<string, string> = {
+      'Tribunal de première instance': t('المحكمة الابتدائية', 'Tribunal de première instance'),
+      'Tribunal de commerce': t('المحكمة التجارية', 'Tribunal de commerce'),
+      'Tribunal administratif': t('المحكمة الإدارية', 'Tribunal administratif'),
+      "Cour d'appel": t('محكمة الاستئناف', "Cour d'appel"),
+      "Cour d'appel de commerce": t('محكمة الاستئناف التجارية', "Cour d'appel de commerce"),
+      "Cour d'appel administrative": t('محكمة الاستئناف الإدارية', "Cour d'appel administrative"),
+      'Cour de cassation': t('محكمة النقض', 'Cour de cassation'),
+    };
+    return map[ct] || ct;
+  };
+
+  const caseTypeLabel = (ct: string) => {
+    const map: Record<string, string> = {
+      'Civil': t('مدني', 'Civil'),
+      'Pénal': t('جنائي', 'Pénal'),
+      'Commercial': t('تجاري', 'Commercial'),
+      'Administratif': t('إداري', 'Administratif'),
+      'Famille': t('أسرة', 'Famille'),
+      'Immobilier': t('عقاري', 'Immobilier'),
+      'Social': t('اجتماعي', 'Social'),
+      'Délictuel': t('تقصيري', 'Délictuel'),
+    };
+    return map[ct] || ct;
+  };
+
+  const refDocTypeLabel = (rdt: string) => {
+    const map: Record<string, string> = {
+      'Mémoire': t('مذكرة', 'Mémoire'),
+      'Requête': t('طلب', 'Requête'),
+      'Plainte': t('شكاية', 'Plainte'),
+      'Jugement': t('حكم', 'Jugement'),
+      'Mise en demeure': t('إنذار', 'Mise en demeure'),
+      'Contrat': t('عقد', 'Contrat'),
+      'Général': t('عام', 'Général'),
+    };
+    return map[rdt] || rdt;
+  };
+
+  const docTypeOptionLabel = (label: string) => {
+    const map: Record<string, string> = {
+      'Mémoire en réponse': t('مذكرة جوابية', 'Mémoire en réponse'),
+      'Mémoire en réplique': t('مذكرة تعقيبية', 'Mémoire en réplique'),
+      "Requête d'appel": t('مقال استئنافي', "Requête d'appel"),
+      'Intervention en instance': t('مقال التدخل', 'Intervention en instance'),
+      'Pourvoi en cassation': t('طعن بالنقض', 'Pourvoi en cassation'),
+      'Requête introductive': t('مقال افتتاحي', 'Requête introductive'),
+      "Mise en demeure d'évacuation": t('إنذار بالإفراغ', "Mise en demeure d'évacuation"),
+      'Mise en demeure de paiement': t('إنذار بالأداء', 'Mise en demeure de paiement'),
+      'Mise en demeure générale': t('إنذار عام', 'Mise en demeure générale'),
+    };
+    return map[label] || label;
+  };
 
   // Data
   const [clients, setClients] = useState<ClientInfo[]>([]);
@@ -181,7 +247,7 @@ const DocumentGenerator = () => {
   const [referenceDocs, setReferenceDocs] = useState<ReferenceDocument[]>([]);
   const [showRefDocs, setShowRefDocs] = useState(false);
   const [isUploadingRef, setIsUploadingRef] = useState(false);
-  const [refDocFilter, setRefDocFilter] = useState<string>('Tous');
+  const [refDocFilter, setRefDocFilter] = useState<string>('الكل');
 
   // Archive
   const [searchQuery, setSearchQuery] = useState('');
@@ -265,7 +331,7 @@ const DocumentGenerator = () => {
     ? allDocs.filter(d => d.case_id === selectedCase.id).sort((a, b) => (a.step_number || 1) - (b.step_number || 1))
     : [];
 
-  const filteredRefDocs = refDocFilter === 'Tous' ? referenceDocs : referenceDocs.filter(d => d.doc_type === refDocFilter);
+  const filteredRefDocs = refDocFilter === 'الكل' ? referenceDocs : referenceDocs.filter(d => d.doc_type === refDocFilter);
 
   // ─── Client Actions ───────────────────────────────────────────────────
 
@@ -301,9 +367,9 @@ const DocumentGenerator = () => {
       setShowNewClientForm(false);
       setNewClient({ full_name: '', cin: '', address: '', phone: '', email: '' });
       setView('case_select');
-      toast({ title: 'Client créé', variant: 'success' });
+      toast({ title: t('تم إنشاء الموكل', 'Client créé'), variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'Erreur', description: (e as Error).message, variant: 'destructive' });
+      toast({ title: t('خطأ', 'Erreur'), description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -894,7 +960,7 @@ const DocumentGenerator = () => {
                       : 'bg-background text-foreground border-border hover:bg-accent'
                   }`}
                 >
-                  {dt.label}
+                  {docTypeOptionLabel(dt.label)}
                 </button>
               ))}
             </div>
@@ -902,7 +968,7 @@ const DocumentGenerator = () => {
             {/* Court level */}
             {chatDocConfig.doc_type && getDocRequirement(chatDocConfig.doc_type) !== 'none' && (
               <div className="space-y-2">
-                <label className="text-xs font-medium text-foreground">درجة المحكمة *</label>
+                <label className="text-xs font-medium text-foreground">{t('درجة المحكمة *', 'Niveau du tribunal *')}</label>
                 <div className="flex gap-2">
                   {COURT_LEVELS.map(level => (
                     <button
@@ -914,7 +980,7 @@ const DocumentGenerator = () => {
                           : 'bg-background text-foreground border-border hover:bg-accent'
                       }`}
                     >
-                      {level}
+                      {courtLevelLabel(level)}
                     </button>
                   ))}
                 </div>
@@ -929,7 +995,7 @@ const DocumentGenerator = () => {
                   <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="اختر المحكمة" /></SelectTrigger>
                   <SelectContent>
                     {COURT_TYPES.map(ct => (
-                      <SelectItem key={ct} value={ct}>{ct}</SelectItem>
+                      <SelectItem key={ct} value={ct}>{courtTypeLabel(ct)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -1141,7 +1207,7 @@ const DocumentGenerator = () => {
             {previewDoc?.content && (
               <div className="flex gap-2 justify-end">
                 <Button variant="outline" onClick={() => previewDoc && exportWord(previewDoc.content || '', previewDoc.doc_type)}>
-                  <Download className="h-4 w-4 ml-2" /> Word
+                  <Download className="h-4 w-4 ms-2" /> Word
                 </Button>
               </div>
             )}
@@ -1293,9 +1359,9 @@ const DocumentGenerator = () => {
                             )}
                           </div>
                           <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap mt-0.5">
-                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{caseFile.court_level}</Badge>
-                            {caseFile.court && <span>{caseFile.court}</span>}
-                            {caseFile.case_type && <span>• {caseFile.case_type}</span>}
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{courtLevelLabel(caseFile.court_level)}</Badge>
+                            {caseFile.court && <span>{courtTypeLabel(caseFile.court)}</span>}
+                            {caseFile.case_type && <span>• {caseTypeLabel(caseFile.case_type)}</span>}
                             {caseFile.case_number && <span>• ملف: <span className="case-number-ltr">{caseFile.case_number}</span></span>}
                           </div>
                         </div>
@@ -1486,7 +1552,7 @@ const DocumentGenerator = () => {
                             : 'bg-muted text-muted-foreground hover:bg-accent'
                         }`}
                       >
-                        {type} ({count})
+                        {type === 'الكل' ? t('الكل', 'Tous') : refDocTypeLabel(type)} ({count})
                       </button>
                     );
                   })}
@@ -1508,8 +1574,8 @@ const DocumentGenerator = () => {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {REF_DOC_TYPES.map(t => (
-                            <SelectItem key={t} value={t} className="text-xs">{t}</SelectItem>
+                          {REF_DOC_TYPES.map(rdt => (
+                            <SelectItem key={rdt} value={rdt} className="text-xs">{refDocTypeLabel(rdt)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -1591,9 +1657,9 @@ const DocumentGenerator = () => {
                             {docsCount > 0 && <Badge variant="outline" className="text-[10px] shrink-0">{docsCount}</Badge>}
                           </div>
                           <div className="flex items-center gap-2 text-[11px] text-muted-foreground flex-wrap">
-                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{caseFile.court_level}</Badge>
-                            {caseFile.court && <span>{caseFile.court}</span>}
-                            {caseFile.case_type && <span>• {caseFile.case_type}</span>}
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{courtLevelLabel(caseFile.court_level)}</Badge>
+                            {caseFile.court && <span>{courtTypeLabel(caseFile.court)}</span>}
+                            {caseFile.case_type && <span>• {caseTypeLabel(caseFile.case_type)}</span>}
                             {caseFile.case_number && <span>• ملف: <span className="case-number-ltr">{caseFile.case_number}</span></span>}
                           </div>
                         </div>

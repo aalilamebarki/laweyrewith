@@ -23,6 +23,7 @@ import ClientFinanceSection from '@/components/clients/ClientFinanceSection';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 const PAGE_SIZE = 20;
 
@@ -41,6 +42,7 @@ const emptyForm: ClientForm = { full_name: '', full_name_fr: '', email: '', phon
 const Clients = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
 
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
@@ -143,15 +145,15 @@ const Clients = () => {
 
   const handleSave = async () => {
     if (!form.full_name.trim()) {
-      toast.error('Le nom du client est requis');
+      toast.error(t('اسم الموكل مطلوب', 'Le nom du client est requis'));
       return;
     }
     if (!form.phone.trim()) {
-      toast.error('Le numéro de téléphone est requis');
+      toast.error(t('رقم الهاتف مطلوب', 'Le numéro de téléphone est requis'));
       return;
     }
     if (!form.address.trim()) {
-      toast.error("L'adresse est requise");
+      toast.error(t('العنوان مطلوب', 'L\'adresse est requise'));
       return;
     }
     setSaving(true);
@@ -167,15 +169,15 @@ const Clients = () => {
       };
       if (editingClient) {
         await apiPut(`/api/crud/clients/${editingClient.id}`, payload);
-        toast.success('Client mis à jour');
+        toast.success(t('تم تحديث بيانات الموكل', 'Client mis à jour'));
       } else {
         await apiPost('/api/crud/clients', payload);
-        toast.success('Client ajouté avec succès');
+        toast.success(t('تمت إضافة الموكل بنجاح', 'Client ajouté avec succès'));
       }
       setDialogOpen(false);
       refetch();
     } catch (err: unknown) {
-      toast.error((err as Error).message || 'Une erreur est survenue');
+      toast.error((err as Error).message || t('حدث خطأ', 'Une erreur est survenue'));
     } finally {
       setSaving(false);
     }
@@ -185,12 +187,12 @@ const Clients = () => {
     if (!deletingClient) return;
     try {
       await apiDelete(`/api/crud/clients/${deletingClient.id}`);
-      toast.success('Client supprimé');
+      toast.success(t('تم حذف الموكل', 'Client supprimé'));
       setDeleteDialogOpen(false);
       setDeletingClient(null);
       refetch();
     } catch (err: unknown) {
-      toast.error((err as Error).message || 'Erreur lors de la suppression');
+      toast.error((err as Error).message || t('خطأ في عملية الحذف', 'Erreur lors de la suppression'));
     }
   };
 
@@ -202,23 +204,23 @@ const Clients = () => {
     <div className="space-y-4 md:space-y-5">
 
       <PageHeader
-        title="Clients"
-        subtitle={debouncedSearch ? `${totalCount} résultat(s)` : `${totalCount} client(s)`}
+        title={t('الموكلون', 'Clients')}
+        subtitle={debouncedSearch ? (lang === 'ar' ? `${totalCount} نتيجة` : `${totalCount} résultat(s)`) : (lang === 'ar' ? `${totalCount} موكل` : `${totalCount} client(s)`)}
         icon={<Users className="h-4 w-4" />}
         actions={
           <Button size="sm" onClick={openNew} className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20">
-            <Plus className="h-3.5 w-3.5" /> Nouveau client
+            <Plus className="h-3.5 w-3.5" /> {t('موكل جديد', 'Nouveau client')}
           </Button>
         }
       />
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
-          placeholder="Rechercher par nom, téléphone ou e-mail..."
+          placeholder={t('بحث بالاسم أو الهاتف أو البريد...', 'Rechercher par nom, téléphone ou e-mail...')}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="pl-9 h-9 text-sm"
+          className="ps-9 h-9 text-sm"
           data-testid="input-search-clients"
         />
       </div>
@@ -234,11 +236,11 @@ const Clients = () => {
               <Users className="h-6 w-6 text-muted-foreground/40" />
             </div>
             <div>
-              <p className="font-medium text-muted-foreground">Aucun client</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">Ajoutez votre premier client pour commencer</p>
+              <p className="font-medium text-muted-foreground">{t('لا يوجد موكلون', 'Aucun client')}</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">{t('أضف أول موكل للبدء', 'Ajoutez votre premier client pour commencer')}</p>
             </div>
             <Button size="sm" variant="outline" onClick={openNew} className="gap-1.5 h-8 text-xs">
-              <Plus className="h-3.5 w-3.5" /> Ajouter un client
+              <Plus className="h-3.5 w-3.5" /> {t('إضافة موكل', 'Ajouter un client')}
             </Button>
           </div>
         ) : (
@@ -253,7 +255,7 @@ const Clients = () => {
                     <p className="font-semibold text-foreground text-sm truncate">{c.full_name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       {c.phone && <span className="text-[11px] text-muted-foreground" dir="ltr">{c.phone}</span>}
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{caseCounts[c.id] || 0} dossier(s)</Badge>
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{lang === 'ar' ? `${caseCounts[c.id] || 0} ملف` : `${caseCounts[c.id] || 0} dossier(s)`}</Badge>
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">
@@ -291,20 +293,20 @@ const Clients = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>N° CIN</TableHead>
-                  <TableHead>Dossiers</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="w-28">Actions</TableHead>
+                  <TableHead>{t('الاسم', 'Nom')}</TableHead>
+                  <TableHead>{t('البريد الإلكتروني', 'E-mail')}</TableHead>
+                  <TableHead>{t('الهاتف', 'Téléphone')}</TableHead>
+                  <TableHead>{t('رقم البطاقة', 'N° CIN')}</TableHead>
+                  <TableHead>{t('الملفات', 'Dossiers')}</TableHead>
+                  <TableHead>{t('التاريخ', 'Date')}</TableHead>
+                  <TableHead className="w-28">{t('الإجراءات', 'Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8">Chargement...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-8">{t('جارٍ التحميل...', 'Chargement...')}</TableCell></TableRow>
                 ) : clients.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Aucun client</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{t('لا يوجد موكلون', 'Aucun client')}</TableCell></TableRow>
                 ) : (
                   clients.map((c) => (
                     <>
@@ -327,7 +329,7 @@ const Clients = () => {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => setExpandedClient(expandedClient === c.id ? null : c.id)}
-                              title="Compte financier"
+                              title={t('الحساب المالي', 'Compte financier')}
                             >
                               <DollarSign className="h-4 w-4" />
                             </Button>
@@ -364,17 +366,17 @@ const Clients = () => {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingClient ? 'Modifier le client' : 'Ajouter un nouveau client'}</DialogTitle>
-            <DialogDescription>{editingClient ? 'Modifiez les informations puis cliquez sur Enregistrer' : 'Saisissez les informations du nouveau client'}</DialogDescription>
+            <DialogTitle>{editingClient ? t('تعديل الموكل', 'Modifier le client') : t('إضافة موكل جديد', 'Ajouter un nouveau client')}</DialogTitle>
+            <DialogDescription>{editingClient ? t('عدّل المعلومات ثم انقر حفظ', 'Modifiez les informations puis cliquez sur Enregistrer') : t('أدخل معلومات الموكل الجديد', 'Saisissez les informations du nouveau client')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Nom complet *</Label>
-              <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder="Nom complet" />
+              <Label>{t('الاسم الكامل', 'Nom complet')} *</Label>
+              <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder={t('الاسم الكامل', 'Nom complet')} />
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <Label>Nom en français (documents officiels)</Label>
+                <Label>{t('الاسم بالفرنسية (الوثائق الرسمية)', 'Nom en français (documents officiels)')}</Label>
                 {translating && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
               </div>
               <Input
@@ -383,34 +385,34 @@ const Clients = () => {
                   autoTranslatedRef.current = '';
                   updateField('full_name_fr', e.target.value);
                 }}
-                placeholder="Nom complet en français — rempli automatiquement"
+                placeholder={t('الاسم الكامل بالفرنسية — يُملأ تلقائياً', 'Nom complet en français — rempli automatiquement')}
                 dir="ltr"
               />
             </div>
             <div>
-              <Label>E-mail</Label>
+              <Label>{t('البريد الإلكتروني', 'E-mail')}</Label>
               <Input value={form.email} onChange={e => updateField('email', e.target.value)} placeholder="email@example.com" dir="ltr" />
             </div>
             <div>
-              <Label>Téléphone *</Label>
+              <Label>{t('الهاتف', 'Téléphone')} *</Label>
               <Input value={form.phone} onChange={e => updateField('phone', e.target.value)} placeholder="06..." dir="ltr" />
             </div>
             <div>
-              <Label>N° CIN</Label>
-              <Input value={form.cin} onChange={e => updateField('cin', e.target.value)} placeholder="N° de la carte nationale" dir="ltr" />
+              <Label>{t('رقم البطاقة الوطنية', 'N° CIN')}</Label>
+              <Input value={form.cin} onChange={e => updateField('cin', e.target.value)} placeholder={t('رقم البطاقة الوطنية', 'N° de la carte nationale')} dir="ltr" />
             </div>
             <div>
-              <Label>Adresse *</Label>
-              <Input value={form.address} onChange={e => updateField('address', e.target.value)} placeholder="Adresse" />
+              <Label>{t('العنوان', 'Adresse')} *</Label>
+              <Input value={form.address} onChange={e => updateField('address', e.target.value)} placeholder={t('العنوان', 'Adresse')} />
             </div>
             <div>
-              <Label>Notes</Label>
-              <Textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} placeholder="Notes..." rows={3} />
+              <Label>{t('ملاحظات', 'Notes')}</Label>
+              <Textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} placeholder={t('ملاحظات...', 'Notes...')} rows={3} />
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleSave} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? t('جارٍ الحفظ...', 'Enregistrement...') : t('حفظ', 'Enregistrer')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -418,14 +420,16 @@ const Clients = () => {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer le client</AlertDialogTitle>
+            <AlertDialogTitle>{t('حذف الموكل', 'Supprimer le client')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Êtes-vous sûr de vouloir supprimer le client « {deletingClient?.full_name} » ? Cette action est irréversible.
+              {lang === 'ar'
+                ? `هل أنت متأكد من حذف الموكل "${deletingClient?.full_name}"؟ لا يمكن التراجع عن هذا الإجراء.`
+                : `Êtes-vous sûr de vouloir supprimer le client « ${deletingClient?.full_name} » ? Cette action est irréversible.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Supprimer</AlertDialogAction>
+            <AlertDialogCancel>{t('إلغاء', 'Annuler')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">{t('حذف', 'Supprimer')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

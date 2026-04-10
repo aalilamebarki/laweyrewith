@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 import { Link } from 'react-router-dom';
 import { apiGet } from '@/lib/api';
 import { LoadingSpinner } from '@/components/shared';
@@ -88,6 +89,7 @@ type LogEntry = {
 };
 
 const KnowledgeBase = () => {
+  const { t, lang } = useLanguage();
   const [activeTab, setActiveTab] = useState('legislation');
   const [documents, setDocuments] = useState<LegalDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -874,9 +876,9 @@ const KnowledgeBase = () => {
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={testFcSinglePage} disabled={fcScraping}>🧪 اختبار صفحة</Button>
                 {!fcScraping ? (
-                  <Button size="sm" onClick={startFcScraping} className="flex-1"><Play className="h-4 w-4 ml-1" /> بدء الجلب</Button>
+                  <Button size="sm" onClick={startFcScraping} className="flex-1"><Play className="h-4 w-4 ms-1" /> بدء الجلب</Button>
                 ) : (
-                  <Button size="sm" variant="destructive" onClick={stopFcScraping} className="flex-1"><Square className="h-4 w-4 ml-1" /> إيقاف</Button>
+                  <Button size="sm" variant="destructive" onClick={stopFcScraping} className="flex-1"><Square className="h-4 w-4 ms-1" /> إيقاف</Button>
                 )}
               </div>
               {fcLogs.length > 0 && (

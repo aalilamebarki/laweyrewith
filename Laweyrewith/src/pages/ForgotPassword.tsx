@@ -8,11 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Scale, ArrowLeft, Mail, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/context/LanguageContext';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const { t, lang } = useLanguage();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,13 +30,13 @@ const ForgotPassword = () => {
       return { error: r.ok ? null : new Error(d.error || 'Failed to send reset email') };
     })();
     setLoading(false);
-    if (error) { toast.error('Une erreur est survenue : ' + error.message); } else { setSent(true); }
+    if (error) { toast.error((lang === 'ar' ? 'حدث خطأ: ' : 'Une erreur est survenue : ') + error.message); } else { setSent(true); }
   };
 
   return (
     <>
-      <Helmet><title>Mot de passe oublié - NIBRAS - Elite Juris</title></Helmet>
-      <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-4" dir="ltr">
+      <Helmet><title>{lang === 'ar' ? 'نسيت كلمة المرور - نِبراس' : 'Mot de passe oublié - NIBRAS - Elite Juris'}</title></Helmet>
+      <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-4" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <div className="absolute inset-0 bg-gradient-to-br from-legal-navy/[0.03] via-background to-background" />
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-primary/[0.04] blur-[120px]" />
 
@@ -45,7 +47,7 @@ const ForgotPassword = () => {
               <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center shadow-lg shadow-primary/20">
                 <Scale className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold text-foreground">NIBRAS - Elite Juris</span>
+              <span className="text-xl font-bold text-foreground">{t('نِـبـراس - الخبير القانوني', 'NIBRAS - Elite Juris')}</span>
             </Link>
           </div>
 
@@ -56,14 +58,14 @@ const ForgotPassword = () => {
                 <div className="h-16 w-16 rounded-2xl bg-legal-emerald/10 flex items-center justify-center mx-auto">
                   <CheckCircle className="h-8 w-8 text-legal-emerald" />
                 </div>
-                <h2 className="text-xl font-bold text-foreground">Lien envoyé</h2>
+                <h2 className="text-xl font-bold text-foreground">{t('تم إرسال الرابط', 'Lien envoyé')}</h2>
                 <p className="text-sm text-muted-foreground">
-                  Vérifiez votre e-mail <strong dir="ltr">{email}</strong>
+                  {t('تحقق من بريدك الإلكتروني', 'Vérifiez votre e-mail')} <strong dir="ltr">{email}</strong>
                 </p>
-                <p className="text-xs text-muted-foreground">Vous ne l'avez pas reçu ? Vérifiez votre dossier de courrier indésirable.</p>
+                <p className="text-xs text-muted-foreground">{t('لم تستلمه؟ تحقق من مجلد البريد غير المرغوب.', "Vous ne l'avez pas reçu ? Vérifiez votre dossier de courrier indésirable.")}</p>
                 <Link to="/auth">
                   <Button variant="outline" className="gap-2 mt-2 rounded-xl">
-                    <ArrowLeft className="h-4 w-4" /> Retour à la connexion
+                    <ArrowLeft className="h-4 w-4" /> {t('العودة لتسجيل الدخول', 'Retour à la connexion')}
                   </Button>
                 </Link>
               </CardContent>
@@ -73,23 +75,23 @@ const ForgotPassword = () => {
                   <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
                     <Mail className="h-7 w-7 text-primary" />
                   </div>
-                  <CardTitle>Mot de passe oublié ?</CardTitle>
-                  <CardDescription>Entrez votre e-mail et nous vous enverrons un lien de récupération</CardDescription>
+                  <CardTitle>{t('نسيت كلمة المرور؟', 'Mot de passe oublié ?')}</CardTitle>
+                  <CardDescription>{t('أدخل بريدك الإلكتروني وسنرسل لك رابط الاسترداد', 'Entrez votre e-mail et nous vous enverrons un lien de récupération')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="email" className="text-xs">E-mail</Label>
+                      <Label htmlFor="email" className="text-xs">{t('البريد الإلكتروني', 'E-mail')}</Label>
                       <Input id="email" type="email" placeholder="example@email.com"
                         value={email} onChange={(e) => setEmail(e.target.value)}
                         required dir="ltr" className="h-11 rounded-xl" />
                     </div>
                     <Button type="submit" className="w-full h-11 rounded-xl font-semibold shadow-md shadow-primary/20" disabled={loading}>
-                      {loading ? 'Envoi en cours...' : 'Envoyer le lien de récupération'}
+                      {loading ? t('جاري الإرسال...', 'Envoi en cours...') : t('إرسال رابط الاسترداد', 'Envoyer le lien de récupération')}
                     </Button>
                     <div className="text-center">
                       <Link to="/auth" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
-                        <ArrowLeft className="h-3 w-3" /> Retour à la connexion
+                        <ArrowLeft className="h-3 w-3" /> {t('العودة لتسجيل الدخول', 'Retour à la connexion')}
                       </Link>
                     </div>
                   </form>

@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { getAuthToken } from '@/lib/authClient';
 import AutoBreadcrumb from '@/components/AutoBreadcrumb';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ProviderOption {
   id: string;
@@ -46,6 +47,7 @@ const PROVIDER_HELP: Record<string, { url: string; label: string; keyHint: strin
 };
 
 export default function AISettings() {
+  const { t, lang } = useLanguage();
   const [status, setStatus] = useState<AIStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState(false);
@@ -68,10 +70,10 @@ export default function AISettings() {
         setStatus(data);
         setSelectedProvider(data.provider || 'gemini');
       } else if (resp.status === 403) {
-        toast.error('Vous n\'avez pas accès à cette page');
+        toast.error(t('ليس لديك صلاحية الوصول لهذه الصفحة', 'Vous n\'avez pas accès à cette page'));
       }
     } catch {
-      toast.error('Échec du chargement du statut IA');
+      toast.error(t('فشل تحميل حالة الذكاء الاصطناعي', 'Échec du chargement du statut IA'));
     } finally {
       setLoading(false);
     }
@@ -80,7 +82,7 @@ export default function AISettings() {
   useEffect(() => { fetchStatus(); }, [fetchStatus]);
 
   const handleTestKey = async () => {
-    if (!newKey.trim()) { toast.error('Veuillez d\'abord saisir une clé API'); return; }
+    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولاً', 'Veuillez d\'abord saisir une clé API')); return; }
     setTesting(true);
     setTestResult(null);
     try {
@@ -95,14 +97,14 @@ export default function AISettings() {
       if (result.valid) toast.success(result.message);
       else toast.error(result.message);
     } catch {
-      toast.error('Échec du test de la clé');
+      toast.error(t('فشل اختبار المفتاح', 'Échec du test de la clé'));
     } finally {
       setTesting(false);
     }
   };
 
   const handleSaveKey = async () => {
-    if (!newKey.trim()) { toast.error('Veuillez d\'abord saisir une clé API'); return; }
+    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولاً', 'Veuillez d\'abord saisir une clé API')); return; }
     setSaving(true);
     try {
       const token = getAuthToken();
@@ -118,17 +120,17 @@ export default function AISettings() {
         setTestResult(null);
         await fetchStatus();
       } else {
-        toast.error(result.error || 'Échec de l\'enregistrement de la clé');
+        toast.error(result.error || t('فشل حفظ المفتاح', 'Échec de l\'enregistrement de la clé'));
       }
     } catch {
-      toast.error('Échec de l\'enregistrement de la clé');
+      toast.error(t('فشل حفظ المفتاح', 'Échec de l\'enregistrement de la clé'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleRemoveKey = async () => {
-    if (!confirm('Voulez-vous supprimer la clé API ? L\'IA cessera de fonctionner.')) return;
+    if (!confirm(t('هل تريد حذف مفتاح API؟ سيتوقف الذكاء الاصطناعي عن العمل.', 'Voulez-vous supprimer la clé API ? L\'IA cessera de fonctionner.'))) return;
     setRemoving(true);
     try {
       const token = getAuthToken();
@@ -142,7 +144,7 @@ export default function AISettings() {
         await fetchStatus();
       }
     } catch {
-      toast.error('Échec de la suppression de la clé');
+      toast.error(t('فشل حذف المفتاح', 'Échec de la suppression de la clé'));
     } finally {
       setRemoving(false);
     }
@@ -151,19 +153,19 @@ export default function AISettings() {
   const statusConfig = {
     connected: {
       icon: CheckCircle2,
-      label: 'Connecté',
+      label: t('متصل', 'Connecté'),
       color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30',
       badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
     },
     error: {
       icon: XCircle,
-      label: 'Erreur',
+      label: t('خطأ', 'Erreur'),
       color: 'bg-red-500/10 text-red-600 border-red-500/30',
       badgeColor: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
     },
     no_key: {
       icon: AlertTriangle,
-      label: 'Non configuré',
+      label: t('غير مُعدّ', 'Non configuré'),
       color: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
       badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
     },
@@ -191,8 +193,8 @@ export default function AISettings() {
           <Brain className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-xl font-bold">Paramètres IA</h1>
-          <p className="text-sm text-muted-foreground">Choisissez le fournisseur et entrez votre clé API</p>
+          <h1 className="text-xl font-bold">{t('إعدادات الذكاء الاصطناعي', 'Paramètres IA')}</h1>
+          <p className="text-sm text-muted-foreground">{t('اختر المزوّد وأدخل مفتاح API', 'Choisissez le fournisseur et entrez votre clé API')}</p>
         </div>
       </div>
 
@@ -201,7 +203,7 @@ export default function AISettings() {
                className={status.connectionStatus === 'no_key' ? 'border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/20' : ''}>
           <StatusIcon className="h-4 w-4" />
           <AlertTitle>
-            {status.connectionStatus === 'no_key' ? 'IA non activée' : 'Échec de la connexion IA'}
+            {status.connectionStatus === 'no_key' ? t('الذكاء الاصطناعي غير مفعّل', 'IA non activée') : t('فشل اتصال الذكاء الاصطناعي', 'Échec de la connexion IA')}
           </AlertTitle>
           <AlertDescription className="mt-1">
             {status.errorMessage}
@@ -215,13 +217,13 @@ export default function AISettings() {
             <div>
               <CardTitle className="text-base flex items-center gap-2">
                 <Server className="h-4 w-4" />
-                État de la connexion
+                {t('حالة الاتصال', 'État de la connexion')}
               </CardTitle>
-              <CardDescription>Informations de connexion au modèle IA</CardDescription>
+              <CardDescription>{t('معلومات الاتصال بنموذج الذكاء الاصطناعي', 'Informations de connexion au modèle IA')}</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={fetchStatus} disabled={loading}>
-              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
-              Actualiser
+              <RefreshCw className={`h-3.5 w-3.5 me-1.5 ${loading ? 'animate-spin' : ''}`} />
+              {t('تحديث', 'Actualiser')}
             </Button>
           </div>
         </CardHeader>
@@ -233,7 +235,7 @@ export default function AISettings() {
                 status?.connectionStatus === 'error' ? 'text-red-500' : 'text-amber-500'
               }`} />
               <div>
-                <p className="text-xs text-muted-foreground">Statut</p>
+                <p className="text-xs text-muted-foreground">{t('الحالة', 'Statut')}</p>
                 <Badge className={cs.badgeColor}>{cs.label}</Badge>
               </div>
             </div>
@@ -241,17 +243,17 @@ export default function AISettings() {
             <div className="flex items-center gap-3 p-3 rounded-lg border">
               <Shield className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Fournisseur</p>
-                <p className="text-sm font-medium">{status?.providerLabel || 'Non défini'}</p>
+                <p className="text-xs text-muted-foreground">{t('المزوّد', 'Fournisseur')}</p>
+                <p className="text-sm font-medium">{status?.providerLabel || t('غير محدد', 'Non défini')}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-lg border">
               <Key className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">Clé API</p>
+                <p className="text-xs text-muted-foreground">{t('مفتاح API', 'Clé API')}</p>
                 <p className="text-sm font-mono" dir="ltr">
-                  {status?.hasKey ? status.maskedKey : '— Non définie —'}
+                  {status?.hasKey ? status.maskedKey : t('— غير محدد —', '— Non définie —')}
                 </p>
               </div>
             </div>
@@ -260,7 +262,7 @@ export default function AISettings() {
               <div className="flex items-center gap-3 p-3 rounded-lg border">
                 <Zap className="h-5 w-5 text-primary" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Modèles</p>
+                  <p className="text-xs text-muted-foreground">{t('النماذج', 'Modèles')}</p>
                   <p className="text-sm">{status.chatModel} + {status.embeddingModel}</p>
                 </div>
               </div>
@@ -271,7 +273,7 @@ export default function AISettings() {
             <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
               <p className="text-sm text-red-700 dark:text-red-400 flex items-start gap-2">
                 <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                <span><strong>Cause de l'erreur :</strong> {status.errorMessage}</span>
+                <span><strong>{t('سبب الخطأ:', 'Cause de l\'erreur :')}</strong> {status.errorMessage}</span>
               </p>
             </div>
           )}
@@ -282,15 +284,15 @@ export default function AISettings() {
         <CardHeader className="pb-4">
           <CardTitle className="text-base flex items-center gap-2">
             <Key className="h-4 w-4" />
-            {status?.hasKey ? 'Mettre à jour les paramètres IA' : 'Configurer l\'IA'}
+            {status?.hasKey ? t('تحديث إعدادات الذكاء الاصطناعي', 'Mettre à jour les paramètres IA') : t('إعداد الذكاء الاصطناعي', 'Configurer l\'IA')}
           </CardTitle>
           <CardDescription>
-            Choisissez le fournisseur et entrez la clé API pour activer la consultation juridique, la recherche sémantique et la rédaction de documents
+            {t('اختر المزوّد وأدخل مفتاح API لتفعيل الاستشارة القانونية والبحث الدلالي وإنشاء المستندات', 'Choisissez le fournisseur et entrez la clé API pour activer la consultation juridique, la recherche sémantique et la rédaction de documents')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label>Fournisseur de service IA</Label>
+            <Label>{t('مزوّد خدمة الذكاء الاصطناعي', 'Fournisseur de service IA')}</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(status?.availableProviders || [
                 { id: 'gemini', label: 'Google Gemini', chatModel: 'gemini-2.5-pro', embeddingModel: 'text-embedding-004' },
@@ -322,29 +324,29 @@ export default function AISettings() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="api-key">Clé API — {PROVIDER_HELP[selectedProvider]?.label || selectedProvider}</Label>
+            <Label htmlFor="api-key">{t('مفتاح API', 'Clé API')} — {PROVIDER_HELP[selectedProvider]?.label || selectedProvider}</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Input
                   id="api-key"
                   type={showKey ? 'text' : 'password'}
-                  placeholder={`Entrez la clé (${providerHelp.keyHint})`}
+                  placeholder={t(`أدخل المفتاح (${providerHelp.keyHint})`, `Entrez la clé (${providerHelp.keyHint})`)}
                   value={newKey}
                   onChange={(e) => { setNewKey(e.target.value); setTestResult(null); }}
                   dir="ltr"
-                  className="font-mono pr-10"
+                  className="font-mono pe-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowKey(!showKey)}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  className="absolute start-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 >
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Obtenez une clé depuis{' '}
+              {t('احصل على مفتاح من', 'Obtenez une clé depuis')}{' '}
               <a href={providerHelp.url} target="_blank" rel="noopener noreferrer" className="text-primary underline hover:no-underline inline-flex items-center gap-0.5">
                 {providerHelp.label}
                 <ExternalLink className="h-3 w-3" />
@@ -370,19 +372,19 @@ export default function AISettings() {
 
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={handleTestKey} disabled={testing || !newKey.trim()}>
-              {testing ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1.5" />}
-              Tester la clé
+              {testing ? <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> : <RefreshCw className="h-4 w-4 me-1.5" />}
+              {t('اختبار المفتاح', 'Tester la clé')}
             </Button>
 
             <Button onClick={handleSaveKey} disabled={saving || !newKey.trim()}>
-              {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Key className="h-4 w-4 mr-1.5" />}
-              Enregistrer et activer
+              {saving ? <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> : <Key className="h-4 w-4 me-1.5" />}
+              {t('حفظ وتفعيل', 'Enregistrer et activer')}
             </Button>
 
             {status?.hasKey && (
-              <Button variant="destructive" size="sm" onClick={handleRemoveKey} disabled={removing} className="ml-auto">
-                {removing ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1.5" />}
-                Supprimer la clé
+              <Button variant="destructive" size="sm" onClick={handleRemoveKey} disabled={removing} className="ms-auto">
+                {removing ? <Loader2 className="h-4 w-4 me-1.5 animate-spin" /> : <Trash2 className="h-4 w-4 me-1.5" />}
+                {t('حذف المفتاح', 'Supprimer la clé')}
               </Button>
             )}
           </div>
@@ -393,19 +395,19 @@ export default function AISettings() {
         <CardHeader className="pb-4">
           <CardTitle className="text-base flex items-center gap-2">
             <Brain className="h-4 w-4" />
-            Services concernés
+            {t('الخدمات المعنية', 'Services concernés')}
           </CardTitle>
           <CardDescription>
-            Liste des fonctionnalités dépendant de la clé API
+            {t('قائمة الوظائف المعتمدة على مفتاح API', 'Liste des fonctionnalités dépendant de la clé API')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
             {[
-              { name: 'Consultation juridique IA', path: '/ai-consultation', desc: 'Conversation avec un assistant juridique intelligent' },
-              { name: 'Recherche sémantique des arrêts de cassation', path: '/dashboard/ruling-search', desc: 'Recherche avancée par compréhension linguistique' },
-              { name: 'Rédaction de documents juridiques', path: '/dashboard/document-generator', desc: 'Création de mémoires et documents par IA' },
-              { name: 'Analyse et classification des décisions judiciaires', path: '/dashboard/cassation', desc: 'Traitement et analyse des textes de décisions' },
+              { name: t('الاستشارة القانونية بالذكاء الاصطناعي', 'Consultation juridique IA'), path: '/ai-consultation', desc: t('محادثة مع مساعد قانوني ذكي', 'Conversation avec un assistant juridique intelligent') },
+              { name: t('البحث الدلالي في قرارات النقض', 'Recherche sémantique des arrêts de cassation'), path: '/dashboard/ruling-search', desc: t('بحث متقدم بالفهم اللغوي', 'Recherche avancée par compréhension linguistique') },
+              { name: t('إنشاء المستندات القانونية', 'Rédaction de documents juridiques'), path: '/dashboard/document-generator', desc: t('إنشاء المذكرات والمستندات بالذكاء الاصطناعي', 'Création de mémoires et documents par IA') },
+              { name: t('تحليل وتصنيف القرارات القضائية', 'Analyse et classification des décisions judiciaires'), path: '/dashboard/cassation', desc: t('معالجة وتحليل نصوص القرارات', 'Traitement et analyse des textes de décisions') },
             ].map((service) => (
               <div key={service.path} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                 <div className={`h-2 w-2 rounded-full shrink-0 ${
@@ -416,7 +418,7 @@ export default function AISettings() {
                   <p className="text-xs text-muted-foreground">{service.desc}</p>
                 </div>
                 <Badge variant={status?.connectionStatus === 'connected' ? 'secondary' : 'destructive'} className="text-[10px] shrink-0">
-                  {status?.connectionStatus === 'connected' ? 'Disponible' : 'Désactivé'}
+                  {status?.connectionStatus === 'connected' ? t('متاح', 'Disponible') : t('معطّل', 'Désactivé')}
                 </Badge>
               </div>
             ))}

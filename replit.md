@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management, AI-powered legal consultation, a legal knowledge blog, automated court data synchronization from the Moroccan courts portal (mahakim.ma), a Digital Vault for secure document storage with OCR, and a professional Expo mobile app with advanced document scanning. The interface is fully RTL (right-to-left) Arabic with a role-based access control system. The project aims to streamline legal practice operations, enhance efficiency, and provide intelligent tools for legal professionals in Morocco.
+A comprehensive **bilingual (Arabic RTL + French LTR)** SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management, AI-powered legal consultation, a legal knowledge blog, automated court data synchronization from the Moroccan courts portal (mahakim.ma), a Digital Vault for secure document storage with OCR, and a professional Expo mobile app with advanced document scanning. The interface supports full RTL (right-to-left) Arabic and LTR French with language switching via `useLanguage` hook, with a role-based access control system. The project aims to streamline legal practice operations, enhance efficiency, and provide intelligent tools for legal professionals in Morocco.
 
 ## User Preferences
 
@@ -71,6 +71,24 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 - **Google Fonts**: IBM Plex Sans Arabic and Playfair Display.
 - **PM2**: Process manager for production.
 - **Cloudflare WARP**: (Optional, for geo-blocked scraping).
+
+## Bilingual Translation System (Arabic + French)
+
+### Architecture
+- **LanguageContext** (`src/context/LanguageContext.tsx`): Central translation registry with `ar` and `fr` translation maps + dual-mode `t()` function.
+- **Default language**: French (`'fr'`), persisted in `localStorage` as `app_lang`.
+- **Pattern**: `t('عربي', 'Français')` for inline translations (Arabic first, French second).
+- **Dynamic strings**: `lang === 'ar' ? ... : ...` for interpolated variables and toast messages.
+- **RTL support**: Use `ms-*`/`me-*`/`ps-*`/`pe-*` instead of `ml-*`/`mr-*`/`pl-*`/`pr-*`; `start-*`/`end-*` instead of `left-*`/`right-*`.
+- **Sub-components**: Each sub-component outside the main component needs its own `useLanguage()` hook call.
+- **Constant arrays**: Arrays with translatable text (e.g. `bentoItems`, `timeline`) must be defined INSIDE the component body to access `t()`.
+- **Form inputs**: Email/password inputs keep `dir="ltr"` regardless of language.
+
+### Coverage (Complete)
+- **34 dashboard pages**: All translated with `useLanguage` hook
+- **6 landing components**: Footer, BentoGrid, DomainsSection, StatsStrip, ToolsSection, TrustSection
+- **3 public pages**: Auth, ForgotPassword, About
+- **Date formatting**: `toLocaleString(lang === 'ar' ? 'ar-MA' : 'fr-FR')`
 
 ## Security Hardening (April 2026)
 - **Secrets Management**: `NEON_DATABASE_URL`, `JWT_SECRET`, `AI_API_KEY` moved from `.env` to Replit Secrets. `.env` no longer contains plaintext credentials.

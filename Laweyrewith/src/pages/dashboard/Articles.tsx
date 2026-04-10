@@ -6,8 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Search } from 'lucide-react';
 import { apiPublicGet } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 
 const Articles = () => {
+  const { t, lang } = useLanguage();
   const [articles, setArticles] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -31,15 +33,15 @@ const Articles = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Articles</h1>
-          <p className="text-muted-foreground">Gestion des articles juridiques</p>
+          <h1 className="text-2xl font-bold text-foreground">{t('المقالات', 'Articles')}</h1>
+          <p className="text-muted-foreground">{t('إدارة المقالات القانونية', 'Gestion des articles juridiques')}</p>
         </div>
-        <Button className="gap-2"><Plus className="h-4 w-4" /> Nouvel article</Button>
+        <Button className="gap-2"><Plus className="h-4 w-4" /> {t('مقال جديد', 'Nouvel article')}</Button>
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="Rechercher..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder={t('بحث...', 'Rechercher...')} value={search} onChange={(e) => setSearch(e.target.value)} className="ps-10" />
       </div>
 
       <Card>
@@ -47,17 +49,17 @@ const Articles = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Titre</TableHead>
-                <TableHead>Catégorie</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead>{t('العنوان', 'Titre')}</TableHead>
+                <TableHead>{t('الفئة', 'Catégorie')}</TableHead>
+                <TableHead>{t('الحالة', 'Statut')}</TableHead>
+                <TableHead>{t('التاريخ', 'Date')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8">Chargement...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-8">{t('جارٍ التحميل...', 'Chargement...')}</TableCell></TableRow>
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Aucun article</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">{t('لا توجد مقالات', 'Aucun article')}</TableCell></TableRow>
               ) : (
                 filtered.map((a) => (
                   <TableRow key={a.id}>
@@ -65,10 +67,10 @@ const Articles = () => {
                     <TableCell>{a.category}</TableCell>
                     <TableCell>
                       <Badge variant={a.published ? 'default' : 'secondary'}>
-                        {a.published ? 'Publié' : 'Brouillon'}
+                        {a.published ? t('منشور', 'Publié') : t('مسودة', 'Brouillon')}
                       </Badge>
                     </TableCell>
-                    <TableCell>{new Date(a.created_at).toLocaleDateString('fr-FR')}</TableCell>
+                    <TableCell>{new Date(a.created_at).toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR')}</TableCell>
                   </TableRow>
                 ))
               )}

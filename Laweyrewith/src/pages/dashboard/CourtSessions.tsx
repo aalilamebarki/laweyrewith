@@ -22,15 +22,20 @@ import { useCases } from '@/hooks/useCases';
 import { toast } from 'sonner';
 import { format, startOfWeek, endOfWeek } from 'date-fns';
 import { fr } from 'date-fns/locale/fr';
+import { ar } from 'date-fns/locale/ar';
 import { cn } from '@/lib/utils';
 import CalendarView from '@/components/sessions/CalendarView';
 import GoogleCalendarQuickAction from '@/components/sessions/GoogleCalendarQuickAction';
+import { useLanguage } from '@/context/LanguageContext';
 
 const PAGE_SIZE = 25;
 
 const CourtSessions = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
+
+  const dateFnsLocale = lang === 'ar' ? ar : fr;
 
   const [viewMode, setViewMode] = useState<'table' | 'calendar'>('table');
   const [exportMode, setExportMode] = useState<'day' | 'week' | null>(null);
@@ -160,7 +165,7 @@ const CourtSessions = () => {
       const res = { data: syncFetch.ok ? await syncFetch.json() : null, error: syncFetch.ok ? null : { message: 'sync failed' } };
 
       if (!res.error && res.data?.synced > 0) {
-        toast.success('Audience synchronisée avec Google Calendar', { icon: '📅' });
+        toast.success(t('تمت مزامنة الجلسة مع تقويم Google', 'Audience synchronisée avec Google Calendar'), { icon: '📅' });
       }
     } catch {
     }
@@ -168,21 +173,21 @@ const CourtSessions = () => {
 
   const handleSave = async () => {
     if (!sessionDate || !user) {
-      toast.error("Veuillez sélectionner une date d'audience");
+      toast.error(t('يرجى اختيار تاريخ الجلسة', 'Veuillez sélectionner une date d\'audience'));
       return;
     }
     if (!requiredAction.trim()) {
-      toast.error("Veuillez préciser l'action requise pour cette audience");
+      toast.error(t('يرجى تحديد الإجراء المطلوب لهذه الجلسة', 'Veuillez préciser l\'action requise pour cette audience'));
       return;
     }
     if (!editingSession && !selectedCaseId) {
-      toast.error('Veuillez sélectionner un dossier');
+      toast.error(t('يرجى اختيار ملف', 'Veuillez sélectionner un dossier'));
       return;
     }
     if (!editingSession) {
       const finalCaseNumber = selectedCase?.case_number || caseNumber.trim();
       if (!finalCaseNumber) {
-        toast.error('Le n° de dossier est requis');
+        toast.error(t('رقم الملف مطلوب', 'Le n° de dossier est requis'));
         return;
       }
     }
@@ -204,7 +209,7 @@ const CourtSessions = () => {
         setSessions(prev => prev.map(sess =>
           sess.id === s.id ? { ...sess, ...updatedFields } : sess
         ));
-        toast.success('Audience modifiée');
+        toast.success(t('تم تعديل الجلسة', 'Audience modifiée'));
       } else {
         const newSession = {
           case_id: selectedCaseId,
@@ -218,11 +223,11 @@ const CourtSessions = () => {
         if (res.data) {
           await refetchSessions();
         }
-        toast.success('Audience ajoutée');
+        toast.success(t('تمت إضافة الجلسة', 'Audience ajoutée'));
       }
       const trimmedAction = requiredAction.trim();
       if (trimmedAction && !actionOptions.includes(trimmedAction) && user) {
-        setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, 'fr')));
+        setActionOptions(prev => [...prev, trimmedAction].sort((a, b) => a.localeCompare(b, lang === 'ar' ? 'ar' : 'fr')));
         apiPost('/api/crud/required-actions', { label: trimmedAction }).catch(() => {});
       }
       setDialogOpen(false);
@@ -236,50 +241,50 @@ const CourtSessions = () => {
       setCaseNumber('');
       syncToGoogleCalendar();
     } catch {
-      toast.error("Erreur lors de l'enregistrement de l'audience");
+      toast.error(t('خطأ أثناء حفظ الجلسة', 'Erreur lors de l\'enregistrement de l\'audience'));
     }
     setSaving(false);
   };
 
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm('Voulez-vous supprimer cette audience ?')) return;
+    if (!confirm(t('هل تريد حذف هذه الجلسة؟', 'Voulez-vous supprimer cette audience ?'))) return;
     setSessions(prev => prev.filter(s => s.id !== sessionId));
     try {
       await apiDelete(`/api/crud/court-sessions/${sessionId}`);
-      toast.success('Audience supprimée');
+      toast.success(t('تم حذف الجلسة', 'Audience supprimée'));
     } catch {
-      toast.error("Erreur lors de la suppression de l'audience");
+      toast.error(t('خطأ أثناء حذف الجلسة', 'Erreur lors de la suppression de l\'audience'));
       refetchSessions();
     }
   };
 
   const getSessionBadge = (date: string) => {
     const today = format(new Date(), 'yyyy-MM-dd');
-    if (date === today) return <Badge className="bg-primary text-primary-foreground">Aujourd'hui</Badge>;
-    if (date > today) return <Badge variant="outline" className="text-emerald-600 border-emerald-300">À venir</Badge>;
-    return <Badge variant="secondary">Terminée</Badge>;
+    if (date === today) return <Badge className="bg-primary text-primary-foreground">{t('اليوم', 'Aujourd\'hui')}</Badge>;
+    if (date > today) return <Badge variant="outline" className="text-emerald-600 border-emerald-300">{t('قادمة', 'À venir')}</Badge>;
+    return <Badge variant="secondary">{t('منتهية', 'Terminée')}</Badge>;
   };
 
   const handleExportWord = useCallback(async (mode: 'day' | 'week') => {
     try {
       const { exportCourtSessionsWord } = await import('@/lib/export-court-sessions-docx');
       await exportCourtSessionsWord({ exportDate, mode, sessions });
-      toast.success('Fichier Word téléchargé avec succès');
+      toast.success(t('تم تحميل ملف Word بنجاح', 'Fichier Word téléchargé avec succès'));
       setExportMode(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Impossible de créer le fichier Word';
+      const message = error instanceof Error ? error.message : t('تعذّر إنشاء ملف Word', 'Impossible de créer le fichier Word');
       toast.error(message);
     }
-  }, [sessions, exportDate]);
+  }, [sessions, exportDate, t]);
 
   const renderPagedTable = () => (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center justify-between">
-          <span>Audiences</span>
+          <span>{t('الجلسات', 'Audiences')}</span>
           {totalCount > 0 && (
-            <span className="text-xs font-normal text-muted-foreground">{totalCount} audience(s)</span>
+            <span className="text-xs font-normal text-muted-foreground">{lang === 'ar' ? `${totalCount} جلسة` : `${totalCount} audience(s)`}</span>
           )}
         </CardTitle>
       </CardHeader>
@@ -287,17 +292,17 @@ const CourtSessions = () => {
         <Table className="min-w-[960px]">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-start">Date</TableHead>
-                <TableHead className="text-start">Heure</TableHead>
-                <TableHead className="text-start">Salle</TableHead>
-                <TableHead className="text-start">Client</TableHead>
-                <TableHead className="text-start">Partie adverse</TableHead>
-                <TableHead className="text-start">N° de dossier</TableHead>
-                <TableHead className="text-start">Tribunal</TableHead>
-                <TableHead className="text-start">Action requise</TableHead>
-                <TableHead className="text-start">Notes</TableHead>
-                <TableHead className="text-start">Statut</TableHead>
-                <TableHead className="text-start w-[80px]">Actions</TableHead>
+                <TableHead className="text-start">{t('التاريخ', 'Date')}</TableHead>
+                <TableHead className="text-start">{t('الساعة', 'Heure')}</TableHead>
+                <TableHead className="text-start">{t('القاعة', 'Salle')}</TableHead>
+                <TableHead className="text-start">{t('الموكل', 'Client')}</TableHead>
+                <TableHead className="text-start">{t('الخصم', 'Partie adverse')}</TableHead>
+                <TableHead className="text-start">{t('رقم الملف', 'N° de dossier')}</TableHead>
+                <TableHead className="text-start">{t('المحكمة', 'Tribunal')}</TableHead>
+                <TableHead className="text-start">{t('الإجراء المطلوب', 'Action requise')}</TableHead>
+                <TableHead className="text-start">{t('ملاحظات', 'Notes')}</TableHead>
+                <TableHead className="text-start">{t('الحالة', 'Statut')}</TableHead>
+                <TableHead className="text-start w-[80px]">{t('الإجراءات', 'Actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -313,15 +318,15 @@ const CourtSessions = () => {
                 <TableRow>
                   <TableCell colSpan={11} className="text-center py-12">
                     <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/40 mb-2" />
-                    <p className="text-muted-foreground">{filterDate ? 'Aucune audience à cette date' : debouncedSearch ? 'Aucune audience correspondante' : 'Aucune audience pour le moment'}</p>
-                    <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>Ajouter une audience</Button>
+                    <p className="text-muted-foreground">{filterDate ? t('لا توجد جلسات في هذا التاريخ', 'Aucune audience à cette date') : debouncedSearch ? t('لا توجد جلسات مطابقة', 'Aucune audience correspondante') : t('لا توجد جلسات حالياً', 'Aucune audience pour le moment')}</p>
+                    <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>{t('إضافة جلسة', 'Ajouter une audience')}</Button>
                   </TableCell>
                 </TableRow>
               ) : (
                 pagedSessions.map(s => (
                   <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
                     <TableCell className="text-sm whitespace-nowrap">
-                      {(() => { try { const d = new Date((s.session_date || '') + 'T00:00:00'); return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); } catch { return '—'; } })()}
+                      {(() => { try { const d = new Date((s.session_date || '') + 'T00:00:00'); return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); } catch { return '—'; } })()}
                     </TableCell>
                     <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
                     <TableCell className="text-sm">{s.court_room || '—'}</TableCell>
@@ -366,12 +371,12 @@ const CourtSessions = () => {
     <div className="space-y-4 md:space-y-5">
       <div className="space-y-3">
         <PageHeader
-          title="Agenda des audiences"
-          subtitle="Gestion des audiences pour tous les dossiers"
+          title={t('جدول الجلسات', 'Agenda des audiences')}
+          subtitle={t('إدارة جلسات جميع الملفات', 'Gestion des audiences pour tous les dossiers')}
           icon={<CalendarDays className="h-4 w-4" />}
           actions={
             <Button size="sm" onClick={openAddSession} className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20">
-              <Plus className="h-3.5 w-3.5" /> Ajouter une audience
+              <Plus className="h-3.5 w-3.5" /> {t('إضافة جلسة', 'Ajouter une audience')}
             </Button>
           }
         />
@@ -384,7 +389,7 @@ const CourtSessions = () => {
               className="gap-1 h-8 text-xs px-2.5"
               onClick={() => setViewMode('table')}
             >
-              <List className="h-3.5 w-3.5" /> Tableau
+              <List className="h-3.5 w-3.5" /> {t('جدول', 'Tableau')}
             </Button>
             <Button
               variant={viewMode === 'calendar' ? 'default' : 'ghost'}
@@ -392,18 +397,18 @@ const CourtSessions = () => {
               className="gap-1 h-8 text-xs px-2.5"
               onClick={() => setViewMode('calendar')}
             >
-              <CalendarRange className="h-3.5 w-3.5" /> Calendrier
+              <CalendarRange className="h-3.5 w-3.5" /> {t('تقويم', 'Calendrier')}
             </Button>
           </div>
 
           {viewMode === 'table' && (
             <div className="relative shrink-0 w-48 sm:w-64">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                placeholder="Rechercher par action ou salle..."
+                placeholder={t('بحث بالإجراء أو القاعة...', 'Rechercher par action ou salle...')}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="pl-8 h-8 text-xs"
+                className="ps-8 h-8 text-xs"
               />
             </div>
           )}
@@ -413,14 +418,14 @@ const CourtSessions = () => {
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-1 h-8 text-xs shrink-0">
                   <Search className="h-3.5 w-3.5" />
-                  {filterDate ? format(filterDate, 'dd/MM/yyyy') : 'Filtrer par date'}
+                  {filterDate ? format(filterDate, 'dd/MM/yyyy') : t('تصفية حسب التاريخ', 'Filtrer par date')}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="end">
                 <Calendar mode="single" selected={filterDate} onSelect={(d) => setFilterDate(d)} className={cn("p-3 pointer-events-auto")} />
                 {filterDate && (
                   <div className="p-2 border-t">
-                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setFilterDate(undefined)}>Effacer le filtre</Button>
+                    <Button variant="ghost" size="sm" className="w-full" onClick={() => setFilterDate(undefined)}>{t('مسح الفلتر', 'Effacer le filtre')}</Button>
                   </div>
                 )}
               </PopoverContent>
@@ -430,28 +435,28 @@ const CourtSessions = () => {
           <Popover open={exportMode !== null} onOpenChange={(open) => { if (!open) setExportMode(null); }}>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1 h-8 text-xs shrink-0" onClick={() => setExportMode('day')}>
-                <FileDown className="h-3.5 w-3.5" /> Exporter
+                <FileDown className="h-3.5 w-3.5" /> {t('تصدير', 'Exporter')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-72 p-4 pointer-events-auto" align="end">
               <div className="space-y-3">
-                <p className="text-sm font-medium text-foreground">Exporter le tableau des audiences en Word</p>
+                <p className="text-sm font-medium text-foreground">{t('تصدير جدول الجلسات إلى Word', 'Exporter le tableau des audiences en Word')}</p>
                 <div className="flex gap-2">
                   <Button variant={exportMode === 'day' ? 'default' : 'outline'} size="sm" className="flex-1 gap-1" onClick={() => setExportMode('day')}>
-                    <CalendarDays className="h-3.5 w-3.5" /> Jour
+                    <CalendarDays className="h-3.5 w-3.5" /> {t('يوم', 'Jour')}
                   </Button>
                   <Button variant={exportMode === 'week' ? 'default' : 'outline'} size="sm" className="flex-1 gap-1" onClick={() => setExportMode('week')}>
-                    <CalendarRange className="h-3.5 w-3.5" /> Semaine
+                    <CalendarRange className="h-3.5 w-3.5" /> {t('أسبوع', 'Semaine')}
                   </Button>
                 </div>
                 <Calendar mode="single" selected={exportDate} onSelect={(d) => d && setExportDate(d)} className="p-2 pointer-events-auto" />
                 {exportMode === 'week' && (
                   <p className="text-xs text-muted-foreground text-center">
-                    Semaine : {format(startOfWeek(exportDate, { weekStartsOn: 1 }), 'dd/MM')} — {format(endOfWeek(exportDate, { weekStartsOn: 1 }), 'dd/MM/yyyy')}
+                    {t('الأسبوع', 'Semaine')} : {format(startOfWeek(exportDate, { weekStartsOn: 1 }), 'dd/MM')} — {format(endOfWeek(exportDate, { weekStartsOn: 1 }), 'dd/MM/yyyy')}
                   </p>
                 )}
                 <Button className="w-full gap-1" size="sm" onClick={() => handleExportWord(exportMode || 'day')}>
-                  <FileDown className="h-4 w-4" /> Télécharger le fichier Word
+                  <FileDown className="h-4 w-4" /> {t('تحميل ملف Word', 'Télécharger le fichier Word')}
                 </Button>
               </div>
             </PopoverContent>
@@ -471,11 +476,11 @@ const CourtSessions = () => {
       <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) setEditingSession(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingSession ? "Modifier l'audience" : 'Ajouter une nouvelle audience'}</DialogTitle>
+            <DialogTitle>{editingSession ? t('تعديل الجلسة', 'Modifier l\'audience') : t('إضافة جلسة جديدة', 'Ajouter une nouvelle audience')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             {!editingSession && <div className="space-y-2">
-              <Label>Dossier *</Label>
+              <Label>{t('الملف', 'Dossier')} *</Label>
               <Popover open={casePopoverOpen} onOpenChange={setCasePopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
@@ -483,19 +488,19 @@ const CourtSessions = () => {
                       <span className="truncate">
                         {selectedCase.clients?.full_name || selectedCase.title} {selectedCase.case_number ? <span className="case-number-ltr">{`- ${selectedCase.case_number}`}</span> : ''}
                       </span>
-                    ) : 'Sélectionner un dossier...'}
+                    ) : t('اختر ملفاً...', 'Sélectionner un dossier...')}
                     <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 pointer-events-auto" align="start">
                   <Command>
-                    <CommandInput placeholder="Rechercher par nom ou numéro..." value={caseSearch} onValueChange={setCaseSearch} />
+                    <CommandInput placeholder={t('بحث بالاسم أو الرقم...', 'Rechercher par nom ou numéro...')} value={caseSearch} onValueChange={setCaseSearch} />
                     <CommandList>
-                      <CommandEmpty>Aucun résultat</CommandEmpty>
+                      <CommandEmpty>{t('لا توجد نتائج', 'Aucun résultat')}</CommandEmpty>
                       <CommandGroup>
                         {filteredCases.map(c => (
                           <CommandItem key={c.id} value={c.id} onSelect={() => { setSelectedCaseId(c.id); setCasePopoverOpen(false); }}>
-                            <Check className={cn("h-4 w-4 ml-2", selectedCaseId === c.id ? "opacity-100" : "opacity-0")} />
+                            <Check className={cn("h-4 w-4 ms-2", selectedCaseId === c.id ? "opacity-100" : "opacity-0")} />
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{c.clients?.full_name || c.title}</p>
                               <p className="text-xs text-muted-foreground">
@@ -513,55 +518,53 @@ const CourtSessions = () => {
 
             {!editingSession && needsCaseNumber && (
               <div className="space-y-2">
-                <Label>N° de dossier *</Label>
+                <Label>{t('رقم الملف', 'N° de dossier')} *</Label>
                 <Input
                   value={caseNumber}
                   onChange={e => setCaseNumber(e.target.value)}
-                  placeholder="Exemple : 123/1234/2025"
+                  placeholder={t('مثال: 123/1234/2025', 'Exemple : 123/1234/2025')}
                   dir="ltr"
                 />
-                <p className="text-xs text-muted-foreground">Ce dossier n'a pas encore de numéro. Saisissez le numéro complet (numéro/code/année)</p>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label>Date de l'audience *</Label>
+              <Label>{t('تاريخ الجلسة', 'Date de l\'audience')} *</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn("w-full justify-start font-normal", !sessionDate && "text-muted-foreground")}>
-                    <CalendarDays className="h-4 w-4 mr-2" />
-                    {sessionDate ? format(sessionDate, 'PPP', { locale: fr }) : 'Sélectionner une date'}
+                    <CalendarDays className="h-4 w-4 ms-2" />
+                    {sessionDate ? format(sessionDate, 'PPP', { locale: dateFnsLocale }) : t('اختر التاريخ', 'Sélectionner la date')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={sessionDate}
-                    onSelect={setSessionDate}
-                    className={cn("p-3 pointer-events-auto")}
-                  />
+                  <Calendar mode="single" selected={sessionDate} onSelect={setSessionDate} locale={dateFnsLocale} />
                 </PopoverContent>
               </Popover>
             </div>
 
             <div className="space-y-2">
-              <Label>Action requise pour cette audience *</Label>
+              <Label>{t('الإجراء المطلوب لهذه الجلسة', 'Action requise pour cette audience')} *</Label>
               <Popover open={actionPopoverOpen} onOpenChange={setActionPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
-                    {requiredAction || <span className="text-muted-foreground">Sélectionner l'action requise...</span>}
+                    {requiredAction || <span className="text-muted-foreground">{t('اختر الإجراء...', 'Sélectionner l\'action...')}</span>}
                     <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0 pointer-events-auto" align="start">
+                <PopoverContent className="w-full p-0 pointer-events-auto" align="start" side="bottom" avoidCollisions={false} sideOffset={4}>
                   <Command shouldFilter={false}>
-                    <CommandInput placeholder="Rechercher ou saisir une nouvelle action..." value={actionSearch} onValueChange={setActionSearch} />
-                    <CommandList>
+                    <CommandInput
+                      placeholder={t('بحث أو إضافة إجراء جديد...', 'Rechercher ou saisir une nouvelle action...')}
+                      value={actionSearch}
+                      onValueChange={setActionSearch}
+                    />
+                    <CommandList className="max-h-[220px] overflow-y-auto">
                       {filteredActions.length === 0 && !actionSearch.trim() && (
-                        <CommandEmpty>Aucun résultat</CommandEmpty>
+                        <CommandEmpty>{t('لا توجد خيارات', 'Aucune option')}</CommandEmpty>
                       )}
                       {actionSearch.trim() && !actionOptions.includes(actionSearch.trim()) && (
-                        <CommandGroup heading="Ajouter">
+                        <CommandGroup heading={t('إضافة جديد', 'Ajouter nouveau')}>
                           <CommandItem
                             value={`__add__${actionSearch.trim()}`}
                             onSelect={() => {
@@ -570,8 +573,8 @@ const CourtSessions = () => {
                               setActionPopoverOpen(false);
                             }}
                           >
-                            <Plus className="h-4 w-4 mr-2" />
-                            Ajouter : <span className="font-medium ml-1">{actionSearch.trim()}</span>
+                            <Plus className="h-4 w-4 ms-2" />
+                            {t('إضافة:', 'Ajouter :')} <span className="font-medium me-1">{actionSearch.trim()}</span>
                           </CommandItem>
                         </CommandGroup>
                       )}
@@ -586,7 +589,7 @@ const CourtSessions = () => {
                               setActionPopoverOpen(false);
                             }}
                           >
-                            <Check className={cn("h-4 w-4 mr-2", requiredAction === action ? "opacity-100" : "opacity-0")} />
+                            <Check className={cn("h-4 w-4 ms-2", requiredAction === action ? "opacity-100" : "opacity-0")} />
                             {action}
                           </CommandItem>
                         ))}
@@ -599,27 +602,46 @@ const CourtSessions = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Heure de l'audience</Label>
-                <Input type="time" value={sessionTime} onChange={e => setSessionTime(e.target.value)} />
+                <Label>{t('ساعة الجلسة', 'Heure de l\'audience')}</Label>
+                <Input
+                  type="time"
+                  value={sessionTime}
+                  onChange={e => setSessionTime(e.target.value)}
+                  className="w-full"
+                  dir="ltr"
+                />
               </div>
               <div className="space-y-2">
-                <Label>Salle</Label>
-                <Input value={courtRoom} onChange={e => setCourtRoom(e.target.value)} placeholder="N° ou nom de la salle" />
+                <Label>{t('القاعة', 'Salle')}</Label>
+                <Input
+                  placeholder={t('مثال: القاعة 3', 'Ex : Salle 3')}
+                  value={courtRoom}
+                  onChange={e => setCourtRoom(e.target.value)}
+                  className="w-full"
+                />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label>Notes</Label>
-              <Textarea value={notes} onChange={e => setNotes(e.target.value)} placeholder="Notes optionnelles..." rows={3} />
+              <Label>{t('ملاحظات', 'Notes')}</Label>
+              <Textarea
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                placeholder={t('ملاحظات اختيارية...', 'Notes optionnelles...')}
+                rows={3}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Annuler</Button>
-            <Button onClick={handleSave} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
+            <Button onClick={handleSave} disabled={saving || !sessionDate || !requiredAction.trim()}>
+              {saving ? t('جارٍ الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
 };
+
 export default CourtSessions;

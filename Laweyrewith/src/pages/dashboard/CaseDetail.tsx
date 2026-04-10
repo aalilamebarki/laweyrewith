@@ -26,21 +26,23 @@ import { apiGet, apiPost, apiPut, apiDelete } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { format, differenceInDays, isPast, isToday } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { fr } from 'date-fns/locale/fr';
+import { ar } from 'date-fns/locale/ar';
 import { cn } from '@/lib/utils';
 import CaseParties from '@/components/cases/CaseParties';
 import type { Party } from '@/components/cases/CaseParties';
 import CaseRequestsTab from '@/components/cases/CaseRequestsTab';
 import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP, isNotificationCode } from '@/lib/court-mapping';
+import { useLanguage } from '@/context/LanguageContext';
 
-const getSessionStatus = (dateStr: string) => {
+const getSessionStatus = (dateStr: string, t: (ar: string, fr: string) => string, lang: string) => {
   const d = new Date(dateStr + 'T00:00:00');
-  if (isToday(d)) return { label: "Aujourd'hui", color: 'bg-primary text-primary-foreground', urgent: true };
-  if (isPast(d)) return { label: 'Terminée', color: 'bg-muted text-muted-foreground', urgent: false };
+  if (isToday(d)) return { label: t('اليوم', "Aujourd'hui"), color: 'bg-primary text-primary-foreground', urgent: true };
+  if (isPast(d)) return { label: t('منتهية', 'Terminée'), color: 'bg-muted text-muted-foreground', urgent: false };
   const days = differenceInDays(d, new Date());
-  if (days <= 7) return { label: `Dans ${days} jours`, color: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300', urgent: true };
-  if (days <= 30) return { label: `Dans ${days} jours`, color: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300', urgent: false };
-  return { label: 'À venir', color: 'bg-secondary text-secondary-foreground', urgent: false };
+  if (days <= 7) return { label: lang === 'ar' ? `بعد ${days} أيام` : `Dans ${days} jours`, color: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300', urgent: true };
+  if (days <= 30) return { label: lang === 'ar' ? `بعد ${days} يوم` : `Dans ${days} jours`, color: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300', urgent: false };
+  return { label: t('قادمة', 'À venir'), color: 'bg-secondary text-secondary-foreground', urgent: false };
 };
 
 const InfoRow = ({
@@ -65,6 +67,7 @@ const CaseDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { t, lang } = useLanguage();
 
   const [caseData, setCaseData] = useState<unknown>(null);
   const [documents, setDocuments] = useState<unknown[]>([]);
@@ -211,15 +214,15 @@ const CaseDetail = () => {
   };
 
   const saveClientEdit = async () => {
-    if (!clientEditForm.full_name.trim()) { toast.error('Le nom complet est requis'); return; }
+    if (!clientEditForm.full_name.trim()) { toast.error(t('الاسم الكامل مطلوب', 'Le nom complet est requis')); return; }
     setClientEditSaving(true);
     try {
       await apiPut(`/api/crud/clients/${caseData.client_id}`, clientEditForm);
-      toast.success('Données du client mises à jour');
+      toast.success(t('تم تحديث بيانات الموكل', 'Données du client mises à jour'));
       setClientEditOpen(false);
       fetchData();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Erreur lors de la mise à jour du client');
+      toast.error(err instanceof Error ? err.message : t('خطأ أثناء تحديث بيانات الموكل', 'Erreur lors de la mise à jour du client'));
     } finally {
       setClientEditSaving(false);
     }
@@ -228,11 +231,11 @@ const CaseDetail = () => {
   const unlinkClient = async () => {
     try {
       await apiPut(`/api/crud/cases/${id}`, { client_id: null });
-      toast.success('Client dissocié du dossier');
+      toast.success(t('تم فصل الموكل عن الملف', 'Client dissocié du dossier'));
       setUnlinkClientOpen(false);
       fetchData();
     } catch {
-      toast.error('Erreur lors de la dissociation du client');
+      toast.error(t('خطأ أثناء فصل الموكل', 'Erreur lors de la dissociation du client'));
     }
   };
 
@@ -241,7 +244,7 @@ const CaseDetail = () => {
     try {
       const res = await apiGet<{ data: any[] }>('/api/crud/clients?limit=500');
       setAllClients(res.data || []);
-    } catch { toast.error('Erreur lors du chargement de la liste des clients'); }
+    } catch { toast.error(t('خطأ أثناء تحميل قائمة الموكلين', 'Erreur lors du chargement de la liste des clients')); }
     setChangeClientOpen(true);
   };
 
@@ -257,11 +260,11 @@ const CaseDetail = () => {
     setChangeClientSaving(true);
     try {
       await apiPut(`/api/crud/cases/${id}`, { client_id: clientId });
-      toast.success('Client modifié avec succès');
+      toast.success(t('تم تغيير الموكل بنجاح', 'Client modifié avec succès'));
       setChangeClientOpen(false);
       fetchData();
     } catch {
-      toast.error('Erreur lors du changement de client');
+      toast.error(t('خطأ أثناء تغيير الموكل', 'Erreur lors du changement de client'));
     } finally {
       setChangeClientSaving(false);
     }
@@ -279,7 +282,7 @@ const CaseDetail = () => {
         apiGet<{ data: any[] }>('/api/crud/clients'),
       ]);
       if (!caseRes.data) {
-        toast.error('Dossier introuvable');
+        toast.error(t('الملف غير موجود', 'Dossier introuvable'));
         navigate('/dashboard/cases');
         return;
       }
@@ -321,7 +324,7 @@ const CaseDetail = () => {
       }
       setLoading(false);
     } catch {
-      toast.error('Dossier introuvable');
+      toast.error(t('الملف غير موجود', 'Dossier introuvable'));
       navigate('/dashboard/cases');
     }
   };
@@ -406,8 +409,8 @@ const CaseDetail = () => {
   };
 
   const handleSaveSession = async () => {
-    if (!sessionDate || !user || !id) { toast.error('Veuillez sélectionner une date d\'audience'); return; }
-    if (!sessionAction.trim()) { toast.error('Veuillez préciser l\'action requise pour cette audience'); return; }
+    if (!sessionDate || !user || !id) { toast.error(t('يرجى اختيار تاريخ الجلسة', 'Veuillez sélectionner une date d\'audience')); return; }
+    if (!sessionAction.trim()) { toast.error(t('يرجى تحديد الإجراء المطلوب', 'Veuillez préciser l\'action requise pour cette audience')); return; }
     setSaving(true);
     try {
       const payload: any = {
@@ -420,10 +423,10 @@ const CaseDetail = () => {
       };
       if (editingSession) {
         await apiPut(`/api/crud/court-sessions/${(editingSession as any).id}`, payload);
-        toast.success('Audience modifiée');
+        toast.success(t('تم تعديل الجلسة', 'Audience modifiée'));
       } else {
         await apiPost('/api/crud/court-sessions', { ...payload, case_id: id });
-        toast.success('Audience ajoutée');
+        toast.success(t('تمت إضافة الجلسة', 'Audience ajoutée'));
       }
       const trimmedAction = sessionAction.trim();
       if (trimmedAction && !actionOptions.includes(trimmedAction)) {
@@ -433,18 +436,18 @@ const CaseDetail = () => {
       setSessionDialogOpen(false);
       setActionSearch('');
       fetchData();
-    } catch { toast.error('Erreur lors de l\'enregistrement de l\'audience'); }
+    } catch { toast.error(t('خطأ أثناء حفظ الجلسة', 'Erreur lors de l\'enregistrement de l\'audience')); }
     setSaving(false);
   };
 
   const handleDeleteSession = async (sessionId: string) => {
-    if (!confirm('Voulez-vous supprimer cette audience ?')) return;
+    if (!confirm(t('هل تريد حذف هذه الجلسة؟', 'Voulez-vous supprimer cette audience ?'))) return;
     try {
       await apiDelete(`/api/crud/court-sessions/${sessionId}`);
-      toast.success('Audience supprimée');
+      toast.success(t('تم حذف الجلسة', 'Audience supprimée'));
       fetchData();
     } catch {
-      toast.error('Erreur lors de la suppression de l\'audience');
+      toast.error(t('خطأ أثناء حذف الجلسة', 'Erreur lors de la suppression de l\'audience'));
     }
   };
 
@@ -452,7 +455,7 @@ const CaseDetail = () => {
     <div className="flex items-center justify-center py-20">
       <div className="space-y-2 text-center">
         <div className="h-8 w-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-muted-foreground">Chargement du dossier...</p>
+        <p className="text-sm text-muted-foreground">{t('جارٍ تحميل الملف...', 'Chargement du dossier...')}</p>
       </div>
     </div>
   );
@@ -518,7 +521,7 @@ const CaseDetail = () => {
             >
               <ArrowRight className="h-4 w-4" />
             </Button>
-            <span className="text-xs text-muted-foreground hidden sm:block truncate">Dossiers</span>
+            <span className="text-xs text-muted-foreground hidden sm:block truncate">{t('الملفات', 'Dossiers')}</span>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end shrink-0">
             {displayCaseType && (
@@ -530,14 +533,14 @@ const CaseDetail = () => {
                 ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300'
                 : ''
             )}>
-              {caseData.status === 'active' ? 'Actif' : caseData.status}
+              {caseData.status === 'active' ? t('نشط', 'Actif') : caseData.status}
             </Badge>
             <Button
               size="sm"
               onClick={() => navigate(`/dashboard/document-generator?case_id=${id}`)}
               className="gap-1.5 h-8 text-xs"
             >
-              <FileText className="h-3.5 w-3.5" /> Nouveau document
+              <FileText className="h-3.5 w-3.5" /> {t('مستند جديد', 'Nouveau document')}
             </Button>
           </div>
         </div>
@@ -568,7 +571,7 @@ const CaseDetail = () => {
             {/* الموكل */}
             <div className="flex items-baseline gap-2">
               <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded px-1.5 py-0.5">
-                Pour
+                {t('للـ', 'Pour')}
               </span>
               <h1 className="text-base md:text-lg font-bold text-foreground leading-tight truncate">
                 {clientDisplayLabel}
@@ -577,7 +580,7 @@ const CaseDetail = () => {
             {/* الطرف الآخر */}
             <div className="flex items-baseline gap-2">
               <span className="text-xs font-medium text-rose-600 dark:text-rose-400 shrink-0 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5">
-                Contre
+                {t('ضد', 'Contre')}
               </span>
               <p className="text-sm text-muted-foreground leading-tight truncate">
                 {opposingLabel}
@@ -589,7 +592,7 @@ const CaseDetail = () => {
 
       {/* ── الجلسة القادمة banner ── */}
       {nextSession && (() => {
-        const s = getSessionStatus(nextSession.session_date);
+        const s = getSessionStatus(nextSession.session_date, t, lang);
         return (
           <div className={cn(
             "flex items-start gap-2.5 p-3 rounded-lg border",
@@ -599,14 +602,14 @@ const CaseDetail = () => {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
-                  Prochaine audience — {formatDateFull(nextSession.session_date)}
+                  {t('الجلسة القادمة', 'Prochaine audience')} — {formatDateFull(nextSession.session_date)}
                 </p>
                 <Badge className={cn(s.color, "shrink-0 text-[10px] h-4 px-1.5")}>{s.label}</Badge>
               </div>
               {nextSession.session_time && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Heure : <span dir="ltr" className="tabular-nums font-medium">{nextSession.session_time}</span>
-                  {(nextSession as any).court_room && <> — Salle {(nextSession as any).court_room}</>}
+                  {t('الساعة', 'Heure')} : <span dir="ltr" className="tabular-nums font-medium">{nextSession.session_time}</span>
+                  {(nextSession as any).court_room && <> — {t('القاعة', 'Salle')} {(nextSession as any).court_room}</>}
                 </p>
               )}
               {nextSession.notes && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{nextSession.notes}</p>}
@@ -621,33 +624,33 @@ const CaseDetail = () => {
           <TabsList className="flex h-auto w-max min-w-full gap-0">
             <TabsTrigger value="info" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <MapPin className="h-3.5 w-3.5 hidden sm:block" />
-              Détails
+              {t('التفاصيل', 'Détails')}
             </TabsTrigger>
             <TabsTrigger value="parties" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <Scale className="h-3.5 w-3.5 hidden sm:block" />
-              Parties {opponents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
+              {t('الأطراف', 'Parties')} {opponents.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
             </TabsTrigger>
             {!isNotificationCase && (
               <TabsTrigger value="sessions" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
                 <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
-                Audiences {sessions.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+                {t('الجلسات', 'Audiences')} {sessions.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
               </TabsTrigger>
             )}
             <TabsTrigger value="procedures" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-              Mahakim {procedures.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
+              {t('محاكم', 'Mahakim')} {procedures.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="documents" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap hidden md:flex">
               <FileText className="h-3.5 w-3.5" />
-              Documents {documents.length > 0 && <Badge className="mr-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
+              {t('المستندات', 'Documents')} {documents.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="requests" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-              Demandes
+              {t('الطلبات', 'Demandes')}
             </TabsTrigger>
             <TabsTrigger value="vault" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
               <Lock className="h-3.5 w-3.5 hidden sm:block" />
-              Coffre-fort
+              {t('الخزنة الرقمية', 'Coffre-fort')}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -661,15 +664,15 @@ const CaseDetail = () => {
               <CardHeader className="pb-2 pt-3 px-4">
                 <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300">
                   <span className="text-base">📬</span>
-                  Dossier de notification
+                  {t('ملف تبليغي', 'Dossier de notification')}
                   {linkedCase && (
                     <Button
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 text-xs text-amber-700 dark:text-amber-400 underline mr-2"
+                      className="h-auto p-0 text-xs text-amber-700 dark:text-amber-400 underline me-2"
                       onClick={() => navigate(`/dashboard/cases/${linkedCase.id}`)}
                     >
-                      ← Dossier d'origine : <span className="case-number-ltr">{linkedCase.case_number}</span>
+                      ← {t('الملف الأصلي', 'Dossier d\'origine')} : <span className="case-number-ltr">{linkedCase.case_number}</span>
                     </Button>
                   )}
                 </CardTitle>
@@ -678,20 +681,20 @@ const CaseDetail = () => {
                 <CardContent className="px-4 pb-3">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div>
-                      <p className="text-muted-foreground">N° dossier d'origine</p>
+                      <p className="text-muted-foreground">{t('رقم الملف الأصلي', 'N° dossier d\'origine')}</p>
                       <p className="font-medium case-number-ltr">{linkedCase.case_number}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground">Type d'affaire</p>
+                      <p className="text-muted-foreground">{t('نوع القضية', 'Type d\'affaire')}</p>
                       <p className="font-medium">{linkedCase.case_type || '—'}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground">Tribunal</p>
+                      <p className="text-muted-foreground">{t('المحكمة', 'Tribunal')}</p>
                       <p className="font-medium">{linkedCase.court || '—'}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground">Statut</p>
-                      <p className="font-medium">{linkedCase.status === 'active' ? 'Actif' : linkedCase.status === 'closed' ? 'Clôturé' : linkedCase.status || '—'}</p>
+                      <p className="text-muted-foreground">{t('الحالة', 'Statut')}</p>
+                      <p className="font-medium">{linkedCase.status === 'active' ? t('نشط', 'Actif') : linkedCase.status === 'closed' ? t('مغلق', 'Clôturé') : linkedCase.status || '—'}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -703,7 +706,7 @@ const CaseDetail = () => {
                   className="text-xs border-amber-400 text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:border-amber-700"
                   onClick={() => navigate('/dashboard/legal-deadlines')}
                 >
-                  ⏳ Voir les délais légaux associés
+                  ⏳ {t('عرض الآجال القانونية المرتبطة', 'Voir les délais légaux associés')}
                 </Button>
               </CardContent>
             </Card>
@@ -718,13 +721,13 @@ const CaseDetail = () => {
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base flex items-center gap-2">
                       <User className="h-4 w-4" />
-                      Données du client
+                      {t('بيانات الموكل', 'Données du client')}
                     </CardTitle>
                     <div className="flex items-center gap-1">
                       <Button
                         variant="ghost" size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-primary"
-                        title="Modifier les données du client"
+                        title={t('تعديل بيانات الموكل', 'Modifier les données du client')}
                         onClick={openClientEdit}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -732,7 +735,7 @@ const CaseDetail = () => {
                       <Button
                         variant="ghost" size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-blue-600"
-                        title="Changer le client"
+                        title={t('تغيير الموكل', 'Changer le client')}
                         onClick={openChangeClient}
                       >
                         <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -740,7 +743,7 @@ const CaseDetail = () => {
                       <Button
                         variant="ghost" size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        title="Dissocier le client du dossier"
+                        title={t('فصل الموكل عن الملف', 'Dissocier le client du dossier')}
                         onClick={() => setUnlinkClientOpen(true)}
                       >
                         <UserX className="h-3.5 w-3.5" />
@@ -749,21 +752,21 @@ const CaseDetail = () => {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-2.5 text-sm">
-                  <InfoRow label="Nom">
+                  <InfoRow label={t('الاسم', 'Nom')}>
                     <span className="font-medium">{clientName}</span>
                   </InfoRow>
                   {caseData.clients?.full_name_fr && (
-                    <InfoRow label="En français">
+                    <InfoRow label={t('بالفرنسية', 'En français')}>
                       <span className="text-xs text-muted-foreground" dir="ltr">{caseData.clients.full_name_fr}</span>
                     </InfoRow>
                   )}
                   {caseData.clients?.phone && (
-                    <InfoRow label="Téléphone">
+                    <InfoRow label={t('الهاتف', 'Téléphone')}>
                       <a href={`tel:${caseData.clients.phone}`} className="text-primary font-mono" dir="ltr">{caseData.clients.phone}</a>
                     </InfoRow>
                   )}
                   {caseData.clients?.email && (
-                    <InfoRow label="E-mail">
+                    <InfoRow label={t('البريد الإلكتروني', 'E-mail')}>
                       <span className="truncate font-mono text-xs" dir="ltr">{caseData.clients.email}</span>
                     </InfoRow>
                   )}
@@ -773,12 +776,12 @@ const CaseDetail = () => {
                     </InfoRow>
                   )}
                   {caseData.clients?.address && (
-                    <InfoRow label="Adresse" align="start">
+                    <InfoRow label={t('العنوان', 'Adresse')} align="start">
                       <span className="text-xs">{caseData.clients.address}</span>
                     </InfoRow>
                   )}
                   {caseData.clients?.notes && (
-                    <InfoRow label="Notes" align="start">
+                    <InfoRow label={t('ملاحظات', 'Notes')} align="start">
                       <span className="text-xs text-muted-foreground">{caseData.clients.notes}</span>
                     </InfoRow>
                   )}
@@ -789,10 +792,10 @@ const CaseDetail = () => {
               <Card className="border-dashed">
                 <CardContent className="pt-6 pb-6 flex flex-col items-center justify-center gap-3 text-center text-muted-foreground">
                   <User className="h-8 w-8 opacity-30" />
-                  <p className="text-sm">Aucun client assigné à ce dossier</p>
+                  <p className="text-sm">{t('لا يوجد موكل مُعيَّن لهذا الملف', 'Aucun client assigné à ce dossier')}</p>
                   <Button variant="outline" size="sm" onClick={openChangeClient} className="gap-1.5">
                     <Plus className="h-3.5 w-3.5" />
-                    Associer un client
+                    {t('ربط موكل', 'Associer un client')}
                   </Button>
                 </CardContent>
               </Card>
@@ -803,16 +806,16 @@ const CaseDetail = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Gavel className="h-4 w-4" />
-                  Données du dossier
+                  {t('بيانات الملف', 'Données du dossier')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2.5 text-sm">
                 {caseData.title && (
-                  <InfoRow label="Titre" align="start">
+                  <InfoRow label={t('العنوان', 'Titre')} align="start">
                     <span className="text-xs">{caseData.title}</span>
                   </InfoRow>
                 )}
-                <InfoRow label="Tribunal">
+                <InfoRow label={t('المحكمة', 'Tribunal')}>
                   {editingCourt ? (
                     <div className="flex items-center gap-1 flex-wrap">
                       <Input
@@ -823,13 +826,13 @@ const CaseDetail = () => {
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={async () => {
-                        if (!courtEdit.trim()) { toast.error('Le nom du tribunal est requis'); return; }
+                        if (!courtEdit.trim()) { toast.error(t('اسم المحكمة مطلوب', 'Le nom du tribunal est requis')); return; }
                         try {
                           await apiPut(`/api/crud/cases/${id}`, { court: courtEdit.trim() });
-                          toast.success('Tribunal mis à jour');
+                          toast.success(t('تم تحديث المحكمة', 'Tribunal mis à jour'));
                           setEditingCourt(false);
                           fetchData();
-                        } catch { toast.error('Erreur lors de la mise à jour du tribunal'); }
+                        } catch { toast.error(t('خطأ أثناء تحديث المحكمة', 'Erreur lors de la mise à jour du tribunal')); }
                       }}>
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       </Button>
@@ -846,7 +849,7 @@ const CaseDetail = () => {
                     </div>
                   )}
                 </InfoRow>
-                <InfoRow label="N° de dossier">
+                <InfoRow label={t('رقم الملف', 'N° de dossier')}>
                   {editingCaseNumber ? (
                     <div className="flex items-center gap-1">
                       <Input
@@ -859,13 +862,13 @@ const CaseDetail = () => {
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
-                        if (!caseNumberEdit.trim()) { toast.error('Le numéro de dossier est requis'); return; }
+                        if (!caseNumberEdit.trim()) { toast.error(t('رقم الملف مطلوب', 'Le numéro de dossier est requis')); return; }
                         try {
                           await apiPut(`/api/crud/cases/${id}`, { case_number: caseNumberEdit.trim() });
-                          toast.success('Numéro de dossier mis à jour');
+                          toast.success(t('تم تحديث رقم الملف', 'Numéro de dossier mis à jour'));
                           setEditingCaseNumber(false);
                           fetchData();
-                        } catch { toast.error('Erreur lors de la mise à jour du numéro'); }
+                        } catch { toast.error(t('خطأ أثناء تحديث الرقم', 'Erreur lors de la mise à jour du numéro')); }
                       }}>
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       </Button>
@@ -882,7 +885,7 @@ const CaseDetail = () => {
                     </div>
                   )}
                 </InfoRow>
-                <InfoRow label="Date d'enregistrement">
+                <InfoRow label={t('تاريخ التسجيل', 'Date d\'enregistrement')}>
                   <span>{formatDateShort(caseData.created_at)}</span>
                 </InfoRow>
                 {caseData.description && (
@@ -900,25 +903,25 @@ const CaseDetail = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Building2 className="h-4 w-4" />
-                  Données du portail Mahakim
+                  {t('بيانات بوابة محاكم', 'Données du portail Mahakim')}
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                 {caseData.mahakim_judge && (
                   <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground">Juge / Conseiller rapporteur</p>
+                    <p className="text-xs text-muted-foreground">{t('القاضي / المستشار المقرر', 'Juge / Conseiller rapporteur')}</p>
                     <p className="font-medium">{caseData.mahakim_judge}</p>
                   </div>
                 )}
                 {caseData.mahakim_department && (
                   <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground">Section / Chambre</p>
+                    <p className="text-xs text-muted-foreground">{t('القسم / الغرفة', 'Section / Chambre')}</p>
                     <p className="font-medium">{caseData.mahakim_department}</p>
                   </div>
                 )}
                 {caseData.mahakim_status && (
                   <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground">Dernier jugement / décision</p>
+                    <p className="text-xs text-muted-foreground">{t('آخر حكم / قرار', 'Dernier jugement / décision')}</p>
                     <p className="text-xs">{caseData.mahakim_status}</p>
                   </div>
                 )}
@@ -967,26 +970,26 @@ const CaseDetail = () => {
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">
                 <CalendarDays className="h-4 w-4" />
-                Audiences
+                {t('الجلسات', 'Audiences')}
                 <span className="text-muted-foreground font-normal text-sm">({sessions.length})</span>
               </CardTitle>
               <Button size="sm" onClick={openAddSession} className="gap-1">
-                <Plus className="h-4 w-4" /> Ajouter une audience
+                <Plus className="h-4 w-4" /> {t('إضافة جلسة', 'Ajouter une audience')}
               </Button>
             </CardHeader>
             <CardContent>
               {sessions.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
                   <CalendarDays className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">Aucune audience enregistrée</p>
+                  <p className="text-sm text-muted-foreground">{t('لا توجد جلسات مسجلة', 'Aucune audience enregistrée')}</p>
                   <Button variant="outline" size="sm" onClick={openAddSession} className="gap-1">
-                    <Plus className="h-4 w-4" /> Ajouter une audience
+                    <Plus className="h-4 w-4" /> {t('إضافة جلسة', 'Ajouter une audience')}
                   </Button>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {sessions.map(s => {
-                    const status = getSessionStatus(s.session_date);
+                    const status = getSessionStatus(s.session_date, t, lang);
                     const daysLeft = differenceInDays(new Date(s.session_date + 'T00:00:00'), new Date());
                     return (
                       <div key={s.id} className={cn(
@@ -1008,7 +1011,7 @@ const CaseDetail = () => {
                               )}
                               {(s as unknown).court_room && (
                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                  🏛️ Salle {(s as unknown).court_room}
+                                  🏛️ {t('القاعة', 'Salle')} {(s as unknown).court_room}
                                 </span>
                               )}
                             </div>
@@ -1048,7 +1051,7 @@ const CaseDetail = () => {
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">
                 <Scale className="h-4 w-4" />
-                Registre des procédures Mahakim
+                {t('سجل إجراءات محاكم', 'Registre des procédures Mahakim')}
                 <span className="text-muted-foreground font-normal text-sm">({procedures.length})</span>
               </CardTitle>
               {caseData.case_number && (
@@ -1063,7 +1066,7 @@ const CaseDetail = () => {
                   }}
                 >
                   <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
-                  {syncing ? 'Mise à jour...' : 'Actualiser'}
+                  {syncing ? t('جارٍ التحديث...', 'Mise à jour...') : t('تحديث', 'Actualiser')}
                 </Button>
               )}
             </CardHeader>
@@ -1071,10 +1074,10 @@ const CaseDetail = () => {
               {procedures.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
                   <Scale className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">Aucune procédure importée du portail Mahakim</p>
+                  <p className="text-sm text-muted-foreground">{t('لا توجد إجراءات مستوردة من بوابة محاكم', 'Aucune procédure importée du portail Mahakim')}</p>
                   {caseData.case_number && (
                     <Button variant="outline" size="sm" onClick={() => startSync(caseData.case_number)}>
-                      <RefreshCw className="h-4 w-4 ml-2" /> Synchroniser maintenant
+                      <RefreshCw className="h-4 w-4 ms-2" /> {t('مزامنة الآن', 'Synchroniser maintenant')}
                     </Button>
                   )}
                 </div>
@@ -1094,7 +1097,7 @@ const CaseDetail = () => {
                             <span className="font-medium text-sm truncate">{p.action_type}</span>
                           </div>
                           {p.next_session_date && (
-                            <p className="text-xs text-emerald-600 mt-0.5">📅 Prochaine audience : {p.next_session_date}</p>
+                            <p className="text-xs text-emerald-600 mt-0.5">📅 {t('الجلسة القادمة', 'Prochaine audience')} : {p.next_session_date}</p>
                           )}
                         </div>
                         {p.decision ? (
@@ -1120,15 +1123,15 @@ const CaseDetail = () => {
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">
                 <ClipboardList className="h-4 w-4" />
-                Registre des documents et procédures
+                {t('سجل المستندات والإجراءات', 'Registre des documents et procédures')}
                 <span className="text-muted-foreground font-normal text-sm">({documents.length})</span>
               </CardTitle>
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => navigate(`/dashboard/document-templates?case=${caseData.id}&client=${caseData.client_id || ''}`)}>
-                  <ClipboardList className="h-4 w-4 ml-1" /> Créer depuis un modèle
+                  <ClipboardList className="h-4 w-4 ms-1" /> {t('إنشاء من نموذج', 'Créer depuis un modèle')}
                 </Button>
                 <Button size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
-                  <FileText className="h-4 w-4 ml-1" /> Créer avec l'IA
+                  <FileText className="h-4 w-4 ms-1" /> {t('إنشاء بالذكاء الاصطناعي', 'Créer avec l\'IA')}
                 </Button>
               </div>
             </CardHeader>
@@ -1136,9 +1139,9 @@ const CaseDetail = () => {
               {documents.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
                   <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">Aucun document pour le moment</p>
+                  <p className="text-sm text-muted-foreground">{t('لا توجد مستندات حالياً', 'Aucun document pour le moment')}</p>
                   <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
-                    Créer un nouveau document
+                    {t('إنشاء مستند جديد', 'Créer un nouveau document')}
                   </Button>
                 </div>
               ) : (
@@ -1146,11 +1149,11 @@ const CaseDetail = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="text-start">Date</TableHead>
-                        <TableHead className="text-start">Type de procédure</TableHead>
-                        <TableHead className="text-start">Titre</TableHead>
-                        <TableHead className="text-start">Prochaine audience</TableHead>
-                        <TableHead className="text-start">Statut</TableHead>
+                        <TableHead className="text-start">{t('التاريخ', 'Date')}</TableHead>
+                        <TableHead className="text-start">{t('نوع الإجراء', 'Type de procédure')}</TableHead>
+                        <TableHead className="text-start">{t('العنوان', 'Titre')}</TableHead>
+                        <TableHead className="text-start">{t('الجلسة القادمة', 'Prochaine audience')}</TableHead>
+                        <TableHead className="text-start">{t('الحالة', 'Statut')}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1194,48 +1197,47 @@ const CaseDetail = () => {
       <Dialog open={sessionDialogOpen} onOpenChange={(open) => { setSessionDialogOpen(open); if (!open) { setEditingSession(null); setActionSearch(''); } }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingSession ? 'Modifier l\'audience' : 'Ajouter une nouvelle audience'}</DialogTitle>
+            <DialogTitle>{editingSession ? t('تعديل الجلسة', 'Modifier l\'audience') : t('إضافة جلسة جديدة', 'Ajouter une nouvelle audience')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            {/* Date */}
             <div className="space-y-2">
-              <Label>Date de l'audience *</Label>
+              <Label>{t('تاريخ الجلسة', 'Date de l\'audience')} *</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn("w-full justify-start font-normal", !sessionDate && "text-muted-foreground")}>
-                    <CalendarDays className="h-4 w-4 ml-2" />
-                    {sessionDate ? format(sessionDate, 'PPP', { locale: fr }) : 'Sélectionner la date'}
+                    <CalendarDays className="h-4 w-4 ms-2" />
+                    {sessionDate ? format(sessionDate, 'PPP', { locale: lang === 'ar' ? ar : fr }) : t('اختر التاريخ', 'Sélectionner la date')}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={sessionDate} onSelect={setSessionDate} locale={fr} />
+                  <Calendar mode="single" selected={sessionDate} onSelect={setSessionDate} locale={lang === 'ar' ? ar : fr} />
                 </PopoverContent>
               </Popover>
             </div>
 
             {/* Required action — combobox */}
             <div className="space-y-2">
-              <Label>Action requise pour cette audience *</Label>
+              <Label>{t('الإجراء المطلوب لهذه الجلسة', 'Action requise pour cette audience')} *</Label>
               <Popover open={actionPopoverOpen} onOpenChange={setActionPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
-                    {sessionAction || <span className="text-muted-foreground">Sélectionner l'action...</span>}
+                    {sessionAction || <span className="text-muted-foreground">{t('اختر الإجراء...', 'Sélectionner l\'action...')}</span>}
                     <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0 pointer-events-auto" align="start">
                   <Command shouldFilter={false}>
                     <CommandInput
-                      placeholder="Rechercher ou saisir une nouvelle action..."
+                      placeholder={t('بحث أو إضافة إجراء جديد...', 'Rechercher ou saisir une nouvelle action...')}
                       value={actionSearch}
                       onValueChange={setActionSearch}
                     />
                     <CommandList>
                       {filteredActions.length === 0 && !actionSearch.trim() && (
-                        <CommandEmpty>Aucune option</CommandEmpty>
+                        <CommandEmpty>{t('لا توجد خيارات', 'Aucune option')}</CommandEmpty>
                       )}
                       {actionSearch.trim() && !actionOptions.includes(actionSearch.trim()) && (
-                        <CommandGroup heading="Ajouter nouveau">
+                        <CommandGroup heading={t('إضافة جديد', 'Ajouter nouveau')}>
                           <CommandItem
                             value={`__add__${actionSearch.trim()}`}
                             onSelect={() => {
@@ -1244,8 +1246,8 @@ const CaseDetail = () => {
                               setActionPopoverOpen(false);
                             }}
                           >
-                            <Plus className="h-4 w-4 ml-2" />
-                            Ajouter : <span className="font-medium mr-1">{actionSearch.trim()}</span>
+                            <Plus className="h-4 w-4 ms-2" />
+                            {t('إضافة:', 'Ajouter :')} <span className="font-medium me-1">{actionSearch.trim()}</span>
                           </CommandItem>
                         </CommandGroup>
                       )}
@@ -1260,7 +1262,7 @@ const CaseDetail = () => {
                               setActionPopoverOpen(false);
                             }}
                           >
-                            <Check className={cn("h-4 w-4 ml-2", sessionAction === action ? "opacity-100" : "opacity-0")} />
+                            <Check className={cn("h-4 w-4 ms-2", sessionAction === action ? "opacity-100" : "opacity-0")} />
                             {action}
                           </CommandItem>
                         ))}
@@ -1274,7 +1276,7 @@ const CaseDetail = () => {
             {/* Time & Room */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>Heure de l'audience</Label>
+                <Label>{t('ساعة الجلسة', 'Heure de l\'audience')}</Label>
                 <Input
                   type="time"
                   value={sessionTime}
@@ -1284,9 +1286,9 @@ const CaseDetail = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Salle</Label>
+                <Label>{t('القاعة', 'Salle')}</Label>
                 <Input
-                  placeholder="Ex : Salle 3"
+                  placeholder={t('مثال: القاعة 3', 'Ex : Salle 3')}
                   value={sessionRoom}
                   onChange={e => setSessionRoom(e.target.value)}
                   className="w-full"
@@ -1296,19 +1298,19 @@ const CaseDetail = () => {
 
             {/* Notes */}
             <div className="space-y-2">
-              <Label>Notes</Label>
+              <Label>{t('ملاحظات', 'Notes')}</Label>
               <Textarea
                 value={sessionNotes}
                 onChange={e => setSessionNotes(e.target.value)}
-                placeholder="Notes optionnelles..."
+                placeholder={t('ملاحظات اختيارية...', 'Notes optionnelles...')}
                 rows={3}
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>Annuler</Button>
+            <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
             <Button onClick={handleSaveSession} disabled={saving || !sessionDate || !sessionAction.trim()}>
-              {saving ? 'Enregistrement...' : editingSession ? 'Modifier' : 'Ajouter'}
+              {saving ? t('جارٍ الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1322,21 +1324,21 @@ const CaseDetail = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="h-4 w-4" />
-              Modifier les données du client
+              {t('تعديل بيانات الموكل', 'Modifier les données du client')}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label>Nom complet <span className="text-destructive">*</span></Label>
+              <Label>{t('الاسم الكامل', 'Nom complet')} <span className="text-destructive">*</span></Label>
               <Input
                 value={clientEditForm.full_name}
                 onChange={e => setClientEditForm(f => ({ ...f, full_name: e.target.value }))}
-                placeholder="Nom complet..."
+                placeholder={t('الاسم الكامل...', 'Nom complet...')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Nom en français</Label>
+              <Label>{t('الاسم بالفرنسية', 'Nom en français')}</Label>
               <Input
                 value={clientEditForm.full_name_fr}
                 onChange={e => setClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
@@ -1347,7 +1349,7 @@ const CaseDetail = () => {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Téléphone</Label>
+                <Label>{t('الهاتف', 'Téléphone')}</Label>
                 <Input
                   value={clientEditForm.phone}
                   onChange={e => setClientEditForm(f => ({ ...f, phone: e.target.value }))}
@@ -1368,7 +1370,7 @@ const CaseDetail = () => {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>E-mail</Label>
+              <Label>{t('البريد الإلكتروني', 'E-mail')}</Label>
               <Input
                 value={clientEditForm.email}
                 onChange={e => setClientEditForm(f => ({ ...f, email: e.target.value }))}
@@ -1379,19 +1381,19 @@ const CaseDetail = () => {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Adresse</Label>
+              <Label>{t('العنوان', 'Adresse')}</Label>
               <Input
                 value={clientEditForm.address}
                 onChange={e => setClientEditForm(f => ({ ...f, address: e.target.value }))}
-                placeholder="Quartier..., Ville..."
+                placeholder={t('الحي...، المدينة...', 'Quartier..., Ville...')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Notes</Label>
+              <Label>{t('ملاحظات', 'Notes')}</Label>
               <Textarea
                 value={clientEditForm.notes}
                 onChange={e => setClientEditForm(f => ({ ...f, notes: e.target.value }))}
-                placeholder="Notes supplémentaires..."
+                placeholder={t('ملاحظات إضافية...', 'Notes supplémentaires...')}
                 rows={2}
               />
             </div>
@@ -1399,10 +1401,10 @@ const CaseDetail = () => {
 
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setClientEditOpen(false)} disabled={clientEditSaving}>
-              Annuler
+              {t('إلغاء', 'Annuler')}
             </Button>
             <Button onClick={saveClientEdit} disabled={clientEditSaving}>
-              {clientEditSaving ? <><Loader2 className="h-3.5 w-3.5 ml-1.5 animate-spin" />Enregistrement...</> : 'Enregistrer les modifications'}
+              {clientEditSaving ? <><Loader2 className="h-3.5 w-3.5 ms-1.5 animate-spin" />{t('جارٍ الحفظ...', 'Enregistrement...')}</> : t('حفظ التعديلات', 'Enregistrer les modifications')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1416,7 +1418,7 @@ const CaseDetail = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowLeftRight className="h-4 w-4" />
-              {caseData?.client_id ? 'Changer le client' : 'Associer un client au dossier'}
+              {caseData?.client_id ? t('تغيير الموكل', 'Changer le client') : t('ربط موكل بالملف', 'Associer un client au dossier')}
             </DialogTitle>
           </DialogHeader>
 
@@ -1426,16 +1428,16 @@ const CaseDetail = () => {
                 <AlertCircle className="h-4 w-4 text-orange-500 shrink-0 mt-0.5" />
                 <div className="text-sm">
                   <p className="font-semibold text-orange-800 dark:text-orange-300">
-                    Attention — Le client ne figure pas parmi les parties du dossier
+                    {t('تنبيه — الموكل غير مدرج ضمن أطراف الملف', 'Attention — Le client ne figure pas parmi les parties du dossier')}
                   </p>
                   <p className="text-orange-700 dark:text-orange-400 text-xs mt-0.5">
-                    <strong>{mismatchPending.full_name}</strong> ne fait pas partie des demandeurs ou défendeurs de ce dossier. Voulez-vous continuer quand même ?
+                    {lang === 'ar' ? <><strong>{mismatchPending.full_name}</strong> ليس من بين المدعين أو المدعى عليهم في هذا الملف. هل تريد المتابعة؟</> : <><strong>{mismatchPending.full_name}</strong> ne fait pas partie des demandeurs ou défendeurs de ce dossier. Voulez-vous continuer quand même ?</>}
                   </p>
                 </div>
               </div>
               <div className="flex gap-2 justify-end">
                 <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setMismatchPending(null)}>
-                  Annuler
+                  {t('إلغاء', 'Annuler')}
                 </Button>
                 <Button
                   size="sm"
@@ -1444,7 +1446,7 @@ const CaseDetail = () => {
                   onClick={() => linkNewClient(mismatchPending.id, true)}
                 >
                   {changeClientSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                  Continuer quand même
+                  {t('المتابعة رغم ذلك', 'Continuer quand même')}
                 </Button>
               </div>
             </div>
@@ -1452,12 +1454,12 @@ const CaseDetail = () => {
 
           {!mismatchPending && (
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 value={clientSearch}
                 onChange={e => setClientSearch(e.target.value)}
-                placeholder="Rechercher par nom ou CIN..."
-                className="pl-9"
+                placeholder={t('بحث بالاسم أو رقم البطاقة...', 'Rechercher par nom ou CIN...')}
+                className="ps-9"
                 autoFocus
               />
             </div>
@@ -1465,8 +1467,8 @@ const CaseDetail = () => {
 
           {!mismatchPending && opponents.length > 0 && (
             <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-              <Check className="h-3 w-3 text-emerald-500" /> Présent dans les parties du dossier
-              <span className="mr-2 text-orange-400">⚠</span> Absent des parties
+              <Check className="h-3 w-3 text-emerald-500" /> {t('مدرج ضمن أطراف الملف', 'Présent dans les parties du dossier')}
+              <span className="me-2 text-orange-400">⚠</span> {t('غير مدرج ضمن الأطراف', 'Absent des parties')}
             </p>
           )}
 
@@ -1515,19 +1517,19 @@ const CaseDetail = () => {
                         )}
                       </div>
                       {isCurrent && (
-                        <Badge variant="secondary" className="shrink-0 text-xs">Actuel</Badge>
+                        <Badge variant="secondary" className="shrink-0 text-xs">{t('الحالي', 'Actuel')}</Badge>
                       )}
                     </button>
                   );
                 })}
               {allClients.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-8">Aucun client dans la liste</p>
+                <p className="text-center text-sm text-muted-foreground py-8">{t('لا يوجد موكلون في القائمة', 'Aucun client dans la liste')}</p>
               )}
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setChangeClientOpen(false)}>Fermer</Button>
+            <Button variant="outline" onClick={() => setChangeClientOpen(false)}>{t('إغلاق', 'Fermer')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1540,23 +1542,21 @@ const CaseDetail = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <UserX className="h-5 w-5 text-destructive" />
-              Dissocier le client du dossier
+              {t('فصل الموكل عن الملف', 'Dissocier le client du dossier')}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Voulez-vous dissocier <strong>{clientName}</strong> de ce dossier ?
-              <br />
-              <span className="text-xs text-muted-foreground">
-                Les données du client ne seront pas supprimées, seul le lien avec ce dossier sera retiré.
-              </span>
+              {lang === 'ar'
+                ? <>هل تريد فصل <strong>{clientName}</strong> عن هذا الملف؟<br /><span className="text-xs text-muted-foreground">لن يتم حذف بيانات الموكل، سيتم فقط إزالة الربط مع هذا الملف.</span></>
+                : <>Voulez-vous dissocier <strong>{clientName}</strong> de ce dossier ?<br /><span className="text-xs text-muted-foreground">Les données du client ne seront pas supprimées, seul le lien avec ce dossier sera retiré.</span></>}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t('إلغاء', 'Annuler')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={unlinkClient}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Oui, dissocier le client
+              {t('نعم، فصل الموكل', 'Oui, dissocier le client')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

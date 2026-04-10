@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SearchResult {
   ruling_id: string;
@@ -30,15 +31,6 @@ interface SearchResult {
   pdf_url: string | null;
   source_url: string | null;
 }
-
-const CHAMBER_LABELS: Record<string, string> = {
-  civil: "Civile",
-  criminal: "Pénale",
-  commercial: "Commerciale",
-  social: "Sociale",
-  administrative: "Administrative",
-  family: "Statut personnel",
-};
 
 const CHAMBER_COLORS: Record<string, string> = {
   civil: "bg-blue-100 text-blue-800",
@@ -59,6 +51,7 @@ async function authHeaders(): Promise<HeadersInit> {
 }
 
 export default function RulingSearch() {
+  const { t, lang } = useLanguage();
   const [searchQuery, setSearchQuery] = useState("");
   const [chamber, setChamber] = useState("");
   const [legalBranch, setLegalBranch] = useState("");
@@ -70,6 +63,15 @@ export default function RulingSearch() {
   const [consultResponse, setConsultResponse] = useState("");
   const [consulting, setConsulting] = useState(false);
   const [selectedResult, setSelectedResult] = useState<SearchResult | null>(null);
+
+  const CHAMBER_LABELS: Record<string, string> = {
+    civil: t('مدنية', 'Civile'),
+    criminal: t('جنائية', 'Pénale'),
+    commercial: t('تجارية', 'Commerciale'),
+    social: t('اجتماعية', 'Sociale'),
+    administrative: t('إدارية', 'Administrative'),
+    family: t('أحوال شخصية', 'Statut personnel'),
+  };
 
   const handleSearch = useCallback(async () => {
     if (!searchQuery.trim()) return;
@@ -93,15 +95,15 @@ export default function RulingSearch() {
       setResults(data.results || []);
       setTotalMatches(data.totalMatches || 0);
       if (data.results?.length === 0) {
-        toast.info("Aucun arrêt similaire trouvé");
+        toast.info(t('لم يتم العثور على قرارات مماثلة', 'Aucun arrêt similaire trouvé'));
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erreur de recherche";
+      const msg = err instanceof Error ? err.message : t('خطأ في البحث', 'Erreur de recherche');
       toast.error(msg);
     } finally {
       setSearching(false);
     }
-  }, [searchQuery, chamber, legalBranch, yearFilter]);
+  }, [searchQuery, chamber, legalBranch, yearFilter, t]);
 
   const handleConsult = useCallback(async () => {
     if (!consultQuery.trim()) return;
@@ -118,12 +120,12 @@ export default function RulingSearch() {
       if (!res.ok) throw new Error(data.error);
       setConsultResponse(data.response || "");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erreur de consultation";
+      const msg = err instanceof Error ? err.message : t('خطأ في الاستشارة', 'Erreur de consultation');
       toast.error(msg);
     } finally {
       setConsulting(false);
     }
-  }, [consultQuery]);
+  }, [consultQuery, t]);
 
   return (
     <div className="space-y-6 p-6">
@@ -131,10 +133,10 @@ export default function RulingSearch() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Brain className="h-7 w-7 text-indigo-600" />
-            Recherche sémantique dans les arrêts de cassation
+            {t('البحث الدلالي في قرارات النقض', 'Recherche sémantique dans les arrêts de cassation')}
           </h1>
           <p className="text-muted-foreground mt-1">
-            Décrivez l'affaire et le système trouvera les arrêts les plus pertinents grâce à l'intelligence artificielle
+            {t('صف القضية وسيجد النظام أكثر القرارات صلة بفضل الذكاء الاصطناعي', "Décrivez l'affaire et le système trouvera les arrêts les plus pertinents grâce à l'intelligence artificielle")}
           </p>
         </div>
       </div>
@@ -143,11 +145,11 @@ export default function RulingSearch() {
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="search" className="flex items-center gap-1">
             <Search className="h-4 w-4" />
-            Rechercher dans les arrêts
+            {t('البحث في القرارات', 'Rechercher dans les arrêts')}
           </TabsTrigger>
           <TabsTrigger value="consult" className="flex items-center gap-1">
             <MessageSquare className="h-4 w-4" />
-            Consultation intelligente
+            {t('استشارة ذكية', 'Consultation intelligente')}
           </TabsTrigger>
         </TabsList>
 
@@ -156,15 +158,15 @@ export default function RulingSearch() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-amber-500" />
-                Description de l'affaire ou recherche
+                {t('وصف القضية أو البحث', "Description de l'affaire ou recherche")}
               </CardTitle>
               <CardDescription>
-                Décrivez l'affaire ou la question juridique et le système recherchera les arrêts similaires
+                {t('صف القضية أو المسألة القانونية وسيبحث النظام عن القرارات المماثلة', "Décrivez l'affaire ou la question juridique et le système recherchera les arrêts similaires")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Textarea
-                placeholder="Exemple : Litige concernant la résiliation d'un bail commercial pour défaut de paiement du loyer..."
+                placeholder={t('مثال: نزاع حول فسخ عقد إيجار تجاري لعدم دفع الكراء...', "Exemple : Litige concernant la résiliation d'un bail commercial pour défaut de paiement du loyer...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="min-h-[100px]"
@@ -172,13 +174,13 @@ export default function RulingSearch() {
               />
               <div className="flex gap-3 flex-wrap items-end">
                 <div className="w-48">
-                  <label className="text-sm font-medium mb-1 block">Chambre</label>
+                  <label className="text-sm font-medium mb-1 block">{t('الغرفة', 'Chambre')}</label>
                   <Select value={chamber} onValueChange={setChamber}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Toutes les chambres" />
+                      <SelectValue placeholder={t('كل الغرف', 'Toutes les chambres')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Toutes les chambres</SelectItem>
+                      <SelectItem value="all">{t('كل الغرف', 'Toutes les chambres')}</SelectItem>
                       {Object.entries(CHAMBER_LABELS).map(([key, label]) => (
                         <SelectItem key={key} value={key}>{label}</SelectItem>
                       ))}
@@ -186,37 +188,37 @@ export default function RulingSearch() {
                   </Select>
                 </div>
                 <div className="w-48">
-                  <label className="text-sm font-medium mb-1 block">Branche juridique</label>
+                  <label className="text-sm font-medium mb-1 block">{t('الفرع القانوني', 'Branche juridique')}</label>
                   <Select value={legalBranch} onValueChange={setLegalBranch}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Toutes les branches" />
+                      <SelectValue placeholder={t('كل الفروع', 'Toutes les branches')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Toutes les branches</SelectItem>
-                      <SelectItem value="القانون المدني">Droit civil</SelectItem>
-                      <SelectItem value="القانون الجنائي">Droit pénal</SelectItem>
-                      <SelectItem value="القانون التجاري">Droit commercial</SelectItem>
-                      <SelectItem value="قانون الشغل">Droit du travail</SelectItem>
-                      <SelectItem value="القانون الإداري">Droit administratif</SelectItem>
-                      <SelectItem value="قانون الأسرة">Droit de la famille</SelectItem>
-                      <SelectItem value="القانون العقاري">Droit immobilier</SelectItem>
+                      <SelectItem value="all">{t('كل الفروع', 'Toutes les branches')}</SelectItem>
+                      <SelectItem value="القانون المدني">{t('القانون المدني', 'Droit civil')}</SelectItem>
+                      <SelectItem value="القانون الجنائي">{t('القانون الجنائي', 'Droit pénal')}</SelectItem>
+                      <SelectItem value="القانون التجاري">{t('القانون التجاري', 'Droit commercial')}</SelectItem>
+                      <SelectItem value="قانون الشغل">{t('قانون الشغل', 'Droit du travail')}</SelectItem>
+                      <SelectItem value="القانون الإداري">{t('القانون الإداري', 'Droit administratif')}</SelectItem>
+                      <SelectItem value="قانون الأسرة">{t('قانون الأسرة', 'Droit de la famille')}</SelectItem>
+                      <SelectItem value="القانون العقاري">{t('القانون العقاري', 'Droit immobilier')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="w-32">
-                  <label className="text-sm font-medium mb-1 block">Année</label>
+                  <label className="text-sm font-medium mb-1 block">{t('السنة', 'Année')}</label>
                   <Input
                     type="number"
-                    placeholder="Toutes"
+                    placeholder={t('الكل', 'Toutes')}
                     value={yearFilter}
                     onChange={(e) => setYearFilter(e.target.value)}
                   />
                 </div>
                 <Button onClick={handleSearch} disabled={searching || !searchQuery.trim()}>
                   {searching ? (
-                    <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Recherche en cours...</>
+                    <><Loader2 className="h-4 w-4 animate-spin me-2" /> {t('جاري البحث...', 'Recherche en cours...')}</>
                   ) : (
-                    <><Search className="h-4 w-4 mr-2" /> Recherche sémantique</>
+                    <><Search className="h-4 w-4 me-2" /> {t('بحث دلالي', 'Recherche sémantique')}</>
                   )}
                 </Button>
               </div>
@@ -227,7 +229,7 @@ export default function RulingSearch() {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-lg">
-                  Résultats ({results.length} sur {totalMatches} arrêt(s) correspondant(s))
+                  {t('النتائج', 'Résultats')} ({results.length} {t('من', 'sur')} {totalMatches} {t('قرار(ات) مطابق(ة)', 'arrêt(s) correspondant(s)')})
                 </h3>
               </div>
               {results.map((result, idx) => (
@@ -240,7 +242,7 @@ export default function RulingSearch() {
                         </Badge>
                         {result.ruling_number && (
                           <Badge variant="secondary">
-                            Arrêt n° {result.ruling_number}
+                            {t('قرار رقم', 'Arrêt n°')} {result.ruling_number}
                           </Badge>
                         )}
                         {result.chamber && (
@@ -262,34 +264,34 @@ export default function RulingSearch() {
                             : "bg-gray-600"
                         }`}
                       >
-                        {Math.round(result.similarity * 100)}% similitude
+                        {Math.round(result.similarity * 100)}% {t('تشابه', 'similitude')}
                       </Badge>
                     </div>
 
                     {result.ruling_date && (
                       <div className="text-sm text-muted-foreground">
-                        Date : {result.ruling_date}
-                        {result.file_number && ` | N° de dossier : ${result.file_number}`}
+                        {t('التاريخ', 'Date')} : {result.ruling_date}
+                        {result.file_number && ` | ${t('رقم الملف', 'N° de dossier')} : ${result.file_number}`}
                         {result.legal_branch && ` | ${result.legal_branch}`}
                       </div>
                     )}
 
                     {result.subject && (
                       <div className="text-sm font-medium">
-                        <span className="text-muted-foreground">Objet : </span>
+                        <span className="text-muted-foreground">{t('الموضوع', 'Objet')} : </span>
                         {result.subject}
                       </div>
                     )}
 
                     {result.ai_summary && (
                       <div className="bg-muted/50 rounded-lg p-3 text-sm">
-                        <span className="font-medium text-indigo-700">Résumé : </span>
+                        <span className="font-medium text-indigo-700">{t('الملخص', 'Résumé')} : </span>
                         {result.ai_summary}
                       </div>
                     )}
 
                     <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm">
-                      <span className="font-medium text-amber-800">Extrait correspondant : </span>
+                      <span className="font-medium text-amber-800">{t('المقتطف المطابق', 'Extrait correspondant')} : </span>
                       {result.matched_text}
                     </div>
 
@@ -300,7 +302,7 @@ export default function RulingSearch() {
                           size="sm"
                           onClick={() => window.open(result.pdf_url!, "_blank")}
                         >
-                          <FileText className="h-3 w-3 mr-1" />
+                          <FileText className="h-3 w-3 me-1" />
                           PDF
                         </Button>
                       )}
@@ -310,8 +312,8 @@ export default function RulingSearch() {
                           size="sm"
                           onClick={() => window.open(result.source_url!, "_blank")}
                         >
-                          <ExternalLink className="h-3 w-3 mr-1" />
-                          Source
+                          <ExternalLink className="h-3 w-3 me-1" />
+                          {t('المصدر', 'Source')}
                         </Button>
                       )}
                       <Button
@@ -319,8 +321,8 @@ export default function RulingSearch() {
                         size="sm"
                         onClick={() => setSelectedResult(result)}
                       >
-                        <BookOpen className="h-3 w-3 mr-1" />
-                        Détails
+                        <BookOpen className="h-3 w-3 me-1" />
+                        {t('التفاصيل', 'Détails')}
                       </Button>
                     </div>
                   </CardContent>
@@ -333,8 +335,8 @@ export default function RulingSearch() {
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
                 <Scale className="h-12 w-12 mx-auto mb-4 opacity-30" />
-                <p>Commencez la recherche en décrivant l'affaire ci-dessus</p>
-                <p className="text-sm mt-2">Vous pouvez utiliser Ctrl+Entrée pour une recherche rapide</p>
+                <p>{t('ابدأ البحث بوصف القضية أعلاه', "Commencez la recherche en décrivant l'affaire ci-dessus")}</p>
+                <p className="text-sm mt-2">{t('يمكنك استخدام Ctrl+Enter للبحث السريع', 'Vous pouvez utiliser Ctrl+Entrée pour une recherche rapide')}</p>
               </CardContent>
             </Card>
           )}
@@ -345,24 +347,24 @@ export default function RulingSearch() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5 text-indigo-600" />
-                Consultation juridique intelligente
+                {t('استشارة قانونية ذكية', 'Consultation juridique intelligente')}
               </CardTitle>
               <CardDescription>
-                Posez votre question juridique et le système fournira une consultation appuyée par les arrêts de la Cour de cassation
+                {t('اطرح سؤالك القانوني وسيقدم النظام استشارة مدعومة بقرارات محكمة النقض', 'Posez votre question juridique et le système fournira une consultation appuyée par les arrêts de la Cour de cassation')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <Textarea
-                placeholder="Exemple : Quels sont les droits du locataire en cas de résiliation du bail par le propriétaire avant l'expiration du terme ?"
+                placeholder={t('مثال: ما هي حقوق المكتري في حالة فسخ عقد الإيجار...', "Exemple : Quels sont les droits du locataire en cas de résiliation du bail par le propriétaire avant l'expiration du terme ?")}
                 value={consultQuery}
                 onChange={(e) => setConsultQuery(e.target.value)}
                 className="min-h-[120px]"
               />
               <Button onClick={handleConsult} disabled={consulting || !consultQuery.trim()}>
                 {consulting ? (
-                  <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyse en cours...</>
+                  <><Loader2 className="h-4 w-4 animate-spin me-2" /> {t('جاري التحليل...', 'Analyse en cours...')}</>
                 ) : (
-                  <><Send className="h-4 w-4 mr-2" /> Demander une consultation</>
+                  <><Send className="h-4 w-4 me-2" /> {t('طلب استشارة', 'Demander une consultation')}</>
                 )}
               </Button>
             </CardContent>
@@ -373,7 +375,7 @@ export default function RulingSearch() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Scale className="h-5 w-5 text-amber-600" />
-                  Consultation juridique
+                  {t('استشارة قانونية', 'Consultation juridique')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -399,8 +401,8 @@ export default function RulingSearch() {
               <div className="flex items-center justify-between">
                 <CardTitle>
                   {selectedResult.ruling_number
-                    ? `Arrêt n° ${selectedResult.ruling_number}`
-                    : "Détails de l'arrêt"}
+                    ? `${t('قرار رقم', 'Arrêt n°')} ${selectedResult.ruling_number}`
+                    : t('تفاصيل القرار', "Détails de l'arrêt")}
                 </CardTitle>
                 <Button variant="ghost" size="sm" onClick={() => setSelectedResult(null)}>
                   ×
@@ -420,7 +422,7 @@ export default function RulingSearch() {
                       : "bg-amber-600"
                   }
                 >
-                  {Math.round(selectedResult.similarity * 100)}% similitude
+                  {Math.round(selectedResult.similarity * 100)}% {t('تشابه', 'similitude')}
                 </Badge>
               </div>
             </CardHeader>
@@ -429,29 +431,29 @@ export default function RulingSearch() {
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   {selectedResult.ruling_date && (
                     <div>
-                      <strong>Date :</strong> {selectedResult.ruling_date}
+                      <strong>{t('التاريخ', 'Date')} :</strong> {selectedResult.ruling_date}
                     </div>
                   )}
                   {selectedResult.file_number && (
                     <div>
-                      <strong>N° de dossier :</strong> {selectedResult.file_number}
+                      <strong>{t('رقم الملف', 'N° de dossier')} :</strong> {selectedResult.file_number}
                     </div>
                   )}
                   {selectedResult.legal_branch && (
                     <div>
-                      <strong>Branche juridique :</strong> {selectedResult.legal_branch}
+                      <strong>{t('الفرع القانوني', 'Branche juridique')} :</strong> {selectedResult.legal_branch}
                     </div>
                   )}
                   {selectedResult.subject && (
                     <div className="col-span-2">
-                      <strong>Objet :</strong> {selectedResult.subject}
+                      <strong>{t('الموضوع', 'Objet')} :</strong> {selectedResult.subject}
                     </div>
                   )}
                 </div>
 
                 {selectedResult.ai_summary && (
                   <div>
-                    <h4 className="font-semibold mb-2">Résumé</h4>
+                    <h4 className="font-semibold mb-2">{t('الملخص', 'Résumé')}</h4>
                     <div className="bg-indigo-50 rounded-lg p-4 text-sm">
                       {selectedResult.ai_summary}
                     </div>
@@ -459,7 +461,7 @@ export default function RulingSearch() {
                 )}
 
                 <div>
-                  <h4 className="font-semibold mb-2">Extrait correspondant</h4>
+                  <h4 className="font-semibold mb-2">{t('المقتطف المطابق', 'Extrait correspondant')}</h4>
                   <div className="bg-amber-50 rounded-lg p-4 text-sm whitespace-pre-wrap">
                     {selectedResult.matched_text}
                   </div>
@@ -471,8 +473,8 @@ export default function RulingSearch() {
                       variant="outline"
                       onClick={() => window.open(selectedResult.pdf_url!, "_blank")}
                     >
-                      <FileText className="h-4 w-4 mr-2" />
-                      Ouvrir le PDF original
+                      <FileText className="h-4 w-4 me-2" />
+                      {t('فتح ملف PDF الأصلي', 'Ouvrir le PDF original')}
                     </Button>
                   )}
                   {selectedResult.source_url && (
@@ -480,8 +482,8 @@ export default function RulingSearch() {
                       variant="outline"
                       onClick={() => window.open(selectedResult.source_url!, "_blank")}
                     >
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Source originale
+                      <ExternalLink className="h-4 w-4 me-2" />
+                      {t('المصدر الأصلي', 'Source originale')}
                     </Button>
                   )}
                 </div>

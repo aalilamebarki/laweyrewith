@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { ar } from 'date-fns/locale/ar';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 const API_BASE = '/api/tasks';
 
@@ -48,15 +50,8 @@ async function fetchCases() {
   }
 }
 
-const deadlineTypes: Record<string, { label: string; days: number; description: string }> = {
-  appeal: { label: 'Appel', days: 30, description: '30 jours à compter de la notification' },
-  cassation: { label: 'Cassation', days: 30, description: '30 jours à compter de la notification' },
-  opposition: { label: 'Opposition', days: 10, description: '10 jours à compter de la notification' },
-  retrial: { label: 'Révision', days: 30, description: '30 jours à compter de la prise de connaissance' },
-  third_party_opposition: { label: 'Tierce opposition', days: 15, description: '15 jours' },
-};
-
 const LegalDeadlines = () => {
+  const { t, lang } = useLanguage();
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -65,6 +60,14 @@ const LegalDeadlines = () => {
   const [formType, setFormType] = useState('appeal');
   const [formNotificationDate, setFormNotificationDate] = useState('');
   const [formNotes, setFormNotes] = useState('');
+
+  const deadlineTypes: Record<string, { label: string; days: number; description: string }> = {
+    appeal: { label: t('استئناف', 'Appel'), days: 30, description: t('30 يوماً من تاريخ التبليغ', '30 jours à compter de la notification') },
+    cassation: { label: t('نقض', 'Cassation'), days: 30, description: t('30 يوماً من تاريخ التبليغ', '30 jours à compter de la notification') },
+    opposition: { label: t('تعرض', 'Opposition'), days: 10, description: t('10 أيام من تاريخ التبليغ', '10 jours à compter de la notification') },
+    retrial: { label: t('إعادة النظر', 'Révision'), days: 30, description: t('30 يوماً من تاريخ العلم', '30 jours à compter de la prise de connaissance') },
+    third_party_opposition: { label: t('تعرض الغير الخارج عن الخصومة', 'Tierce opposition'), days: 15, description: t('15 يوماً', '15 jours') },
+  };
 
   const { data: deadlines = [], isLoading } = useQuery({
     queryKey: ['legal-deadlines'],
@@ -89,9 +92,9 @@ const LegalDeadlines = () => {
       queryClient.invalidateQueries({ queryKey: ['legal-deadlines'] });
       setShowCreateDialog(false);
       resetForm();
-      toast({ title: 'Délai légal ajouté' });
+      toast({ title: t('تم إضافة الأجل القانوني', 'Délai légal ajouté') });
     },
-    onError: () => toast({ title: 'Erreur', variant: 'destructive' }),
+    onError: () => toast({ title: t('خطأ', 'Erreur'), variant: 'destructive' }),
   });
 
   const deleteMutation = useMutation({
@@ -101,7 +104,7 @@ const LegalDeadlines = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['legal-deadlines'] });
-      toast({ title: 'Délai supprimé' });
+      toast({ title: t('تم حذف الأجل', 'Délai supprimé') });
     },
   });
 
@@ -116,7 +119,7 @@ const LegalDeadlines = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['legal-deadlines'] });
-      toast({ title: 'Statut mis à jour' });
+      toast({ title: t('تم تحديث الحالة', 'Statut mis à jour') });
     },
   });
 
@@ -128,15 +131,15 @@ const LegalDeadlines = () => {
   }
 
   function getDeadlineStatus(deadlineDateStr: string, status: string) {
-    if (status === 'completed') return { text: 'Recours exercé', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: CheckCircle2 };
-    if (status === 'expired') return { text: 'Expiré', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
+    if (status === 'completed') return { text: t('تم الطعن', 'Recours exercé'), cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: CheckCircle2 };
+    if (status === 'expired') return { text: t('منتهي', 'Expiré'), cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
 
     const days = differenceInDays(new Date(deadlineDateStr), new Date());
-    if (days < 0) return { text: 'Expiré', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
-    if (days <= 3) return { text: `${days} jours restants`, cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
-    if (days <= 7) return { text: `${days} jours`, cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: Clock };
-    if (days <= 15) return { text: `${days} jours`, cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Timer };
-    return { text: `${days} jours`, cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Calendar };
+    if (days < 0) return { text: t('منتهي', 'Expiré'), cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
+    if (days <= 3) return { text: lang === 'ar' ? `${days} أيام متبقية` : `${days} jours restants`, cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
+    if (days <= 7) return { text: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: Clock };
+    if (days <= 15) return { text: lang === 'ar' ? `${days} يوماً` : `${days} jours`, cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Timer };
+    return { text: lang === 'ar' ? `${days} يوماً` : `${days} jours`, cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Calendar };
   }
 
   function getProgressPercent(notifDate: string, deadlineDate: string) {
@@ -161,21 +164,21 @@ const LegalDeadlines = () => {
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <Shield className="h-5 w-5 text-primary" />
-            Suivi des délais légaux
+            {t('متابعة الآجال القانونية', 'Suivi des délais légaux')}
           </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">Calcul automatique des délais de recours avec alertes</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('حساب تلقائي لآجال الطعن مع تنبيهات', 'Calcul automatique des délais de recours avec alertes')}</p>
         </div>
         <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-          <Plus className="h-3.5 w-3.5" /> Nouveau délai
+          <Plus className="h-3.5 w-3.5" /> {t('أجل جديد', 'Nouveau délai')}
         </Button>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
-          { label: 'Délais actifs', count: activeDeadlines.length, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/50', border: 'border-blue-100 dark:border-blue-900/50' },
-          { label: 'Urgents (≤7 jours)', count: urgentCount, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/50', border: 'border-red-100 dark:border-red-900/50' },
-          { label: 'Expirés', count: expiredDeadlines.length, color: 'text-slate-500', bg: 'bg-slate-50 dark:bg-slate-950/50', border: 'border-slate-200 dark:border-slate-800' },
-          { label: 'Recours exercé', count: completedDeadlines.length, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
+          { label: t('آجال نشطة', 'Délais actifs'), count: activeDeadlines.length, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950/50', border: 'border-blue-100 dark:border-blue-900/50' },
+          { label: t('عاجلة (≤7 أيام)', 'Urgents (≤7 jours)'), count: urgentCount, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950/50', border: 'border-red-100 dark:border-red-900/50' },
+          { label: t('منتهية', 'Expirés'), count: expiredDeadlines.length, color: 'text-slate-500', bg: 'bg-slate-50 dark:bg-slate-950/50', border: 'border-slate-200 dark:border-slate-800' },
+          { label: t('تم الطعن', 'Recours exercé'), count: completedDeadlines.length, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950/50', border: 'border-emerald-100 dark:border-emerald-900/50' },
         ].map((s, i) => (
           <div key={i} className={cn('flex items-center gap-2.5 p-3 rounded-xl border', s.bg, s.border)}>
             <p className={cn('text-xl font-black tabular-nums', s.color)}>{s.count}</p>
@@ -192,9 +195,9 @@ const LegalDeadlines = () => {
             <Card className="border-border/60">
               <CardContent className="flex flex-col items-center justify-center py-12 gap-3">
                 <Shield className="h-10 w-10 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">Aucun délai légal enregistré</p>
+                <p className="text-sm text-muted-foreground">{t('لا توجد آجال قانونية مسجلة', 'Aucun délai légal enregistré')}</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-                  <Plus className="h-3.5 w-3.5" /> Ajouter un délai
+                  <Plus className="h-3.5 w-3.5" /> {t('إضافة أجل', 'Ajouter un délai')}
                 </Button>
               </CardContent>
             </Card>
@@ -202,7 +205,7 @@ const LegalDeadlines = () => {
             <>
               {activeDeadlines.length > 0 && (
                 <div>
-                  <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Délais actifs</p>
+                  <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">{t('آجال نشطة', 'Délais actifs')}</p>
                   <div className="space-y-2">
                     {activeDeadlines
                       .sort((a: any, b: any) => new Date(a.deadline.deadline_date).getTime() - new Date(b.deadline.deadline_date).getTime())
@@ -233,9 +236,9 @@ const LegalDeadlines = () => {
                                     {row.court && <span className="text-[10px] text-muted-foreground">{row.court}</span>}
                                   </div>
                                   <div className="flex items-center gap-4 mt-2 text-[11px] text-muted-foreground">
-                                    <span>Date de notification : {dl.notification_date}</span>
-                                    <span>Expire le : {dl.deadline_date}</span>
-                                    <span>Durée : {dl.days_total} jours</span>
+                                    <span>{t('تاريخ التبليغ:', 'Date de notification :')} {dl.notification_date}</span>
+                                    <span>{t('ينتهي في:', 'Expire le :')} {dl.deadline_date}</span>
+                                    <span>{t('المدة:', 'Durée :')} {lang === 'ar' ? `${dl.days_total} يوماً` : `${dl.days_total} jours`}</span>
                                   </div>
                                   {dl.notes && <p className="text-[11px] text-muted-foreground mt-1.5 italic">{dl.notes}</p>}
                                 </div>
@@ -244,7 +247,7 @@ const LegalDeadlines = () => {
                                     <p className={cn('text-2xl font-black tabular-nums leading-none', daysLeft <= 3 ? 'text-red-600' : daysLeft <= 7 ? 'text-amber-600' : 'text-foreground')}>
                                       {Math.max(0, daysLeft)}
                                     </p>
-                                    <p className="text-[9px] text-muted-foreground mt-0.5">jours restants</p>
+                                    <p className="text-[9px] text-muted-foreground mt-0.5">{t('يوم متبقي', 'jours restants')}</p>
                                   </div>
                                   <div className="flex gap-1 mt-1">
                                     <Button size="sm" variant="ghost" className="h-6 w-6 p-0"
@@ -276,7 +279,7 @@ const LegalDeadlines = () => {
 
               {(expiredDeadlines.length > 0 || completedDeadlines.length > 0) && (
                 <div>
-                  <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Délais passés</p>
+                  <p className="text-[11px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">{t('آجال سابقة', 'Délais passés')}</p>
                   <div className="space-y-1.5">
                     {[...expiredDeadlines, ...completedDeadlines].map((row: any) => {
                       const dl = row.deadline;
@@ -286,7 +289,7 @@ const LegalDeadlines = () => {
                           <div className={cn('h-2 w-2 rounded-full', dl.status === 'completed' ? 'bg-emerald-500' : 'bg-red-400')} />
                           <p className="text-xs font-medium text-muted-foreground flex-1 truncate">{row.case_title} — {dType.label}</p>
                           <span className="text-[10px] text-muted-foreground">{dl.deadline_date}</span>
-                          <Badge variant="outline" className="text-[10px]">{dl.status === 'completed' ? 'Recours exercé' : 'Expiré'}</Badge>
+                          <Badge variant="outline" className="text-[10px]">{dl.status === 'completed' ? t('تم الطعن', 'Recours exercé') : t('منتهي', 'Expiré')}</Badge>
                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => deleteMutation.mutate(dl.id)}>
                             <Trash2 className="h-3 w-3 text-muted-foreground" />
                           </Button>
@@ -304,13 +307,13 @@ const LegalDeadlines = () => {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Ajouter un délai légal</DialogTitle>
+            <DialogTitle>{t('إضافة أجل قانوني', 'Ajouter un délai légal')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Dossier judiciaire *</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('الملف القضائي *', 'Dossier judiciaire *')}</label>
               <Select value={formCaseId} onValueChange={setFormCaseId}>
-                <SelectTrigger><SelectValue placeholder="Choisir le dossier" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t('اختر الملف', 'Choisir le dossier')} /></SelectTrigger>
                 <SelectContent>
                   {casesList.map((c: any) => (
                     <SelectItem key={c.id} value={c.id}>
@@ -321,13 +324,13 @@ const LegalDeadlines = () => {
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Type de délai *</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('نوع الأجل *', 'Type de délai *')}</label>
               <Select value={formType} onValueChange={setFormType}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {Object.entries(deadlineTypes).map(([key, val]) => (
                     <SelectItem key={key} value={key}>
-                      {val.label} ({val.days} jours)
+                      {val.label} ({lang === 'ar' ? `${val.days} يوماً` : `${val.days} jours`})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -337,11 +340,11 @@ const LegalDeadlines = () => {
               </p>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Date de notification *</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('تاريخ التبليغ *', 'Date de notification *')}</label>
               <Input type="date" value={formNotificationDate} onChange={(e) => setFormNotificationDate(e.target.value)} />
               {formNotificationDate && formType && (
                 <p className="text-[10px] text-primary mt-1 font-medium">
-                  Le délai expire le : {(() => {
+                  {t('ينتهي الأجل في:', 'Le délai expire le :')} {(() => {
                     const d = new Date(formNotificationDate);
                     d.setDate(d.getDate() + (deadlineTypes[formType]?.days || 30));
                     return d.toISOString().slice(0, 10);
@@ -350,13 +353,13 @@ const LegalDeadlines = () => {
               )}
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Notes</label>
-              <Textarea value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder="Notes supplémentaires..." rows={2} />
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('ملاحظات', 'Notes')}</label>
+              <Textarea value={formNotes} onChange={(e) => setFormNotes(e.target.value)} placeholder={t('ملاحظات إضافية...', 'Notes supplémentaires...')} rows={2} />
             </div>
           </div>
           <DialogFooter className="gap-2">
             <DialogClose asChild>
-              <Button variant="outline">Annuler</Button>
+              <Button variant="outline">{t('إلغاء', 'Annuler')}</Button>
             </DialogClose>
             <Button
               onClick={() => createMutation.mutate({
@@ -367,7 +370,7 @@ const LegalDeadlines = () => {
               })}
               disabled={!formCaseId || !formNotificationDate}
             >
-              Enregistrer le délai
+              {t('حفظ الأجل', 'Enregistrer le délai')}
             </Button>
           </DialogFooter>
         </DialogContent>
