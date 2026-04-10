@@ -103,6 +103,7 @@ NEON_DATABASE_URL = "postgresql://neondb_owner:npg_cfRnjQB12YhP@ep-wandering-daw
 JWT_SECRET = "0aa419645bf43f580a01f9e8d804d0ca5082e6da9d3dcb68f601d0d55bde09fc4c7e52d31af74ddd3026d0b673392f2ecc828a82f8ab53caaaa06fcf8747fbec"
 AI_API_KEY = "AIzaSyBNVJQpvgZylcLtmelz2s0krGtVWfZpEdw"
 AI_PROVIDER = "gemini"
+EXPO_TOKEN = "oLTKRYtoy9ureTefPa-mH2-LqMQB4G1OQY_aeotG"
 
 [postMerge]
 path = "scripts/post-merge.sh"
