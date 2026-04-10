@@ -2,11 +2,12 @@ import { useState, useCallback, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { getCategoryFromCode, getCodeSubCategory } from '@/lib/court-mapping';
+import { useLanguage } from '@/context/LanguageContext';
 
-const categoryLabels: Record<string, string> = {
-  civil: 'Civil / Pénal / Familial',
-  commercial: 'Commercial',
-  administrative: 'Administratif',
+const categoryLabels: Record<string, { ar: string; fr: string }> = {
+  civil: { ar: 'مدني / جنائي / أسري', fr: 'Civil / Pénal / Familial' },
+  commercial: { ar: 'تجاري', fr: 'Commercial' },
+  administrative: { ar: 'إداري', fr: 'Administratif' },
 };
 
 interface CaseNumberInputProps {
@@ -43,6 +44,8 @@ function toStorageFormat(display: string): string {
 
 export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showCategory = true }: CaseNumberInputProps) {
   const [rawInput, setRawInput] = useState(() => toDisplayFormat(value || ''));
+  const { lang } = useLanguage();
+  const isAr = lang === 'ar';
 
   useEffect(() => {
     const displayVal = toDisplayFormat(value || '');
@@ -92,6 +95,10 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
   const category = code.length === 4 ? getCategoryFromCode(code) : null;
   const subCategory = code.length === 4 ? getCodeSubCategory(code) : '';
 
+  const helperText = isAr
+    ? 'اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يُضاف تلقائياً'
+    : "Saisissez le numéro puis / puis le code (4 chiffres) puis / puis l'année";
+
   return (
     <div className="space-y-1.5">
       <div className="relative">
@@ -106,7 +113,7 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
         />
         {!rawInput && (
           <div
-            className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground md:text-base font-mono"
+            className={`pointer-events-none absolute inset-y-0 ${isAr ? 'right-3' : 'left-3'} flex items-center text-sm text-muted-foreground md:text-base font-mono`}
             dir="ltr"
           >
             <span>2026/1403/48</span>
@@ -114,14 +121,16 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
         )}
       </div>
       {showCategory && category && (
-        <div className="text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap" dir="ltr">
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0">{categoryLabels[category]}</Badge>
+        <div className={`text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap ${isAr ? 'flex-row-reverse justify-end' : ''}`} dir="ltr">
+          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+            {categoryLabels[category]?.[lang] ?? categoryLabels[category]?.fr}
+          </Badge>
           {subCategory && <span className="text-muted-foreground">— {subCategory}</span>}
         </div>
       )}
       {showCategory && (
-        <p className="text-[10px] text-muted-foreground" dir="ltr">
-          Saisissez l'année puis / puis le code (4 chiffres) puis / puis le numéro du dossier
+        <p className={`text-[10px] text-muted-foreground ${isAr ? 'text-right' : 'text-left'}`} dir={isAr ? 'rtl' : 'ltr'}>
+          {helperText}
         </p>
       )}
     </div>

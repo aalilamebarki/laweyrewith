@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type { SyncJob } from '@/hooks/useMahakimSync';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SyncBannersProps {
   job: SyncJob | null;
@@ -8,6 +9,7 @@ interface SyncBannersProps {
 
 export const SyncBanners = ({ job }: SyncBannersProps) => {
   const lastNotifiedRef = useRef<string | null>(null);
+  const { lang } = useLanguage();
 
   useEffect(() => {
     if (!job) return;
@@ -19,12 +21,16 @@ export const SyncBanners = ({ job }: SyncBannersProps) => {
       const age = Date.now() - new Date(job.completed_at).getTime();
       if (age < 30_000) {
         lastNotifiedRef.current = key;
+        const locale = lang === 'ar' ? 'ar-MA' : 'fr-MA';
         const nextDate = job.next_session_date
-          ? ` — Prochaine audience : ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString('fr-MA', { month: 'long', day: 'numeric' })}`
+          ? lang === 'ar'
+            ? ` — الجلسة القادمة: ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
+            : ` — Prochaine audience : ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
           : '';
-        toast.success(`Données du dossier récupérées avec succès ✅${nextDate}`, {
-          duration: 6000,
-        });
+        const msg = lang === 'ar'
+          ? `تم استرداد بيانات الملف بنجاح ✅${nextDate}`
+          : `Données du dossier récupérées avec succès ✅${nextDate}`;
+        toast.success(msg, { duration: 6000 });
       }
     }
 
@@ -32,12 +38,13 @@ export const SyncBanners = ({ job }: SyncBannersProps) => {
       const age = Date.now() - new Date(job.completed_at).getTime();
       if (age < 30_000) {
         lastNotifiedRef.current = key;
-        toast.error('Impossible de récupérer les données automatiquement — essayez la synchronisation manuelle', {
-          duration: 8000,
-        });
+        const msg = lang === 'ar'
+          ? 'تعذّر جلب البيانات تلقائياً — حاول المزامنة اليدوية'
+          : 'Impossible de récupérer les données automatiquement — essayez la synchronisation manuelle';
+        toast.error(msg, { duration: 8000 });
       }
     }
-  }, [job?.id, job?.status, job?.completed_at]);
+  }, [job?.id, job?.status, job?.completed_at, lang]);
 
   return null;
 };

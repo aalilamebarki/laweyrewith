@@ -310,6 +310,38 @@ warp-cli connect
 - **Cassation tables**: `cassation_rulings`, `cassation_chunks` (pgvector 768-dim), `cassation_scraping_jobs` — created with `CREATE EXTENSION IF NOT EXISTS vector`
 - **AI features** (RAG consult / doc generation / semantic search): require `LOVABLE_API_KEY` env var; return 503 gracefully when absent
 
+## Internationalization Rules (i18n — قواعد ثابتة لا تتغير)
+
+### Language System
+- Default language: **Arabic (`ar`)** — stored in `localStorage` under key `app_lang`
+- Translation helper: `const { t, lang } = useLanguage()` — `t('عربي', 'Français')`
+- Always use `useLanguage()` in every component that displays text, toasts, or error messages
+
+### Direction Rules (RTL/LTR)
+| Context | Arabic (ar) | French (fr) |
+|---|---|---|
+| Page/dialog container | `dir="rtl"` | `dir="ltr"` |
+| General text inputs | `dir="rtl"` | `dir="ltr"` |
+| **Case number inputs (رقم الملف)** | `dir="ltr"` always (structured numeric code) | `dir="ltr"` |
+| Toast notifications | Arabic text | French text |
+| Date locales | `ar-MA` | `fr-MA` |
+| date-fns locale | `ar` (import from `date-fns/locale`) | `fr` |
+
+### Number / Case-Number Display Rule
+- **Case numbers** (e.g. `2026/1403/48`) are structured numeric codes — always render with `dir="ltr"` and `text-left` regardless of UI language
+- The **placeholder overlay** position for case number inputs must be: `right-3` in Arabic, `left-3` in French
+- **Helper text** below case number inputs: Arabic in `ar` mode, French in `fr` mode — use `dir={lang === 'ar' ? 'rtl' : 'ltr'}`
+
+### Toast / Notification Rules
+- ALL `toast.success()`, `toast.error()`, `toast.warning()` calls **must** use `t('ar text', 'fr text')` or `lang === 'ar' ? 'ar text' : 'fr text'`
+- NEVER hardcode French-only or Arabic-only strings in toasts
+- `SyncBanners.tsx` uses `useLanguage()` and formats dates with `lang === 'ar' ? 'ar-MA' : 'fr-MA'` locale
+
+### Arrows in RTL context
+- Back/navigation arrows: use `ArrowLeft` in Arabic UI (not `ArrowRight`)
+- Icon margins: use `mr-*` (not `ml-*`) to space icons from adjacent text in RTL flex rows
+- Icon in buttons: add `gap-2` to button className instead of margin on the icon
+
 ## Migration Notes
 - Migrated from Lovable (Supabase-only) to Replit (Neon + Express + FastAPI)
 - `lovable-tagger` removed; `@vitejs/plugin-react` only
