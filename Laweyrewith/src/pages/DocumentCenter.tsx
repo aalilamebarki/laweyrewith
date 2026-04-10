@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import {
   Scale, Search, FileText, Download, Eye, ExternalLink, Menu, X,
-  ArrowLeft, Filter, Calendar, BookOpen, Gavel, ScrollText, Landmark,
+  ArrowRight, Filter, Calendar, BookOpen, Gavel, ScrollText, Landmark,
   ChevronDown, CheckCircle, AlertTriangle, XCircle,
 } from 'lucide-react';
 import { apiPublicGet } from '@/lib/api';
@@ -19,14 +19,14 @@ import { getCleanExcerpt } from '@/lib/sanitize-content';
 type DocStatus = 'official' | 'modified' | 'repealed';
 
 const statusConfig: Record<DocStatus, { label: string; color: string; icon: typeof CheckCircle }> = {
-  official: { label: 'رسمي', color: 'bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20', icon: CheckCircle },
-  modified: { label: 'معدّل', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
-  repealed: { label: 'ملغى', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: XCircle },
+  official: { label: 'Officiel', color: 'bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20', icon: CheckCircle },
+  modified: { label: 'Modifié', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
+  repealed: { label: 'Abrogé', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: XCircle },
 };
 
-const categoryFilters = ['الكل', 'ظهائر', 'قوانين', 'مراسيم', 'قرارات قضائية', 'اجتهادات'];
+const categoryFilters = ['Tous', 'Dahirs', 'Lois', 'Décrets', 'Décisions judiciaires', 'Jurisprudence'];
 
-const getDocTypeLabel = (docType: string) => docType === 'ruling' ? 'قرار قضائي' : 'نص قانوني';
+const getDocTypeLabel = (docType: string) => docType === 'ruling' ? 'Décision judiciaire' : 'Texte juridique';
 
 const docKey = (doc: unknown) => (doc.source || `${doc.title}|${doc.doc_type}`).trim();
 
@@ -64,21 +64,21 @@ const dedupeDocuments = (rows: unknown[]) => {
 };
 
 const matchesFilter = (doc: unknown, activeFilter: string) => {
-  if (activeFilter === 'الكل') return true;
+  if (activeFilter === 'Tous') return true;
 
-  if (activeFilter === 'قرارات قضائية' || activeFilter === 'اجتهادات') {
+  if (activeFilter === 'Décisions judiciaires' || activeFilter === 'Jurisprudence') {
     return doc.doc_type === 'ruling';
   }
 
-  if (activeFilter === 'مراسيم') {
+  if (activeFilter === 'Décrets') {
     return doc.doc_type === 'law' && /مرسوم/.test(`${doc.title || ''} ${doc.category || ''}`);
   }
 
-  if (activeFilter === 'ظهائر') {
+  if (activeFilter === 'Dahirs') {
     return doc.doc_type === 'law' && /ظهير/.test(`${doc.title || ''} ${doc.category || ''}`);
   }
 
-  if (activeFilter === 'قوانين') {
+  if (activeFilter === 'Lois') {
     return doc.doc_type === 'law';
   }
 
@@ -89,7 +89,7 @@ const DocumentCenter = () => {
   const [documents, setDocuments] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [activeFilter, setActiveFilter] = useState('الكل');
+  const [activeFilter, setActiveFilter] = useState('Tous');
   const [previewDoc, setPreviewDoc] = useState<unknown>(null);
   const [mobileNav, setMobileNav] = useState(false);
 
@@ -127,12 +127,12 @@ const DocumentCenter = () => {
   return (
     <>
       <SEOHead
-        title="مركز الوثائق القانونية"
-        description="مركز الوثائق القانونية المغربية: ظهائر، قوانين، مراسيم، وقرارات قضائية مع إمكانية البحث والتحميل."
+        title="Centre de documents juridiques"
+        description="Centre de documents juridiques marocains : dahirs, lois, décrets et décisions judiciaires avec recherche et téléchargement."
         path="/documents"
       />
 
-      <div className="min-h-screen bg-background" dir="rtl">
+      <div className="min-h-screen bg-background" dir="ltr">
         {/* Nav */}
         <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
           <div className="container mx-auto px-4 flex items-center justify-between h-16">
@@ -140,15 +140,15 @@ const DocumentCenter = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+              <span className="text-sm font-bold text-foreground">Avocat Intelligent</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
-              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
-              <Link to="/documents" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">الوثائق</Link>
-              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المستشار الذكي</Link>
+              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">Articles</Link>
+              <Link to="/documents" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">Documents</Link>
+              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">Assistant IA</Link>
               <ThemeToggle />
               <div className="w-px h-5 bg-border mx-1" />
-              <Link to="/auth"><Button size="sm" className="rounded-full px-5 text-xs">دخول</Button></Link>
+              <Link to="/auth"><Button size="sm" className="rounded-full px-5 text-xs">Connexion</Button></Link>
             </div>
             <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
               {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -168,22 +168,22 @@ const DocumentCenter = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
               className="max-w-3xl mx-auto text-center space-y-6">
               <Badge className="bg-legal-navy/10 text-legal-navy border-legal-navy/20 px-4 py-1.5 text-xs rounded-full">
-                <Landmark className="h-3 w-3 ml-1.5" />
-                مركز الوثائق الرسمية
+                <Landmark className="h-3 w-3 mr-1.5" />
+                Centre de documents officiels
               </Badge>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground leading-[1.15]">
-                المكتبة <span className="bg-gradient-to-l from-primary to-legal-navy bg-clip-text text-transparent">القانونية</span>
+                La bibliothèque <span className="bg-gradient-to-r from-primary to-legal-navy bg-clip-text text-transparent">juridique</span>
               </h1>
               <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
-                ظهائر، قوانين، مراسيم، وقرارات قضائية — ابحث وتصفّح وحمّل النصوص الرسمية
+                Dahirs, lois, décrets et décisions judiciaires — recherchez, parcourez et téléchargez les textes officiels
               </p>
 
               <div className="relative max-w-lg mx-auto">
-                <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
-                  placeholder="ابحث برقم المرجع أو العنوان..."
+                  placeholder="Rechercher par référence ou titre..."
                   value={search} onChange={(e) => setSearch(e.target.value)}
-                  className="pr-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg"
+                  className="pl-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg"
                 />
               </div>
             </motion.div>
@@ -212,7 +212,7 @@ const DocumentCenter = () => {
         {/* Documents Table */}
         <main className="container mx-auto px-4 py-10 md:py-14">
           <div className="flex items-center justify-between mb-6">
-            <p className="text-sm text-muted-foreground">{filtered.length} وثيقة</p>
+            <p className="text-sm text-muted-foreground">{filtered.length} document(s)</p>
           </div>
 
           {loading ? (
@@ -227,8 +227,8 @@ const DocumentCenter = () => {
               <div className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center mx-auto">
                 <FileText className="h-10 w-10 text-muted-foreground/40" />
               </div>
-              <p className="text-lg font-semibold text-foreground">لا توجد وثائق</p>
-              <p className="text-sm text-muted-foreground">جرّب تغيير معايير البحث أو التصفية</p>
+              <p className="text-lg font-semibold text-foreground">Aucun document trouvé</p>
+              <p className="text-sm text-muted-foreground">Essayez de modifier les critères de recherche ou de filtrage</p>
             </motion.div>
           ) : (
             <div className="space-y-3">
@@ -257,12 +257,12 @@ const DocumentCenter = () => {
                           </div>
                           <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
                             {doc.reference_number && <span className="flex items-center gap-1"><ScrollText className="h-3 w-3" /> {doc.reference_number}</span>}
-                            {doc.decision_date && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {new Date(doc.decision_date).toLocaleDateString('ar-MA')}</span>}
+                            {doc.decision_date && <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {new Date(doc.decision_date).toLocaleDateString('fr-MA')}</span>}
                             <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" /> {getDocTypeLabel(doc.doc_type)}</span>
                           </div>
                         </div>
                         <div className="shrink-0">
-                          <ArrowLeft className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                          <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
                         </div>
                       </div>
                     </motion.div>
@@ -280,9 +280,9 @@ const DocumentCenter = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">محاماة ذكية</span>
+              <span className="font-bold text-foreground text-sm">Avocat Intelligent</span>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} Avocat Intelligent. Tous droits réservés.</p>
           </div>
         </footer>
       </div>

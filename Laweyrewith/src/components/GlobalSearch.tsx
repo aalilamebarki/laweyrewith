@@ -67,12 +67,12 @@ const DEBOUNCE_MS = 300;
 const MIN_QUERY_LEN = 2;
 
 const docTypeLabel: Record<string, string> = {
-  memo: 'مذكرة',
-  letter: 'رسالة',
-  contract: 'عقد',
-  power_of_attorney: 'توكيل',
-  pleading: 'مرافعة',
-  defense: 'مدفوعات',
+  memo: 'Mémo',
+  letter: 'Lettre',
+  contract: 'Contrat',
+  power_of_attorney: 'Procuration',
+  pleading: 'Plaidoirie',
+  defense: 'Défense',
 };
 
 const GlobalSearch = () => {
@@ -225,16 +225,16 @@ const GlobalSearch = () => {
 
   const groups: ResultGroup[] = [
     ...(caseDisplayResults.length > 0
-      ? [{ label: 'الملفات', icon: Gavel, results: caseDisplayResults }]
+      ? [{ label: 'Dossiers', icon: Gavel, results: caseDisplayResults }]
       : []),
     ...(clientDisplayResults.length > 0
-      ? [{ label: 'الموكلين', icon: Users, results: clientDisplayResults }]
+      ? [{ label: 'Clients', icon: Users, results: clientDisplayResults }]
       : []),
     ...(sessionDisplayResults.length > 0
-      ? [{ label: 'الجلسات', icon: CalendarDays, results: sessionDisplayResults }]
+      ? [{ label: 'Audiences', icon: CalendarDays, results: sessionDisplayResults }]
       : []),
     ...(documentDisplayResults.length > 0
-      ? [{ label: 'المستندات', icon: FileSignature, results: documentDisplayResults }]
+      ? [{ label: 'Documents', icon: FileSignature, results: documentDisplayResults }]
       : []),
   ];
 
@@ -250,9 +250,9 @@ const GlobalSearch = () => {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-sm" dir="rtl">
+    <div ref={containerRef} className="relative w-full max-w-sm" dir="ltr">
       <div className="relative flex items-center">
-        <Search className="absolute right-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <Input
           ref={inputRef}
           type="search"
@@ -264,18 +264,18 @@ const GlobalSearch = () => {
           onFocus={() => {
             if (query.length >= MIN_QUERY_LEN) setOpen(true);
           }}
-          placeholder="بحث في الملفات والموكلين والجلسات..."
-          className="h-8 text-xs pr-8 pl-7 bg-muted/60 border-border/50 placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 w-full"
+          placeholder="Rechercher dossiers, clients, audiences..."
+          className="h-8 text-xs pl-8 pr-7 bg-muted/60 border-border/50 placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 w-full"
           autoComplete="off"
         />
         {loading && (
-          <Loader2 className="absolute left-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
+          <Loader2 className="absolute right-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
         )}
         {!loading && query.length > 0 && (
           <button
             onClick={clearSearch}
-            className="absolute left-2 h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label="مسح البحث"
+            className="absolute right-2 h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Effacer la recherche"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -285,25 +285,25 @@ const GlobalSearch = () => {
       {showDropdown && (
         <div
           className={cn(
-            'absolute top-full mt-1.5 right-0 w-full min-w-[340px] z-50',
+            'absolute top-full mt-1.5 left-0 w-full min-w-[340px] z-50',
             'rounded-xl border border-border bg-popover shadow-lg shadow-black/10',
-            'text-right overflow-hidden'
+            'text-left overflow-hidden'
           )}
-          dir="rtl"
+          dir="ltr"
         >
           {loading && !hasResults && (
             <div className="py-8 flex flex-col items-center gap-2 text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-xs">جاري البحث...</span>
+              <span className="text-xs">Recherche en cours...</span>
             </div>
           )}
 
           {isEmpty && (
             <div className="py-8 flex flex-col items-center gap-2 text-center px-4">
               <Search className="h-8 w-8 text-muted-foreground/30" />
-              <p className="text-sm font-medium text-foreground">لا توجد نتائج</p>
+              <p className="text-sm font-medium text-foreground">Aucun résultat</p>
               <p className="text-xs text-muted-foreground">
-                لم يُعثر على نتائج لـ "{query}"، جرّب كلمات أخرى
+                Aucun résultat pour "{query}", essayez d'autres termes
               </p>
             </div>
           )}
@@ -325,7 +325,7 @@ const GlobalSearch = () => {
                       <button
                         key={`${result.type}-${result.id}`}
                         onClick={() => handleSelect(result)}
-                        className="w-full flex items-start gap-3 px-3 py-2 hover:bg-accent transition-colors text-right"
+                        className="w-full flex items-start gap-3 px-3 py-2 hover:bg-accent transition-colors text-left"
                       >
                         <div className="h-7 w-7 rounded-md bg-muted flex items-center justify-center shrink-0 mt-0.5">
                           <Icon className="h-3.5 w-3.5 text-muted-foreground" />
@@ -335,7 +335,7 @@ const GlobalSearch = () => {
                             {result.title}
                           </p>
                           {result.subtitle && (
-                            <p className={`text-[11px] text-muted-foreground truncate mt-0.5 leading-tight ${result.type === 'case' ? 'case-number-rtl' : ''}`}>
+                            <p className={`text-[11px] text-muted-foreground truncate mt-0.5 leading-tight ${result.type === 'case' ? 'case-number-ltr' : ''}`}>
                               {result.subtitle}
                             </p>
                           )}

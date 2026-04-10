@@ -1,5 +1,5 @@
 /**
- * مؤشر المزامنة الحية — يظهر في شريط التنقل أثناء المزامنة التلقائية
+ * Indicateur de synchronisation en direct — affiché dans la barre de navigation pendant la synchronisation automatique
  * Live Sync Indicator — shows in navbar during background sync
  */
 
@@ -37,13 +37,13 @@ export const SyncIndicator = ({ state, compact = false }: SyncIndicatorProps) =>
       <span className="text-muted-foreground whitespace-nowrap">
         {state.isRunning ? (
           <>
-            جاري مزامنة ملفاتك...
+            Synchronisation de vos dossiers...
             <span className="font-medium text-primary mx-1" dir="ltr">
               [{state.completedCount}/{state.totalQueued}]
             </span>
           </>
         ) : (
-          <span className="text-muted-foreground/70">فحص الملفات...</span>
+          <span className="text-muted-foreground/70">Vérification des dossiers...</span>
         )}
       </span>
       {state.isRunning && state.totalQueued > 0 && (

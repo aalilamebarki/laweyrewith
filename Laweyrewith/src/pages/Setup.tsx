@@ -7,29 +7,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
-/* ─── أنواع ─── */
-type Step = 0 | 1 | 2 | 3; // 0=welcome, 1=db, 2=license, 3=admin
+type Step = 0 | 1 | 2 | 3;
 
 interface StepMeta { title: string; titleFr: string; icon: React.ReactNode; color: string; }
 
 const STEPS: StepMeta[] = [
-  { title: 'مرحباً بك',       titleFr: 'Bienvenue',          icon: <Scale className="h-5 w-5" />,       color: 'text-primary' },
-  { title: 'قاعدة البيانات',  titleFr: 'Base de données',    icon: <Database className="h-5 w-5" />,    color: 'text-blue-500' },
-  { title: 'الترخيص',         titleFr: 'Licence',            icon: <ShieldCheck className="h-5 w-5" />, color: 'text-emerald-500' },
-  { title: 'الحساب',          titleFr: 'Compte admin',       icon: <UserPlus className="h-5 w-5" />,    color: 'text-purple-500' },
+  { title: 'Bienvenue',       titleFr: 'Bienvenue',          icon: <Scale className="h-5 w-5" />,       color: 'text-primary' },
+  { title: 'Base de données',  titleFr: 'Base de données',    icon: <Database className="h-5 w-5" />,    color: 'text-blue-500' },
+  { title: 'Licence',         titleFr: 'Licence',            icon: <ShieldCheck className="h-5 w-5" />, color: 'text-emerald-500' },
+  { title: 'Compte',          titleFr: 'Compte admin',       icon: <UserPlus className="h-5 w-5" />,    color: 'text-purple-500' },
 ];
 
-/* ══════════════════ المكوّن الرئيسي ══════════════════ */
 export default function Setup() {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>(0);
-  const [lang, setLang] = useState<'ar' | 'fr'>('ar');
+  const [lang, setLang] = useState<'ar' | 'fr'>('fr');
 
-  // DB state
   const [dbStatus, setDbStatus] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle');
   const [dbMsg, setDbMsg] = useState('');
 
-  // License state
   const [fingerprint, setFingerprint] = useState('');
   const [licenseKey, setLicenseKey] = useState('');
   const [holderName, setHolderName] = useState('');
@@ -37,7 +33,6 @@ export default function Setup() {
   const [licStatus, setLicStatus] = useState<'idle' | 'ok' | 'fail'>('idle');
   const [licMsg, setLicMsg] = useState('');
 
-  // Admin state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
@@ -45,10 +40,9 @@ export default function Setup() {
   const [officeName, setOfficeName] = useState('');
   const [creating, setCreating] = useState(false);
 
-  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  const dir = 'ltr';
   const t = (ar: string, fr: string) => lang === 'ar' ? ar : fr;
 
-  /* ── تحقق من الحالة عند التحميل ── */
   useEffect(() => {
     fetch('/api/setup/status')
       .then(r => r.json())
@@ -70,7 +64,6 @@ export default function Setup() {
 
   useEffect(() => { if (step === 2) fetchFingerprint(); }, [step]);
 
-  /* ══ الخطوة 1: DB ══ */
   const testDb = async () => {
     setDbStatus('testing');
     setDbMsg('');
@@ -82,11 +75,10 @@ export default function Setup() {
       });
       const d = await r.json();
       if (d.success) { setDbStatus('ok'); setDbMsg(d.message); }
-      else { setDbStatus('fail'); setDbMsg(d.error || 'فشل'); }
-    } catch { setDbStatus('fail'); setDbMsg('تعذّر الاتصال بالخادم'); }
+      else { setDbStatus('fail'); setDbMsg(d.error || 'Échec'); }
+    } catch { setDbStatus('fail'); setDbMsg('Impossible de se connecter au serveur'); }
   };
 
-  /* ══ الخطوة 2: License ══ */
   const activateLicense = async () => {
     if (!licenseKey.trim()) { toast.error(t('أدخل كود الترخيص', 'Entrez le code de licence')); return; }
     setLicActivating(true); setLicStatus('idle'); setLicMsg('');
@@ -103,7 +95,6 @@ export default function Setup() {
     finally { setLicActivating(false); }
   };
 
-  /* ══ الخطوة 3: Admin ══ */
   const createAdmin = async () => {
     if (!email || !password || !fullName || !officeName) {
       toast.error(t('جميع الحقول مطلوبة', 'Tous les champs sont requis')); return;
@@ -119,9 +110,8 @@ export default function Setup() {
         body: JSON.stringify({ email, password, full_name: fullName, office_name: officeName }),
       });
       const d = await r.json();
-      if (!d.success) { toast.error(d.error || 'فشل'); setCreating(false); return; }
+      if (!d.success) { toast.error(d.error || 'Échec'); setCreating(false); return; }
 
-      // إتمام الإعداد
       const completeRes = await fetch('/api/setup/complete', { method: 'POST' });
       const completeData = await completeRes.json();
       if (completeData.success) {
@@ -132,10 +122,8 @@ export default function Setup() {
     finally { setCreating(false); }
   };
 
-  /* ══ يمكن التخطي لخطوة الترخيص؟ ══ */
   const canSkipLicense = licStatus !== 'ok';
 
-  /* ══ هل يمكن المتابعة؟ ══ */
   const canNext = () => {
     if (step === 0) return true;
     if (step === 1) return dbStatus === 'ok';
@@ -151,14 +139,14 @@ export default function Setup() {
         <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary shadow-lg shadow-primary/30 mb-4">
           <Scale className="h-7 w-7 text-white" />
         </div>
-        <h1 className="text-2xl font-bold text-foreground">محاماة ذكية</h1>
+        <h1 className="text-2xl font-bold text-foreground">Avocat Intelligent</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          {t('معالج الإعداد والتثبيت', 'Assistant d\'installation')}
+          {t('معالج الإعداد والتثبيت', "Assistant d'installation")}
         </p>
       </div>
 
       {/* Language toggle */}
-      <div className="absolute top-4 left-4">
+      <div className="absolute top-4 right-4">
         <Button variant="outline" size="sm" onClick={() => setLang(l => l === 'ar' ? 'fr' : 'ar')} className="gap-1.5 text-xs">
           <Globe className="h-3.5 w-3.5" />
           {lang === 'ar' ? 'Français' : 'العربية'}
@@ -193,17 +181,16 @@ export default function Setup() {
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: lang === 'ar' ? -20 : 20 }}
+            initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: lang === 'ar' ? 20 : -20 }}
+            exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.25 }}
             className="bg-white rounded-2xl shadow-xl border border-border/50 p-6 sm:p-8 space-y-5"
           >
-            {/* ══ الخطوة 0: ترحيب ══ */}
             {step === 0 && (
               <>
                 <div>
-                  <h2 className="text-xl font-bold">{t('مرحباً بك في محاماة ذكية', 'Bienvenue dans Mohama Dhakiya')}</h2>
+                  <h2 className="text-xl font-bold">{t('مرحباً بك في محاماة ذكية', 'Bienvenue dans Avocat Intelligent')}</h2>
                   <p className="text-sm text-muted-foreground mt-1">
                     {t('سنُعدّ النظام معك خطوة بخطوة. تأكد من جاهزية قاعدة البيانات وكود الترخيص قبل البدء.', 'Nous allons configurer le système étape par étape.')}
                   </p>
@@ -223,7 +210,6 @@ export default function Setup() {
               </>
             )}
 
-            {/* ══ الخطوة 1: قاعدة البيانات ══ */}
             {step === 1 && (
               <>
                 <div>
@@ -273,7 +259,6 @@ export default function Setup() {
               </>
             )}
 
-            {/* ══ الخطوة 2: الترخيص ══ */}
             {step === 2 && (
               <>
                 <div>
@@ -282,14 +267,13 @@ export default function Setup() {
                     {t('تفعيل الترخيص', 'Activation de la licence')}
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t('أدخل كود الترخيص الذي حصلت عليه عند الشراء', 'Entrez le code de licence reçu lors de l\'achat')}
+                    {t('أدخل كود الترخيص الذي حصلت عليه عند الشراء', "Entrez le code de licence reçu lors de l'achat")}
                   </p>
                 </div>
 
-                {/* بصمة السيرفر */}
                 {fingerprint && (
                   <div className="rounded-xl border bg-slate-50 p-3 space-y-1">
-                    <p className="text-xs text-muted-foreground font-medium">{t('بصمة السيرفر (أرسلها عند الشراء)', 'Empreinte serveur (à envoyer lors de l\'achat)')}</p>
+                    <p className="text-xs text-muted-foreground font-medium">{t('بصمة السيرفر (أرسلها عند الشراء)', "Empreinte serveur (à envoyer lors de l'achat)")}</p>
                     <div className="flex items-center gap-2">
                       <code className="text-xs font-mono bg-muted px-2 py-1 rounded flex-1 truncate">{fingerprint}</code>
                       <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0"
@@ -337,7 +321,6 @@ export default function Setup() {
               </>
             )}
 
-            {/* ══ الخطوة 3: المدير ══ */}
             {step === 3 && (
               <>
                 <div>
@@ -388,11 +371,10 @@ export default function Setup() {
               </>
             )}
 
-            {/* أزرار التنقل */}
             <div className={`flex items-center pt-2 ${step === 0 ? 'justify-end' : 'justify-between'}`}>
               {step > 0 && (
                 <Button variant="ghost" size="sm" onClick={() => setStep(s => (s - 1) as Step)} className="gap-1">
-                  {lang === 'ar' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                  <ChevronLeft className="h-4 w-4" />
                   {t('السابق', 'Précédent')}
                 </Button>
               )}
@@ -407,7 +389,7 @@ export default function Setup() {
                     ? t('تخطي (تفعيل لاحقاً)', 'Passer (activer plus tard)')
                     : t('التالي', 'Suivant')
                   }
-                  {lang === 'ar' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  <ChevronRight className="h-4 w-4" />
                 </Button>
               )}
             </div>
@@ -416,7 +398,7 @@ export default function Setup() {
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground text-center">
-        {t('محاماة ذكية — نظام إدارة مكاتب المحاماة', 'Mohama Dhakiya — Système de gestion de cabinet')}
+        {t('محاماة ذكية — نظام إدارة مكاتب المحاماة', 'Avocat Intelligent — Système de gestion de cabinet')}
       </p>
     </div>
   );

@@ -28,17 +28,17 @@ const ArchivePrimary = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title="الملفات الابتدائية"
-        subtitle={`القضايا في مرحلتها الأولى${stats?.primary_count ? ` — ${stats.primary_count} ملف` : ''}`}
+        title="Dossiers de première instance"
+        subtitle={`Affaires en phase initiale${stats?.primary_count ? ` — ${stats.primary_count} dossier(s)` : ''}`}
         icon={<Gavel className="h-5 w-5" />}
         actions={
           <div className="relative w-64">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="بحث بالاسم أو الرقم..."
+              placeholder="Rechercher par nom ou numéro..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pr-9 h-9 text-sm"
+              className="pl-9 h-9 text-sm"
             />
           </div>
         }
@@ -52,7 +52,7 @@ const ArchivePrimary = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
-        emptyMessage="لا توجد ملفات ابتدائية حالياً"
+        emptyMessage="Aucun dossier de première instance pour le moment"
         emptyIcon={<Gavel className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>

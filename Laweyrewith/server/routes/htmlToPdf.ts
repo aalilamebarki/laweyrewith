@@ -131,7 +131,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       displayHeaderFooter: true,
       headerTemplate: '<span></span>',
       footerTemplate: `<div style="width:100%; text-align:center; font-family:Arial,sans-serif; direction:rtl; padding-bottom:1mm;">
-        <span style="font-size:10px; color:#555;">الصفحة رقم</span>
+        <span style="font-size:10px; color:#555;">Page</span>
         <span style="display:inline-block; min-width:36px; height:22px; line-height:22px; border:1.5px solid #1a2a44; border-radius:12px; text-align:center; font-weight:bold; font-size:11px; color:#1a2a44; padding:0 6px; margin:0 4px;"><span class="pageNumber"></span>/<span class="totalPages"></span></span>
       </div>`,
     });

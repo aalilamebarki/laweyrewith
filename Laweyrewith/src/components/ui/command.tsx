@@ -12,7 +12,7 @@ const Command = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <CommandPrimitive
     ref={ref}
-    dir="rtl"
+    dir="ltr"
     className={cn(
       "flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-right text-popover-foreground",
       className,

@@ -47,7 +47,7 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
             caseId: task.case_id || task.id,
             message: `مهمة متأخرة: "${task.title}" — انتهى الموعد النهائي`,
             type: "case_status_update",
-            pushTitle: "⚠️ مهمة متأخرة",
+            pushTitle: "⚠️ Tâche en retard",
             pushUrl: `/dashboard/tasks`,
             pushTag: `task-overdue-${task.id}`,
           });
@@ -59,7 +59,7 @@ export async function runTaskReminders(): Promise<{ overdue: number; reminders: 
             caseId: task.case_id || task.id,
             message: `المهمة "${task.title}" المسندة لم تُنجز في الموعد`,
             type: "case_status_update",
-            pushTitle: "⚠️ مهمة متأخرة",
+            pushTitle: "⚠️ Tâche en retard",
             pushUrl: `/dashboard/tasks`,
             pushTag: `task-overdue-creator-${task.id}`,
           });

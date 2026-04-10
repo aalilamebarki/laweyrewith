@@ -9,28 +9,28 @@ import teamPhoto3 from '@/assets/team-3.png';
 const team = [
   {
     img: teamPhoto1,
-    name: 'المؤسّس',
-    role: 'كاتب المحتوى القانوني',
-    desc: 'متخصص في صياغة المحتوى القانوني وتبسيطه للقارئ العادي.',
-    expertise: ['القانون المدني', 'قانون الأسرة', 'القانون الجنائي'],
+    name: 'Le Fondateur',
+    role: 'Rédacteur de contenu juridique',
+    desc: 'Spécialisé dans la rédaction et la vulgarisation du contenu juridique pour le grand public.',
+    expertise: ['Droit civil', 'Droit de la famille', 'Droit pénal'],
     accent: 'from-primary/40 to-legal-navy/40',
     ringColor: 'ring-primary/20',
   },
   {
     img: teamPhoto3,
-    name: 'المحررة',
-    role: 'التحرير والمراجعة',
-    desc: 'مسؤولة عن جودة المحتوى والتدقيق اللغوي والقانوني.',
-    expertise: ['التحرير القانوني', 'التدقيق اللغوي', 'إدارة المحتوى'],
+    name: 'La Rédactrice',
+    role: 'Édition et révision',
+    desc: 'Responsable de la qualité du contenu, de la relecture linguistique et juridique.',
+    expertise: ['Rédaction juridique', 'Relecture', 'Gestion de contenu'],
     accent: 'from-legal-gold/40 to-legal-burgundy/40',
     ringColor: 'ring-legal-gold/20',
   },
   {
     img: teamPhoto2,
-    name: 'الشريك',
-    role: 'المستشار والمراجع',
-    desc: 'مراجعة المحتوى القانوني وضمان دقة المعلومات والمراجع.',
-    expertise: ['القانون التجاري', 'القانون العقاري', 'المنازعات الإدارية'],
+    name: 'L\'Associé',
+    role: 'Consultant et réviseur',
+    desc: 'Révision du contenu juridique et garantie de la précision des informations et des références.',
+    expertise: ['Droit commercial', 'Droit immobilier', 'Contentieux administratif'],
     accent: 'from-legal-emerald/40 to-primary/40',
     ringColor: 'ring-legal-emerald/20',
   },
@@ -70,7 +70,7 @@ const TeamCard = ({ member, index }: { member: typeof team[0]; index: number }) 
     >
       <div className="relative rounded-[1.75rem] overflow-hidden bg-card border border-border/20 shadow-lg hover:shadow-2xl hover:shadow-primary/5 transition-shadow duration-700">
         {/* Accent top line */}
-        <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-l ${member.accent} opacity-60 group-hover:opacity-100 transition-opacity`} />
+        <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${member.accent} opacity-60 group-hover:opacity-100 transition-opacity`} />
 
         {/* Portrait area */}
         <div className="relative h-[340px] sm:h-[380px] overflow-hidden">
@@ -148,13 +148,13 @@ const TeamSection = ({ variant = 'full' }: TeamSectionProps) => (
     <div className="container mx-auto px-4 relative z-10">
       <div className="text-center mb-14 space-y-4">
         <Badge variant="outline" className="rounded-full px-4 py-1.5 text-xs gap-1.5">
-          <CheckCircle className="h-3 w-3" /> خبراء موثّقون
+          <CheckCircle className="h-3 w-3" /> Experts certifiés
         </Badge>
         <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-          الفريق وراء <span className="bg-gradient-to-l from-primary to-legal-navy bg-clip-text text-transparent">المحتوى</span>
+          L'équipe derrière <span className="bg-gradient-to-r from-primary to-legal-navy bg-clip-text text-transparent">le contenu</span>
         </h2>
         <p className="text-muted-foreground text-sm max-w-lg mx-auto leading-relaxed">
-          فريق متخصص يجمع بين الخبرة القانونية والشغف بالتبسيط
+          Une équipe spécialisée alliant expertise juridique et passion pour la vulgarisation
         </p>
       </div>
 

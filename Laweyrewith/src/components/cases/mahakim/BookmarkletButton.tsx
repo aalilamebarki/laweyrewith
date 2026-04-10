@@ -1,8 +1,3 @@
-/**
- * زر Bookmarklet — يولّد سكريبت JavaScript يمكن للمحامي سحبه لشريط المفضلة
- * عند تشغيله على صفحة ملف في mahakim.ma يجلب البيانات ويرسلها للنظام
- */
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -15,9 +10,8 @@ interface BookmarkletButtonProps {
 
 function buildBookmarkletCode(caseNumber: string): string {
   const appUrl = window.location.origin;
-  // Minified bookmarklet that scrapes the current mahakim.ma page and POSTs to our backend
   return `javascript:void((function(){
-  if(!location.hostname.includes('mahakim.ma')){alert('⚠️ افتح هذا على موقع mahakim.ma أولاً');return;}
+  if(!location.hostname.includes('mahakim.ma')){alert('⚠️ Ouvrez d\\'abord le site mahakim.ma');return;}
   var caseNumber='${caseNumber}';
   var endpoint='${appUrl}/api/mahakim/bookmarklet';
   var labels={};var rows=document.querySelectorAll('table tr, .detail-row, .info-row, div.row');
@@ -46,17 +40,17 @@ function buildBookmarkletCode(caseNumber: string): string {
   });
   var body=JSON.stringify({caseNumber:caseNumber,caseInfo:caseInfo,procedures:procedures,allLabels:labels,rawText:document.body.innerText.substring(0,8000)});
   var status=document.createElement('div');
-  status.style.cssText='position:fixed;top:10px;right:10px;z-index:99999;background:#1e40af;color:white;padding:12px 20px;border-radius:8px;font-family:Arial;font-size:14px;direction:rtl;box-shadow:0 4px 12px rgba(0,0,0,0.3)';
-  status.textContent='⏳ جاري إرسال البيانات...';
+  status.style.cssText='position:fixed;top:10px;right:10px;z-index:99999;background:#1e40af;color:white;padding:12px 20px;border-radius:8px;font-family:Arial;font-size:14px;direction:ltr;box-shadow:0 4px 12px rgba(0,0,0,0.3)';
+  status.textContent='⏳ Envoi des données en cours...';
   document.body.appendChild(status);
   fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:body})
   .then(function(r){return r.json()})
   .then(function(d){
     if(d.success){status.style.background='#059669';status.textContent='✅ '+d.message;}
-    else{status.style.background='#dc2626';status.textContent='❌ '+(d.error||'خطأ');}
+    else{status.style.background='#dc2626';status.textContent='❌ '+(d.error||'Erreur');}
     setTimeout(function(){status.remove()},5000);
   })
-  .catch(function(e){status.style.background='#dc2626';status.textContent='❌ خطأ في الاتصال';setTimeout(function(){status.remove()},5000);});
+  .catch(function(e){status.style.background='#dc2626';status.textContent='❌ Erreur de connexion';setTimeout(function(){status.remove()},5000);});
   })())`;
 }
 
@@ -70,10 +64,10 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
     try {
       await navigator.clipboard.writeText(bookmarkletCode);
       setCopied(true);
-      toast.success('تم نسخ الكود — الصقه كعنوان URL في مفضلة جديدة');
+      toast.success('Code copié — collez-le comme URL dans un nouveau favori');
       setTimeout(() => setCopied(false), 3000);
     } catch {
-      toast.error('فشل النسخ — حاول يدوياً');
+      toast.error('Échec de la copie — essayez manuellement');
     }
   };
 
@@ -90,31 +84,30 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md" dir="rtl">
+        <DialogContent className="max-w-md" dir="ltr">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Bookmark className="h-5 w-5 text-primary" />
-              جلب البيانات عبر Bookmarklet
+              Récupérer les données via Bookmarklet
             </DialogTitle>
             <DialogDescription>
-              أداة مجانية تعمل من متصفحك مباشرة — لا حاجة لأي خدمة خارجية
+              Outil gratuit qui fonctionne directement depuis votre navigateur — aucun service externe nécessaire
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold">كيف تستخدمها؟</h4>
+              <h4 className="text-sm font-semibold">Comment l'utiliser ?</h4>
               <ol className="text-xs text-muted-foreground space-y-2 list-decimal list-inside">
-                <li>اسحب الزر الأزرق أدناه إلى <strong>شريط المفضلة</strong> في متصفحك</li>
-                <li>افتح <a href="https://www.mahakim.ma/#/suivi/dossier-suivi" target="_blank" rel="noopener" className="text-primary underline">بوابة محاكم</a> وابحث عن ملفك</li>
-                <li>عندما تظهر بيانات الملف، اضغط على المفضلة التي أضفتها</li>
-                <li>ستُرسل البيانات تلقائياً وتظهر لك رسالة تأكيد ✅</li>
+                <li>Glissez le bouton bleu ci-dessous vers la <strong>barre de favoris</strong> de votre navigateur</li>
+                <li>Ouvrez le <a href="https://www.mahakim.ma/#/suivi/dossier-suivi" target="_blank" rel="noopener" className="text-primary underline">portail Mahakim</a> et recherchez votre dossier</li>
+                <li>Lorsque les données du dossier apparaissent, cliquez sur le favori que vous avez ajouté</li>
+                <li>Les données seront envoyées automatiquement et un message de confirmation apparaîtra ✅</li>
               </ol>
             </div>
 
-            {/* Draggable bookmarklet link */}
             <div className="flex flex-col items-center gap-3 p-4 rounded-lg bg-muted/50 border border-border">
-              <p className="text-[10px] text-muted-foreground">⬇️ اسحب هذا الزر لشريط المفضلة</p>
+              <p className="text-[10px] text-muted-foreground">⬇️ Glissez ce bouton vers la barre de favoris</p>
               <a
                 href={bookmarkletCode}
                 onClick={(e) => e.preventDefault()}
@@ -122,14 +115,13 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-medium shadow-md hover:bg-primary/90 cursor-grab active:cursor-grabbing select-none"
               >
                 <Bookmark className="h-4 w-4" />
-                جلب ملف {caseNumber}
+                Récupérer dossier {caseNumber}
               </a>
               <p className="text-[10px] text-muted-foreground">
-                أو انسخ الكود يدوياً وأنشئ مفضلة جديدة بعنوان URL هذا الكود
+                Ou copiez le code manuellement et créez un nouveau favori avec cette URL
               </p>
             </div>
 
-            {/* Copy button */}
             <Button
               variant="outline"
               size="sm"
@@ -137,11 +129,11 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
               onClick={handleCopy}
             >
               {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? 'تم النسخ ✅' : 'نسخ كود الـ Bookmarklet'}
+              {copied ? 'Copié ✅' : 'Copier le code du Bookmarklet'}
             </Button>
 
             <p className="text-[10px] text-muted-foreground bg-amber-50 dark:bg-amber-950/30 rounded p-2">
-              💡 رقم الملف المضمّن: <strong className="case-number-rtl">{caseNumber}</strong> — سيبحث تلقائياً عن هذا الملف في قاعدة البيانات
+              💡 Numéro de dossier intégré : <strong className="case-number-rtl">{caseNumber}</strong> — recherchera automatiquement ce dossier dans la base de données
             </p>
           </div>
         </DialogContent>

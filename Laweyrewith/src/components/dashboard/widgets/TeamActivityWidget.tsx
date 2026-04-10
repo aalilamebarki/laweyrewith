@@ -5,9 +5,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { Activity, ChevronLeft, CalendarDays, Gavel, Users } from 'lucide-react';
+import { Activity, ChevronRight, CalendarDays, Gavel, Users } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
 interface SessionActivityRow {
@@ -67,13 +67,13 @@ const TeamActivityWidget = () => {
       const items: ActivityItem[] = [];
 
       for (const s of sessionRows) {
-        const actorName = profileMapRaw[s.user_id] ?? 'عضو الفريق';
+        const actorName = profileMapRaw[s.user_id] ?? "Membre de l'équipe";
         const caseRef = s.cases as { title: string; case_number: string | null } | null;
         items.push({
           id: `session-${s.id}`,
           type: 'session',
-          title: caseRef?.title ?? 'جلسة',
-          subtitle: caseRef?.case_number ? `ملف #${caseRef.case_number}` : 'تحديث جلسة',
+          title: caseRef?.title ?? 'Audience',
+          subtitle: caseRef?.case_number ? `Dossier #${caseRef.case_number}` : 'Mise à jour audience',
           actor: actorName,
           time: s.updated_at,
           iconCls: 'text-blue-600 dark:text-blue-400',
@@ -89,8 +89,8 @@ const TeamActivityWidget = () => {
           id: `case-${c.id}`,
           type: 'case',
           title: clientRef?.full_name ?? c.title,
-          subtitle: c.case_number ? `#${c.case_number}` : 'تحديث ملف',
-          actor: 'تحديث حديث',
+          subtitle: c.case_number ? `#${c.case_number}` : 'Mise à jour dossier',
+          actor: 'Mise à jour récente',
           time: c.updated_at,
           iconCls: 'text-indigo-600 dark:text-indigo-400',
           bgCls: 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-100 dark:border-indigo-900/40',
@@ -103,9 +103,9 @@ const TeamActivityWidget = () => {
         items.push({
           id: `client-${cl.id}`,
           type: 'client',
-          title: cl.full_name || 'موكل جديد',
-          subtitle: 'موكل مضاف',
-          actor: 'تسجيل جديد',
+          title: cl.full_name || 'Nouveau client',
+          subtitle: 'Client ajouté',
+          actor: 'Nouvel enregistrement',
           time: cl.created_at,
           iconCls: 'text-emerald-600 dark:text-emerald-400',
           bgCls: 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-100 dark:border-emerald-900/40',
@@ -128,7 +128,7 @@ const TeamActivityWidget = () => {
           <div className="h-5 w-5 rounded-md bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
             <Activity className="h-3 w-3 text-violet-600 dark:text-violet-400" />
           </div>
-          آخر نشاط المكتب
+          Dernière activité du cabinet
         </CardTitle>
         <Button
           variant="ghost"
@@ -136,7 +136,7 @@ const TeamActivityWidget = () => {
           className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground"
           onClick={() => navigate('/dashboard/cases')}
         >
-          عرض الملفات <ChevronLeft className="h-3 w-3" />
+          Voir les dossiers <ChevronRight className="h-3 w-3" />
         </Button>
       </CardHeader>
       <CardContent className="px-5 pb-4">
@@ -147,7 +147,7 @@ const TeamActivityWidget = () => {
         ) : activities.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
             <Activity className="h-8 w-8 text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">لا يوجد نشاط حديث</p>
+            <p className="text-sm text-muted-foreground">Aucune activité récente</p>
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -167,7 +167,7 @@ const TeamActivityWidget = () => {
                   </p>
                 </div>
                 <p className="text-[10px] text-muted-foreground/60 shrink-0 whitespace-nowrap">
-                  {formatDistanceToNow(new Date(item.time), { addSuffix: true, locale: ar })}
+                  {formatDistanceToNow(new Date(item.time), { addSuffix: true, locale: fr })}
                 </p>
               </div>
             ))}

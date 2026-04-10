@@ -19,7 +19,7 @@ function isChunkLoadError(error: Error): boolean {
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div
-      dir="rtl"
+      dir="ltr"
       style={{
         minHeight: '100svh',
         display: 'flex',
@@ -47,7 +47,7 @@ function Shell({ children }: { children: ReactNode }) {
           </svg>
         </div>
         <span style={{ fontWeight: 700, fontSize: '1.1rem', color: '#1e293b', letterSpacing: '-0.02em' }}>
-          محاماة ذكية
+          Avocats Intelligents
         </span>
       </div>
 
@@ -141,11 +141,11 @@ function ChunkScreen({ onReload }: { onReload: () => void }) {
 
       <div>
         <p style={{ margin: 0, fontWeight: 700, fontSize: '1.15rem', color: '#1e293b' }}>
-          جاري تحديث التطبيق
+          Mise à jour de l'application
         </p>
         <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#64748b', lineHeight: 1.7 }}>
-          تم اكتشاف نسخة جديدة من البرنامج.<br />
-          سيُعاد التحميل تلقائياً في لحظات…
+          Une nouvelle version a été détectée.<br />
+          Le rechargement se fera automatiquement dans quelques instants…
         </p>
       </div>
 
@@ -161,7 +161,7 @@ function ChunkScreen({ onReload }: { onReload: () => void }) {
         />
       </div>
 
-      <ReloadButton onClick={onReload} label="تحديث فوري" />
+      <ReloadButton onClick={onReload} label="Mise à jour immédiate" />
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg) } }
@@ -193,12 +193,12 @@ function ErrorScreen({ onReload }: { onReload: () => void }) {
 
       <div>
         <p style={{ margin: 0, fontWeight: 700, fontSize: '1.2rem', color: '#1e293b' }}>
-          حدث خطأ غير متوقع
+          Une erreur inattendue est survenue
         </p>
         <p style={{ margin: '0.6rem 0 0', fontSize: '0.88rem', color: '#64748b', lineHeight: 1.75 }}>
-          نأسف على هذا الخلل المؤقت.<br />
-          يرجى إعادة تحميل الصفحة. إذا استمرت المشكلة<br />
-          تواصل مع فريق الدعم الفني.
+          Nous nous excusons pour ce dysfonctionnement temporaire.<br />
+          Veuillez recharger la page. Si le problème persiste,<br />
+          contactez l'équipe de support technique.
         </p>
       </div>
 
@@ -206,7 +206,7 @@ function ErrorScreen({ onReload }: { onReload: () => void }) {
       <div style={{ width: '100%', height: 1, background: '#f1f5f9' }} />
 
       <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-        <ReloadButton onClick={onReload} label="إعادة تحميل الصفحة" />
+        <ReloadButton onClick={onReload} label="Recharger la page" />
         <a
           href="/"
           style={{
@@ -225,7 +225,7 @@ function ErrorScreen({ onReload }: { onReload: () => void }) {
           onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
           onMouseLeave={e => (e.currentTarget.style.background = 'white')}
         >
-          العودة إلى الصفحة الرئيسية
+          Retour à la page d'accueil
         </a>
       </div>
     </Shell>

@@ -28,17 +28,17 @@ const ArchiveNotification = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title="الملفات التبليغية"
-        subtitle={`إجراءات التبليغ والاستدعاءات${stats?.notification_count ? ` — ${stats.notification_count} ملف` : ''}`}
+        title="Dossiers de notification"
+        subtitle={`Procédures de notification et convocations${stats?.notification_count ? ` — ${stats.notification_count} dossier(s)` : ''}`}
         icon={<Bell className="h-5 w-5" />}
         actions={
           <div className="relative w-64">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="بحث بالاسم أو الرقم..."
+              placeholder="Rechercher par nom ou numéro..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="pr-9 h-9 text-sm"
+              className="pl-9 h-9 text-sm"
             />
           </div>
         }
@@ -52,7 +52,7 @@ const ArchiveNotification = () => {
         onPageChange={setPage}
         loading={loading}
         showArchiveButton
-        emptyMessage="لا توجد ملفات تبليغية حالياً"
+        emptyMessage="Aucun dossier de notification pour le moment"
         emptyIcon={<Bell className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>

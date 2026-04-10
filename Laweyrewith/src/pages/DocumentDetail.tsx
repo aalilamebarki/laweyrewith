@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { motion } from 'framer-motion';
 import { sanitizeLegalContent } from '@/lib/sanitize-content';
 import {
-  Scale, ArrowRight, FileText, Download, ExternalLink, Calendar,
+  Scale, ArrowLeft, FileText, Download, ExternalLink, Calendar,
   BookOpen, ScrollText, Landmark, CheckCircle, AlertTriangle, XCircle,
   Copy, Check, ChevronLeft,
 } from 'lucide-react';
@@ -20,14 +20,14 @@ import { storageFrom } from '@/lib/storageClient';
 type DocStatus = 'official' | 'modified' | 'repealed';
 
 const statusConfig: Record<DocStatus, { label: string; color: string; icon: typeof CheckCircle }> = {
-  official: { label: 'رسمي', color: 'bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20', icon: CheckCircle },
-  modified: { label: 'معدّل', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
-  repealed: { label: 'ملغى', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: XCircle },
+  official: { label: 'Officiel', color: 'bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20', icon: CheckCircle },
+  modified: { label: 'Modifié', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
+  repealed: { label: 'Abrogé', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: XCircle },
 };
 
 const getDocTypeLabel = (docType: string) => {
   const map: Record<string, string> = {
-    ruling: 'قرار قضائي', law: 'نص قانوني', dahir: 'ظهير', decree: 'مرسوم',
+    ruling: 'Décision judiciaire', law: 'Texte juridique', dahir: 'Dahir', decree: 'Décret',
   };
   return map[docType] || docType;
 };
@@ -61,7 +61,6 @@ const DocumentDetail = () => {
     fetchDoc();
   }, [id]);
 
-  // Build PDF URL from local storage or source
   const getPdfUrl = () => {
     if (doc?.local_pdf_path && doc.local_pdf_path !== 'fetch_failed') {
       const { data } = storageFrom('legal-pdfs').getPublicUrl(doc.local_pdf_path);
@@ -80,7 +79,7 @@ const DocumentDetail = () => {
     if (!doc) return;
     await navigator.clipboard.writeText(doc.content || '');
     setCopied(true);
-    toast({ title: 'تم النسخ', description: 'تم نسخ محتوى الوثيقة' });
+    toast({ title: 'Copié', description: 'Le contenu du document a été copié' });
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -110,10 +109,10 @@ const DocumentDetail = () => {
           <div className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center mx-auto">
             <FileText className="h-10 w-10 text-muted-foreground/40" />
           </div>
-          <p className="text-lg font-semibold text-foreground">الوثيقة غير موجودة</p>
+          <p className="text-lg font-semibold text-foreground">Document introuvable</p>
           <Link to="/documents">
             <Button variant="outline" className="rounded-full gap-2">
-              <ArrowRight className="h-4 w-4" /> العودة للوثائق
+              <ArrowLeft className="h-4 w-4" /> Retour aux documents
             </Button>
           </Link>
         </div>
@@ -135,7 +134,7 @@ const DocumentDetail = () => {
         path={`/documents/${id}`}
       />
 
-      <div className="min-h-screen bg-background" dir="rtl">
+      <div className="min-h-screen bg-background" dir="ltr">
         {/* Nav */}
         <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
           <div className="container mx-auto px-4 flex items-center justify-between h-14">
@@ -143,13 +142,13 @@ const DocumentDetail = () => {
               <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+              <span className="text-sm font-bold text-foreground">Avocat Intelligent</span>
             </Link>
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <Link to="/documents">
                 <Button variant="ghost" size="sm" className="rounded-full gap-1.5 text-xs">
-                  <ArrowRight className="h-3.5 w-3.5" /> الوثائق
+                  <ArrowLeft className="h-3.5 w-3.5" /> Documents
                 </Button>
               </Link>
             </div>
@@ -181,7 +180,7 @@ const DocumentDetail = () => {
                       <StatusIcon className="h-3 w-3" /> {sc.label}
                     </Badge>
                     <Badge variant="outline" className="text-[10px] rounded-full px-2.5">
-                      <BookOpen className="h-3 w-3 ml-1" /> {getDocTypeLabel(doc.doc_type)}
+                      <BookOpen className="h-3 w-3 mr-1" /> {getDocTypeLabel(doc.doc_type)}
                     </Badge>
                     {doc.category && (
                       <Badge variant="secondary" className="text-[10px] rounded-full px-2.5">
@@ -197,7 +196,7 @@ const DocumentDetail = () => {
                 {doc.reference_number && (
                   <div className="rounded-xl bg-card border border-border/20 p-3 space-y-1">
                     <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <ScrollText className="h-3 w-3" /> رقم المرجع
+                      <ScrollText className="h-3 w-3" /> N° de référence
                     </p>
                     <p className="text-xs font-semibold text-foreground">{doc.reference_number}</p>
                   </div>
@@ -205,24 +204,24 @@ const DocumentDetail = () => {
                 {doc.decision_date && (
                   <div className="rounded-xl bg-card border border-border/20 p-3 space-y-1">
                     <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <Calendar className="h-3 w-3" /> التاريخ
+                      <Calendar className="h-3 w-3" /> Date
                     </p>
                     <p className="text-xs font-semibold text-foreground">
-                      {new Date(doc.decision_date).toLocaleDateString('ar-MA', { year: 'numeric', month: 'long', day: 'numeric' })}
+                      {new Date(doc.decision_date).toLocaleDateString('fr-MA', { year: 'numeric', month: 'long', day: 'numeric' })}
                     </p>
                   </div>
                 )}
                 {doc.court_chamber && (
                   <div className="rounded-xl bg-card border border-border/20 p-3 space-y-1">
                     <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <Landmark className="h-3 w-3" /> الغرفة
+                      <Landmark className="h-3 w-3" /> Chambre
                     </p>
                     <p className="text-xs font-semibold text-foreground">{doc.court_chamber}</p>
                   </div>
                 )}
                 <div className="rounded-xl bg-card border border-border/20 p-3 space-y-1">
                   <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <FileText className="h-3 w-3" /> النوع
+                    <FileText className="h-3 w-3" /> Type
                   </p>
                   <p className="text-xs font-semibold text-foreground">{getDocTypeLabel(doc.doc_type)}</p>
                 </div>
@@ -233,19 +232,19 @@ const DocumentDetail = () => {
                 {(doc.local_pdf_path || doc.source) && (
                   <Button size="sm" className="rounded-full gap-2 text-xs" onClick={() => { setShowPdf(!showPdf); setPdfError(false); }}>
                     {showPdf ? <FileText className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-                    {showPdf ? 'عرض النص' : 'عرض PDF'}
+                    {showPdf ? 'Afficher le texte' : 'Afficher le PDF'}
                   </Button>
                 )}
                 {getPdfUrl() && (
                   <a href={getPdfUrl()!} target="_blank" rel="noopener noreferrer" download>
                     <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs">
-                      <Download className="h-3.5 w-3.5" /> تحميل PDF
+                      <Download className="h-3.5 w-3.5" /> Télécharger PDF
                     </Button>
                   </a>
                 )}
                 <Button variant="outline" size="sm" className="rounded-full gap-2 text-xs" onClick={handleCopy}>
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copied ? 'تم النسخ' : 'نسخ المحتوى'}
+                  {copied ? 'Copié' : 'Copier le contenu'}
                 </Button>
               </div>
             </motion.div>
@@ -263,9 +262,9 @@ const DocumentDetail = () => {
                 pdfError ? (
                   <div className="text-center py-12 space-y-3 p-6">
                     <FileText className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                    <p className="text-sm text-muted-foreground">تعذر تحميل ملف PDF. قد يكون الرابط غير متاح حالياً.</p>
+                    <p className="text-sm text-muted-foreground">Impossible de charger le fichier PDF. Le lien est peut-être indisponible.</p>
                     <Button size="sm" variant="outline" className="rounded-full gap-2 mt-2" onClick={() => setShowPdf(false)}>
-                      <FileText className="h-3.5 w-3.5" /> عرض النص بدلاً من ذلك
+                      <FileText className="h-3.5 w-3.5" /> Afficher le texte à la place
                     </Button>
                   </div>
                 ) : (
@@ -310,10 +309,10 @@ const DocumentDetail = () => {
                   ) : (
                     <div className="text-center py-12 space-y-3">
                       <FileText className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                      <p className="text-sm text-muted-foreground">لا يتوفر محتوى نصي لهذه الوثيقة</p>
+                      <p className="text-sm text-muted-foreground">Aucun contenu textuel disponible pour ce document</p>
                       {doc.source && (
                         <Button size="sm" className="rounded-full gap-2 mt-2" onClick={() => { setShowPdf(true); setPdfError(false); }}>
-                          <Download className="h-3.5 w-3.5" /> محاولة عرض PDF
+                          <Download className="h-3.5 w-3.5" /> Essayer d'afficher le PDF
                         </Button>
                       )}
                     </div>
@@ -326,7 +325,7 @@ const DocumentDetail = () => {
             <div className="mt-8 flex justify-center">
               <Link to="/documents">
                 <Button variant="outline" className="rounded-full gap-2">
-                  <ArrowRight className="h-4 w-4" /> العودة لمركز الوثائق
+                  <ArrowLeft className="h-4 w-4" /> Retour au centre de documents
                 </Button>
               </Link>
             </div>
@@ -335,7 +334,7 @@ const DocumentDetail = () => {
 
         <footer className="border-t border-border/20 py-6">
           <div className="container mx-auto px-4 text-center">
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} Avocat Intelligent. Tous droits réservés.</p>
           </div>
         </footer>
       </div>

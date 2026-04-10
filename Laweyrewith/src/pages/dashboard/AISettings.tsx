@@ -68,10 +68,10 @@ export default function AISettings() {
         setStatus(data);
         setSelectedProvider(data.provider || 'gemini');
       } else if (resp.status === 403) {
-        toast.error('ليس لديك صلاحية الوصول لهذه الصفحة');
+        toast.error('Vous n\'avez pas accès à cette page');
       }
     } catch {
-      toast.error('فشل تحميل حالة الذكاء الاصطناعي');
+      toast.error('Échec du chargement du statut IA');
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export default function AISettings() {
   useEffect(() => { fetchStatus(); }, [fetchStatus]);
 
   const handleTestKey = async () => {
-    if (!newKey.trim()) { toast.error('يرجى إدخال مفتاح API أولاً'); return; }
+    if (!newKey.trim()) { toast.error('Veuillez d\'abord saisir une clé API'); return; }
     setTesting(true);
     setTestResult(null);
     try {
@@ -95,14 +95,14 @@ export default function AISettings() {
       if (result.valid) toast.success(result.message);
       else toast.error(result.message);
     } catch {
-      toast.error('فشل اختبار المفتاح');
+      toast.error('Échec du test de la clé');
     } finally {
       setTesting(false);
     }
   };
 
   const handleSaveKey = async () => {
-    if (!newKey.trim()) { toast.error('يرجى إدخال مفتاح API أولاً'); return; }
+    if (!newKey.trim()) { toast.error('Veuillez d\'abord saisir une clé API'); return; }
     setSaving(true);
     try {
       const token = getAuthToken();
@@ -118,17 +118,17 @@ export default function AISettings() {
         setTestResult(null);
         await fetchStatus();
       } else {
-        toast.error(result.error || 'فشل حفظ المفتاح');
+        toast.error(result.error || 'Échec de l\'enregistrement de la clé');
       }
     } catch {
-      toast.error('فشل حفظ المفتاح');
+      toast.error('Échec de l\'enregistrement de la clé');
     } finally {
       setSaving(false);
     }
   };
 
   const handleRemoveKey = async () => {
-    if (!confirm('هل تريد حذف مفتاح API؟ سيتوقف الذكاء الاصطناعي عن العمل.')) return;
+    if (!confirm('Voulez-vous supprimer la clé API ? L\'IA cessera de fonctionner.')) return;
     setRemoving(true);
     try {
       const token = getAuthToken();
@@ -142,7 +142,7 @@ export default function AISettings() {
         await fetchStatus();
       }
     } catch {
-      toast.error('فشل حذف المفتاح');
+      toast.error('Échec de la suppression de la clé');
     } finally {
       setRemoving(false);
     }
@@ -151,19 +151,19 @@ export default function AISettings() {
   const statusConfig = {
     connected: {
       icon: CheckCircle2,
-      label: 'متصل',
+      label: 'Connecté',
       color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30',
       badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400',
     },
     error: {
       icon: XCircle,
-      label: 'خطأ',
+      label: 'Erreur',
       color: 'bg-red-500/10 text-red-600 border-red-500/30',
       badgeColor: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
     },
     no_key: {
       icon: AlertTriangle,
-      label: 'غير مُعدّ',
+      label: 'Non configuré',
       color: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
       badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
     },
@@ -191,8 +191,8 @@ export default function AISettings() {
           <Brain className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-xl font-bold">إعدادات الذكاء الاصطناعي</h1>
-          <p className="text-sm text-muted-foreground">اختر مقدم الخدمة وأدخل مفتاح API الخاص بك</p>
+          <h1 className="text-xl font-bold">Paramètres IA</h1>
+          <p className="text-sm text-muted-foreground">Choisissez le fournisseur et entrez votre clé API</p>
         </div>
       </div>
 
@@ -201,7 +201,7 @@ export default function AISettings() {
                className={status.connectionStatus === 'no_key' ? 'border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/20' : ''}>
           <StatusIcon className="h-4 w-4" />
           <AlertTitle>
-            {status.connectionStatus === 'no_key' ? 'الذكاء الاصطناعي غير مُفعّل' : 'فشل الاتصال بالذكاء الاصطناعي'}
+            {status.connectionStatus === 'no_key' ? 'IA non activée' : 'Échec de la connexion IA'}
           </AlertTitle>
           <AlertDescription className="mt-1">
             {status.errorMessage}
@@ -215,13 +215,13 @@ export default function AISettings() {
             <div>
               <CardTitle className="text-base flex items-center gap-2">
                 <Server className="h-4 w-4" />
-                حالة الاتصال
+                État de la connexion
               </CardTitle>
-              <CardDescription>معلومات الاتصال بنموذج الذكاء الاصطناعي</CardDescription>
+              <CardDescription>Informations de connexion au modèle IA</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={fetchStatus} disabled={loading}>
-              <RefreshCw className={`h-3.5 w-3.5 ml-1.5 ${loading ? 'animate-spin' : ''}`} />
-              تحديث
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
+              Actualiser
             </Button>
           </div>
         </CardHeader>
@@ -233,7 +233,7 @@ export default function AISettings() {
                 status?.connectionStatus === 'error' ? 'text-red-500' : 'text-amber-500'
               }`} />
               <div>
-                <p className="text-xs text-muted-foreground">الحالة</p>
+                <p className="text-xs text-muted-foreground">Statut</p>
                 <Badge className={cs.badgeColor}>{cs.label}</Badge>
               </div>
             </div>
@@ -241,17 +241,17 @@ export default function AISettings() {
             <div className="flex items-center gap-3 p-3 rounded-lg border">
               <Shield className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">مقدم الخدمة</p>
-                <p className="text-sm font-medium">{status?.providerLabel || 'غير محدد'}</p>
+                <p className="text-xs text-muted-foreground">Fournisseur</p>
+                <p className="text-sm font-medium">{status?.providerLabel || 'Non défini'}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-3 p-3 rounded-lg border">
               <Key className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">مفتاح API</p>
+                <p className="text-xs text-muted-foreground">Clé API</p>
                 <p className="text-sm font-mono" dir="ltr">
-                  {status?.hasKey ? status.maskedKey : '— غير مُعيَّن —'}
+                  {status?.hasKey ? status.maskedKey : '— Non définie —'}
                 </p>
               </div>
             </div>
@@ -260,7 +260,7 @@ export default function AISettings() {
               <div className="flex items-center gap-3 p-3 rounded-lg border">
                 <Zap className="h-5 w-5 text-primary" />
                 <div>
-                  <p className="text-xs text-muted-foreground">النماذج</p>
+                  <p className="text-xs text-muted-foreground">Modèles</p>
                   <p className="text-sm">{status.chatModel} + {status.embeddingModel}</p>
                 </div>
               </div>
@@ -271,7 +271,7 @@ export default function AISettings() {
             <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
               <p className="text-sm text-red-700 dark:text-red-400 flex items-start gap-2">
                 <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                <span><strong>سبب الخطأ:</strong> {status.errorMessage}</span>
+                <span><strong>Cause de l'erreur :</strong> {status.errorMessage}</span>
               </p>
             </div>
           )}
@@ -282,15 +282,15 @@ export default function AISettings() {
         <CardHeader className="pb-4">
           <CardTitle className="text-base flex items-center gap-2">
             <Key className="h-4 w-4" />
-            {status?.hasKey ? 'تحديث إعدادات الذكاء الاصطناعي' : 'إعداد الذكاء الاصطناعي'}
+            {status?.hasKey ? 'Mettre à jour les paramètres IA' : 'Configurer l\'IA'}
           </CardTitle>
           <CardDescription>
-            اختر مقدم الخدمة وأدخل مفتاح API لتفعيل الاستشارة القانونية والبحث الدلالي وصياغة الوثائق
+            Choisissez le fournisseur et entrez la clé API pour activer la consultation juridique, la recherche sémantique et la rédaction de documents
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label>مقدم خدمة الذكاء الاصطناعي</Label>
+            <Label>Fournisseur de service IA</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(status?.availableProviders || [
                 { id: 'gemini', label: 'Google Gemini', chatModel: 'gemini-2.5-pro', embeddingModel: 'text-embedding-004' },
@@ -300,7 +300,7 @@ export default function AISettings() {
                   key={p.id}
                   type="button"
                   onClick={() => { setSelectedProvider(p.id); setTestResult(null); }}
-                  className={`p-4 rounded-lg border-2 text-right transition-all ${
+                  className={`p-4 rounded-lg border-2 text-left transition-all ${
                     selectedProvider === p.id
                       ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
                       : 'border-muted hover:border-primary/40'
@@ -313,8 +313,8 @@ export default function AISettings() {
                     <span className="font-semibold text-sm">{p.label}</span>
                   </div>
                   <div className="space-y-1 text-xs text-muted-foreground">
-                    <p>محادثة: <span className="font-mono text-foreground/80">{p.chatModel}</span></p>
-                    <p>تضمين: <span className="font-mono text-foreground/80">{p.embeddingModel}</span></p>
+                    <p>Chat : <span className="font-mono text-foreground/80">{p.chatModel}</span></p>
+                    <p>Embedding : <span className="font-mono text-foreground/80">{p.embeddingModel}</span></p>
                   </div>
                 </button>
               ))}
@@ -322,13 +322,13 @@ export default function AISettings() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="api-key">مفتاح API — {PROVIDER_HELP[selectedProvider]?.label || selectedProvider}</Label>
+            <Label htmlFor="api-key">Clé API — {PROVIDER_HELP[selectedProvider]?.label || selectedProvider}</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Input
                   id="api-key"
                   type={showKey ? 'text' : 'password'}
-                  placeholder={`أدخل المفتاح (${providerHelp.keyHint})`}
+                  placeholder={`Entrez la clé (${providerHelp.keyHint})`}
                   value={newKey}
                   onChange={(e) => { setNewKey(e.target.value); setTestResult(null); }}
                   dir="ltr"
@@ -344,7 +344,7 @@ export default function AISettings() {
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              احصل على مفتاح من{' '}
+              Obtenez une clé depuis{' '}
               <a href={providerHelp.url} target="_blank" rel="noopener noreferrer" className="text-primary underline hover:no-underline inline-flex items-center gap-0.5">
                 {providerHelp.label}
                 <ExternalLink className="h-3 w-3" />
@@ -370,19 +370,19 @@ export default function AISettings() {
 
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={handleTestKey} disabled={testing || !newKey.trim()}>
-              {testing ? <Loader2 className="h-4 w-4 ml-1.5 animate-spin" /> : <RefreshCw className="h-4 w-4 ml-1.5" />}
-              اختبار المفتاح
+              {testing ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-1.5" />}
+              Tester la clé
             </Button>
 
             <Button onClick={handleSaveKey} disabled={saving || !newKey.trim()}>
-              {saving ? <Loader2 className="h-4 w-4 ml-1.5 animate-spin" /> : <Key className="h-4 w-4 ml-1.5" />}
-              حفظ وتفعيل
+              {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Key className="h-4 w-4 mr-1.5" />}
+              Enregistrer et activer
             </Button>
 
             {status?.hasKey && (
-              <Button variant="destructive" size="sm" onClick={handleRemoveKey} disabled={removing} className="mr-auto">
-                {removing ? <Loader2 className="h-4 w-4 ml-1.5 animate-spin" /> : <Trash2 className="h-4 w-4 ml-1.5" />}
-                حذف المفتاح
+              <Button variant="destructive" size="sm" onClick={handleRemoveKey} disabled={removing} className="ml-auto">
+                {removing ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Trash2 className="h-4 w-4 mr-1.5" />}
+                Supprimer la clé
               </Button>
             )}
           </div>
@@ -393,19 +393,19 @@ export default function AISettings() {
         <CardHeader className="pb-4">
           <CardTitle className="text-base flex items-center gap-2">
             <Brain className="h-4 w-4" />
-            الخدمات المتأثرة
+            Services concernés
           </CardTitle>
           <CardDescription>
-            قائمة بالوظائف التي تعتمد على مفتاح API
+            Liste des fonctionnalités dépendant de la clé API
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
             {[
-              { name: 'الاستشارة القانونية بالذكاء الاصطناعي', path: '/ai-consultation', desc: 'محادثة مع مستشار قانوني ذكي' },
-              { name: 'البحث الدلالي في قرارات النقض', path: '/dashboard/ruling-search', desc: 'بحث متقدم باستخدام الفهم اللغوي' },
-              { name: 'صياغة الوثائق القانونية', path: '/dashboard/document-generator', desc: 'إنشاء مذكرات ووثائق بالذكاء الاصطناعي' },
-              { name: 'تحليل وتصنيف القرارات القضائية', path: '/dashboard/cassation', desc: 'معالجة وتحليل نصوص القرارات' },
+              { name: 'Consultation juridique IA', path: '/ai-consultation', desc: 'Conversation avec un assistant juridique intelligent' },
+              { name: 'Recherche sémantique des arrêts de cassation', path: '/dashboard/ruling-search', desc: 'Recherche avancée par compréhension linguistique' },
+              { name: 'Rédaction de documents juridiques', path: '/dashboard/document-generator', desc: 'Création de mémoires et documents par IA' },
+              { name: 'Analyse et classification des décisions judiciaires', path: '/dashboard/cassation', desc: 'Traitement et analyse des textes de décisions' },
             ].map((service) => (
               <div key={service.path} className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                 <div className={`h-2 w-2 rounded-full shrink-0 ${
@@ -416,7 +416,7 @@ export default function AISettings() {
                   <p className="text-xs text-muted-foreground">{service.desc}</p>
                 </div>
                 <Badge variant={status?.connectionStatus === 'connected' ? 'secondary' : 'destructive'} className="text-[10px] shrink-0">
-                  {status?.connectionStatus === 'connected' ? 'متاح' : 'معطّل'}
+                  {status?.connectionStatus === 'connected' ? 'Disponible' : 'Désactivé'}
                 </Badge>
               </div>
             ))}

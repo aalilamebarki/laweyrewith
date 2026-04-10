@@ -17,10 +17,10 @@ interface DocxPreviewProps {
   title?: string;
 }
 
-const EMPTY_PREVIEW_HTML = '<p class="docx-preview-state">الملف فارغ</p>';
-const ERROR_PREVIEW_HTML = '<p class="docx-preview-state">تعذر عرض معاينة هذا الملف</p>';
+const EMPTY_PREVIEW_HTML = '<p class="docx-preview-state">Le fichier est vide</p>';
+const ERROR_PREVIEW_HTML = '<p class="docx-preview-state">Impossible d\'afficher l\'aperçu de ce fichier</p>';
 
-const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = 'معاينة القالب' }, ref) => {
+const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = 'Aperçu du modèle' }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [previewReady, setPreviewReady] = useState(false);
@@ -123,7 +123,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
       {loading && (
         <div className="flex items-center justify-center gap-2 border-b border-dashed border-border/70 pb-3 text-sm text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          <span>جاري تحميل المعاينة...</span>
+          <span>Chargement de l'aperçu...</span>
         </div>
       )}
 
@@ -149,7 +149,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => { if (!open) clear(); }}>
-        <DrawerContent className="flex h-[92dvh] max-h-[92dvh] flex-col" dir="rtl">
+        <DrawerContent className="flex h-[92dvh] max-h-[92dvh] flex-col" dir="ltr">
           <DrawerHeader className="shrink-0 border-b px-4 py-3">
             <DrawerTitle>{headerContent}</DrawerTitle>
           </DrawerHeader>
@@ -161,7 +161,7 @@ const DocxPreview = forwardRef<DocxPreviewHandle, DocxPreviewProps>(({ title = '
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) clear(); }}>
-      <DialogContent className="flex h-[88dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0 md:max-w-5xl xl:max-w-6xl" dir="rtl">
+      <DialogContent className="flex h-[88dvh] w-[96vw] max-w-3xl flex-col gap-0 overflow-hidden p-0 md:max-w-5xl xl:max-w-6xl" dir="ltr">
         <DialogHeader className="shrink-0 border-b px-4 py-3">
           <DialogTitle>{headerContent}</DialogTitle>
         </DialogHeader>

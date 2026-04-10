@@ -1,6 +1,6 @@
 /**
- * بصمة التثبيت — تُنشأ مرة واحدة وتُخزَّن في قاعدة البيانات
- * تربط الترخيص بهذا السيرفر تحديداً
+ * Empreinte d'installation — créée une seule fois et stockée en base de données
+ * Lie la licence à ce serveur spécifiquement
  */
 import crypto from "crypto";
 import os from "os";
@@ -9,7 +9,7 @@ import { dbQuery } from "./neonDb.js";
 let _cachedFingerprint: string | null = null;
 let _cachedInstallId: string | null = null;
 
-/** الحصول على install_id من DB أو إنشاؤه */
+/** Obtenir l'install_id depuis la DB ou le créer */
 export async function getOrCreateInstallId(): Promise<string> {
   if (_cachedInstallId) return _cachedInstallId;
 
@@ -22,7 +22,7 @@ export async function getOrCreateInstallId(): Promise<string> {
     return _cachedInstallId!;
   }
 
-  // إنشاء install_id جديد
+  // Créer un nouvel install_id
   const newId = crypto.randomUUID();
   await dbQuery(
     `UPDATE site_settings SET install_id = $1 WHERE id = (SELECT id FROM site_settings LIMIT 1)`,
@@ -32,7 +32,7 @@ export async function getOrCreateInstallId(): Promise<string> {
   return newId;
 }
 
-/** بناء fingerprint من install_id + معلومات السيرفر */
+/** Construire le fingerprint à partir de l'install_id + infos serveur */
 export async function getFingerprint(): Promise<string> {
   if (_cachedFingerprint) return _cachedFingerprint;
 
@@ -51,7 +51,7 @@ export async function getFingerprint(): Promise<string> {
   return _cachedFingerprint;
 }
 
-/** هل تم إعداد النظام؟ */
+/** Le système est-il configuré ? */
 export async function isSystemSetup(): Promise<boolean> {
   try {
     const r = await dbQuery(
@@ -63,7 +63,7 @@ export async function isSystemSetup(): Promise<boolean> {
   }
 }
 
-/** تعيين النظام كمُهيَّأ */
+/** Marquer le système comme configuré */
 export async function markSetupComplete(): Promise<void> {
   _cachedFingerprint = null; // reset cache
   await dbQuery(

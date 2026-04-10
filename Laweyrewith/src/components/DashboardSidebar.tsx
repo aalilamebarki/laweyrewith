@@ -124,7 +124,7 @@ const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolea
           : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
       )}
     >
-      {isActive && <span className="absolute right-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />}
+      {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 bg-primary rounded-full" />}
       <item.icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground/70')} />
       <span className="flex-1 truncate">{t(item.label)}</span>
     </Link>
@@ -205,7 +205,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
             <Scale className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+          <span className="text-sm font-bold text-foreground">Outlook Genie</span>
         </Link>
         <div className="flex items-center gap-0.5">
           <ThemeToggle />
@@ -227,7 +227,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-foreground truncate">
-              {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'المستخدم'}
+              {user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Utilisateur'}
             </p>
             <p className="text-[11px] text-muted-foreground">
               {(role && roleLabel[role]?.[lang]) || role}
@@ -289,14 +289,14 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
 
   return (
     <>
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background border-b border-border/40 flex items-center px-4 gap-3" dir="rtl">
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-background border-b border-border/40 flex items-center px-4 gap-3" dir="ltr">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" data-testid="mobile-menu-btn">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="p-0 w-[272px] bg-background border-l border-border/40">
+          <SheetContent side="left" className="p-0 w-[272px] bg-background border-r border-border/40">
             <SidebarContent onNavigate={() => setOpen(false)} syncIndicator={syncIndicator} />
           </SheetContent>
         </Sheet>
@@ -305,14 +305,14 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center">
             <Scale className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
-          <span className="font-bold text-sm text-foreground">محاماة ذكية</span>
+          <span className="font-bold text-sm text-foreground">Outlook Genie</span>
         </Link>
 
         <div className="flex-1" />
 
         <Sheet open={searchOpen} onOpenChange={setSearchOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="بحث">
+            <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label="Rechercher">
               <Search className="h-4 w-4" />
             </Button>
           </SheetTrigger>
@@ -330,7 +330,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
         </div>
       </div>
 
-      <aside className="hidden lg:flex w-60 bg-background border-l border-border/30 flex-col h-screen sticky top-0 shrink-0">
+      <aside className="hidden lg:flex w-60 bg-background border-r border-border/30 flex-col h-screen sticky top-0 shrink-0">
         <SidebarContent syncIndicator={syncIndicator} />
       </aside>
 

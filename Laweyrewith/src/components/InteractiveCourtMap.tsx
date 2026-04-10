@@ -62,7 +62,7 @@ interface MapMarkerData {
   address: string;
   city: string;
   category: CourtCategory;
-  level: 'استئناف' | 'ابتدائية' | 'نقض';
+  level: 'appel' | 'première instance' | 'cassation';
   slug: string;
   parentLabel?: string;
   childCount?: number;
@@ -81,9 +81,9 @@ function buildMarkers(
     if (!q && !cityFilter) {
       markers.push({
         lat: 34.0181, lng: -6.8326,
-        label: 'محكمة النقض', address: 'شارع النخيل، حي الرياض، الرباط',
-        city: 'الرباط', category: 'civil', level: 'نقض',
-        slug: 'محكمة-النقض', portalLabel: 'النقض',
+        label: 'Cour de Cassation', address: 'Avenue Al Nakhil, Hay Riad, Rabat',
+        city: 'Rabat', category: 'civil', level: 'cassation',
+        slug: 'محكمة-النقض', portalLabel: 'Cassation',
       });
     }
   }
@@ -105,7 +105,7 @@ function buildMarkers(
       markers.push({
         lat: ac.lat, lng: ac.lng,
         label: ac.label, address: ac.address, city: acCity,
-        category: ac.category, level: 'استئناف',
+        category: ac.category, level: 'appel',
         slug: generateCourtSlug(ac.label),
         childCount: ac.primaryCourts.length,
         portalLabel: ac.portalLabel,
@@ -121,7 +121,7 @@ function buildMarkers(
       markers.push({
         lat: pc.lat, lng: pc.lng,
         label: pc.label, address: pc.address, city: pc.city,
-        category: ac.category, level: 'ابتدائية',
+        category: ac.category, level: 'première instance',
         slug: generateCourtSlug(pc.label),
         parentLabel: ac.label,
         portalLabel: pc.portalLabel,
@@ -153,7 +153,7 @@ function FitBounds({ markers }: { markers: MapMarkerData[] }) {
 }
 
 const categoryLabels: Record<CourtCategory, string> = {
-  civil: 'مدني', commercial: 'تجاري', administrative: 'إداري',
+  civil: 'Civil', commercial: 'Commercial', administrative: 'Administratif',
 };
 
 interface InteractiveCourtMapProps {
@@ -201,28 +201,28 @@ const InteractiveCourtMap = ({
               key={`${m.slug}-${i}`}
               position={[m.lat, m.lng]}
               icon={createCourtIcon(
-                m.level === 'نقض' ? CASSATION_COLOR : MARKER_COLORS[m.category],
-                m.level === 'نقض' ? 18 : m.level === 'استئناف' ? 14 : 10
+                m.level === 'cassation' ? CASSATION_COLOR : MARKER_COLORS[m.category],
+                m.level === 'cassation' ? 18 : m.level === 'appel' ? 14 : 10
               )}
             >
               <Popup maxWidth={320} minWidth={250}>
-                <div className="text-right" dir="rtl" style={{ fontFamily: 'inherit' }}>
+                <div className="text-left" dir="ltr" style={{ fontFamily: 'inherit' }}>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <h3 className="text-sm font-bold text-gray-900 leading-relaxed">{m.label}</h3>
                     <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full"
                       style={{
-                        background: m.level === 'نقض' ? '#fef2f2' : m.category === 'civil' ? '#eff6ff' : m.category === 'commercial' ? '#fffbeb' : '#ecfdf5',
-                        color: m.level === 'نقض' ? '#dc2626' : m.category === 'civil' ? '#2563eb' : m.category === 'commercial' ? '#d97706' : '#059669',
+                        background: m.level === 'cassation' ? '#fef2f2' : m.category === 'civil' ? '#eff6ff' : m.category === 'commercial' ? '#fffbeb' : '#ecfdf5',
+                        color: m.level === 'cassation' ? '#dc2626' : m.category === 'civil' ? '#2563eb' : m.category === 'commercial' ? '#d97706' : '#059669',
                       }}>
-                      {m.level === 'نقض' ? 'نقض' : categoryLabels[m.category]}
+                      {m.level === 'cassation' ? 'Cassation' : categoryLabels[m.category]}
                     </span>
                   </div>
                   <p className="text-xs text-gray-600 mb-1">{m.address}</p>
                   {m.parentLabel && (
-                    <p className="text-[11px] text-gray-500 mb-2">تابعة لـ: {m.parentLabel}</p>
+                    <p className="text-[11px] text-gray-500 mb-2">Rattaché à : {m.parentLabel}</p>
                   )}
                   {m.childCount !== undefined && (
-                    <p className="text-[11px] text-gray-500 mb-2">{m.childCount} محكمة ابتدائية تابعة</p>
+                    <p className="text-[11px] text-gray-500 mb-2">{m.childCount} tribunal(aux) de première instance rattaché(s)</p>
                   )}
                   <div className="flex items-center gap-2 mt-3 flex-wrap">
                     <DirectionsButton
@@ -235,7 +235,7 @@ const InteractiveCourtMap = ({
                       className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      التفاصيل
+                      Détails
                     </Link>
                   </div>
                 </div>

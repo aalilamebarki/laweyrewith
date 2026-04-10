@@ -9,8 +9,8 @@ import {
 import { Globe } from 'lucide-react';
 
 const LANGS: { code: Language; label: string; flag: string }[] = [
-  { code: 'ar', label: 'العربية', flag: '🇲🇦' },
   { code: 'fr', label: 'Français', flag: '🇫🇷' },
+  { code: 'ar', label: 'العربية', flag: '🇲🇦' },
 ];
 
 export default function LanguageSwitcher() {

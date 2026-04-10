@@ -13,7 +13,7 @@ const ALLOWED_INVITE_ROLES = ["partner", "clerk", "content_writer", "trainee", "
 router.post("/login", async (req: Request, res: Response) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    return res.status(400).json({ error: "البريد الإلكتروني وكلمة المرور مطلوبان" });
+    return res.status(400).json({ error: "L'email et le mot de passe sont requis" });
   }
 
   try {
@@ -23,12 +23,12 @@ router.post("/login", async (req: Request, res: Response) => {
     );
 
     if (!user) {
-      return res.status(401).json({ error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" });
+      return res.status(401).json({ error: "Email ou mot de passe incorrect" });
     }
 
     const valid = await bcrypt.compare(password, user.hashed_password);
     if (!valid) {
-      return res.status(401).json({ error: "البريد الإلكتروني أو كلمة المرور غير صحيحة" });
+      return res.status(401).json({ error: "Email ou mot de passe incorrect" });
     }
 
     const token = signToken({ userId: user.id, email: user.email });
@@ -38,7 +38,7 @@ router.post("/login", async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     console.error("[auth/login]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -46,7 +46,7 @@ router.post("/login", async (req: Request, res: Response) => {
 router.post("/register", async (req: Request, res: Response) => {
   const { email, password, fullName } = req.body;
   if (!email || !password) {
-    return res.status(400).json({ error: "البريد الإلكتروني وكلمة المرور مطلوبان" });
+    return res.status(400).json({ error: "L'email et le mot de passe sont requis" });
   }
 
   try {
@@ -55,7 +55,7 @@ router.post("/register", async (req: Request, res: Response) => {
       [email.toLowerCase().trim()]
     );
     if (existing) {
-      return res.status(409).json({ error: "البريد الإلكتروني مستخدم بالفعل" });
+      return res.status(409).json({ error: "Cet email est déjà utilisé" });
     }
 
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
@@ -66,7 +66,7 @@ router.post("/register", async (req: Request, res: Response) => {
     });
 
     if (!user) {
-      return res.status(500).json({ error: "فشل إنشاء الحساب" });
+      return res.status(500).json({ error: "Échec de la création du compte" });
     }
 
     await dbInsert("profiles", {
@@ -82,7 +82,7 @@ router.post("/register", async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     console.error("[auth/register]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -95,7 +95,7 @@ router.post("/logout", (_req: Request, res: Response) => {
 router.post("/forgot-password", async (req: Request, res: Response) => {
   const { email } = req.body;
   if (!email) {
-    return res.status(400).json({ error: "البريد الإلكتروني مطلوب" });
+    return res.status(400).json({ error: "L'email est requis" });
   }
 
   try {
@@ -112,16 +112,16 @@ router.post("/forgot-password", async (req: Request, res: Response) => {
         { id: user.id },
         { reset_token: resetToken, reset_token_expires: expires }
       );
-      console.log(`[auth] رمز إعادة التعيين لـ ${email}: ${resetToken}`);
+      console.log(`[auth] Token de réinitialisation pour ${email} : ${resetToken}`);
     }
 
     return res.json({
       success: true,
-      message: "إذا كان البريد الإلكتروني مسجلاً، ستتلقى رسالة إعادة تعيين كلمة المرور",
+      message: "Si cet email est enregistré, vous recevrez un message de réinitialisation du mot de passe",
     });
   } catch (err: any) {
     console.error("[auth/forgot-password]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -129,7 +129,7 @@ router.post("/forgot-password", async (req: Request, res: Response) => {
 router.post("/reset-password", async (req: Request, res: Response) => {
   const { token, password } = req.body;
   if (!token || !password) {
-    return res.status(400).json({ error: "الرمز وكلمة المرور مطلوبان" });
+    return res.status(400).json({ error: "Le token et le mot de passe sont requis" });
   }
 
   try {
@@ -138,7 +138,7 @@ router.post("/reset-password", async (req: Request, res: Response) => {
       [token]
     );
     if (!user) {
-      return res.status(400).json({ error: "رمز غير صالح أو منتهي الصلاحية" });
+      return res.status(400).json({ error: "Token invalide ou expiré" });
     }
 
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
@@ -151,7 +151,7 @@ router.post("/reset-password", async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (err: any) {
     console.error("[auth/reset-password]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -159,22 +159,22 @@ router.post("/reset-password", async (req: Request, res: Response) => {
 router.post("/update-profile", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
   const token = authHeader.slice(7);
   try {
     const payload = verifyToken(token) as any;
-    if (!payload?.userId) return res.status(401).json({ error: "رمز غير صالح" });
+    if (!payload?.userId) return res.status(401).json({ error: "Token invalide" });
 
     const { full_name } = req.body;
-    if (!full_name) return res.status(400).json({ error: "الاسم مطلوب" });
+    if (!full_name) return res.status(400).json({ error: "Le nom est requis" });
 
     await dbUpdate("auth_users", { id: payload.userId }, { full_name });
 
-    return res.json({ success: true, message: "تم تحديث الملف الشخصي" });
+    return res.json({ success: true, message: "Profil mis à jour" });
   } catch (err: any) {
     console.error("[auth/update-profile]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي" });
+    return res.status(500).json({ error: "Erreur interne" });
   }
 });
 
@@ -182,17 +182,17 @@ router.post("/update-profile", async (req: Request, res: Response) => {
 router.post("/update-password", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const decoded = verifyToken(authHeader.slice(7));
   if (!decoded) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const { password } = req.body;
   if (!password) {
-    return res.status(400).json({ error: "كلمة المرور مطلوبة" });
+    return res.status(400).json({ error: "Le mot de passe est requis" });
   }
 
   try {
@@ -201,7 +201,7 @@ router.post("/update-password", async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (err: any) {
     console.error("[auth/update-password]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -209,22 +209,22 @@ router.post("/update-password", async (req: Request, res: Response) => {
 router.put("/update-profile", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
   const token = authHeader.slice(7);
   try {
     const payload = verifyToken(token) as any;
-    if (!payload?.userId) return res.status(401).json({ error: "رمز غير صالح" });
+    if (!payload?.userId) return res.status(401).json({ error: "Token invalide" });
 
     const { full_name } = req.body;
-    if (!full_name) return res.status(400).json({ error: "الاسم مطلوب" });
+    if (!full_name) return res.status(400).json({ error: "Le nom est requis" });
 
     await dbUpdate("auth_users", { id: payload.userId }, { full_name });
 
-    return res.json({ success: true, message: "تم تحديث الملف الشخصي" });
+    return res.json({ success: true, message: "Profil mis à jour" });
   } catch (err: any) {
     console.error("[auth/update-profile]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي" });
+    return res.status(500).json({ error: "Erreur interne" });
   }
 });
 
@@ -232,17 +232,17 @@ router.put("/update-profile", async (req: Request, res: Response) => {
 router.put("/update-password", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const decoded = verifyToken(authHeader.slice(7));
   if (!decoded) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const { password } = req.body;
   if (!password) {
-    return res.status(400).json({ error: "كلمة المرور مطلوبة" });
+    return res.status(400).json({ error: "Le mot de passe est requis" });
   }
 
   try {
@@ -251,7 +251,7 @@ router.put("/update-password", async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (err: any) {
     console.error("[auth/update-password]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -259,12 +259,12 @@ router.put("/update-password", async (req: Request, res: Response) => {
 router.get("/me", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const decoded = verifyToken(authHeader.slice(7));
   if (!decoded) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   try {
@@ -275,7 +275,7 @@ router.get("/me", async (req: Request, res: Response) => {
     return res.json(user || { id: decoded.userId, email: decoded.email });
   } catch (err: any) {
     console.error("[auth/me]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -283,12 +283,12 @@ router.get("/me", async (req: Request, res: Response) => {
 router.post("/invite", async (req: Request, res: Response) => {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith("Bearer ")) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   const decoded = verifyToken(authHeader.slice(7));
   if (!decoded) {
-    return res.status(401).json({ error: "غير مصرح" });
+    return res.status(401).json({ error: "Non autorisé" });
   }
 
   try {
@@ -297,7 +297,7 @@ router.post("/invite", async (req: Request, res: Response) => {
       [decoded.userId]
     );
     if (callerRole?.role !== "director") {
-      return res.status(403).json({ error: "فقط المدير يمكنه دعوة المستخدمين" });
+      return res.status(403).json({ error: "Seul le directeur peut inviter des utilisateurs" });
     }
 
     const callerProfile = await dbSelectOne<any>(
@@ -305,15 +305,15 @@ router.post("/invite", async (req: Request, res: Response) => {
       [decoded.userId]
     );
     if (!callerProfile?.office_id) {
-      return res.status(400).json({ error: "المستدعي ليس لديه مكتب محدد" });
+      return res.status(400).json({ error: "L'appelant n'a pas de cabinet défini" });
     }
 
     const { email, password, fullName, role } = req.body;
     if (!email || !password || !fullName || !role) {
-      return res.status(400).json({ error: "الحقول المطلوبة: email, password, fullName, role" });
+      return res.status(400).json({ error: "Champs requis : email, password, fullName, role" });
     }
     if (!ALLOWED_INVITE_ROLES.includes(role)) {
-      return res.status(400).json({ error: `دور غير صالح. المسموح به: ${ALLOWED_INVITE_ROLES.join(", ")}` });
+      return res.status(400).json({ error: `Rôle invalide. Autorisés : ${ALLOWED_INVITE_ROLES.join(", ")}` });
     }
 
     const existing = await dbSelectOne(
@@ -321,7 +321,7 @@ router.post("/invite", async (req: Request, res: Response) => {
       [email.toLowerCase().trim()]
     );
     if (existing) {
-      return res.status(409).json({ error: "البريد الإلكتروني مستخدم بالفعل" });
+      return res.status(409).json({ error: "Cet email est déjà utilisé" });
     }
 
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
@@ -332,7 +332,7 @@ router.post("/invite", async (req: Request, res: Response) => {
     });
 
     if (!newUser) {
-      return res.status(500).json({ error: "فشل إنشاء المستخدم" });
+      return res.status(500).json({ error: "Échec de la création de l'utilisateur" });
     }
 
     await dbUpsert("profiles", {
@@ -350,7 +350,7 @@ router.post("/invite", async (req: Request, res: Response) => {
     return res.json({ success: true, userId: newUser.id, email, role });
   } catch (err: any) {
     console.error("[auth/invite]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 
@@ -366,7 +366,7 @@ router.post("/admin-create-user", async (req: Request, res: Response) => {
 
   const { email, password, fullName, userId } = req.body;
   if (!email || !password) {
-    return res.status(400).json({ error: "البريد الإلكتروني وكلمة المرور مطلوبان" });
+    return res.status(400).json({ error: "L'email et le mot de passe sont requis" });
   }
 
   try {
@@ -387,7 +387,7 @@ router.post("/admin-create-user", async (req: Request, res: Response) => {
     return res.json({ success: true, userId: newUser.id, token });
   } catch (err: any) {
     console.error("[auth/admin-create-user]", err.message);
-    return res.status(500).json({ error: "خطأ داخلي في الخادم" });
+    return res.status(500).json({ error: "Erreur interne du serveur" });
   }
 });
 

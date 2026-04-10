@@ -92,7 +92,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
   const parseResult = feeStatementBodySchema.safeParse(req.body);
   if (!parseResult.success) {
     const issues = parseResult.error.issues.map(i => `${i.path.join('.')}: ${i.message}`);
-    res.status(400).json({ error: 'بيانات غير صالحة', details: issues });
+    res.status(400).json({ error: 'Données invalides', details: issues });
     return;
   }
 
@@ -109,7 +109,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
 
       const updated = await dbUpdate("fee_statements", { id: stmtId, user_id: userId }, body.feeStatement as any);
       if (updated.length === 0) {
-        res.status(403).json({ error: 'غير مصرح بتعديل هذا البيان' });
+        res.status(403).json({ error: 'Non autorisé à modifier ce relevé' });
         return;
       }
       await dbDelete("fee_statement_cases", { fee_statement_id: stmtId });
@@ -157,7 +157,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     res.json({ stmtId, signatureUuid, statementNumber });
   } catch (err: unknown) {
     console.error('[fee-statement-save]', err);
-    res.status(500).json({ error: 'خطأ في الخادم' });
+    res.status(500).json({ error: 'Erreur du serveur' });
   }
 });
 

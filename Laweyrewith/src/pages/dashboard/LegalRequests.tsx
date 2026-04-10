@@ -51,9 +51,9 @@ function mapApiCase(c: ApiCase): CaseSummary {
   };
 }
 
-function formatDateAr(iso: string) {
+function formatDateFr(iso: string) {
   try {
-    return new Date(iso).toLocaleString("ar-MA", {
+    return new Date(iso).toLocaleString("fr-FR", {
       timeZone: "Africa/Casablanca",
       day: "2-digit", month: "2-digit", year: "numeric",
       hour: "2-digit", minute: "2-digit",
@@ -136,18 +136,18 @@ export default function LegalRequests() {
       });
       if (!res.ok) {
         const json = await res.json().catch(() => null);
-        throw new Error(json?.error || "فشل تصدير الملف");
+        throw new Error(json?.error || "Échec de l'export");
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "سجل-الطلبات.xlsx";
+      a.download = "registre-requetes.xlsx";
       a.click();
       URL.revokeObjectURL(url);
-      toast({ title: "تم التصدير", description: "تم تنزيل سجل الطلبات بصيغة Excel" });
+      toast({ title: "Export réussi", description: "Le registre des requêtes a été téléchargé au format Excel" });
     } catch (err: any) {
-      toast({ variant: "destructive", title: "خطأ في التصدير", description: err.message });
+      toast({ variant: "destructive", title: "Erreur d'export", description: err.message });
     } finally {
       setExportingXlsx(false);
     }
@@ -160,7 +160,7 @@ export default function LegalRequests() {
           <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-center py-8 text-xs text-muted-foreground">لا توجد ملفات</p>
+        <p className="text-center py-8 text-xs text-muted-foreground">Aucun dossier</p>
       ) : (
         filtered.map((c) => (
           <button
@@ -168,13 +168,13 @@ export default function LegalRequests() {
             type="button"
             onClick={() => onSelect(c.id)}
             className={cn(
-              "w-full text-right px-3 py-2.5 rounded-lg transition-all duration-150 flex items-center gap-2.5",
+              "w-full text-left px-3 py-2.5 rounded-lg transition-all duration-150 flex items-center gap-2.5",
               selectedCaseId === c.id ? "bg-primary/10 text-primary" : "hover:bg-muted/60 text-foreground"
             )}
           >
             <Gavel className={cn("h-3.5 w-3.5 shrink-0", selectedCaseId === c.id ? "text-primary" : "text-muted-foreground")} />
             <div className="min-w-0 flex-1 flex items-center gap-2">
-              <span className={cn("font-mono text-xs truncate case-number-rtl", selectedCaseId === c.id ? "font-bold" : "font-semibold")}>
+              <span className={cn("font-mono text-xs truncate case-number-ltr", selectedCaseId === c.id ? "font-bold" : "font-semibold")}>
                 {c.case_number}
               </span>
               {c.client_name && (
@@ -191,31 +191,29 @@ export default function LegalRequests() {
   );
 
   return (
-    <div dir="rtl">
-      {/* العنوان */}
+    <div dir="ltr">
       <div className="flex items-center gap-3 mb-5">
         <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
           <Send className="h-4 w-4 text-amber-500" />
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-foreground leading-tight">الطلبات القانونية</h1>
-          <p className="text-xs text-muted-foreground">إنشاء وتحميل الطلبات القضائية بصيغة Word أو PDF</p>
+          <h1 className="text-lg font-bold text-foreground leading-tight">Requêtes juridiques</h1>
+          <p className="text-xs text-muted-foreground">Créer et télécharger les requêtes judiciaires en format Word ou PDF</p>
         </div>
-        {/* زر تصدير Excel */}
         <Button
           variant="outline"
           size="sm"
           className="gap-2 shrink-0 border-green-600/30 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/30"
           onClick={handleExportXlsx}
           disabled={exportingXlsx || seals.length === 0}
-          title={seals.length === 0 ? "لا توجد طلبات مُنشأة بعد" : "تصدير سجل الطلبات بصيغة Excel"}
+          title={seals.length === 0 ? "Aucune requête créée" : "Exporter le registre des requêtes au format Excel"}
         >
           {exportingXlsx ? (
             <div className="h-3.5 w-3.5 rounded-full border-2 border-green-600 border-t-transparent animate-spin" />
           ) : (
             <FileSpreadsheet className="h-3.5 w-3.5" />
           )}
-          <span className="hidden sm:inline">تصدير Excel</span>
+          <span className="hidden sm:inline">Exporter Excel</span>
           {seals.length > 0 && (
             <Badge variant="secondary" className="h-4 px-1.5 text-[9px] bg-green-100 text-green-700 dark:bg-green-900/40">
               {seals.length}
@@ -224,18 +222,17 @@ export default function LegalRequests() {
         </Button>
       </div>
 
-      {/* منتقي الملف على الهاتف */}
       <div className="lg:hidden mb-4">
         <button
           type="button"
           onClick={() => setMobilePickerOpen(!mobilePickerOpen)}
-          className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-card text-right transition-colors hover:bg-muted/40"
+          className="w-full flex items-center gap-2.5 px-4 py-3 rounded-xl border border-border/60 bg-card text-left transition-colors hover:bg-muted/40"
         >
           <Gavel className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 text-sm truncate">
             {selectedCase
-              ? <span className="font-mono font-bold case-number-rtl">{selectedCase.case_number}</span>
-              : <span className="text-muted-foreground">اختر ملفاً...</span>}
+              ? <span className="font-mono font-bold case-number-ltr">{selectedCase.case_number}</span>
+              : <span className="text-muted-foreground">Choisir un dossier...</span>}
           </span>
           <ChevronDown className={cn("h-4 w-4 text-muted-foreground shrink-0 transition-transform", mobilePickerOpen && "rotate-180")} />
         </button>
@@ -244,12 +241,12 @@ export default function LegalRequests() {
           <div className="mt-1 rounded-xl border border-border/60 bg-card shadow-lg overflow-hidden">
             <div className="p-2.5 border-b border-border/60 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="بحث بالرقم أو الموكل..."
+                  placeholder="Rechercher par numéro ou client..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pr-8 h-8 text-sm"
+                  className="pl-8 h-8 text-sm"
                   autoFocus
                 />
               </div>
@@ -264,24 +261,22 @@ export default function LegalRequests() {
         )}
       </div>
 
-      {/* التخطيط الرئيسي */}
       <div className="flex gap-5 items-start">
 
-        {/* لوحة الملفات — مخفية على الهاتف */}
         <div className="hidden lg:flex w-64 shrink-0 flex-col rounded-xl border border-border/60 bg-card overflow-hidden sticky top-4">
           <div className="p-3 border-b border-border/60 shrink-0">
             <div className="flex items-center gap-2 mb-2.5">
               <Gavel className="h-3.5 w-3.5 text-primary" />
-              <span className="text-xs font-bold text-foreground">اختر الملف</span>
-              <Badge variant="secondary" className="h-4 px-1.5 text-[9px] mr-auto">{cases.length}</Badge>
+              <span className="text-xs font-bold text-foreground">Choisir le dossier</span>
+              <Badge variant="secondary" className="h-4 px-1.5 text-[9px] ml-auto">{cases.length}</Badge>
             </div>
             <div className="relative">
-              <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
               <Input
-                placeholder="بحث..."
+                placeholder="Rechercher..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pr-7 h-7 text-xs"
+                className="pl-7 h-7 text-xs"
               />
             </div>
           </div>
@@ -290,36 +285,33 @@ export default function LegalRequests() {
           </div>
         </div>
 
-        {/* منطقة الطلبات */}
         <div className="flex-1 min-w-0">
           {!selectedCaseId ? (
             <div className="space-y-5">
-              {/* بطاقة الترحيب */}
               <div className="rounded-xl border border-border/60 bg-card flex flex-col items-center justify-center py-10 gap-4 text-center px-6">
                 <div className="h-12 w-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
                   <FileText className="h-6 w-6 text-amber-500/60" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">
-                    {cases.length === 0 && !isLoading ? "لا توجد ملفات نشطة" : "اختر ملفاً لإنشاء الطلبات"}
+                    {cases.length === 0 && !isLoading ? "Aucun dossier actif" : "Choisissez un dossier pour créer les requêtes"}
                   </p>
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                    اختر ملفاً لعرض الطلبات المتاحة وتنزيلها بصيغة Word أو PDF مع بيانات الملف مُعبَّأة تلقائياً
+                    Sélectionnez un dossier pour afficher les requêtes disponibles et les télécharger en format Word ou PDF avec les données pré-remplies
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5 justify-center mt-1">
-                  {["سجل نيابة", "تبليغ حكم", "تنفيذ حكم", "تقييد احتياطي", "مهلة إضافية", "نسخة حكم"].map((label) => (
+                  {["Inscription au rôle", "Notification de jugement", "Exécution de jugement", "Inscription conservatoire", "Délai supplémentaire", "Copie de jugement"].map((label) => (
                     <Badge key={label} variant="secondary" className="text-[10px]">{label}</Badge>
                   ))}
                 </div>
               </div>
 
-              {/* سجل الطلبات المُنشأة */}
               <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-bold text-foreground">سجل الطلبات المُنشأة</span>
+                    <span className="text-sm font-bold text-foreground">Registre des requêtes créées</span>
                     {seals.length > 0 && (
                       <Badge variant="secondary" className="h-4 px-1.5 text-[9px]">{seals.length}</Badge>
                     )}
@@ -336,7 +328,7 @@ export default function LegalRequests() {
                     ) : (
                       <FileSpreadsheet className="h-3 w-3" />
                     )}
-                    تصدير Excel
+                    Exporter Excel
                   </Button>
                 </div>
 
@@ -347,27 +339,27 @@ export default function LegalRequests() {
                 ) : seals.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
                     <FileDown className="h-8 w-8 text-muted-foreground/30" />
-                    <p className="text-xs text-muted-foreground">لم يتم إنشاء أي طلبات بعد</p>
-                    <p className="text-[11px] text-muted-foreground/60">اختر ملفاً من القائمة لإنشاء طلبك الأول</p>
+                    <p className="text-xs text-muted-foreground">Aucune requête créée pour le moment</p>
+                    <p className="text-[11px] text-muted-foreground/60">Sélectionnez un dossier dans la liste pour créer votre première requête</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs" dir="rtl">
+                    <table className="w-full text-xs" dir="ltr">
                       <thead>
                         <tr className="border-b border-border/60 bg-muted/30">
-                          <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">رقم الملف</th>
-                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">نوع الطلب</th>
-                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">الموكل</th>
-                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">الصيغة</th>
-                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">ختم الأمان</th>
-                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">التاريخ</th>
+                          <th className="text-left px-4 py-2.5 font-semibold text-muted-foreground">N° de dossier</th>
+                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Type de requête</th>
+                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">Client</th>
+                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">Format</th>
+                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">Sceau de sécurité</th>
+                          <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground">Date</th>
                         </tr>
                       </thead>
                       <tbody>
                         {seals.map((seal) => (
                           <tr key={seal.id} className="border-b border-border/40 hover:bg-muted/20 transition-colors">
                             <td className="px-4 py-2.5">
-                              <span className="font-mono font-bold case-number-rtl text-foreground">{seal.case_number}</span>
+                              <span className="font-mono font-bold case-number-ltr text-foreground">{seal.case_number}</span>
                             </td>
                             <td className="px-3 py-2.5">
                               <span className="text-foreground">{seal.request_label}</span>
@@ -397,7 +389,7 @@ export default function LegalRequests() {
                               </div>
                             </td>
                             <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
-                              {formatDateAr(seal.created_at)}
+                              {formatDateFr(seal.created_at)}
                             </td>
                           </tr>
                         ))}
@@ -414,7 +406,7 @@ export default function LegalRequests() {
                   <Gavel className="h-4 w-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-sm font-bold text-foreground leading-none case-number-rtl">{selectedCase?.case_number}</p>
+                  <p className="font-mono text-sm font-bold text-foreground leading-none case-number-ltr">{selectedCase?.case_number}</p>
                   {selectedCase?.client_name && (
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{selectedCase.client_name}</p>
                   )}
@@ -424,7 +416,7 @@ export default function LegalRequests() {
                     <Badge variant="outline" className="text-[10px] hidden sm:flex">{selectedCase.court}</Badge>
                   )}
                   <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground lg:hidden" onClick={() => setMobilePickerOpen(true)}>
-                    تغيير
+                    Changer
                   </Button>
                   <Button
                     variant="ghost"
@@ -432,7 +424,7 @@ export default function LegalRequests() {
                     className="h-7 px-2 text-xs text-muted-foreground"
                     onClick={() => setSelectedCaseId(null)}
                   >
-                    السجل
+                    Registre
                   </Button>
                 </div>
               </div>

@@ -37,10 +37,10 @@ interface Props {
 const TOTAL_STEPS = 4;
 
 const STEP_META = [
-  { title: 'بيانات المكتب', description: 'أدخل المعلومات الأساسية لمكتبك', icon: Building2 },
-  { title: 'شعار المكتب', description: 'أضف رابط شعار المكتب لتظهر في المستندات', icon: ImageIcon },
-  { title: 'دعوة الفريق', description: 'ابدأ بتكوين فريق العمل', icon: Users },
-  { title: 'أول ملف', description: 'أنشئ أول ملف قضية', icon: Gavel },
+  { title: 'Informations du cabinet', description: 'Entrez les informations de base de votre cabinet', icon: Building2 },
+  { title: 'Logo du cabinet', description: 'Ajoutez le lien du logo pour qu\'il apparaisse sur les documents', icon: ImageIcon },
+  { title: 'Inviter l\'équipe', description: 'Commencez à constituer votre équipe de travail', icon: Users },
+  { title: 'Premier dossier', description: 'Créez votre premier dossier d\'affaire', icon: Gavel },
 ];
 
 function getStorageKey(userId: string) {
@@ -78,14 +78,14 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
 
   const saveStep1 = async (): Promise<boolean> => {
     if (!officeId) return true;
-    if (!officeName.trim()) { toast.error('يرجى إدخال اسم المكتب'); return false; }
+    if (!officeName.trim()) { toast.error('Veuillez entrer le nom du cabinet'); return false; }
     setSaving(true);
     try {
       await apiPut('/api/crud/offices/me', { name: officeName, phone: officePhone, address: officeAddress, email: officeEmail });
-      toast.success('تم حفظ بيانات المكتب');
+      toast.success('Informations du cabinet enregistrées');
       return true;
     } catch {
-      toast.error('حدث خطأ في الحفظ، حاول مجدداً');
+      toast.error('Une erreur est survenue lors de l\'enregistrement, veuillez réessayer');
       return false;
     } finally {
       setSaving(false);
@@ -97,10 +97,10 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
     setSaving(true);
     try {
       await apiPut('/api/crud/offices/me', { logo_url: officeLogo });
-      toast.success('تم حفظ الشعار');
+      toast.success('Logo enregistré');
       return true;
     } catch {
-      toast.error('حدث خطأ في الحفظ');
+      toast.error('Une erreur est survenue lors de l\'enregistrement');
       return false;
     } finally {
       setSaving(false);
@@ -139,7 +139,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleDismiss(); }}>
       <DialogContent
         className="max-w-lg w-full p-0 gap-0 overflow-hidden rounded-2xl"
-        dir="rtl"
+        dir="ltr"
       >
         {/* Header */}
         <DialogHeader className="px-6 pt-6 pb-0">
@@ -153,17 +153,17 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold leading-tight">
-                  {completed ? 'مرحباً بك في محاماة ذكية!' : STEP_META[step]?.title}
+                  {completed ? 'Bienvenue sur Avocats Intelligents !' : STEP_META[step]?.title}
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-0.5">
-                  {completed ? 'اكتملت جميع خطوات الإعداد بنجاح' : STEP_META[step]?.description}
+                  {completed ? 'Toutes les étapes de configuration sont terminées' : STEP_META[step]?.description}
                 </DialogDescription>
               </div>
             </div>
             <button
               onClick={handleDismiss}
               className="text-muted-foreground hover:text-foreground transition-colors shrink-0 mt-1"
-              aria-label="تخطي الإعداد"
+              aria-label="Passer la configuration"
             >
               <X className="h-4 w-4" />
             </button>
@@ -174,7 +174,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
             <div className="mt-4">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-[11px] text-muted-foreground">
-                  الخطوة {step + 1} من {TOTAL_STEPS}
+                  Étape {step + 1} de {TOTAL_STEPS}
                 </span>
                 <span className="text-[11px] text-muted-foreground">{progressPct}%</span>
               </div>
@@ -241,7 +241,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
               onClick={handleDismiss}
               className="text-xs text-muted-foreground"
             >
-              تخطي الإعداد الآن
+              Passer la configuration
             </Button>
             <div className="flex gap-2">
               {step > 0 && (
@@ -253,7 +253,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
                   className="gap-1.5"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  السابق
+                  Précédent
                 </Button>
               )}
               <Button
@@ -262,14 +262,14 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
                 disabled={saving}
                 className="gap-1.5"
               >
-                {saving ? 'جاري الحفظ...' : step === TOTAL_STEPS - 1 ? (
+                {saving ? 'Enregistrement...' : step === TOTAL_STEPS - 1 ? (
                   <>
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    إنهاء الإعداد
+                    Terminer la configuration
                   </>
                 ) : (
                   <>
-                    التالي
+                    Suivant
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}
@@ -293,16 +293,16 @@ const Step1 = ({ officeName, setOfficeName, officePhone, setOfficePhone, officeA
   <div className="space-y-3">
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="space-y-1.5">
-        <Label className="text-xs">اسم المكتب <span className="text-destructive">*</span></Label>
+        <Label className="text-xs">Nom du cabinet <span className="text-destructive">*</span></Label>
         <Input
-          placeholder="مكتب المحاماة"
+          placeholder="Cabinet d'avocats"
           value={officeName}
           onChange={e => setOfficeName(e.target.value)}
           className="h-8 text-sm"
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">رقم الهاتف</Label>
+        <Label className="text-xs">Numéro de téléphone</Label>
         <Input
           placeholder="+212..."
           dir="ltr"
@@ -313,18 +313,18 @@ const Step1 = ({ officeName, setOfficeName, officePhone, setOfficePhone, officeA
       </div>
     </div>
     <div className="space-y-1.5">
-      <Label className="text-xs">العنوان</Label>
+      <Label className="text-xs">Adresse</Label>
       <Input
-        placeholder="العنوان الكامل للمكتب"
+        placeholder="Adresse complète du cabinet"
         value={officeAddress}
         onChange={e => setOfficeAddress(e.target.value)}
         className="h-8 text-sm"
       />
     </div>
     <div className="space-y-1.5">
-      <Label className="text-xs">البريد الإلكتروني للمكتب</Label>
+      <Label className="text-xs">E-mail du cabinet</Label>
       <Input
-        placeholder="office@example.com"
+        placeholder="cabinet@exemple.com"
         dir="ltr"
         value={officeEmail}
         onChange={e => setOfficeEmail(e.target.value)}
@@ -342,23 +342,23 @@ interface Step2Props {
 const Step2 = ({ officeLogo, setOfficeLogo }: Step2Props) => (
   <div className="space-y-4">
     <div className="space-y-1.5">
-      <Label className="text-xs">رابط الشعار (URL)</Label>
+      <Label className="text-xs">Lien du logo (URL)</Label>
       <Input
-        placeholder="https://example.com/logo.png"
+        placeholder="https://exemple.com/logo.png"
         dir="ltr"
         value={officeLogo}
         onChange={e => setOfficeLogo(e.target.value)}
         className="h-8 text-sm"
       />
       <p className="text-[11px] text-muted-foreground">
-        يظهر الشعار في رأس المستندات والعقود المُولَّدة. يمكنك تخطي هذه الخطوة والإضافة لاحقاً من الإعدادات.
+        Le logo apparaîtra dans l'en-tête des documents et contrats générés. Vous pouvez passer cette étape et l'ajouter plus tard dans les paramètres.
       </p>
     </div>
     {officeLogo && (
       <div className="rounded-lg border bg-muted/30 p-3 flex items-center justify-center">
         <img
           src={officeLogo}
-          alt="معاينة الشعار"
+          alt="Aperçu du logo"
           className="max-h-20 max-w-full object-contain"
           onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }}
         />
@@ -367,7 +367,7 @@ const Step2 = ({ officeLogo, setOfficeLogo }: Step2Props) => (
     {!officeLogo && (
       <div className="rounded-lg border border-dashed bg-muted/20 p-6 flex flex-col items-center gap-2 text-center">
         <ImageIcon className="h-8 w-8 text-muted-foreground/40" />
-        <p className="text-xs text-muted-foreground">معاينة الشعار ستظهر هنا</p>
+        <p className="text-xs text-muted-foreground">L'aperçu du logo apparaîtra ici</p>
       </div>
     )}
   </div>
@@ -383,9 +383,9 @@ const Step3 = ({ onNavigate }: Step3Props) => (
           <Users className="h-4 w-4 text-blue-600" />
         </div>
         <div>
-          <p className="text-sm font-medium">أضف أعضاء الفريق</p>
+          <p className="text-sm font-medium">Ajoutez des membres à l'équipe</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            يمكنك دعوة المحامين والمساعدين والكتّاب من صفحة الفريق. لكل عضو دور محدد يحدد ما يمكنه رؤيته وتعديله.
+            Vous pouvez inviter des avocats, assistants et greffiers depuis la page équipe. Chaque membre a un rôle qui détermine ses droits d'accès.
           </p>
         </div>
       </div>
@@ -393,10 +393,10 @@ const Step3 = ({ onNavigate }: Step3Props) => (
 
     <div className="space-y-2">
       {[
-        { role: 'شريك', desc: 'صلاحيات واسعة للملفات والموكلين' },
-        { role: 'محامٍ/كاتب', desc: 'إدارة الملفات والجلسات' },
-        { role: 'محامٍ متدرب', desc: 'عرض الملفات المسنَدة إليه' },
-        { role: 'كاتب إجراءات', desc: 'متابعة المآل والجلسات' },
+        { role: 'Associé', desc: 'Accès étendu aux dossiers et clients' },
+        { role: 'Avocat/Greffier', desc: 'Gestion des dossiers et audiences' },
+        { role: 'Avocat stagiaire', desc: 'Consultation des dossiers assignés' },
+        { role: 'Greffier de procédures', desc: 'Suivi des procédures et audiences' },
       ].map(item => (
         <div key={item.role} className="flex items-center gap-3 text-sm">
           <div className="h-1.5 w-1.5 rounded-full bg-primary/60 shrink-0" />
@@ -414,7 +414,7 @@ const Step3 = ({ onNavigate }: Step3Props) => (
       className="gap-2 w-full"
     >
       <ExternalLink className="h-3.5 w-3.5" />
-      الانتقال إلى صفحة الفريق الآن
+      Aller à la page de l'équipe
     </Button>
   </div>
 );
@@ -429,9 +429,9 @@ const Step4 = ({ onNavigate }: Step4Props) => (
           <Gavel className="h-4 w-4 text-green-600" />
         </div>
         <div>
-          <p className="text-sm font-medium">ابدأ بإضافة أول ملف قضية</p>
+          <p className="text-sm font-medium">Commencez par ajouter votre premier dossier</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            أنشئ أول قضية في مكتبك وأضف بياناتها: رقم القضية، المحكمة، الطرف الأول والثاني، والمواعيد.
+            Créez votre premier dossier et ajoutez ses informations : numéro de dossier, tribunal, parties, et dates.
           </p>
         </div>
       </div>
@@ -439,10 +439,10 @@ const Step4 = ({ onNavigate }: Step4Props) => (
 
     <div className="space-y-2">
       {[
-        'رقم الملف ومحكمة الاختصاص',
-        'بيانات الموكل وطرف الخصومة',
-        'تاريخ أول جلسة',
-        'المستندات المرفقة',
+        'Numéro de dossier et tribunal compétent',
+        'Informations du client et de la partie adverse',
+        'Date de la première audience',
+        'Documents joints',
       ].map(item => (
         <div key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
           <CheckCircle2 className="h-3.5 w-3.5 text-green-500 shrink-0" />
@@ -458,7 +458,7 @@ const Step4 = ({ onNavigate }: Step4Props) => (
       className="gap-2 w-full"
     >
       <ExternalLink className="h-3.5 w-3.5" />
-      الانتقال إلى صفحة الملفات الآن
+      Aller à la page des dossiers
     </Button>
   </div>
 );
@@ -476,18 +476,18 @@ const CompletedStep = ({ onGoToCases, onFinish }: CompletedStepProps) => (
       </div>
     </div>
     <div className="space-y-2">
-      <p className="text-base font-semibold">مكتبك جاهز للعمل!</p>
+      <p className="text-base font-semibold">Votre cabinet est prêt !</p>
       <p className="text-sm text-muted-foreground">
-        اكتملت جميع خطوات الإعداد. يمكنك الآن البدء باستخدام النظام بالكامل.
+        Toutes les étapes de configuration sont terminées. Vous pouvez maintenant utiliser le système complet.
       </p>
     </div>
     <div className="flex flex-col sm:flex-row gap-2 justify-center">
       <Button onClick={onGoToCases} className="gap-2">
         <Gavel className="h-4 w-4" />
-        إنشاء أول ملف
+        Créer le premier dossier
       </Button>
       <Button variant="outline" onClick={onFinish}>
-        الذهاب للوحة التحكم
+        Aller au tableau de bord
       </Button>
     </div>
   </div>

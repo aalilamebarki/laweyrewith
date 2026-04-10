@@ -88,13 +88,13 @@ export async function runAutomation(ctx: AutomationContext): Promise<number> {
         });
 
         if (assignTo && task) {
-          const message = `مهمة تلقائية: "${title}"${ctx.caseTitle ? ` — ملف: ${ctx.caseTitle}` : ""}`;
+          const message = `Tâche automatique : "${title}"${ctx.caseTitle ? ` — Dossier : ${ctx.caseTitle}` : ""}`;
           await dispatchNotification({
             userId: assignTo,
             caseId: ctx.caseId,
             message,
             type: "case_status_update",
-            pushTitle: "⚡ مهمة تلقائية جديدة",
+            pushTitle: "⚡ Nouvelle tâche automatique",
             pushUrl: `/dashboard/tasks`,
             pushTag: `auto-task-${task.id}`,
           });

@@ -12,7 +12,7 @@ export function requireFeature(feature: string) {
       );
       if (r.rows.length === 0) {
         return res.status(403).json({
-          error: "لا يوجد ترخيص مفعّل",
+          error: "Aucune licence active",
           code: "NO_LICENSE",
         });
       }
@@ -25,14 +25,14 @@ export function requireFeature(feature: string) {
 
       if (!features.includes(feature)) {
         return res.status(403).json({
-          error: `ميزة "${feature}" غير متاحة في خطتك الحالية. يرجى الترقية للخطة الاحترافية أو المؤسسية.`,
+          error: `La fonctionnalité "${feature}" n'est pas disponible dans votre plan actuel. Veuillez passer au plan professionnel ou entreprise.`,
           code: "FEATURE_NOT_ALLOWED",
           feature,
         });
       }
       next();
     } catch {
-      return res.status(500).json({ error: "خطأ في التحقق من الترخيص" });
+      return res.status(500).json({ error: "Erreur lors de la vérification de la licence" });
     }
   };
 }

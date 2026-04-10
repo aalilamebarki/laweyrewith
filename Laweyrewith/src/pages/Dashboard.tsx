@@ -17,7 +17,7 @@ const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[40vh]">
     <div className="flex flex-col items-center gap-3">
       <div className="h-6 w-6 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      <p className="text-xs text-muted-foreground">جاري التحميل...</p>
+      <p className="text-xs text-muted-foreground">Chargement...</p>
     </div>
   </div>
 );
@@ -43,15 +43,15 @@ const DashboardInner = () => {
   return (
     <>
       <Helmet>
-        <title>{role === 'client' ? 'لوحة الموكل' : 'لوحة التحكم'} — محاماة ذكية</title>
+        <title>{role === 'client' ? 'Espace Client' : 'Tableau de bord'} — Outlook Genie</title>
       </Helmet>
 
-      <div className="min-h-screen bg-background flex" dir="rtl">
+      <div className="min-h-screen bg-background flex" dir="ltr">
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
         <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-muted/30">
 
-          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30" dir="rtl">
+          <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30" dir="ltr">
             <GlobalSearch />
           </div>
 

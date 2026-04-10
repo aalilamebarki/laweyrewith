@@ -75,7 +75,7 @@ router.get("/", requireAuth, checkAdminSecret, async (_req, res) => {
 /** POST /api/admin/licenses/generate — إنشاء كود جديد */
 router.post("/generate", requireAuth, checkAdminSecret, async (req, res) => {
   const {
-    holder_name = "عميل",
+    holder_name = "Client",
     plan = "professional",
     fingerprint = null,
     days_valid = 365,
@@ -128,7 +128,7 @@ router.patch("/:id/revoke", requireAuth, checkAdminSecret, async (req, res) => {
     `UPDATE license_keys SET status='revoked' WHERE id=$1 RETURNING id, key, holder_name`,
     [id]
   );
-  if (r.rows.length === 0) return res.status(404).json({ error: "الترخيص غير موجود" });
+  if (r.rows.length === 0) return res.status(404).json({ error: "Licence non trouvée" });
   res.json({ success: true, revoked: r.rows[0] });
 });
 
@@ -142,7 +142,7 @@ router.patch("/:id/renew", requireAuth, checkAdminSecret, async (req, res) => {
      WHERE id=$2 RETURNING id, key, holder_name, expires_at`,
     [exp, id]
   );
-  if (r.rows.length === 0) return res.status(404).json({ error: "الترخيص غير موجود" });
+  if (r.rows.length === 0) return res.status(404).json({ error: "Licence non trouvée" });
   res.json({ success: true, renewed: r.rows[0] });
 });
 

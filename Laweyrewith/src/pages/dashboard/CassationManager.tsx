@@ -42,13 +42,13 @@ interface Ruling {
 }
 
 const CHAMBER_LABELS: Record<string, string> = {
-  civil: "مدنية",
-  criminal: "جنائية",
-  commercial: "تجارية",
-  social: "اجتماعية",
-  administrative: "إدارية",
-  family: "أحوال شخصية",
-  "غير محدد": "غير محدد",
+  civil: "Civile",
+  criminal: "Pénale",
+  commercial: "Commerciale",
+  social: "Sociale",
+  administrative: "Administrative",
+  family: "Statut personnel",
+  "غير محدد": "Non définie",
 };
 
 const CHAMBER_COLORS: Record<string, string> = {
@@ -153,12 +153,12 @@ export default function CassationManager() {
       const res = await fetch("/api/cassation/test-connection", { method: "POST", headers });
       const data = await res.json();
       if (data.success) {
-        toast.success(`تم الاتصال بنجاح — ${data.title} — ${data.linksFound} رابط مكتشف`);
+        toast.success(`Connexion réussie — ${data.title} — ${data.linksFound} lien(s) découvert(s)`);
       } else {
-        toast.error(`فشل الاتصال: ${data.error}`);
+        toast.error(`Échec de connexion : ${data.error}`);
       }
     } catch (err: any) {
-      toast.error("خطأ في الاتصال");
+      toast.error("Erreur de connexion");
     } finally {
       setTesting(false);
     }
@@ -179,12 +179,12 @@ export default function CassationManager() {
       const data = await res.json();
       if (res.ok) {
         setScraping(true);
-        toast.success("تم بدء عملية الجلب");
+        toast.success("Collecte démarrée");
       } else {
-        toast.error(data.error || "فشل بدء الجلب");
+        toast.error(data.error || "Échec du démarrage de la collecte");
       }
     } catch (err: any) {
-      toast.error("خطأ في بدء الجلب");
+      toast.error("Erreur lors du démarrage de la collecte");
     }
   };
 
@@ -192,9 +192,9 @@ export default function CassationManager() {
     try {
       const headers = await authHeaders();
       await fetch("/api/cassation/stop", { method: "POST", headers });
-      toast.info("جاري إيقاف عملية الجلب...");
+      toast.info("Arrêt de la collecte en cours...");
     } catch {
-      toast.error("خطأ في الإيقاف");
+      toast.error("Erreur lors de l'arrêt");
     }
   };
 
@@ -208,13 +208,13 @@ export default function CassationManager() {
       const data = await res.json();
       if (res.ok) {
         setScraping(true);
-        toast.success(`تم بدء إعادة المحاولة — ${data.failedCount} قرار`);
+        toast.success(`Nouvelle tentative démarrée — ${data.failedCount} arrêt(s)`);
         fetchStats();
       } else {
-        toast.error(data.error || data.message || "فشل إعادة المحاولة");
+        toast.error(data.error || data.message || "Échec de la nouvelle tentative");
       }
     } catch {
-      toast.error("خطأ في إعادة المحاولة");
+      toast.error("Erreur lors de la nouvelle tentative");
     }
   };
 
@@ -233,12 +233,12 @@ export default function CassationManager() {
       const data = await res.json();
       if (res.ok) {
         setScraping(true);
-        toast.success("تم استئناف عملية الجلب");
+        toast.success("Reprise de la collecte");
       } else {
-        toast.error(data.error || "فشل الاستئناف");
+        toast.error(data.error || "Échec de la reprise");
       }
     } catch {
-      toast.error("خطأ في الاستئناف");
+      toast.error("Erreur lors de la reprise");
     }
   };
 
@@ -249,30 +249,30 @@ export default function CassationManager() {
       const data = await res.json();
       setSelectedRuling(data);
     } catch {
-      toast.error("خطأ في تحميل القرار");
+      toast.error("Erreur lors du chargement de l'arrêt");
     }
   };
 
   return (
-    <div className="space-y-6 p-6" dir="rtl">
+    <div className="space-y-6 p-6" dir="ltr">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Scale className="h-7 w-7 text-amber-600" />
-            قرارات محكمة النقض
+            Arrêts de la Cour de cassation
           </h1>
           <p className="text-muted-foreground mt-1">
-            جلب وإدارة قرارات محكمة النقض من juriscassation.cspj.ma
+            Collecte et gestion des arrêts de la Cour de cassation depuis juriscassation.cspj.ma
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleTestConnection} disabled={testing}>
-            {testing ? <Loader2 className="h-4 w-4 animate-spin ml-2" /> : <Wifi className="h-4 w-4 ml-2" />}
-            اختبار الاتصال
+            {testing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Wifi className="h-4 w-4 mr-2" />}
+            Tester la connexion
           </Button>
           <Button variant="outline" onClick={() => { fetchStats(); fetchRulings(); }}>
-            <RefreshCw className="h-4 w-4 ml-2" />
-            تحديث
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Actualiser
           </Button>
         </div>
       </div>
@@ -280,7 +280,7 @@ export default function CassationManager() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>إجمالي القرارات</CardDescription>
+            <CardDescription>Total des arrêts</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-blue-600">{stats?.total ?? 0}</div>
@@ -288,7 +288,7 @@ export default function CassationManager() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>قرارات OCR</CardDescription>
+            <CardDescription>Arrêts OCR</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-amber-600">{stats?.ocrCount ?? 0}</div>
@@ -296,7 +296,7 @@ export default function CassationManager() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>الغرف المغطاة</CardDescription>
+            <CardDescription>Chambres couvertes</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-green-600">
@@ -306,14 +306,14 @@ export default function CassationManager() {
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>حالة الجلب</CardDescription>
+            <CardDescription>État de la collecte</CardDescription>
           </CardHeader>
           <CardContent>
             <Badge variant={scraping ? "default" : "secondary"} className="text-sm">
               {scraping ? (
-                <><Loader2 className="h-3 w-3 animate-spin ml-1" /> قيد التشغيل</>
+                <><Loader2 className="h-3 w-3 animate-spin mr-1" /> En cours</>
               ) : (
-                <><CheckCircle className="h-3 w-3 ml-1" /> متوقف</>
+                <><CheckCircle className="h-3 w-3 mr-1" /> Arrêté</>
               )}
             </Badge>
           </CardContent>
@@ -325,21 +325,21 @@ export default function CassationManager() {
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center gap-2">
               <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
-              جاري الجلب...
+              Collecte en cours...
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between text-sm">
-              <span>تم جلب {progress.scraped} من {progress.totalFound}</span>
-              <span>فشل: {progress.failed} | OCR: {progress.ocrCount}</span>
+              <span>{progress.scraped} collecté(s) sur {progress.totalFound}</span>
+              <span>Échecs : {progress.failed} | OCR : {progress.ocrCount}</span>
             </div>
             <Progress
               value={progress.totalFound > 0 ? (progress.scraped / progress.totalFound) * 100 : 0}
               className="h-2"
             />
             <Button variant="destructive" size="sm" onClick={handleStopScraping}>
-              <Square className="h-4 w-4 ml-2" />
-              إيقاف الجلب
+              <Square className="h-4 w-4 mr-2" />
+              Arrêter la collecte
             </Button>
           </CardContent>
         </Card>
@@ -348,33 +348,33 @@ export default function CassationManager() {
       <Tabs defaultValue="rulings" className="space-y-4">
         <TabsList>
           <TabsTrigger value="rulings">
-            <FileText className="h-4 w-4 ml-2" />
-            القرارات
+            <FileText className="h-4 w-4 mr-2" />
+            Arrêts
           </TabsTrigger>
           <TabsTrigger value="scrape">
-            <Download className="h-4 w-4 ml-2" />
-            الجلب
+            <Download className="h-4 w-4 mr-2" />
+            Collecte
           </TabsTrigger>
           <TabsTrigger value="stats">
-            <BarChart3 className="h-4 w-4 ml-2" />
-            الإحصائيات
+            <BarChart3 className="h-4 w-4 mr-2" />
+            Statistiques
           </TabsTrigger>
           <TabsTrigger value="jobs">
-            <Clock className="h-4 w-4 ml-2" />
-            سجل العمليات
+            <Clock className="h-4 w-4 mr-2" />
+            Historique des opérations
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="rulings" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>البحث والفلترة</CardTitle>
+              <CardTitle>Recherche et filtrage</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-3">
                 <div className="flex-1 min-w-[200px]">
                   <Input
-                    placeholder="بحث في القرارات..."
+                    placeholder="Rechercher dans les arrêts..."
                     value={search}
                     onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     className="w-full"
@@ -382,21 +382,21 @@ export default function CassationManager() {
                 </div>
                 <Select value={chamberFilter} onValueChange={(v) => { setChamberFilter(v === "all" ? "" : v); setPage(1); }}>
                   <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="الغرفة" />
+                    <SelectValue placeholder="Chambre" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">جميع الغرف</SelectItem>
-                    <SelectItem value="civil">مدنية</SelectItem>
-                    <SelectItem value="criminal">جنائية</SelectItem>
-                    <SelectItem value="commercial">تجارية</SelectItem>
-                    <SelectItem value="social">اجتماعية</SelectItem>
-                    <SelectItem value="administrative">إدارية</SelectItem>
-                    <SelectItem value="family">أحوال شخصية</SelectItem>
+                    <SelectItem value="all">Toutes les chambres</SelectItem>
+                    <SelectItem value="civil">Civile</SelectItem>
+                    <SelectItem value="criminal">Pénale</SelectItem>
+                    <SelectItem value="commercial">Commerciale</SelectItem>
+                    <SelectItem value="social">Sociale</SelectItem>
+                    <SelectItem value="administrative">Administrative</SelectItem>
+                    <SelectItem value="family">Statut personnel</SelectItem>
                   </SelectContent>
                 </Select>
                 <Input
                   type="number"
-                  placeholder="السنة"
+                  placeholder="Année"
                   value={yearFilter}
                   onChange={(e) => { setYearFilter(e.target.value); setPage(1); }}
                   className="w-[120px]"
@@ -416,8 +416,8 @@ export default function CassationManager() {
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
                 <Database className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg">لا توجد قرارات بعد</p>
-                <p className="text-sm mt-2">ابدأ عملية الجلب لتعبئة قاعدة البيانات</p>
+                <p className="text-lg">Aucun arrêt disponible</p>
+                <p className="text-sm mt-2">Démarrez une collecte pour alimenter la base de données</p>
               </CardContent>
             </Card>
           ) : (
@@ -430,7 +430,7 @@ export default function CassationManager() {
                         <div className="flex-1 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             {ruling.ruling_number && (
-                              <span className="font-semibold">قرار رقم {ruling.ruling_number}</span>
+                              <span className="font-semibold">Arrêt n° {ruling.ruling_number}</span>
                             )}
                             {ruling.chamber && (
                               <Badge className={CHAMBER_COLORS[ruling.chamber] || "bg-gray-100 text-gray-800"}>
@@ -450,8 +450,8 @@ export default function CassationManager() {
                             </p>
                           )}
                           <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                            {ruling.ruling_date && <span>التاريخ: {ruling.ruling_date}</span>}
-                            {ruling.file_number && <span>ملف: {ruling.file_number}</span>}
+                            {ruling.ruling_date && <span>Date : {ruling.ruling_date}</span>}
+                            {ruling.file_number && <span>Dossier : {ruling.file_number}</span>}
                           </div>
                         </div>
                         <div className="flex gap-1">
@@ -473,7 +473,7 @@ export default function CassationManager() {
                                   <FileText className="h-4 w-4" />
                                 </Button>
                               </TooltipTrigger>
-                              <TooltipContent>فتح PDF</TooltipContent>
+                              <TooltipContent>Ouvrir le PDF</TooltipContent>
                             </Tooltip>
                           )}
                         </div>
@@ -491,7 +491,7 @@ export default function CassationManager() {
                     disabled={page <= 1}
                     onClick={() => setPage((p) => p - 1)}
                   >
-                    السابق
+                    Précédent
                   </Button>
                   <span className="flex items-center text-sm text-muted-foreground">
                     {page} / {totalPages}
@@ -502,7 +502,7 @@ export default function CassationManager() {
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    التالي
+                    Suivant
                   </Button>
                 </div>
               )}
@@ -513,41 +513,41 @@ export default function CassationManager() {
         <TabsContent value="scrape" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>بدء عملية جلب جديدة</CardTitle>
+              <CardTitle>Démarrer une nouvelle collecte</CardTitle>
               <CardDescription>
-                جلب قرارات محكمة النقض من البوابة الرسمية
+                Collecter les arrêts de la Cour de cassation depuis le portail officiel
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="text-sm font-medium mb-1 block">الغرفة (اختياري)</label>
+                  <label className="text-sm font-medium mb-1 block">Chambre (optionnel)</label>
                   <Select value={chamberFilter} onValueChange={(v) => setChamberFilter(v === "all" ? "" : v)}>
                     <SelectTrigger>
-                      <SelectValue placeholder="جميع الغرف" />
+                      <SelectValue placeholder="Toutes les chambres" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">جميع الغرف</SelectItem>
-                      <SelectItem value="civil">مدنية</SelectItem>
-                      <SelectItem value="criminal">جنائية</SelectItem>
-                      <SelectItem value="commercial">تجارية</SelectItem>
-                      <SelectItem value="social">اجتماعية</SelectItem>
-                      <SelectItem value="administrative">إدارية</SelectItem>
-                      <SelectItem value="family">أحوال شخصية</SelectItem>
+                      <SelectItem value="all">Toutes les chambres</SelectItem>
+                      <SelectItem value="civil">Civile</SelectItem>
+                      <SelectItem value="criminal">Pénale</SelectItem>
+                      <SelectItem value="commercial">Commerciale</SelectItem>
+                      <SelectItem value="social">Sociale</SelectItem>
+                      <SelectItem value="administrative">Administrative</SelectItem>
+                      <SelectItem value="family">Statut personnel</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1 block">السنة (اختياري)</label>
+                  <label className="text-sm font-medium mb-1 block">Année (optionnel)</label>
                   <Input
                     type="number"
-                    placeholder="مثال: 2024"
+                    placeholder="Ex : 2024"
                     value={yearFilter}
                     onChange={(e) => setYearFilter(e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium mb-1 block">حجم الدفعة</label>
+                  <label className="text-sm font-medium mb-1 block">Taille du lot</label>
                   <Input
                     type="number"
                     value={batchSize}
@@ -560,14 +560,14 @@ export default function CassationManager() {
               <div className="flex gap-2">
                 <Button onClick={handleStartScraping} disabled={scraping}>
                   {scraping ? (
-                    <><Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري الجلب...</>
+                    <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Collecte en cours...</>
                   ) : (
-                    <><Play className="h-4 w-4 ml-2" /> بدء الجلب</>
+                    <><Play className="h-4 w-4 mr-2" /> Démarrer la collecte</>
                   )}
                 </Button>
                 {scraping && (
                   <Button variant="destructive" onClick={handleStopScraping}>
-                    <Square className="h-4 w-4 ml-2" /> إيقاف
+                    <Square className="h-4 w-4 mr-2" /> Arrêter
                   </Button>
                 )}
               </div>
@@ -576,14 +576,14 @@ export default function CassationManager() {
 
           <Card>
             <CardHeader>
-              <CardTitle>ملاحظات مهمة</CardTitle>
+              <CardTitle>Notes importantes</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>• الجلب يتم بطريقة هادئة مع فترات راحة عشوائية بين الطلبات</p>
-              <p>• الحد الأقصى لكل دفعة هو 100 قرار لتفادي الحظر</p>
-              <p>• يتم استخراج النصوص تلقائياً من ملفات PDF</p>
-              <p>• القرارات المسحوضة ضوئياً (صور) يتم تصنيفها كـ OCR</p>
-              <p>• يمكن إعادة محاولة جلب القرارات الفاشلة لاحقاً</p>
+              <p>• La collecte s'effectue progressivement avec des pauses aléatoires entre les requêtes</p>
+              <p>• Le maximum par lot est de 100 arrêts pour éviter le blocage</p>
+              <p>• Les textes sont extraits automatiquement des fichiers PDF</p>
+              <p>• Les arrêts numérisés (images) sont classés comme OCR</p>
+              <p>• Les arrêts en échec peuvent être retentés ultérieurement</p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -592,7 +592,7 @@ export default function CassationManager() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
-                <CardTitle>التوزيع حسب الغرفة</CardTitle>
+                <CardTitle>Répartition par chambre</CardTitle>
               </CardHeader>
               <CardContent>
                 {stats?.chamberStats && stats.chamberStats.length > 0 ? (
@@ -609,14 +609,14 @@ export default function CassationManager() {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-muted-foreground text-center py-4">لا توجد بيانات</p>
+                  <p className="text-muted-foreground text-center py-4">Aucune donnée</p>
                 )}
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>التوزيع حسب السنة</CardTitle>
+                <CardTitle>Répartition par année</CardTitle>
               </CardHeader>
               <CardContent>
                 {stats?.yearStats && stats.yearStats.length > 0 ? (
@@ -624,14 +624,14 @@ export default function CassationManager() {
                     <div className="space-y-2">
                       {stats.yearStats.map((item) => (
                         <div key={item.year} className="flex items-center justify-between">
-                          <span>{item.year || "غير محدد"}</span>
+                          <span>{item.year || "Non définie"}</span>
                           <Badge variant="secondary">{item.count}</Badge>
                         </div>
                       ))}
                     </div>
                   </ScrollArea>
                 ) : (
-                  <p className="text-muted-foreground text-center py-4">لا توجد بيانات</p>
+                  <p className="text-muted-foreground text-center py-4">Aucune donnée</p>
                 )}
               </CardContent>
             </Card>
@@ -641,7 +641,7 @@ export default function CassationManager() {
         <TabsContent value="jobs" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>سجل عمليات الجلب</CardTitle>
+              <CardTitle>Historique des opérations de collecte</CardTitle>
             </CardHeader>
             <CardContent>
               {stats?.recentJobs && stats.recentJobs.length > 0 ? (
@@ -659,38 +659,38 @@ export default function CassationManager() {
                             job.status === "failed" ? "destructive" :
                             job.status === "running" ? "default" : "secondary"
                           }>
-                            {job.status === "completed" ? "مكتمل" :
-                             job.status === "failed" ? "فشل" :
-                             job.status === "running" ? "قيد التشغيل" :
-                             job.status === "stopped" ? "متوقف" : job.status}
+                            {job.status === "completed" ? "Terminé" :
+                             job.status === "failed" ? "Échoué" :
+                             job.status === "running" ? "En cours" :
+                             job.status === "stopped" ? "Arrêté" : job.status}
                           </Badge>
                         </div>
                         <span className="text-xs text-muted-foreground">
-                          {job.created_at ? new Date(job.created_at).toLocaleString("ar-MA") : ""}
+                          {job.created_at ? new Date(job.created_at).toLocaleString("fr-FR") : ""}
                         </span>
                       </div>
                       <div className="grid grid-cols-4 gap-2 text-sm">
                         <div>
-                          <span className="text-muted-foreground">مكتشف: </span>
+                          <span className="text-muted-foreground">Découverts : </span>
                           <span className="font-medium">{job.total_found ?? 0}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">مجلوب: </span>
+                          <span className="text-muted-foreground">Collectés : </span>
                           <span className="font-medium text-green-600">{job.total_scraped ?? 0}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">فشل: </span>
+                          <span className="text-muted-foreground">Échecs : </span>
                           <span className="font-medium text-red-600">{job.total_failed ?? 0}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground">OCR: </span>
+                          <span className="text-muted-foreground">OCR : </span>
                           <span className="font-medium text-amber-600">{job.total_ocr ?? 0}</span>
                         </div>
                       </div>
                       {job.chamber && (
                         <div className="text-xs text-muted-foreground">
-                          الغرفة: {CHAMBER_LABELS[job.chamber] || job.chamber}
-                          {job.year ? ` | السنة: ${job.year}` : ""}
+                          Chambre : {CHAMBER_LABELS[job.chamber] || job.chamber}
+                          {job.year ? ` | Année : ${job.year}` : ""}
                         </div>
                       )}
                       {job.status !== "running" && (
@@ -702,8 +702,8 @@ export default function CassationManager() {
                               onClick={() => handleRetryJob(job.id)}
                               disabled={scraping}
                             >
-                              <RefreshCw className="h-3 w-3 ml-1" />
-                              إعادة المحاولة ({job.total_failed || job.error_log?.length || 0} فاشل)
+                              <RefreshCw className="h-3 w-3 mr-1" />
+                              Réessayer ({job.total_failed || job.error_log?.length || 0} en échec)
                             </Button>
                           )}
                           {(job.status === "stopped" || job.status === "failed") && (
@@ -713,8 +713,8 @@ export default function CassationManager() {
                               onClick={() => handleResumeJob(job.id)}
                               disabled={scraping}
                             >
-                              <Play className="h-3 w-3 ml-1" />
-                              استئناف من الصفحة {job.current_page || 1}
+                              <Play className="h-3 w-3 mr-1" />
+                              Reprendre depuis la page {job.current_page || 1}
                             </Button>
                           )}
                         </div>
@@ -723,7 +723,7 @@ export default function CassationManager() {
                   ))}
                 </div>
               ) : (
-                <p className="text-muted-foreground text-center py-8">لا توجد عمليات سابقة</p>
+                <p className="text-muted-foreground text-center py-8">Aucune opération précédente</p>
               )}
             </CardContent>
           </Card>
@@ -736,7 +736,7 @@ export default function CassationManager() {
             <CardHeader className="border-b">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">
-                  {selectedRuling.ruling_number ? `قرار رقم ${selectedRuling.ruling_number}` : "تفاصيل القرار"}
+                  {selectedRuling.ruling_number ? `Arrêt n° ${selectedRuling.ruling_number}` : "Détails de l'arrêt"}
                 </CardTitle>
                 <Button variant="ghost" size="sm" onClick={() => setSelectedRuling(null)}>×</Button>
               </div>
@@ -754,21 +754,21 @@ export default function CassationManager() {
               <CardContent className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   {selectedRuling.file_number && (
-                    <div><strong>رقم الملف:</strong> {selectedRuling.file_number}</div>
+                    <div><strong>N° de dossier :</strong> {selectedRuling.file_number}</div>
                   )}
                   {selectedRuling.ruling_date && (
-                    <div><strong>التاريخ:</strong> {selectedRuling.ruling_date}</div>
+                    <div><strong>Date :</strong> {selectedRuling.ruling_date}</div>
                   )}
                   {selectedRuling.legal_branch && (
-                    <div><strong>الفرع القانوني:</strong> {selectedRuling.legal_branch}</div>
+                    <div><strong>Branche juridique :</strong> {selectedRuling.legal_branch}</div>
                   )}
                   {selectedRuling.subject && (
-                    <div className="col-span-2"><strong>الموضوع:</strong> {selectedRuling.subject}</div>
+                    <div className="col-span-2"><strong>Objet :</strong> {selectedRuling.subject}</div>
                   )}
                 </div>
                 {selectedRuling.full_text && (
                   <div>
-                    <h4 className="font-semibold mb-2">النص الكامل</h4>
+                    <h4 className="font-semibold mb-2">Texte intégral</h4>
                     <div className="bg-muted/50 rounded-lg p-4 text-sm whitespace-pre-wrap leading-relaxed max-h-[400px] overflow-y-auto">
                       {selectedRuling.full_text}
                     </div>
@@ -776,8 +776,8 @@ export default function CassationManager() {
                 )}
                 {selectedRuling.pdf_url && (
                   <Button variant="outline" onClick={() => window.open(selectedRuling.pdf_url, "_blank")}>
-                    <FileText className="h-4 w-4 ml-2" />
-                    فتح PDF الأصلي
+                    <FileText className="h-4 w-4 mr-2" />
+                    Ouvrir le PDF original
                   </Button>
                 )}
               </CardContent>

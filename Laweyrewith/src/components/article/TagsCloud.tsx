@@ -1,11 +1,3 @@
-/**
- * TagsCloud.tsx
- * Semantic tags & entity navigation component.
- * Tags are rendered as navigable links (→ /blog?tag=X) to form an
- * internal linking network that benefits both SEO and GEO readability.
- * Supports external entity links (e.g. Wikipedia, official sites).
- */
-
 import { Link } from 'react-router-dom';
 import { Tag, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -24,7 +16,7 @@ interface TagsCloudProps {
   className?: string;
 }
 
-const TagsCloud = ({ tags = [], entities = [], title = 'الوسوم والكيانات', className = '' }: TagsCloudProps) => {
+const TagsCloud = ({ tags = [], entities = [], title = 'Tags et entités', className = '' }: TagsCloudProps) => {
   if (!tags.length && !entities.length) return null;
 
   const tagItems: TagItem[] = tags.map(t => ({
@@ -54,7 +46,7 @@ const TagsCloud = ({ tags = [], entities = [], title = 'الوسوم والكي�
       <div
         className="flex flex-wrap gap-1.5"
         role="list"
-        aria-label="قائمة الوسوم"
+        aria-label="Liste des tags"
       >
         {allItems.map((item, i) => {
           const isExternal = item.type === 'entity-external';
@@ -83,8 +75,8 @@ const TagsCloud = ({ tags = [], entities = [], title = 'الوسوم والكي�
                     target="_blank"
                     rel="noopener noreferrer"
                     className={className}
-                    title={`${item.label} — مصدر خارجي`}
-                    aria-label={`${item.label} (يفتح في نافذة جديدة)`}
+                    title={`${item.label} — source externe`}
+                    aria-label={`${item.label} (ouvre dans une nouvelle fenêtre)`}
                   >
                     {item.label}
                     <ExternalLink className="h-2.5 w-2.5 opacity-60" aria-hidden="true" />
@@ -94,7 +86,7 @@ const TagsCloud = ({ tags = [], entities = [], title = 'الوسوم والكي�
                     to={item.href}
                     className={className}
                     title={item.label}
-                    aria-label={`بحث عن ${item.label}`}
+                    aria-label={`Rechercher ${item.label}`}
                   >
                     {item.label}
                   </Link>

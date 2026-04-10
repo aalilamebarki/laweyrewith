@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { AlertCircle, ChevronLeft, Wallet, TrendingUp, Receipt } from 'lucide-react';
+import { AlertCircle, ChevronRight, Wallet, TrendingUp, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface InvoiceRow { amount: string; status: string; created_at: string }
@@ -17,7 +17,7 @@ interface FinancialData {
 }
 
 const formatAmount = (amount: number) =>
-  new Intl.NumberFormat('ar-MA', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
+  new Intl.NumberFormat('fr-FR', { style: 'decimal', minimumFractionDigits: 2 }).format(amount);
 
 const FinancialSummaryWidget = () => {
   const { user } = useAuth();
@@ -59,8 +59,8 @@ const FinancialSummaryWidget = () => {
   }> = [
     {
       icon: Wallet,
-      label: 'إيرادات الشهر',
-      value: isLoading ? null : `${formatAmount(data?.monthlyRevenue ?? 0)} د.م`,
+      label: 'Revenus du mois',
+      value: isLoading ? null : `${formatAmount(data?.monthlyRevenue ?? 0)} MAD`,
       iconCls: 'text-green-600 dark:text-green-400',
       bgCls: 'bg-green-50 dark:bg-green-950/50',
       borderCls: 'border-green-100 dark:border-green-900/50',
@@ -68,8 +68,8 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: AlertCircle,
-      label: 'غير محصّل',
-      value: isLoading ? null : `${formatAmount(data?.unpaidAmount ?? 0)} د.م`,
+      label: 'Non encaissé',
+      value: isLoading ? null : `${formatAmount(data?.unpaidAmount ?? 0)} MAD`,
       iconCls: (data?.unpaidAmount ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
       bgCls: (data?.unpaidAmount ?? 0) > 0 ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-muted/30',
       borderCls: (data?.unpaidAmount ?? 0) > 0 ? 'border-amber-100 dark:border-amber-900/50' : 'border-border',
@@ -77,8 +77,8 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: TrendingUp,
-      label: 'فواتير معلّقة',
-      value: isLoading ? null : `${data?.pendingCount ?? 0} فاتورة`,
+      label: 'Factures en attente',
+      value: isLoading ? null : `${data?.pendingCount ?? 0} facture(s)`,
       iconCls: (data?.pendingCount ?? 0) > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
       bgCls: (data?.pendingCount ?? 0) > 0 ? 'bg-red-50 dark:bg-red-950/50' : 'bg-muted/30',
       borderCls: (data?.pendingCount ?? 0) > 0 ? 'border-red-100 dark:border-red-900/50' : 'border-border',
@@ -93,7 +93,7 @@ const FinancialSummaryWidget = () => {
           <div className="h-5 w-5 rounded-md bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
             <Receipt className="h-3 w-3 text-green-600 dark:text-green-400" />
           </div>
-          الملخص المالي
+          Résumé financier
         </CardTitle>
         <Button
           variant="ghost"
@@ -101,7 +101,7 @@ const FinancialSummaryWidget = () => {
           className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground"
           onClick={() => navigate('/dashboard/billing')}
         >
-          عرض التفاصيل <ChevronLeft className="h-3 w-3" />
+          Voir les détails <ChevronRight className="h-3 w-3" />
         </Button>
       </CardHeader>
       <CardContent className="px-5 pb-4">
@@ -110,7 +110,7 @@ const FinancialSummaryWidget = () => {
             <button
               key={i}
               className={cn(
-                'text-right p-3 rounded-xl border transition-all hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer',
+                'text-left p-3 rounded-xl border transition-all hover:shadow-sm hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer',
                 card.bgCls, card.borderCls,
                 card.alert && 'ring-2 ring-amber-400/30',
               )}

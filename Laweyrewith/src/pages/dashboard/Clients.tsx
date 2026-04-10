@@ -42,18 +42,15 @@ const Clients = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Pagination & search state
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
-  // Debounce search — 300ms
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Reset to page 1 when search changes
   useEffect(() => { setPage(1); }, [debouncedSearch]);
 
   const { clients, totalCount, pageCount, loading, refetch } = useClientsPaginated({
@@ -62,7 +59,6 @@ const Clients = () => {
     search: debouncedSearch,
   });
 
-  // Separate query for case counts per client — only fetches client_id column (grouped client-side)
   const { data: caseCounts = {} } = useQuery<Record<string, number>>({
     queryKey: ['case_counts_by_client', user?.id],
     queryFn: async () => {
@@ -147,15 +143,15 @@ const Clients = () => {
 
   const handleSave = async () => {
     if (!form.full_name.trim()) {
-      toast.error('اسم الموكل مطلوب');
+      toast.error('Le nom du client est requis');
       return;
     }
     if (!form.phone.trim()) {
-      toast.error('رقم الهاتف مطلوب');
+      toast.error('Le numéro de téléphone est requis');
       return;
     }
     if (!form.address.trim()) {
-      toast.error('العنوان مطلوب');
+      toast.error("L'adresse est requise");
       return;
     }
     setSaving(true);
@@ -171,15 +167,15 @@ const Clients = () => {
       };
       if (editingClient) {
         await apiPut(`/api/crud/clients/${editingClient.id}`, payload);
-        toast.success('تم تحديث بيانات الموكل');
+        toast.success('Client mis à jour');
       } else {
         await apiPost('/api/crud/clients', payload);
-        toast.success('تمت إضافة الموكل بنجاح');
+        toast.success('Client ajouté avec succès');
       }
       setDialogOpen(false);
       refetch();
     } catch (err: unknown) {
-      toast.error((err as Error).message || 'حدث خطأ');
+      toast.error((err as Error).message || 'Une erreur est survenue');
     } finally {
       setSaving(false);
     }
@@ -189,12 +185,12 @@ const Clients = () => {
     if (!deletingClient) return;
     try {
       await apiDelete(`/api/crud/clients/${deletingClient.id}`);
-      toast.success('تم حذف الموكل');
+      toast.success('Client supprimé');
       setDeleteDialogOpen(false);
       setDeletingClient(null);
       refetch();
     } catch (err: unknown) {
-      toast.error((err as Error).message || 'حدث خطأ أثناء الحذف');
+      toast.error((err as Error).message || 'Erreur lors de la suppression');
     }
   };
 
@@ -206,28 +202,27 @@ const Clients = () => {
     <div className="space-y-4 md:space-y-5">
 
       <PageHeader
-        title="الموكلين"
-        subtitle={debouncedSearch ? `${totalCount} نتيجة` : `${totalCount} موكل`}
+        title="Clients"
+        subtitle={debouncedSearch ? `${totalCount} résultat(s)` : `${totalCount} client(s)`}
         icon={<Users className="h-4 w-4" />}
         actions={
           <Button size="sm" onClick={openNew} className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20">
-            <Plus className="h-3.5 w-3.5" /> موكل جديد
+            <Plus className="h-3.5 w-3.5" /> Nouveau client
           </Button>
         }
       />
 
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
-          placeholder="بحث باسم الموكل أو الهاتف أو البريد..."
+          placeholder="Rechercher par nom, téléphone ou e-mail..."
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          className="pr-9 h-9 text-sm"
+          className="pl-9 h-9 text-sm"
           data-testid="input-search-clients"
         />
       </div>
 
-      {/* Mobile: card view */}
       <div className="md:hidden space-y-2.5">
         {loading ? (
           <div className="space-y-2.5">
@@ -239,11 +234,11 @@ const Clients = () => {
               <Users className="h-6 w-6 text-muted-foreground/40" />
             </div>
             <div>
-              <p className="font-medium text-muted-foreground">لا يوجد موكلين</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">أضف أول موكل للبدء</p>
+              <p className="font-medium text-muted-foreground">Aucun client</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">Ajoutez votre premier client pour commencer</p>
             </div>
             <Button size="sm" variant="outline" onClick={openNew} className="gap-1.5 h-8 text-xs">
-              <Plus className="h-3.5 w-3.5" /> إضافة موكل
+              <Plus className="h-3.5 w-3.5" /> Ajouter un client
             </Button>
           </div>
         ) : (
@@ -258,7 +253,7 @@ const Clients = () => {
                     <p className="font-semibold text-foreground text-sm truncate">{c.full_name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
                       {c.phone && <span className="text-[11px] text-muted-foreground" dir="ltr">{c.phone}</span>}
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{caseCounts[c.id] || 0} ملف</Badge>
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{caseCounts[c.id] || 0} dossier(s)</Badge>
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0">
@@ -290,27 +285,26 @@ const Clients = () => {
         )}
       </div>
 
-      {/* Desktop: table view */}
       <Card className="hidden md:block">
         <CardContent className="p-0">
           <div className="overflow-x-auto touch-pan-x">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>الاسم</TableHead>
-                  <TableHead>البريد</TableHead>
-                  <TableHead>الهاتف</TableHead>
-                  <TableHead>رقم البطاقة</TableHead>
-                  <TableHead>الملفات</TableHead>
-                  <TableHead>التاريخ</TableHead>
-                  <TableHead className="w-28">إجراءات</TableHead>
+                  <TableHead>Nom</TableHead>
+                  <TableHead>E-mail</TableHead>
+                  <TableHead>Téléphone</TableHead>
+                  <TableHead>N° CIN</TableHead>
+                  <TableHead>Dossiers</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="w-28">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8">جاري التحميل...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-8">Chargement...</TableCell></TableRow>
                 ) : clients.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">لا يوجد موكلين</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Aucun client</TableCell></TableRow>
                 ) : (
                   clients.map((c) => (
                     <>
@@ -333,7 +327,7 @@ const Clients = () => {
                               size="icon"
                               className="h-8 w-8"
                               onClick={() => setExpandedClient(expandedClient === c.id ? null : c.id)}
-                              title="الحساب المالي"
+                              title="Compte financier"
                             >
                               <DollarSign className="h-4 w-4" />
                             </Button>
@@ -367,21 +361,20 @@ const Clients = () => {
         </CardContent>
       </Card>
 
-      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingClient ? 'تعديل بيانات الموكل' : 'إضافة موكل جديد'}</DialogTitle>
-            <DialogDescription>{editingClient ? 'قم بتعديل البيانات ثم اضغط حفظ' : 'أدخل بيانات الموكل الجديد'}</DialogDescription>
+            <DialogTitle>{editingClient ? 'Modifier le client' : 'Ajouter un nouveau client'}</DialogTitle>
+            <DialogDescription>{editingClient ? 'Modifiez les informations puis cliquez sur Enregistrer' : 'Saisissez les informations du nouveau client'}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>الاسم الكامل *</Label>
-              <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder="الاسم الكامل" />
+              <Label>Nom complet *</Label>
+              <Input value={form.full_name} onChange={e => updateField('full_name', e.target.value)} placeholder="Nom complet" />
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <Label>الاسم بالفرنسية (للوثائق الرسمية)</Label>
+                <Label>Nom en français (documents officiels)</Label>
                 {translating && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
               </div>
               <Input
@@ -390,50 +383,49 @@ const Clients = () => {
                   autoTranslatedRef.current = '';
                   updateField('full_name_fr', e.target.value);
                 }}
-                placeholder="Nom complet en français — يُملأ تلقائياً"
+                placeholder="Nom complet en français — rempli automatiquement"
                 dir="ltr"
               />
             </div>
             <div>
-              <Label>البريد الإلكتروني</Label>
+              <Label>E-mail</Label>
               <Input value={form.email} onChange={e => updateField('email', e.target.value)} placeholder="email@example.com" dir="ltr" />
             </div>
             <div>
-              <Label>الهاتف *</Label>
+              <Label>Téléphone *</Label>
               <Input value={form.phone} onChange={e => updateField('phone', e.target.value)} placeholder="06..." dir="ltr" />
             </div>
             <div>
-              <Label>رقم البطاقة الوطنية</Label>
-              <Input value={form.cin} onChange={e => updateField('cin', e.target.value)} placeholder="رقم البطاقة" dir="ltr" />
+              <Label>N° CIN</Label>
+              <Input value={form.cin} onChange={e => updateField('cin', e.target.value)} placeholder="N° de la carte nationale" dir="ltr" />
             </div>
             <div>
-              <Label>العنوان *</Label>
-              <Input value={form.address} onChange={e => updateField('address', e.target.value)} placeholder="العنوان" />
+              <Label>Adresse *</Label>
+              <Input value={form.address} onChange={e => updateField('address', e.target.value)} placeholder="Adresse" />
             </div>
             <div>
-              <Label>ملاحظات</Label>
-              <Textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} placeholder="ملاحظات..." rows={3} />
+              <Label>Notes</Label>
+              <Textarea value={form.notes} onChange={e => updateField('notes', e.target.value)} placeholder="Notes..." rows={3} />
             </div>
           </div>
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleSave} disabled={saving}>{saving ? 'جاري الحفظ...' : 'حفظ'}</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Annuler</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? 'Enregistrement...' : 'Enregistrer'}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>حذف الموكل</AlertDialogTitle>
+            <AlertDialogTitle>Supprimer le client</AlertDialogTitle>
             <AlertDialogDescription>
-              هل أنت متأكد من حذف الموكل "{deletingClient?.full_name}"؟ لا يمكن التراجع عن هذا الإجراء.
+              Êtes-vous sûr de vouloir supprimer le client « {deletingClient?.full_name} » ? Cette action est irréversible.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">حذف</AlertDialogAction>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Supprimer</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

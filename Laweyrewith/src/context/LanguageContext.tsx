@@ -432,15 +432,15 @@ export const translations: Record<Language, Record<string, string>> = {
 };
 
 const LanguageContext = createContext<LanguageContextType>({
-  lang: 'ar',
+  lang: 'fr',
   setLang: () => {},
   t: (k) => k,
-  dir: 'rtl',
+  dir: 'ltr',
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>(() => {
-    try { return (localStorage.getItem('app_lang') as Language) || 'ar'; } catch { return 'ar'; }
+    try { return (localStorage.getItem('app_lang') as Language) || 'fr'; } catch { return 'fr'; }
   });
 
   const setLang = (l: Language) => {

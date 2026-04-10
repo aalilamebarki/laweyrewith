@@ -23,7 +23,7 @@ router.post("/", async (req, res) => {
     const userId = req.user!.userId;
     const { name, recipient_title, subject, body_text, attachments } = req.body;
     if (!name?.trim() || !recipient_title?.trim() || !subject?.trim()) {
-      return res.status(400).json({ error: "الاسم والجهة والموضوع حقول إلزامية" });
+      return res.status(400).json({ error: "Le nom, le destinataire et le sujet sont obligatoires" });
     }
     const row = await dbInsert<CustomRequestTemplate>("custom_request_templates", {
       user_id: userId,
@@ -56,7 +56,7 @@ router.put("/:id", async (req, res) => {
       { id, user_id: userId },
       data
     );
-    if (rows.length === 0) return res.status(404).json({ error: "لم يُعثر على القالب" });
+    if (rows.length === 0) return res.status(404).json({ error: "Modèle non trouvé" });
     res.json(rows[0]);
   } catch (err: any) {
     console.error("[custom-templates] update error:", err.message);
@@ -68,7 +68,7 @@ router.delete("/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const count = await dbDelete("custom_request_templates", { id: req.params.id, user_id: userId });
-    if (count === 0) return res.status(404).json({ error: "لم يُعثر على القالب" });
+    if (count === 0) return res.status(404).json({ error: "Modèle non trouvé" });
     res.json({ ok: true });
   } catch (err: any) {
     console.error("[custom-templates] delete error:", err.message);

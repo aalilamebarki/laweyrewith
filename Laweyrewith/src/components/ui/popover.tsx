@@ -14,7 +14,7 @@ const PopoverContent = React.forwardRef<
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
       ref={ref}
-      dir="rtl"
+      dir="ltr"
       align={align}
       sideOffset={sideOffset}
       onOpenAutoFocus={(e) => {

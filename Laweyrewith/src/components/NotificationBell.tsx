@@ -2,14 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell, CheckCheck, Scale, Calendar, AlertCircle,
-  ArrowLeft, Inbox, Sparkles, Clock, X,
+  ArrowRight, Inbox, Sparkles, Clock, X,
 } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { apiGet, apiPut } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow, isToday, isYesterday, isThisWeek } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
 interface Notification {
@@ -23,7 +23,7 @@ interface Notification {
 type Group = { label: string; items: Notification[] };
 
 const relTime = (s: string) =>
-  formatDistanceToNow(new Date(s), { locale: ar, addSuffix: true });
+  formatDistanceToNow(new Date(s), { locale: fr, addSuffix: true });
 
 function groupNotifs(ns: Notification[]): Group[] {
   const today: Notification[] = [], yesterday: Notification[] = [],
@@ -36,19 +36,19 @@ function groupNotifs(ns: Notification[]): Group[] {
     else                     older.push(n);
   }
   const out: Group[] = [];
-  if (today.length)     out.push({ label: 'اليوم',         items: today });
-  if (yesterday.length) out.push({ label: 'أمس',           items: yesterday });
-  if (week.length)      out.push({ label: 'هذا الأسبوع',   items: week });
-  if (older.length)     out.push({ label: 'أقدم',          items: older });
+  if (today.length)     out.push({ label: "Aujourd'hui",   items: today });
+  if (yesterday.length) out.push({ label: 'Hier',           items: yesterday });
+  if (week.length)      out.push({ label: 'Cette semaine',  items: week });
+  if (older.length)     out.push({ label: 'Plus ancien',    items: older });
   return out;
 }
 
 function notifMeta(msg: string) {
-  if (msg.includes('جلسة') || msg.includes('موعد'))
-    return { Icon: Calendar,     gradient: 'from-blue-500 to-cyan-400',    ring: 'ring-blue-200 dark:ring-blue-800',    tag: 'جلسة'  };
-  if (msg.includes('قضية') || msg.includes('ملف'))
-    return { Icon: Scale,        gradient: 'from-emerald-500 to-teal-400', ring: 'ring-emerald-200 dark:ring-emerald-800', tag: 'قضية' };
-  return   { Icon: AlertCircle,  gradient: 'from-violet-500 to-purple-400',ring: 'ring-violet-200 dark:ring-violet-800', tag: 'تنبيه' };
+  if (msg.includes('جلسة') || msg.includes('موعد') || msg.includes('audience') || msg.includes('date'))
+    return { Icon: Calendar,     gradient: 'from-blue-500 to-cyan-400',    ring: 'ring-blue-200 dark:ring-blue-800',    tag: 'Audience'  };
+  if (msg.includes('قضية') || msg.includes('ملف') || msg.includes('dossier') || msg.includes('affaire'))
+    return { Icon: Scale,        gradient: 'from-emerald-500 to-teal-400', ring: 'ring-emerald-200 dark:ring-emerald-800', tag: 'Dossier' };
+  return   { Icon: AlertCircle,  gradient: 'from-violet-500 to-purple-400',ring: 'ring-violet-200 dark:ring-violet-800', tag: 'Alerte' };
 }
 
 /* ═══════════════════════════════════════════════════════════════ */
@@ -102,7 +102,7 @@ const NotificationBell = () => {
         whileTap={{ scale: 0.88 }}
         whileHover={{ scale: 1.1 }}
         onClick={() => setOpen(true)}
-        aria-label="الإشعارات"
+        aria-label="Notifications"
         className="relative h-9 w-9 flex items-center justify-center rounded-xl focus:outline-none"
       >
         <motion.div
@@ -133,24 +133,24 @@ const NotificationBell = () => {
         <SheetContent
           side="right"
           className="p-0 w-full sm:max-w-sm flex flex-col gap-0 overflow-hidden"
-          style={{ direction: 'rtl' }}
+          style={{ direction: 'ltr' }}
         >
-          <SheetTitle className="sr-only">الإشعارات</SheetTitle>
+          <SheetTitle className="sr-only">Notifications</SheetTitle>
 
           {/* ── Gradient header ── */}
           <div className="relative flex-shrink-0 overflow-hidden px-5 pt-6 pb-4
-                          bg-gradient-to-bl from-primary/90 via-primary to-indigo-700">
-            <div className="pointer-events-none absolute -top-8 -left-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-            <div className="pointer-events-none absolute top-2 right-4 h-16 w-16 rounded-full bg-white/10 blur-xl" />
+                          bg-gradient-to-br from-primary/90 via-primary to-indigo-700">
+            <div className="pointer-events-none absolute -top-8 -right-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+            <div className="pointer-events-none absolute top-2 left-4 h-16 w-16 rounded-full bg-white/10 blur-xl" />
 
             <div className="relative flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-yellow-300" />
-                  <h2 className="text-white font-bold text-lg leading-none">الإشعارات</h2>
+                  <h2 className="text-white font-bold text-lg leading-none">Notifications</h2>
                 </div>
                 <p className="text-white/60 text-xs mt-1">
-                  {unread > 0 ? `${unread} غير مقروء` : 'كل شيء محدَّث ✓'}
+                  {unread > 0 ? `${unread} non lu(s)` : 'Tout est à jour ✓'}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ const NotificationBell = () => {
                                text-white rounded-full px-3 py-1.5 transition-colors"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
-                    تعليم الكل
+                    Tout marquer
                   </button>
                 )}
                 <button
@@ -176,10 +176,10 @@ const NotificationBell = () => {
             {/* tab pills */}
             <div className="flex gap-2 mt-4">
               <span className="text-xs px-3 py-1 rounded-full font-medium bg-white text-primary">
-                الكل ({notifs.length})
+                Tous ({notifs.length})
               </span>
               <span className="text-xs px-3 py-1 rounded-full font-medium bg-white/20 text-white/80">
-                غير مقروء ({unread})
+                Non lus ({unread})
               </span>
             </div>
           </div>
@@ -214,8 +214,8 @@ const NotificationBell = () => {
                   </div>
                 </div>
                 <div>
-                  <p className="font-bold text-base">لا توجد إشعارات</p>
-                  <p className="text-sm text-muted-foreground mt-1">ستصلك تنبيهات الجلسات والقضايا هنا</p>
+                  <p className="font-bold text-base">Aucune notification</p>
+                  <p className="text-sm text-muted-foreground mt-1">Les alertes d'audiences et de dossiers apparaîtront ici</p>
                 </div>
               </div>
             )}
@@ -243,10 +243,10 @@ const NotificationBell = () => {
                           onClick={() => handleClick(n)}
                           style={{ animationDelay: `${idx * 40}ms` }}
                           className={cn(
-                            'w-full text-right flex items-start gap-3.5 px-4 py-4',
+                            'w-full text-left flex items-start gap-3.5 px-4 py-4',
                             'border-b border-border/50 transition-colors duration-150',
                             'hover:bg-muted/50 active:scale-[0.99] active:bg-muted',
-                            'animate-in fade-in slide-in-from-right-2',
+                            'animate-in fade-in slide-in-from-left-2',
                             !n.is_read && 'bg-primary/[0.04]'
                           )}
                         >
@@ -258,7 +258,7 @@ const NotificationBell = () => {
                           )}>
                             <Icon className="h-[22px] w-[22px] text-white" />
                             {!n.is_read && (
-                              <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-background" />
+                              <span className="absolute -top-1 -left-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-background" />
                             )}
                           </div>
 
@@ -283,7 +283,7 @@ const NotificationBell = () => {
                           </div>
 
                           {/* Arrow */}
-                          <ArrowLeft className={cn(
+                          <ArrowRight className={cn(
                             'h-4 w-4 flex-shrink-0 mt-3',
                             !n.is_read ? 'text-primary' : 'text-muted-foreground/30'
                           )} />
@@ -300,14 +300,14 @@ const NotificationBell = () => {
           {notifs.length > 0 && (
             <div className="flex-shrink-0 border-t border-border/60 px-5 py-3
                             bg-muted/20 flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">{notifs.length} إشعار إجمالاً</p>
+              <p className="text-xs text-muted-foreground">{notifs.length} notification(s) au total</p>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <motion.div
                   animate={{ scale: [1, 1.5, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
                   className="h-1.5 w-1.5 rounded-full bg-emerald-400"
                 />
-                مباشر
+                En direct
               </div>
             </div>
           )}

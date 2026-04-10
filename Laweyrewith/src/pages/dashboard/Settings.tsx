@@ -30,7 +30,6 @@ const SettingsPage = () => {
   const [officeLogo, setOfficeLogo] = useState('');
   const [savingOffice, setSavingOffice] = useState(false);
 
-  // Email settings
   const [senderEmail, setSenderEmail] = useState('');
   const [senderName, setSenderName] = useState('');
   const [emailDomain, setEmailDomain] = useState('');
@@ -38,7 +37,6 @@ const SettingsPage = () => {
   const [savingEmail, setSavingEmail] = useState(false);
   const [testingEmail, setTestingEmail] = useState(false);
 
-  // Notification preferences
   const [notifyReset, setNotifyReset] = useState(true);
   const [notifySignup, setNotifySignup] = useState(true);
   const [notifyCase, setNotifyCase] = useState(true);
@@ -83,7 +81,7 @@ const SettingsPage = () => {
 
   const saveOfficeSettings = async () => {
     if (!officeId) {
-      toast.error('لم يتم العثور على معرّف المكتب');
+      toast.error('Identifiant du cabinet introuvable');
       return;
     }
     setSavingOffice(true);
@@ -95,9 +93,9 @@ const SettingsPage = () => {
         email: officeEmail,
         logo_url: officeLogo || null,
       });
-      toast.success('تم حفظ إعدادات المكتب');
+      toast.success('Paramètres du cabinet enregistrés');
     } catch {
-      toast.error('حدث خطأ في الحفظ');
+      toast.error('Erreur lors de l\'enregistrement');
     }
     setSavingOffice(false);
   };
@@ -113,25 +111,24 @@ const SettingsPage = () => {
         notify_signup: notifySignup,
         notify_case: notifyCase,
       });
-      toast.success('تم حفظ إعدادات البريد');
+      toast.success('Paramètres e-mail enregistrés');
     } catch {
-      toast.error('حدث خطأ في الحفظ');
+      toast.error('Erreur lors de l\'enregistrement');
     }
     setSavingEmail(false);
   };
 
   const sendTestEmail = async () => {
     if (!senderEmail && !officeEmail) {
-      toast.error('يرجى إدخال بريد المرسل أولاً');
+      toast.error('Veuillez d\'abord saisir l\'e-mail de l\'expéditeur');
       return;
     }
     setTestingEmail(true);
     try {
-      // Simulate test - in production this would call an edge function
       await new Promise(r => setTimeout(r, 1500));
-      toast.info('لإرسال بريد تجريبي، يجب أولاً ربط نطاق بريد مخصص. اذهب إلى إعدادات النطاق أدناه.');
+      toast.info('Pour envoyer un e-mail de test, vous devez d\'abord connecter un domaine personnalisé. Allez dans les paramètres de domaine ci-dessous.');
     } catch {
-      toast.error('فشل إرسال البريد التجريبي');
+      toast.error('Échec de l\'envoi de l\'e-mail de test');
     }
     setTestingEmail(false);
   };
@@ -140,124 +137,119 @@ const SettingsPage = () => {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-foreground">الإعدادات</h1>
-          <p className="text-sm text-muted-foreground">إعدادات المكتب والبريد الإلكتروني</p>
+          <h1 className="text-xl md:text-2xl font-bold text-foreground">Paramètres</h1>
+          <p className="text-sm text-muted-foreground">Paramètres du cabinet et de l'e-mail</p>
         </div>
         {role === 'director' && (
           <Button variant="outline" size="sm" onClick={openWizard} className="gap-2 shrink-0">
             <Wand2 className="h-3.5 w-3.5" />
-            معالج الإعداد
+            Assistant de configuration
           </Button>
         )}
       </div>
 
-      {/* License — System */}
       {role === 'director' && (
         <>
           <LicenseSection />
         </>
       )}
 
-      {/* Office Info */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Settings2 className="h-5 w-5 text-muted-foreground" />
-            معلومات المكتب
+            Informations du cabinet
           </CardTitle>
           <CardDescription>
-            بيانات المكتب الأساسية — يمكن للمدير العام والشركاء تعديلها
+            Données de base du cabinet — modifiables par le directeur et les associés
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>اسم المكتب</Label>
-              <Input placeholder="مكتب المحاماة" value={officeName} onChange={e => setOfficeName(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
+              <Label>Nom du cabinet</Label>
+              <Input placeholder="Cabinet d'avocats" value={officeName} onChange={e => setOfficeName(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
             </div>
             <div className="space-y-2">
-              <Label>رقم الهاتف</Label>
+              <Label>Numéro de téléphone</Label>
               <Input placeholder="+212..." dir="ltr" value={officePhone} onChange={e => setOfficePhone(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
             </div>
           </div>
           <div className="space-y-2">
-            <Label>العنوان</Label>
-            <Input placeholder="العنوان الكامل" value={officeAddress} onChange={e => setOfficeAddress(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
+            <Label>Adresse</Label>
+            <Input placeholder="Adresse complète" value={officeAddress} onChange={e => setOfficeAddress(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
           </div>
           <div className="space-y-2">
-            <Label>البريد الإلكتروني للمكتب</Label>
+            <Label>E-mail du cabinet</Label>
             <Input placeholder="email@example.com" dir="ltr" value={officeEmail} onChange={e => setOfficeEmail(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
           </div>
           <div className="space-y-2">
-            <Label>رابط شعار المكتب</Label>
+            <Label>Lien du logo du cabinet</Label>
             <Input placeholder="https://..." dir="ltr" value={officeLogo} onChange={e => setOfficeLogo(e.target.value)} disabled={!role || !['director', 'partner'].includes(role)} />
             {officeLogo && (
               <div className="mt-2">
-                <img src={officeLogo} alt="شعار المكتب" className="h-16 w-auto rounded border object-contain" />
+                <img src={officeLogo} alt="Logo du cabinet" className="h-16 w-auto rounded border object-contain" />
               </div>
             )}
           </div>
           {role && ['director', 'partner'].includes(role) && (
             <Button onClick={saveOfficeSettings} disabled={savingOffice}>
-              {savingOffice ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+              {savingOffice ? 'Enregistrement...' : 'Enregistrer les modifications'}
             </Button>
           )}
         </CardContent>
       </Card>
 
-      {/* Email Configuration */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Mail className="h-5 w-5 text-muted-foreground" />
-            إعدادات البريد الإلكتروني
+            Paramètres e-mail
           </CardTitle>
           <CardDescription>
-            تحكم في بريد المرسل الذي ستُرسل منه رسائل التحقق وإعادة التعيين
+            Configurez l'e-mail d'expédition pour les messages de vérification et de réinitialisation
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Sender Info */}
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>اسم المرسل</Label>
+                <Label>Nom de l'expéditeur</Label>
                 <Input
-                  placeholder="مكتب محاماة ذكية"
+                  placeholder="Cabinet juridique intelligent"
                   value={senderName}
                   onChange={e => setSenderName(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">الاسم الذي يظهر في صندوق البريد</p>
+                <p className="text-xs text-muted-foreground">Le nom qui apparaît dans la boîte de réception</p>
               </div>
               <div className="space-y-2">
-                <Label>بريد المرسل</Label>
+                <Label>E-mail de l'expéditeur</Label>
                 <Input
                   placeholder="noreply@yourdomain.com"
                   dir="ltr"
                   value={senderEmail}
                   onChange={e => setSenderEmail(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">البريد الذي سترسل منه الرسائل</p>
+                <p className="text-xs text-muted-foreground">L'adresse d'expédition des messages</p>
               </div>
             </div>
           </div>
 
           <Separator />
 
-          {/* Domain Configuration */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4 text-muted-foreground" />
-                <Label className="text-base font-semibold">نطاق البريد</Label>
+                <Label className="text-base font-semibold">Domaine e-mail</Label>
               </div>
               {domainVerified ? (
                 <Badge className="bg-green-100 text-green-800 gap-1">
-                  <CheckCircle2 className="h-3 w-3" /> مفعّل
+                  <CheckCircle2 className="h-3 w-3" /> Activé
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="gap-1">
-                  <AlertTriangle className="h-3 w-3" /> غير مربوط
+                  <AlertTriangle className="h-3 w-3" /> Non connecté
                 </Badge>
               )}
             </div>
@@ -270,7 +262,7 @@ const SettingsPage = () => {
                 onChange={e => setEmailDomain(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                أدخل نطاقك هنا. عند ربط النطاق لاحقاً، ستُرسل جميع رسائل التحقق وإعادة التعيين من خلاله.
+                Entrez votre domaine ici. Une fois connecté, tous les e-mails de vérification et de réinitialisation seront envoyés depuis celui-ci.
               </p>
             </div>
 
@@ -278,8 +270,8 @@ const SettingsPage = () => {
               <div className="flex items-start gap-2 text-xs bg-amber-50 text-amber-800 rounded-lg p-3 border border-amber-200">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium">النطاق غير مربوط بعد</p>
-                  <p>لتفعيل إرسال البريد من نطاقك، تحتاج لربط النطاق أولاً. حالياً يتم الإرسال من البريد الافتراضي للنظام.</p>
+                  <p className="font-medium">Domaine non encore connecté</p>
+                  <p>Pour activer l'envoi depuis votre domaine, vous devez d'abord le connecter. Actuellement, les envois se font depuis l'e-mail par défaut du système.</p>
                 </div>
               </div>
             )}
@@ -287,31 +279,30 @@ const SettingsPage = () => {
 
           <Separator />
 
-          {/* Notification Preferences */}
           <div className="space-y-4">
             <Label className="text-base font-semibold flex items-center gap-2">
               <Shield className="h-4 w-4 text-muted-foreground" />
-              رسائل التنبيه
+              Messages d'alerte
             </Label>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">إعادة تعيين كلمة المرور</p>
-                  <p className="text-xs text-muted-foreground">إرسال رابط إعادة التعيين عبر البريد</p>
+                  <p className="text-sm font-medium text-foreground">Réinitialisation du mot de passe</p>
+                  <p className="text-xs text-muted-foreground">Envoyer un lien de réinitialisation par e-mail</p>
                 </div>
                 <Switch checked={notifyReset} onCheckedChange={setNotifyReset} />
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">تأكيد الحساب الجديد</p>
-                  <p className="text-xs text-muted-foreground">رسالة تحقق عند إنشاء حساب جديد</p>
+                  <p className="text-sm font-medium text-foreground">Confirmation de nouveau compte</p>
+                  <p className="text-xs text-muted-foreground">Message de vérification lors de la création d'un nouveau compte</p>
                 </div>
                 <Switch checked={notifySignup} onCheckedChange={setNotifySignup} />
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">تحديثات القضايا</p>
-                  <p className="text-xs text-muted-foreground">إشعار الموكلين بتحديثات قضاياهم</p>
+                  <p className="text-sm font-medium text-foreground">Mises à jour des affaires</p>
+                  <p className="text-xs text-muted-foreground">Notifier les clients des mises à jour de leurs affaires</p>
                 </div>
                 <Switch checked={notifyCase} onCheckedChange={setNotifyCase} />
               </div>
@@ -322,41 +313,40 @@ const SettingsPage = () => {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={saveEmailSettings} disabled={savingEmail}>
-              {savingEmail ? 'جاري الحفظ...' : 'حفظ إعدادات البريد'}
+              {savingEmail ? 'Enregistrement...' : 'Enregistrer les paramètres e-mail'}
             </Button>
             <Button variant="outline" onClick={sendTestEmail} disabled={testingEmail} className="gap-2">
               <Send className="h-4 w-4" />
-              {testingEmail ? 'جاري الإرسال...' : 'إرسال بريد تجريبي'}
+              {testingEmail ? 'Envoi en cours...' : 'Envoyer un e-mail de test'}
             </Button>
           </div>
         </CardContent>
       </Card>
-      {/* Push Notifications */}
       {push.supported && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Bell className="h-5 w-5 text-muted-foreground" />
-              الإشعارات الفورية (Push)
+              Notifications push
             </CardTitle>
             <CardDescription>
-              استلم تنبيهات بالجلسات والقضايا حتى لو كان المتصفح مغلقاً
+              Recevez des alertes d'audiences et d'affaires même lorsque le navigateur est fermé
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">حالة الإشعارات:</span>
+                <span className="text-sm font-medium">État des notifications :</span>
                 {push.isSubscribed ? (
                   <Badge className="bg-green-100 text-green-800 gap-1">
-                    <CheckCircle2 className="h-3 w-3" /> مفعّلة
+                    <CheckCircle2 className="h-3 w-3" /> Activées
                   </Badge>
                 ) : push.permission === 'denied' ? (
                   <Badge variant="destructive" className="gap-1">
-                    <BellOff className="h-3 w-3" /> محظورة
+                    <BellOff className="h-3 w-3" /> Bloquées
                   </Badge>
                 ) : (
-                  <Badge variant="secondary">غير مفعّلة</Badge>
+                  <Badge variant="secondary">Non activées</Badge>
                 )}
               </div>
             </div>
@@ -365,8 +355,8 @@ const SettingsPage = () => {
               <div className="flex items-start gap-2 text-xs bg-red-50 text-red-800 rounded-lg p-3 border border-red-200">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium">تم رفض إذن الإشعارات</p>
-                  <p>لتفعيلها، اذهب إلى إعدادات المتصفح وأعد السماح بالإشعارات لهذا الموقع.</p>
+                  <p className="font-medium">Permission de notification refusée</p>
+                  <p>Pour les activer, allez dans les paramètres du navigateur et autorisez à nouveau les notifications pour ce site.</p>
                 </div>
               </div>
             )}
@@ -376,29 +366,29 @@ const SettingsPage = () => {
                 variant="outline"
                 onClick={async () => {
                   await push.unsubscribe();
-                  toast.success('تم تعطيل الإشعارات الفورية');
+                  toast.success('Notifications push désactivées');
                 }}
                 disabled={push.loading}
                 className="gap-2 text-destructive hover:text-destructive"
               >
                 <BellOff className="h-4 w-4" />
-                {push.loading ? 'جاري التعطيل...' : 'تعطيل الإشعارات الفورية'}
+                {push.loading ? 'Désactivation...' : 'Désactiver les notifications push'}
               </Button>
             ) : push.permission !== 'denied' ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  فعّل الإشعارات الفورية لتستلم تذكيرات بالجلسات (قبل 24 ساعة وقبل ساعة) وتحديثات القضايا من بوابة محاكم.
+                  Activez les notifications push pour recevoir des rappels d'audiences (24h et 1h avant) et les mises à jour des affaires depuis le portail des tribunaux.
                 </p>
                 <Button
                   onClick={async () => {
                     const ok = await push.subscribe();
-                    if (ok) toast.success('تم تفعيل الإشعارات الفورية بنجاح');
+                    if (ok) toast.success('Notifications push activées avec succès');
                   }}
                   disabled={push.loading}
                   className="gap-2"
                 >
                   <Bell className="h-4 w-4" />
-                  {push.loading ? 'جاري التفعيل...' : 'تفعيل الإشعارات الفورية'}
+                  {push.loading ? 'Activation...' : 'Activer les notifications push'}
                 </Button>
               </div>
             ) : null}
@@ -406,10 +396,10 @@ const SettingsPage = () => {
             <Separator />
 
             <div className="space-y-4">
-              <Label className="text-sm font-semibold">أنواع التنبيهات:</Label>
+              <Label className="text-sm font-semibold">Types d'alertes :</Label>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">تذكير قبل 24 ساعة من الجلسة</span>
+                  <span className="text-sm">Rappel 24h avant l'audience</span>
                   <Switch
                     checked={notifPrefs.prefs.session_reminder_24h}
                     onCheckedChange={(v) => notifPrefs.update({ session_reminder_24h: v })}
@@ -417,7 +407,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">تذكير عاجل قبل ساعة من الجلسة</span>
+                  <span className="text-sm">Rappel urgent 1h avant l'audience</span>
                   <Switch
                     checked={notifPrefs.prefs.session_reminder_1h}
                     onCheckedChange={(v) => notifPrefs.update({ session_reminder_1h: v })}
@@ -425,7 +415,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">تحديثات حالة القضايا من بوابة محاكم</span>
+                  <span className="text-sm">Mises à jour du statut des affaires depuis le portail des tribunaux</span>
                   <Switch
                     checked={notifPrefs.prefs.case_status_updates}
                     onCheckedChange={(v) => notifPrefs.update({ case_status_updates: v })}
@@ -433,7 +423,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">إجراءات جديدة وأحكام</span>
+                  <span className="text-sm">Nouvelles procédures et jugements</span>
                   <Switch
                     checked={notifPrefs.prefs.new_procedures}
                     onCheckedChange={(v) => notifPrefs.update({ new_procedures: v })}
@@ -441,7 +431,7 @@ const SettingsPage = () => {
                   />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm">مزامنة تلقائية مع Google Calendar</span>
+                  <span className="text-sm">Synchronisation automatique avec Google Calendar</span>
                   <Switch
                     checked={notifPrefs.prefs.gcal_auto_sync}
                     onCheckedChange={(v) => notifPrefs.update({ gcal_auto_sync: v })}
@@ -454,9 +444,7 @@ const SettingsPage = () => {
         </Card>
       )}
 
-      {/* Google Calendar */}
       <GoogleCalendarSection />
-      {/* Sync Stats */}
       <SyncStatsSection />
 
     </div>

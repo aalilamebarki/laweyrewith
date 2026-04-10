@@ -10,10 +10,10 @@ import { useCentralArchive, useArchiveYears, useArchiveStats, downloadArchiveExp
 import { toast } from 'sonner';
 
 const categoryOptions = [
-  { value: 'all', label: 'الكل' },
-  { value: 'primary', label: 'ابتدائي' },
-  { value: 'notification', label: 'تبليغي' },
-  { value: 'execution', label: 'تنفيذي' },
+  { value: 'all', label: 'Tous' },
+  { value: 'primary', label: 'Première instance' },
+  { value: 'notification', label: 'Notification' },
+  { value: 'execution', label: 'Exécution' },
 ];
 
 const CentralArchive = () => {
@@ -45,9 +45,9 @@ const CentralArchive = () => {
     setExporting(true);
     try {
       await downloadArchiveExport((yearFilter === 'all' ? '' : yearFilter) || undefined, (categoryFilter === 'all' ? '' : categoryFilter) || undefined);
-      toast.success('تم تحميل التقرير');
+      toast.success('Rapport téléchargé');
     } catch {
-      toast.error('خطأ في تصدير التقرير');
+      toast.error('Erreur lors de l\'exportation du rapport');
     }
     setExporting(false);
   };
@@ -63,8 +63,8 @@ const CentralArchive = () => {
   return (
     <div className="page-enter">
       <PageHeader
-        title="الأرشيف المركزي"
-        subtitle={`جميع الملفات المؤرشفة${stats?.archived_count ? ` — ${stats.archived_count} ملف` : ''}`}
+        title="Archive centrale"
+        subtitle={`Tous les dossiers archivés${stats?.archived_count ? ` — ${stats.archived_count} dossier(s)` : ''}`}
         icon={<Archive className="h-5 w-5" />}
         actions={
           <Button
@@ -74,28 +74,28 @@ const CentralArchive = () => {
             className="gap-2 h-9 text-sm"
           >
             {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
-            تصدير Excel
+            Exporter Excel
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="بحث بالاسم، الرقم، أو المرجع..."
+            placeholder="Rechercher par nom, numéro ou référence..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="pr-9 h-9 text-sm"
+            className="pl-9 h-9 text-sm"
           />
         </div>
 
         <Select value={yearFilter} onValueChange={setYearFilter}>
           <SelectTrigger className="w-36 h-9 text-sm">
-            <SelectValue placeholder="السنة" />
+            <SelectValue placeholder="Année" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل السنوات</SelectItem>
+            <SelectItem value="all">Toutes les années</SelectItem>
             {years.map(y => (
               <SelectItem key={y} value={String(y)}>{y}</SelectItem>
             ))}
@@ -104,7 +104,7 @@ const CentralArchive = () => {
 
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
           <SelectTrigger className="w-36 h-9 text-sm">
-            <SelectValue placeholder="النوع" />
+            <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
             {categoryOptions.map(o => (
@@ -115,7 +115,7 @@ const CentralArchive = () => {
 
         {hasFilters && (
           <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 gap-1 text-xs text-muted-foreground">
-            <X className="h-3 w-3" /> مسح
+            <X className="h-3 w-3" /> Effacer
           </Button>
         )}
       </div>
@@ -123,10 +123,10 @@ const CentralArchive = () => {
       {stats && !loading && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
           {[
-            { label: 'ابتدائي', count: stats.primary_count, color: 'text-blue-600' },
-            { label: 'تبليغي', count: stats.notification_count, color: 'text-amber-600' },
-            { label: 'تنفيذي', count: stats.execution_count, color: 'text-emerald-600' },
-            { label: 'مؤرشف', count: stats.archived_count, color: 'text-violet-600' },
+            { label: 'Première instance', count: stats.primary_count, color: 'text-blue-600' },
+            { label: 'Notification', count: stats.notification_count, color: 'text-amber-600' },
+            { label: 'Exécution', count: stats.execution_count, color: 'text-emerald-600' },
+            { label: 'Archivé', count: stats.archived_count, color: 'text-violet-600' },
           ].map((s, i) => (
             <div key={i} className="bg-background rounded-xl border border-border/40 px-4 py-3">
               <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -144,7 +144,7 @@ const CentralArchive = () => {
               onClick={() => setYearFilter(String(y))}
               className="px-3 py-1.5 rounded-lg border border-border/40 bg-background text-sm hover:bg-muted/40 hover:border-border transition-colors"
             >
-              أرشيف {y}
+              Archives {y}
             </button>
           ))}
         </div>
@@ -160,7 +160,7 @@ const CentralArchive = () => {
         showArchiveButton={false}
         showUnarchiveButton
         showArchiveRef
-        emptyMessage="لا توجد ملفات مؤرشفة بعد"
+        emptyMessage="Aucun dossier archivé pour le moment"
         emptyIcon={<Archive className="h-10 w-10 text-muted-foreground/30" />}
       />
     </div>

@@ -89,29 +89,29 @@ interface ReferenceDocument {
 }
 
 // Constants
-const COURT_LEVELS = ['ابتدائية', 'استئناف', 'نقض'] as const;
+const COURT_LEVELS = ['Première instance', 'Appel', 'Cassation'] as const;
 const COURT_TYPES = [
-  'المحكمة الابتدائية', 'المحكمة الابتدائية التجارية', 'المحكمة الابتدائية الإدارية',
-  'محكمة الاستئناف', 'محكمة الاستئناف التجارية', 'محكمة الاستئناف الإدارية',
-  'محكمة النقض'
+  'Tribunal de première instance', 'Tribunal de commerce', 'Tribunal administratif',
+  'Cour d\'appel', 'Cour d\'appel de commerce', 'Cour d\'appel administrative',
+  'Cour de cassation'
 ] as const;
-const CASE_TYPES = ['مدني', 'جنائي', 'تجاري', 'إداري', 'أسرة', 'عقاري', 'شغل', 'جنحي'] as const;
-const REF_DOC_TYPES = ['مذكرة', 'مقال', 'شكاية', 'حكم قضائي', 'إنذار', 'عقد', 'عام'] as const;
+const CASE_TYPES = ['Civil', 'Pénal', 'Commercial', 'Administratif', 'Famille', 'Immobilier', 'Social', 'Délictuel'] as const;
+const REF_DOC_TYPES = ['Mémoire', 'Requête', 'Plainte', 'Jugement', 'Mise en demeure', 'Contrat', 'Général'] as const;
 
 // Document type categories for conditional field requirements
 const DOC_TYPE_OPTIONS = [
   // Court + case_number required
-  { label: 'مذكرة جوابية', requires: 'court_and_case' },
-  { label: 'مذكرة تعقيبية', requires: 'court_and_case' },
-  { label: 'مقال استئنافي', requires: 'court_and_case' },
-  { label: 'التدخل في الدعوى', requires: 'court_and_case' },
-  { label: 'عريضة نقض', requires: 'court_and_case' },
+  { label: 'Mémoire en réponse', requires: 'court_and_case' },
+  { label: 'Mémoire en réplique', requires: 'court_and_case' },
+  { label: 'Requête d\'appel', requires: 'court_and_case' },
+  { label: 'Intervention en instance', requires: 'court_and_case' },
+  { label: 'Pourvoi en cassation', requires: 'court_and_case' },
   // Court only required
-  { label: 'مقال افتتاحي', requires: 'court_only' },
+  { label: 'Requête introductive', requires: 'court_only' },
   // Nothing required
-  { label: 'إنذار بالإفراغ', requires: 'none' },
-  { label: 'إنذار بالأداء', requires: 'none' },
-  { label: 'إنذار عام', requires: 'none' },
+  { label: 'Mise en demeure d\'évacuation', requires: 'none' },
+  { label: 'Mise en demeure de paiement', requires: 'none' },
+  { label: 'Mise en demeure générale', requires: 'none' },
 ] as const;
 
 type DocRequirement = 'court_and_case' | 'court_only' | 'none';
@@ -160,7 +160,7 @@ const DocumentGenerator = () => {
 
   // Chat-phase doc config (selected in chat view before writing)
   const [chatDocConfig, setChatDocConfig] = useState({
-    doc_type: '', court: '', court_level: 'ابتدائية', case_number: '',
+    doc_type: '', court: '', court_level: 'Première instance', case_number: '',
   });
 
   // Chat
@@ -181,7 +181,7 @@ const DocumentGenerator = () => {
   const [referenceDocs, setReferenceDocs] = useState<ReferenceDocument[]>([]);
   const [showRefDocs, setShowRefDocs] = useState(false);
   const [isUploadingRef, setIsUploadingRef] = useState(false);
-  const [refDocFilter, setRefDocFilter] = useState<string>('الكل');
+  const [refDocFilter, setRefDocFilter] = useState<string>('Tous');
 
   // Archive
   const [searchQuery, setSearchQuery] = useState('');
@@ -265,7 +265,7 @@ const DocumentGenerator = () => {
     ? allDocs.filter(d => d.case_id === selectedCase.id).sort((a, b) => (a.step_number || 1) - (b.step_number || 1))
     : [];
 
-  const filteredRefDocs = refDocFilter === 'الكل' ? referenceDocs : referenceDocs.filter(d => d.doc_type === refDocFilter);
+  const filteredRefDocs = refDocFilter === 'Tous' ? referenceDocs : referenceDocs.filter(d => d.doc_type === refDocFilter);
 
   // ─── Client Actions ───────────────────────────────────────────────────
 
@@ -301,9 +301,9 @@ const DocumentGenerator = () => {
       setShowNewClientForm(false);
       setNewClient({ full_name: '', cin: '', address: '', phone: '', email: '' });
       setView('case_select');
-      toast({ title: 'تم إنشاء الموكل', variant: 'success' });
+      toast({ title: 'Client créé', variant: 'success' });
     } catch (e: unknown) {
-      toast({ title: 'خطأ', description: (e as Error).message, variant: 'destructive' });
+      toast({ title: 'Erreur', description: (e as Error).message, variant: 'destructive' });
     }
   };
 
@@ -312,7 +312,7 @@ const DocumentGenerator = () => {
   const openCase = (caseFile: CaseFile) => {
     setSelectedCase(caseFile);
     setActiveDocType('');
-    setChatDocConfig({ doc_type: '', court: caseFile.court || '', court_level: caseFile.court_level || 'ابتدائية', case_number: caseFile.case_number || '' });
+    setChatDocConfig({ doc_type: '', court: caseFile.court || '', court_level: caseFile.court_level || 'Première instance', case_number: caseFile.case_number || '' });
     setChatMessages([]);
     setView('chat');
   };
@@ -770,7 +770,7 @@ const DocumentGenerator = () => {
               )}
             </div>
             <p className="text-xs text-muted-foreground truncate">
-              {selectedCase.court_level} • {selectedCase.court || ''} • ملف: <span className="case-number-rtl">{selectedCase.case_number}</span>
+              {selectedCase.court_level} • {selectedCase.court || ''} • ملف: <span className="case-number-ltr">{selectedCase.case_number}</span>
               {selectedCase.case_type && ` • ${selectedCase.case_type}`}
             </p>
           </div>
@@ -1296,7 +1296,7 @@ const DocumentGenerator = () => {
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{caseFile.court_level}</Badge>
                             {caseFile.court && <span>{caseFile.court}</span>}
                             {caseFile.case_type && <span>• {caseFile.case_type}</span>}
-                            {caseFile.case_number && <span>• ملف: <span className="case-number-rtl">{caseFile.case_number}</span></span>}
+                            {caseFile.case_number && <span>• ملف: <span className="case-number-ltr">{caseFile.case_number}</span></span>}
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -1594,7 +1594,7 @@ const DocumentGenerator = () => {
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{caseFile.court_level}</Badge>
                             {caseFile.court && <span>{caseFile.court}</span>}
                             {caseFile.case_type && <span>• {caseFile.case_type}</span>}
-                            {caseFile.case_number && <span>• ملف: <span className="case-number-rtl">{caseFile.case_number}</span></span>}
+                            {caseFile.case_number && <span>• ملف: <span className="case-number-ltr">{caseFile.case_number}</span></span>}
                           </div>
                         </div>
                         <Button size="sm" variant="outline" className="gap-1 shrink-0 text-xs h-7">

@@ -65,14 +65,14 @@ app.use(compression());
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: false }));
 
-// ─── المنطقة الزمنية: المغرب UTC+1 دائماً (Africa/Casablanca) ───────────────
+// ─── Fuseau horaire : Maroc UTC+1 permanent (Africa/Casablanca) ───────────────
 const MOROCCO_TZ = "Africa/Casablanca";
 
-// ساعات عمل بوابة محاكم: 8:00 صباحاً ← 18:00 مساءً (بتوقيت المغرب)
-const BUSINESS_HOUR_START = 8;   // 8 صباحاً
-const BUSINESS_HOUR_END   = 18;  // 6 مساءً
+// Heures de travail portail Mahakim : 8h00 → 18h00 (heure du Maroc)
+const BUSINESS_HOUR_START = 8;   // 8h matin
+const BUSINESS_HOUR_END   = 18;  // 18h soir
 
-/** تُعيد الوقت الحالي بتوقيت المغرب (Africa/Casablanca = UTC+1) */
+/** Retourne l'heure actuelle au fuseau Maroc (Africa/Casablanca = UTC+1) */
 function moroccoNow(): { hour: number; minute: number; dayOfWeek: number; dateStr: string; timeStr: string } {
   const now = new Date();
   const fmt = new Intl.DateTimeFormat("en-CA", {
@@ -98,7 +98,7 @@ function moroccoNow(): { hour: number; minute: number; dayOfWeek: number; dateSt
   };
 }
 
-/** هل نحن الآن في ساعات عمل بوابة محاكم؟ (الاثنين–الجمعة، 8ص–6م بتوقيت المغرب) */
+/** Sommes-nous dans les heures de travail Mahakim ? (Lun-Ven, 8h-18h heure du Maroc) */
 function isMoroccoBusinessHours(): boolean {
   const { hour, dayOfWeek } = moroccoNow();
   if (dayOfWeek === 0 || dayOfWeek === 6) return false;
@@ -109,7 +109,7 @@ const SERVER_START_TIME = Date.now();
 
 app.get("/api/health", (_req, res) => {
   const t = moroccoNow();
-  const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const dayNames = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
   const uptimeSeconds = Math.floor((Date.now() - SERVER_START_TIME) / 1000);
   const dbStatus = isDbAvailable() ? "connected" : "unavailable";
   const overallStatus = dbStatus === "connected" ? "ok" : "degraded";
@@ -205,7 +205,7 @@ app.all("/api/{*path}", (_req, res) => {
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.code === "DB_UNAVAILABLE") {
     if (!res.headersSent) {
-      res.status(503).json({ error: "قاعدة البيانات غير متاحة مؤقتاً — حاول لاحقاً" });
+      res.status(503).json({ error: "Base de données temporairement indisponible — réessayez plus tard" });
     }
     return;
   }
@@ -231,9 +231,9 @@ const server = app.listen(PORT, async () => {
 
   await ensureArchiveSchema();
   startNotificationListener();
-  console.log(`المنطقة الزمنية: ${MOROCCO_TZ} (UTC+1)`);
+  console.log(`Fuseau horaire : ${MOROCCO_TZ} (UTC+1)`);
 
-  // ─── تذكيرات الجلسات الذكية (كل 30 دقيقة) ────────────────────────────────
+  // ─── Rappels d'audiences intelligents (toutes les 30 minutes) ────────────────────────────────
   const REMINDER_INTERVAL_MS = 30 * 60 * 1000;
 
   const runReminders = async () => {
@@ -241,10 +241,10 @@ const server = app.listen(PORT, async () => {
       const result = await runSessionReminders();
       if (result.sent > 0) {
         const rt = moroccoNow();
-        console.log(`[reminders] تذكيرات: ${result.sent} إشعار — ${rt.timeStr} (المغرب)`);
+        console.log(`[reminders] Rappels : ${result.sent} notification(s) — ${rt.timeStr} (Maroc)`);
       }
     } catch (err: unknown) {
-      console.warn("[reminders] خطأ:", (err as Error).message);
+      console.warn("[reminders] Erreur :", (err as Error).message);
     }
   };
 
@@ -253,7 +253,7 @@ const server = app.listen(PORT, async () => {
     setInterval(runReminders, REMINDER_INTERVAL_MS);
   }, 3 * 60 * 1000);
 
-  // ─── تذكيرات المهام والآجال القانونية (كل 60 دقيقة) ─────────────────────
+  // ─── Rappels de tâches et délais juridiques (toutes les 60 minutes) ─────────────────────
   const TASK_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
 
   const runTaskRemindersCycle = async () => {
@@ -261,10 +261,10 @@ const server = app.listen(PORT, async () => {
       const result = await runTaskReminders();
       if (result.overdue > 0 || result.reminders > 0) {
         const rt = moroccoNow();
-        console.log(`[task-reminders] متأخرة: ${result.overdue} | تذكيرات: ${result.reminders} — ${rt.timeStr} (المغرب)`);
+        console.log(`[task-reminders] En retard : ${result.overdue} | Rappels : ${result.reminders} — ${rt.timeStr} (Maroc)`);
       }
     } catch (err: unknown) {
-      console.warn("[task-reminders] خطأ:", (err as Error).message);
+      console.warn("[task-reminders] Erreur :", (err as Error).message);
     }
   };
 
@@ -273,19 +273,19 @@ const server = app.listen(PORT, async () => {
     setInterval(runTaskRemindersCycle, TASK_REMINDER_INTERVAL_MS);
   }, 4 * 60 * 1000);
 
-  // ─── معالج قائمة انتظار المزامنة (كل 5 دقائق خلال ساعات العمل) ───────────────
+  // ─── Processeur de file de synchronisation (toutes les 5 min pendant heures de travail) ───────────────
   const QUEUE_INTERVAL_MS = 5 * 60 * 1000;
   const runQueueProcessor = async () => {
     try { await processQueue(); }
     catch (e: any) { console.warn("[scheduler/queue]", e.message); }
   };
-  // تأخير 90 ثانية لإتاحة الوقت لبدء الخادم كاملاً
+  // Délai de 90 secondes pour laisser le serveur démarrer complètement
   setTimeout(() => {
     runQueueProcessor();
     setInterval(runQueueProcessor, QUEUE_INTERVAL_MS);
   }, 90 * 1000);
 
-  // ─── إضافة الملفات الجديدة (لم تُزامَن قط) إلى الطابور (كل 10 دقائق) ────────
+  // ─── Ajout des nouveaux dossiers (jamais synchronisés) à la file (toutes les 10 min) ────────
   const QUEUE_NEW_INTERVAL_MS = 10 * 60 * 1000;
   const runQueueNew = async () => {
     try { await queueNeverSyncedCases(); }
@@ -294,9 +294,9 @@ const server = app.listen(PORT, async () => {
   setTimeout(() => {
     runQueueNew();
     setInterval(runQueueNew, QUEUE_NEW_INTERVAL_MS);
-  }, 30 * 1000); // بعد 30 ثانية من الإقلاع
+  }, 30 * 1000); // après 30 secondes du démarrage
 
-  // ─── إعادة مزامنة الملفات القديمة (لم تُحدَّث منذ 24 ساعة) — كل 15 دقيقة ──
+  // ─── Resynchronisation des dossiers anciens (non mis à jour depuis 24h) — toutes les 15 min ──
   const RESYNC_STALE_INTERVAL_MS = 15 * 60 * 1000;
   const runStaleResync = async () => {
     try { await queueStaleForResync(); }
@@ -305,37 +305,37 @@ const server = app.listen(PORT, async () => {
   setTimeout(() => {
     runStaleResync();
     setInterval(runStaleResync, RESYNC_STALE_INTERVAL_MS);
-  }, 60 * 1000); // بعد 60 ثانية من الإقلاع
+  }, 60 * 1000); // après 60 secondes du démarrage
 
-  // ─── مراجعة الجمعة: فحص الملفات التي لا جلسة قادمة لها (كل 5 دقائق، تعمل فعلاً فقط الجمعة 14:00–14:55) ──
+  // ─── Audit du vendredi : vérification des dossiers sans audience (toutes les 5 min, actif seulement ven 14h-14h55) ──
   const FRIDAY_AUDIT_INTERVAL_MS = 5 * 60 * 1000;
   const runFridayAudit = async () => {
     try {
       const result = await runFridaySessionAudit();
       if (result.checked > 0) {
         console.log(
-          `[friday-audit] فحص ${result.checked} ملف | ` +
-          `${result.notified} إشعار "جلسة قادمة مفقودة" | ` +
-          `${result.requeued} إعادة مزامنة | ` +
-          `${result.skipped} طبيعي`
+          `[friday-audit] Vérifié ${result.checked} dossier(s) | ` +
+          `${result.notified} notification(s) "audience manquante" | ` +
+          `${result.requeued} resynchronisation(s) | ` +
+          `${result.skipped} normal`
         );
       }
     } catch (e: any) {
-      console.warn("[friday-audit] خطأ:", e.message);
+      console.warn("[friday-audit] Erreur :", e.message);
     }
   };
   setTimeout(() => {
     runFridayAudit();
     setInterval(runFridayAudit, FRIDAY_AUDIT_INTERVAL_MS);
-  }, 5 * 60 * 1000); // بعد 5 دقائق من الإقلاع
+  }, 5 * 60 * 1000); // après 5 minutes du démarrage
 
-  // ─── طباعة الحالة عند الإقلاع ────────────────────────────────────────────
+  // ─── Affichage de l'état au démarrage ────────────────────────────────────────────
   const t = moroccoNow();
   const active = isMahakimSyncHours();
-  console.log(`الوقت بالمغرب: ${t.dateStr} ${t.timeStr} (UTC+1)`);
-  console.log(`ساعات عمل محاكم: 06:00 – 19:00 الاثنين–الجمعة (بتوقيت المغرب)`);
-  console.log(`الجدولة: طابور مزامنة كل 5د | كشف ملفات جديدة كل 10د | إعادة مزامنة قديمة كل 15د | تذكيرات كل 30د | مراجعة الجمعة 14:00م`);
-  console.log(`الحالة: ${active ? "✅ ضمن ساعات العمل — المزامنة مفعّلة" : "⏸ خارج ساعات العمل"}`);
+  console.log(`Heure Maroc : ${t.dateStr} ${t.timeStr} (UTC+1)`);
+  console.log(`Heures Mahakim : 06h00 – 19h00 Lun-Ven (heure du Maroc)`);
+  console.log(`Planification : file sync 5min | détection nouveaux dossiers 10min | resync anciens 15min | rappels 30min | audit vendredi 14h00`);
+  console.log(`État : ${active ? "✅ Heures de travail — synchronisation active" : "⏸ Hors heures de travail"}`);
 });
 
 async function gracefulShutdown(signal: string) {

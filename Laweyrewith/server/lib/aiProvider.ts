@@ -88,14 +88,14 @@ export async function testGeminiKey(apiKey: string): Promise<{ valid: boolean; m
       `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`,
       { signal: AbortSignal.timeout(10000) }
     );
-    if (resp.ok) return { valid: true, message: "مفتاح Google Gemini صالح — الاتصال ناجح" };
+    if (resp.ok) return { valid: true, message: "Clé Google Gemini valide — connexion réussie" };
     if (resp.status === 400 || resp.status === 403)
-      return { valid: false, message: "مفتاح API غير صالح — تأكد من تفعيل Gemini API في Google Cloud Console" };
+      return { valid: false, message: "Clé API invalide — vérifiez que Gemini API est activée dans Google Cloud Console" };
     const errText = await resp.text().catch(() => "");
-    return { valid: false, message: `خطأ: ${resp.status} ${errText.slice(0, 200)}` };
+    return { valid: false, message: `Erreur : ${resp.status} ${errText.slice(0, 200)}` };
   } catch (err: any) {
-    if (err.name === "TimeoutError") return { valid: false, message: "انتهت مهلة الاتصال — تحقق من الإنترنت" };
-    return { valid: false, message: `فشل الاتصال: ${err.message}` };
+    if (err.name === "TimeoutError") return { valid: false, message: "Délai de connexion expiré — vérifiez votre connexion internet" };
+    return { valid: false, message: `Échec de connexion : ${err.message}` };
   }
 }
 
@@ -105,13 +105,13 @@ export async function testOpenAIKey(apiKey: string): Promise<{ valid: boolean; m
       headers: { Authorization: `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(10000),
     });
-    if (resp.ok) return { valid: true, message: "مفتاح OpenAI صالح — الاتصال ناجح" };
-    if (resp.status === 401) return { valid: false, message: "مفتاح API غير صالح أو منتهي الصلاحية" };
-    if (resp.status === 429) return { valid: false, message: "تم تجاوز حد الطلبات — جرب لاحقاً" };
-    return { valid: false, message: `خطأ: ${resp.status}` };
+    if (resp.ok) return { valid: true, message: "Clé OpenAI valide — connexion réussie" };
+    if (resp.status === 401) return { valid: false, message: "Clé API invalide ou expirée" };
+    if (resp.status === 429) return { valid: false, message: "Limite de requêtes dépassée — réessayez plus tard" };
+    return { valid: false, message: `Erreur : ${resp.status}` };
   } catch (err: any) {
-    if (err.name === "TimeoutError") return { valid: false, message: "انتهت مهلة الاتصال" };
-    return { valid: false, message: `فشل الاتصال: ${err.message}` };
+    if (err.name === "TimeoutError") return { valid: false, message: "Délai de connexion expiré" };
+    return { valid: false, message: `Échec de connexion : ${err.message}` };
   }
 }
 

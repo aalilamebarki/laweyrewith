@@ -41,7 +41,7 @@ export const PaginationBar = ({
   return (
     <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 py-3 px-1 ${className}`}>
       <p className="text-xs text-muted-foreground order-2 sm:order-1">
-        {from}–{to} من {formatAmount(totalCount)}
+        {from}–{to} de {formatAmount(totalCount)}
       </p>
       <div className="flex items-center gap-1 order-1 sm:order-2">
         <Button
@@ -50,9 +50,9 @@ export const PaginationBar = ({
           className="h-8 w-8 p-0"
           disabled={page === 1}
           onClick={() => onPageChange(page - 1)}
-          aria-label="الصفحة السابقة"
+          aria-label="Page précédente"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" />
         </Button>
 
         {getPageNumbers(page, pageCount).map((p, i) =>
@@ -78,9 +78,9 @@ export const PaginationBar = ({
           className="h-8 w-8 p-0"
           disabled={page === pageCount || pageCount === 0}
           onClick={() => onPageChange(page + 1)}
-          aria-label="الصفحة التالية"
+          aria-label="Page suivante"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
     </div>

@@ -668,7 +668,7 @@ const DocumentTemplates = () => {
                     <SelectContent>
                       {clientCases.map(c => (
                         <SelectItem key={c.id} value={c.id}>
-                          {c.title} {c.case_number ? <span className="case-number-rtl">({c.case_number})</span> : ''}
+                          {c.title} {c.case_number ? <span className="case-number-ltr">({c.case_number})</span> : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -700,7 +700,7 @@ const DocumentTemplates = () => {
                     {selectedClient.phone && <span>الهاتف: {selectedClient.phone}</span>}
                     {selectedCase?.opposing_party && <span>الخصم: {selectedCase.opposing_party}</span>}
                     {selectedCase?.court && <span>المحكمة: {selectedCase.court}</span>}
-                    {selectedCase?.case_number && <span>رقم الملف: <span className="font-mono case-number-rtl">{selectedCase.case_number}</span></span>}
+                    {selectedCase?.case_number && <span>رقم الملف: <span className="font-mono case-number-ltr">{selectedCase.case_number}</span></span>}
                     {selectedLetterhead && <span>المحامي: {selectedLetterhead.lawyer_name}</span>}
                   </div>
                 </div>

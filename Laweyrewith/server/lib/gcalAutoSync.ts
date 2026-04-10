@@ -14,7 +14,7 @@ export async function triggerGcalSyncForUser(userId: string): Promise<boolean> {
     console.log(`[gcal-auto] Google Calendar auto-sync not available (Edge Functions removed). User: ${userId.slice(0, 8)}`);
     return false;
   } catch (err) {
-    console.warn("[gcal-auto] خطأ:", (err as Error).message);
+    console.warn("[gcal-auto] Erreur :", (err as Error).message);
     return false;
   }
 }

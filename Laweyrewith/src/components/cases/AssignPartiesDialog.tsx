@@ -25,14 +25,14 @@ interface Props {
 }
 
 const PARTY_TYPE_LABELS: Record<string, { ar: string; color: string }> = {
-  plaintiff:         { ar: 'مدّعي',         color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
-  defendant:         { ar: 'مدعى عليه',     color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
-  appellant:         { ar: 'مستأنف',        color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' },
-  respondent:        { ar: 'مستأنف ضده',    color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
-  applicant:         { ar: 'طالب',          color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
-  petitioner:        { ar: 'ملتمس',         color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400' },
-  intervenor:        { ar: 'متدخل',         color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' },
-  public_prosecutor: { ar: 'النيابة العامة', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400' },
+  plaintiff:         { ar: 'Demandeur',         color: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' },
+  defendant:         { ar: 'Défendeur',     color: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400' },
+  appellant:         { ar: 'Appelant',        color: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400' },
+  respondent:        { ar: 'Intimé',    color: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' },
+  applicant:         { ar: 'Requérant',          color: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' },
+  petitioner:        { ar: 'Pétitionnaire',         color: 'bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400' },
+  intervenor:        { ar: 'Intervenant',         color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400' },
+  public_prosecutor: { ar: 'Ministère public', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400' },
 };
 
 const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned }: Props) => {
@@ -52,7 +52,6 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
     setScrapeStatus(null);
 
     const loadData = async () => {
-      // جلب حالة المزامنة
       try {
         const tok = getAuthToken();
         const hdrs: Record<string, string> = {};
@@ -108,7 +107,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
       }
 
       if (createdIds.length === 0) {
-        toast.error('فشل إنشاء سجلات الموكلين');
+        toast.error('Échec de la création des fiches clients');
         setSaving(false);
         return;
       }
@@ -124,7 +123,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
       }
 
       toast.success(
-        `✅ تم تعيين ${createdIds.length === 1 ? firstPartyName : `${createdIds.length} موكلين`} للملف`,
+        `✅ ${createdIds.length === 1 ? firstPartyName : `${createdIds.length} clients`} assigné(s) au dossier`,
         { duration: 5000 }
       );
 
@@ -136,7 +135,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
       }, 1500);
 
     } catch (err: unknown) {
-      toast.error('حدث خطأ أثناء تعيين الموكلين: ' + (err.message || ''));
+      toast.error("Erreur lors de l'assignation des clients : " + (err.message || ''));
     } finally {
       setSaving(false);
     }
@@ -146,72 +145,68 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!saving) onOpenChange(v); }}>
-      <DialogContent className="max-w-lg" dir="rtl">
+      <DialogContent className="max-w-lg" dir="ltr">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Users className="h-5 w-5 text-primary" />
-            تحديد الأطراف الموكِّلين
+            Identifier les parties clientes
           </DialogTitle>
           <DialogDescription className="text-xs">
             {caseTitle && <span className="font-medium text-foreground">{caseTitle} — </span>}
-            اختر الأطراف التي تنوب عنهم لإضافتهم تلقائياً كموكلين
+            Sélectionnez les parties que vous représentez pour les ajouter automatiquement comme clients
           </DialogDescription>
         </DialogHeader>
 
-        {/* ── تم التعيين ── */}
         {done ? (
           <div className="flex flex-col items-center justify-center py-8 gap-3">
             <CheckCircle2 className="h-12 w-12 text-emerald-500" />
-            <p className="font-semibold">تم تعيين الموكلين بنجاح</p>
+            <p className="font-semibold">Clients assignés avec succès</p>
           </div>
         ) : loading ? (
           <div className="flex flex-col items-center gap-3 py-8">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">جاري تحميل الأطراف...</p>
+            <p className="text-sm text-muted-foreground">Chargement des parties...</p>
           </div>
         ) : (
           <div className="space-y-4">
-            {/* ── تحذير إذا الجلب لا يزال جارياً ── */}
             {isStillScraping && (
               <div className="flex items-start gap-2 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-700 dark:text-amber-400">
                 <Loader2 className="h-4 w-4 animate-spin shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-medium">الجلب لا يزال جارياً</p>
-                  <p className="text-xs opacity-80 mt-0.5">قد لا تكون جميع الأطراف محملة بعد — يمكنك الانتظار أو المتابعة بما هو متاح الآن</p>
+                  <p className="font-medium">Récupération en cours</p>
+                  <p className="text-xs opacity-80 mt-0.5">Toutes les parties ne sont peut-être pas encore chargées — vous pouvez attendre ou continuer avec ce qui est disponible</p>
                 </div>
               </div>
             )}
 
-            {/* ── لا أطراف ── */}
             {parties.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-6 text-center">
                 {scrapeStatus === 'failed' ? (
                   <>
                     <AlertCircle className="h-10 w-10 text-destructive opacity-60" />
-                    <p className="font-medium text-sm">فشل جلب الأطراف من بوابة المحاكم</p>
-                    <p className="text-xs text-muted-foreground">يمكنك إضافة الموكلين يدوياً من صفحة الموكلين</p>
+                    <p className="font-medium text-sm">Échec de la récupération des parties depuis le portail</p>
+                    <p className="text-xs text-muted-foreground">Vous pouvez ajouter les clients manuellement depuis la page clients</p>
                   </>
                 ) : (
                   <>
                     <Loader2 className="h-10 w-10 text-primary opacity-40 animate-spin" />
                     <p className="font-medium text-sm">
-                      {isStillScraping ? 'جاري الجلب — لم تصل الأطراف بعد' : 'لا توجد أطراف محفوظة لهذا الملف'}
+                      {isStillScraping ? 'Récupération en cours — les parties ne sont pas encore arrivées' : 'Aucune partie enregistrée pour ce dossier'}
                     </p>
-                    <p className="text-xs text-muted-foreground">انتظر حتى يكتمل الجلب وأعد فتح هذه النافذة</p>
+                    <p className="text-xs text-muted-foreground">Attendez la fin de la récupération puis rouvrez cette fenêtre</p>
                   </>
                 )}
               </div>
             ) : (
               <>
-                {/* قائمة الأطراف */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-4 w-4 text-primary" />
-                      <p className="text-sm font-semibold">{parties.length} طرف في الملف</p>
+                      <p className="text-sm font-semibold">{parties.length} partie(s) dans le dossier</p>
                     </div>
                     <Button variant="ghost" size="sm" className="text-xs h-7 px-2" onClick={toggleAll}>
-                      {selected.size === parties.length ? 'إلغاء الكل' : 'تحديد الكل'}
+                      {selected.size === parties.length ? 'Tout désélectionner' : 'Tout sélectionner'}
                     </Button>
                   </div>
 
@@ -245,7 +240,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
 
                   {selected.size > 0 && (
                     <p className="text-xs text-primary font-medium">
-                      ✅ تحديد {selected.size} طرف — سيتم إنشاء سجلاتهم كموكلين
+                      ✅ {selected.size} partie(s) sélectionnée(s) — leurs fiches clients seront créées
                     </p>
                   )}
                 </div>
@@ -257,7 +252,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
         {!done && (
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-              {parties.length === 0 ? 'إغلاق' : 'إلغاء'}
+              {parties.length === 0 ? 'Fermer' : 'Annuler'}
             </Button>
             {parties.length > 0 && (
               <Button
@@ -266,7 +261,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
                 className="gap-2"
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-                {saving ? 'جاري التعيين...' : `تعيين ${selected.size > 0 ? `(${selected.size})` : ''}`}
+                {saving ? 'Assignation en cours...' : `Assigner ${selected.size > 0 ? `(${selected.size})` : ''}`}
               </Button>
             )}
           </DialogFooter>

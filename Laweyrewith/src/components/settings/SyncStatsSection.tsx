@@ -22,19 +22,16 @@ interface SyncJob {
   completed_at: string | null;
 }
 
-/** بناء بيانات الرسم البياني اليومي من وظائف المزامنة */
 function buildDailyChartData(jobs: SyncJob[]) {
   const now = new Date();
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const today = now.getDate();
 
-  // تهيئة كل يوم بصفر
   const days: Record<number, { day: number; label: string; completed: number; failed: number }> = {};
   for (let d = 1; d <= Math.min(daysInMonth, today); d++) {
     days[d] = { day: d, label: `${d}`, completed: 0, failed: 0 };
   }
 
-  // تعبئة البيانات
   for (const job of jobs) {
     const d = new Date(job.created_at).getDate();
     if (!days[d]) continue;
@@ -46,8 +43,8 @@ function buildDailyChartData(jobs: SyncJob[]) {
 }
 
 const chartConfig = {
-  completed: { label: 'ناجحة', color: 'hsl(var(--chart-2))' },
-  failed: { label: 'فاشلة', color: 'hsl(var(--chart-5))' },
+  completed: { label: 'Réussies', color: 'hsl(var(--chart-2))' },
+  failed: { label: 'Échouées', color: 'hsl(var(--chart-5))' },
 };
 
 const SyncStatsSection = () => {
@@ -74,7 +71,6 @@ const SyncStatsSection = () => {
 
   useEffect(() => { fetchStats(); }, [user]);
 
-  // حساب الإحصائيات من البيانات المُجلَبة
   const stats = useMemo<SyncStats>(() => {
     const completed = jobs.filter(j => j.status === 'completed');
     const durations = completed
@@ -93,20 +89,19 @@ const SyncStatsSection = () => {
   const chartData = useMemo(() => buildDailyChartData(jobs), [jobs]);
 
   const statCards = [
-    { label: 'إجمالي المزامنات', value: stats.total, icon: Activity, color: 'text-primary' },
-    { label: 'ناجحة', value: stats.completed, icon: CheckCircle2, color: 'text-green-600' },
-    { label: 'فاشلة', value: stats.failed, icon: XCircle, color: 'text-destructive' },
-    { label: 'قيد التنفيذ', value: stats.pending, icon: Clock, color: 'text-yellow-600' },
+    { label: 'Total synchronisations', value: stats.total, icon: Activity, color: 'text-primary' },
+    { label: 'Réussies', value: stats.completed, icon: CheckCircle2, color: 'text-green-600' },
+    { label: 'Échouées', value: stats.failed, icon: XCircle, color: 'text-destructive' },
+    { label: 'En cours', value: stats.pending, icon: Clock, color: 'text-yellow-600' },
   ];
 
   return (
     <div className="space-y-4">
-      {/* بطاقات الإحصائيات */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Activity className="h-5 w-5 text-muted-foreground" />
-            إحصائيات المزامنة — الشهر الحالي
+            Statistiques de synchronisation — Mois en cours
           </CardTitle>
           <Button variant="ghost" size="icon" onClick={fetchStats} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -126,21 +121,20 @@ const SyncStatsSection = () => {
             <div className="mt-4 flex items-center justify-center gap-2">
               <Badge variant="secondary" className="gap-1">
                 <Clock className="h-3 w-3" />
-                متوسط مدة المزامنة: {stats.avgDuration} ثانية
+                Durée moyenne de synchronisation : {stats.avgDuration} secondes
               </Badge>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* الرسم البياني اليومي */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">التوزيع اليومي للمزامنات</CardTitle>
+          <CardTitle className="text-base">Distribution journalière des synchronisations</CardTitle>
         </CardHeader>
         <CardContent>
           {chartData.length === 0 || stats.total === 0 ? (
-            <p className="text-center text-sm text-muted-foreground py-8">لا توجد بيانات كافية لعرض الرسم البياني</p>
+            <p className="text-center text-sm text-muted-foreground py-8">Données insuffisantes pour afficher le graphique</p>
           ) : (
             <ChartContainer config={chartConfig} className="h-[220px] w-full">
               <BarChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>

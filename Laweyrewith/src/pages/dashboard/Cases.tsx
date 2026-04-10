@@ -27,11 +27,11 @@ const PAGE_SIZE = 20;
 
 const StatusBadge = ({ status }: { status: string }) => {
   const map: Record<string, { label: string; className: string }> = {
-    active:   { label: 'نشط', className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800' },
-    closed:   { label: 'مغلق', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' },
-    pending:  { label: 'معلق', className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800' },
-    appealed: { label: 'استئناف', className: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800' },
-    archived: { label: 'مؤرشف', className: 'bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800/60 dark:text-neutral-400 dark:border-neutral-700' },
+    active:   { label: 'Actif', className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800' },
+    closed:   { label: 'Clôturé', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' },
+    pending:  { label: 'En attente', className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800' },
+    appealed: { label: 'Appel', className: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800' },
+    archived: { label: 'Archivé', className: 'bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800/60 dark:text-neutral-400 dark:border-neutral-700' },
   };
   const s = map[status] || { label: status, className: 'bg-muted text-muted-foreground border-border' };
   return <Badge variant="outline" className={`text-[11px] font-medium border ${s.className}`}>{s.label}</Badge>;
@@ -42,19 +42,16 @@ const Cases = () => {
   const navigate = useNavigate();
   const preselectedClientId = searchParams.get('client_id');
 
-  // Pagination & search state
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterClientId, setFilterClientId] = useState<string>(preselectedClientId || '');
 
-  // Debounce search input — 300ms
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchInput), 300);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Reset to page 1 when search or filter changes
   useEffect(() => { setPage(1); }, [debouncedSearch, filterClientId]);
 
   useEffect(() => {
@@ -81,7 +78,6 @@ const Cases = () => {
   const [assignPartiesOpen, setAssignPartiesOpen] = useState(false);
   const [assigningCase, setAssigningCase] = useState<unknown>(null);
 
-  // ملف من محاكم: رقم الملف بتنسيق رقم/رمز/سنة (مثال: 16/1613/2025)
   const MAHAKIM_NUM_RE = /^\d+\/\d{4}\/\d{4}$/;
   const isMahakimCase = (c: unknown) => !!(c as { case_number?: string }).case_number && MAHAKIM_NUM_RE.test(((c as { case_number: string }).case_number).trim());
   const isPendingScrape = (c: unknown) => isMahakimCase(c) && !(c as { last_synced_at?: string }).last_synced_at;
@@ -112,9 +108,9 @@ const Cases = () => {
     try {
       await apiDelete(`/api/crud/cases/${(deletingCase as { id: string }).id}`);
       await refetchCases();
-      toast.success('تم حذف الملف وجميع مستنداته ✅');
+      toast.success('Dossier et documents supprimés ✅');
     } catch {
-      toast.error('خطأ في حذف الملف');
+      toast.error('Erreur lors de la suppression');
     }
     setDeleteDialogOpen(false);
     setDeletingCase(null);
@@ -133,56 +129,54 @@ const Cases = () => {
     <div className="space-y-4 md:space-y-5">
 
       <PageHeader
-        title="الملفات"
+        title="Dossiers"
         subtitle={selectedClientName
-          ? `عرض ملفات: ${selectedClientName}`
+          ? `Dossiers de : ${selectedClientName}`
           : debouncedSearch
-            ? `${totalCount} نتيجة`
-            : `${totalCount} ملف`}
+            ? `${totalCount} résultat(s)`
+            : `${totalCount} dossier(s)`}
         icon={<Gavel className="h-4 w-4" />}
         actions={
           <>
             {filterClientId && (
               <Button variant="outline" size="sm" onClick={() => setFilterClientId('')} className="gap-1.5 h-8 text-xs text-muted-foreground">
-                <X className="h-3.5 w-3.5" /> إلغاء الفلتر
+                <X className="h-3.5 w-3.5" /> Annuler le filtre
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={() => setImportDialogOpen(true)} className="gap-1.5 h-8 text-xs">
-              <Download className="h-3.5 w-3.5" /> استيراد
+              <Download className="h-3.5 w-3.5" /> Importer
             </Button>
             <Button size="sm" onClick={openNew} className="gap-1.5 h-8 text-xs shadow-sm shadow-primary/20">
-              <Plus className="h-3.5 w-3.5" /> ملف جديد
+              <Plus className="h-3.5 w-3.5" /> Nouveau dossier
             </Button>
           </>
         }
       />
 
-      {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
-            placeholder="بحث بالعنوان أو رقم الملف..."
+            placeholder="Rechercher par titre ou n° de dossier..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="pr-9 h-9 text-sm"
+            className="pl-9 h-9 text-sm"
             data-testid="input-search-cases"
           />
         </div>
         <SearchableSelect
           options={[
-            { value: 'all', label: 'كل الموكلين' },
+            { value: 'all', label: 'Tous les clients' },
             ...clients.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone || undefined })),
           ]}
           value={filterClientId || 'all'}
           onValueChange={(v) => setFilterClientId(v === 'all' ? '' : v)}
-          placeholder="كل الموكلين"
-          searchPlaceholder="ابحث باسم الموكل..."
+          placeholder="Tous les clients"
+          searchPlaceholder="Rechercher par nom de client..."
           triggerClassName="w-full sm:w-[200px] h-9 text-sm"
         />
       </div>
 
-      {/* Mobile: card view */}
       <div className="md:hidden space-y-2.5">
         {loading ? (
           <div className="space-y-2.5">
@@ -194,24 +188,24 @@ const Cases = () => {
               <FolderOpen className="h-6 w-6 text-muted-foreground/40" />
             </div>
             <div>
-              <p className="font-medium text-muted-foreground">لا توجد ملفات</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">ابدأ بإنشاء أول ملف قضائي</p>
+              <p className="font-medium text-muted-foreground">Aucun dossier</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">Créez votre premier dossier</p>
             </div>
             <Button size="sm" variant="outline" onClick={openNew} className="gap-1.5 h-8 text-xs">
-              <Plus className="h-3.5 w-3.5" /> إنشاء ملف
+              <Plus className="h-3.5 w-3.5" /> Créer un dossier
             </Button>
           </div>
         ) : (
           <>
             {cases.map((c) => {
               const statusAccent: Record<string, string> = {
-                active:   'border-r-emerald-500',
-                pending:  'border-r-amber-500',
-                closed:   'border-r-slate-400',
-                appealed: 'border-r-blue-500',
-                archived: 'border-r-neutral-400',
+                active:   'border-l-emerald-500',
+                pending:  'border-l-amber-500',
+                closed:   'border-l-slate-400',
+                appealed: 'border-l-blue-500',
+                archived: 'border-l-neutral-400',
               };
-              const accentClass = statusAccent[c.status] || 'border-r-slate-300';
+              const accentClass = statusAccent[c.status] || 'border-l-slate-300';
               const caseNum = displayCaseNumber((c as {case_number?:string}).case_number);
               const clientName = getClientName(c);
               const opposing = getOpposingLabel(c);
@@ -219,28 +213,27 @@ const Cases = () => {
               return (
                 <div
                   key={c.id}
-                  dir="rtl"
+                  dir="ltr"
                   className={cn(
                     "group relative rounded-xl border bg-card shadow-sm overflow-hidden cursor-pointer",
-                    "border-r-4 transition-all duration-200",
+                    "border-l-4 transition-all duration-200",
                     "hover:shadow-md hover:-translate-y-[1px] active:translate-y-0",
                     accentClass
                   )}
                   onClick={() => navigate(`/dashboard/cases/${c.id}`)}
                   data-testid={`case-card-${c.id}`}
                 >
-                  {/* ── رأس البطاقة: رقم الملف + أزرار ── */}
                   <div className="flex items-center justify-between px-3 pt-2.5 pb-2 border-b border-border/40 bg-muted/20">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <Scale className="h-3 w-3 text-muted-foreground shrink-0" />
                       {caseNum ? (
                         <span
-                          className="text-xs font-mono font-semibold text-foreground tracking-wider case-number-rtl"
+                          className="text-xs font-mono font-semibold text-foreground tracking-wider case-number-ltr"
                         >
                           {caseNum}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground italic">بدون رقم</span>
+                        <span className="text-xs text-muted-foreground italic">Sans numéro</span>
                       )}
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0" onClick={e => e.stopPropagation()}>
@@ -259,34 +252,29 @@ const Cases = () => {
                     </div>
                   </div>
 
-                  {/* ── جسم البطاقة: لفائدة / ضد ── */}
                   <div className="px-3 py-2.5 space-y-1.5">
-                    {/* الموكل */}
                     <div className="flex items-start gap-1.5">
                       <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded px-1 py-0.5 shrink-0 mt-0.5 leading-tight">
-                        لفائدة
+                        Pour
                       </span>
                       <p className="text-sm font-bold text-foreground leading-snug">
                         {clientName}
                       </p>
                     </div>
 
-                    {/* فاصل "ضد" */}
                     <div className="flex items-center gap-2">
                       <div className="flex-1 h-px bg-border/60" />
                       <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5 leading-tight shrink-0">
-                        ضد
+                        Contre
                       </span>
                       <div className="flex-1 h-px bg-border/60" />
                     </div>
 
-                    {/* الخصم */}
-                    <p className="text-xs text-muted-foreground leading-snug truncate pr-1">
+                    <p className="text-xs text-muted-foreground leading-snug truncate pl-1">
                       {opposing}
                     </p>
                   </div>
 
-                  {/* ── تذييل البطاقة: حالة + نوع + محكمة ── */}
                   <div className="flex items-center gap-2 px-3 pb-2.5 flex-wrap">
                     <StatusBadge status={c.status} />
                     {(c as {case_type?:string}).case_type && (
@@ -296,18 +284,18 @@ const Cases = () => {
                     )}
                     {isPendingScrape(c) && (
                       <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
-                        <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
+                        <Loader2 className="h-2.5 w-2.5 animate-spin" /> Synchronisation
                       </Badge>
                     )}
                     {isSyncFailed(c) && (
                       <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-1 border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20">
-                        <AlertCircle className="h-2.5 w-2.5" /> فشل الجلب
+                        <AlertCircle className="h-2.5 w-2.5" /> Échec de synchronisation
                       </Badge>
                     )}
                     {(c as {court?:string}).court && (
                       <div className="flex items-center gap-1 text-[10px] text-muted-foreground ms-auto">
-                        <span className="truncate max-w-[130px]">{(c as {court:string}).court}</span>
                         <MapPin className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate max-w-[130px]">{(c as {court:string}).court}</span>
                       </div>
                     )}
                   </div>
@@ -319,22 +307,21 @@ const Cases = () => {
         )}
       </div>
 
-      {/* Desktop: table view */}
       <Card className="hidden md:block">
         <CardContent className="p-0">
           <div className="overflow-x-auto touch-pan-x">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>العنوان</TableHead>
-                  <TableHead>لفائدة</TableHead>
-                  <TableHead>ضد</TableHead>
-                  <TableHead>النوع</TableHead>
-                  <TableHead>المحكمة</TableHead>
-                  <TableHead>رقم الملف</TableHead>
-                  <TableHead>الحالة</TableHead>
-                  <TableHead>التاريخ</TableHead>
-                  <TableHead className="w-24">إجراءات</TableHead>
+                  <TableHead>Titre</TableHead>
+                  <TableHead>Pour</TableHead>
+                  <TableHead>Contre</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Tribunal</TableHead>
+                  <TableHead>N° de dossier</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="w-24">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -347,7 +334,7 @@ const Cases = () => {
                     </TableRow>
                   ))
                 ) : cases.length === 0 ? (
-                  <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">لا توجد ملفات</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">Aucun dossier</TableCell></TableRow>
                 ) : (
                   cases.map((c) => (
                     <TableRow key={c.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${c.id}`)}>
@@ -356,18 +343,18 @@ const Cases = () => {
                       <TableCell>{getOpposingLabel(c)}</TableCell>
                       <TableCell>{c.case_type || '—'}</TableCell>
                       <TableCell>{c.court || '—'}</TableCell>
-                      <TableCell className="text-right font-mono text-sm case-number-rtl">{displayCaseNumber(c.case_number) || '—'}</TableCell>
+                      <TableCell className="text-left font-mono text-sm case-number-ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <StatusBadge status={c.status} />
                           {isPendingScrape(c) && (
                             <Badge variant="outline" className="text-[10px] px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
-                              <Loader2 className="h-2.5 w-2.5 animate-spin" /> جاري الجلب
+                              <Loader2 className="h-2.5 w-2.5 animate-spin" /> Synchronisation
                             </Badge>
                           )}
                           {isSyncFailed(c) && (
                             <Badge variant="outline" className="text-[10px] px-1.5 gap-1 border-red-300 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20">
-                              <AlertCircle className="h-2.5 w-2.5" /> فشل الجلب
+                              <AlertCircle className="h-2.5 w-2.5" /> Échec de synchronisation
                             </Badge>
                           )}
                         </div>
@@ -380,7 +367,7 @@ const Cases = () => {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 text-primary hover:bg-primary/10"
-                              title="تحديد الأطراف الموكِّلين"
+                              title="Attribuer les parties"
                               onClick={(e) => openAssignParties(e, c)}
                             >
                               <UserPlus className="h-4 w-4" />
@@ -399,28 +386,28 @@ const Cases = () => {
                               <DropdownMenuSub>
                                 <DropdownMenuSubTrigger className="gap-2">
                                   <Gavel className="h-3.5 w-3.5" />
-                                  تصنيف الملف
+                                  Classer le dossier
                                 </DropdownMenuSubTrigger>
                                 <DropdownMenuSubContent>
                                   <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'primary' }); }}>
-                                    ابتدائي
+                                    Première instance
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'notification' }); }}>
-                                    تبليغي
+                                    Notification
                                   </DropdownMenuItem>
                                   <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCategoryMut.mutate({ caseId: (c as { id: string }).id, category: 'execution' }); }}>
-                                    تنفيذي
+                                    Exécution
                                   </DropdownMenuItem>
                                 </DropdownMenuSubContent>
                               </DropdownMenuSub>
                               <DropdownMenuItem className="gap-2" onClick={(e) => { e.stopPropagation(); archiveMut.mutate((c as { id: string }).id); }}>
                                 <Archive className="h-3.5 w-3.5" />
-                                أرشفة الملف
+                                Archiver le dossier
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive" onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
                                 <Trash2 className="h-3.5 w-3.5" />
-                                حذف الملف
+                                Supprimer le dossier
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -440,7 +427,6 @@ const Cases = () => {
         </CardContent>
       </Card>
 
-      {/* Create/Edit Case Dialog (shared component) */}
       <CreateCaseDialog
         open={dialogOpen}
         onOpenChange={handleDialogClose}
@@ -449,18 +435,17 @@ const Cases = () => {
         preselectedClientId={filterClientId || undefined}
       />
 
-      {/* Delete Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>حذف الملف</AlertDialogTitle>
+            <AlertDialogTitle>Supprimer le dossier</AlertDialogTitle>
             <AlertDialogDescription>
-              سيتم حذف هذا الملف وجميع المستندات المرتبطة به نهائياً. هل أنت متأكد؟
+              Ce dossier et tous ses documents seront définitivement supprimés. Êtes-vous sûr ?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">حذف</AlertDialogAction>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Supprimer</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

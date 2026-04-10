@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiGet } from '@/lib/api';
-import { Loader2, ArrowRight, Download, Printer, FileText, FileDown } from 'lucide-react';
+import { Loader2, ArrowLeft, Download, Printer, FileText, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDateArabic, numberToArabicWords, fmtMoney } from '@/lib/formatters';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
@@ -59,7 +59,7 @@ const InvoicePreview = () => {
       <div className="flex items-center justify-center min-h-screen" style={{ background: '#f4f1eb' }}>
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin" style={{ color: NAVY }} />
-          <span className="text-sm" style={{ color: '#646464' }}>جاري تحميل الوصل...</span>
+          <span className="text-sm" style={{ color: '#646464' }}>Chargement du reçu...</span>
         </div>
       </div>
     );
@@ -67,11 +67,11 @@ const InvoicePreview = () => {
 
   if (!invoice) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4" dir="rtl" style={{ background: '#f4f1eb' }}>
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4" dir="ltr" style={{ background: '#f4f1eb' }}>
         <FileText className="h-16 w-16 opacity-20" style={{ color: NAVY }} />
-        <p className="text-lg font-medium" style={{ color: NAVY }}>الوصل غير موجود</p>
+        <p className="text-lg font-medium" style={{ color: NAVY }}>Reçu introuvable</p>
         <Link to="/dashboard/invoices" className="text-sm underline" style={{ color: GOLD }}>
-          العودة للوصولات
+          Retour aux reçus
         </Link>
       </div>
     );
@@ -84,8 +84,8 @@ const InvoicePreview = () => {
   const titleFr = [lh?.title_fr, lh?.bar_name_fr ? `près ${lh.bar_name_fr}` : ''].filter(Boolean).join(' ');
   const city = lh?.city || '';
   const contactParts: string[] = [];
-  if (lh?.address) contactParts.push(lh.city ? `${lh.address}، ${lh.city}` : lh.address);
-  if (lh?.phone) contactParts.push(`هاتف: ${lh.phone}`);
+  if (lh?.address) contactParts.push(lh.city ? `${lh.address}, ${lh.city}` : lh.address);
+  if (lh?.phone) contactParts.push(`Tél: ${lh.phone}`);
   if (lh?.email) contactParts.push(lh.email);
 
   const date = formatDateArabic(invoice.created_at, { year: 'numeric', month: 'long', day: 'numeric' });
@@ -121,17 +121,17 @@ const InvoicePreview = () => {
         {/* ── Sticky action bar ── */}
         <div className="no-print sticky top-0 z-50 backdrop-blur-md border-b"
           style={{ background: 'rgba(26,42,68,0.94)', borderColor: 'rgba(197,160,89,0.25)' }}>
-          <div className="max-w-[210mm] mx-auto px-4 py-2.5 flex items-center justify-between" dir="rtl">
+          <div className="max-w-[210mm] mx-auto px-4 py-2.5 flex items-center justify-between" dir="ltr">
             <Link to="/dashboard/invoices"
               className="text-sm flex items-center gap-2 transition-opacity hover:opacity-75"
               style={{ color: GOLD }}>
-              <ArrowRight className="h-4 w-4" />
-              العودة للوصولات
+              <ArrowLeft className="h-4 w-4" />
+              Retour aux reçus
             </Link>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => window.print()}
                 className="gap-1.5 text-white/80 hover:text-white hover:bg-white/10">
-                <Printer className="h-3.5 w-3.5" /> طباعة
+                <Printer className="h-3.5 w-3.5" /> Imprimer
               </Button>
               <Button variant="ghost" size="sm" onClick={handleDownloadDocx} disabled={downloadingDocx}
                 className="gap-1.5 text-white/80 hover:text-white hover:bg-white/10">

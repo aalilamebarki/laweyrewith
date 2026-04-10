@@ -43,15 +43,15 @@ const VerifyRequest = () => {
 
   if (!seal) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 gap-4 p-6" dir="rtl">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 gap-4 p-6" dir="ltr">
         <div className="h-24 w-24 rounded-full bg-red-50 border-2 border-red-200 flex items-center justify-center">
           <ShieldX className="h-12 w-12 text-red-500" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-900 mt-2">مستند غير موثّق</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mt-2">Document non vérifié</h1>
         <p className="text-sm text-gray-500 text-center max-w-md">
-          لم يتم العثور على أي سجل مطابق لهذا الكود الأمني في قاعدة البيانات.
+          Aucun enregistrement correspondant à ce code de sécurité n'a été trouvé dans la base de données.
           <br />
-          قد يكون المستند مزوّراً أو غير صادر عبر النظام.
+          Le document peut être falsifié ou non émis via le système.
         </p>
         <div className="mt-4 px-4 py-2 bg-gray-100 rounded-lg border">
           <code className="text-xs text-gray-500 font-mono break-all">{sealCode}</code>
@@ -60,7 +60,7 @@ const VerifyRequest = () => {
     );
   }
 
-  const createdDate = new Date(seal.created_at).toLocaleDateString('ar-MA', {
+  const createdDate = new Date(seal.created_at).toLocaleDateString('fr-MA', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -70,7 +70,7 @@ const VerifyRequest = () => {
   });
 
   return (
-    <div className="flex flex-col items-center min-h-screen bg-gray-50 p-4" dir="rtl">
+    <div className="flex flex-col items-center min-h-screen bg-gray-50 p-4" dir="ltr">
       <div className="w-full max-w-lg mt-8">
 
         <div className="bg-white rounded-xl border-2 border-green-200 shadow-sm overflow-hidden">
@@ -79,8 +79,8 @@ const VerifyRequest = () => {
               <ShieldCheck className="h-5 w-5 text-green-400" />
             </div>
             <div>
-              <p className="text-white font-bold text-lg leading-tight">مستند موثّق ✓</p>
-              <p className="text-gray-400 text-xs">تم التحقق من صحة هذا المستند بنجاح</p>
+              <p className="text-white font-bold text-lg leading-tight">Document vérifié ✓</p>
+              <p className="text-gray-400 text-xs">L'authenticité de ce document a été vérifiée avec succès</p>
             </div>
           </div>
 
@@ -88,7 +88,7 @@ const VerifyRequest = () => {
             <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border">
               <FileText className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-gray-500">نوع الطلب</p>
+                <p className="text-xs text-gray-500">Type de demande</p>
                 <p className="text-sm font-semibold text-gray-900">{seal.request_label}</p>
               </div>
             </div>
@@ -96,7 +96,7 @@ const VerifyRequest = () => {
             <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border">
               <Hash className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-gray-500">رقم الملف</p>
+                <p className="text-xs text-gray-500">N° de dossier</p>
                 <p className="text-sm font-semibold text-gray-900">{seal.case_number}</p>
               </div>
             </div>
@@ -105,7 +105,7 @@ const VerifyRequest = () => {
               <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border">
                 <Users className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-gray-500">الموكّل</p>
+                  <p className="text-xs text-gray-500">Client</p>
                   <p className="text-sm font-semibold text-gray-900">{seal.client_name}</p>
                 </div>
               </div>
@@ -115,7 +115,7 @@ const VerifyRequest = () => {
               <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border">
                 <Users className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-gray-500">الخصوم</p>
+                  <p className="text-xs text-gray-500">Adversaires</p>
                   <p className="text-sm font-semibold text-gray-900">{seal.opponents}</p>
                 </div>
               </div>
@@ -124,14 +124,14 @@ const VerifyRequest = () => {
             <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border">
               <Calendar className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-gray-500">تاريخ الإصدار</p>
+                <p className="text-xs text-gray-500">Date d'émission</p>
                 <p className="text-sm font-semibold text-gray-900">{createdDate}</p>
               </div>
             </div>
           </div>
 
           <div className="border-t px-6 py-4 bg-gray-50">
-            <p className="text-xs text-gray-500 text-center mb-2">الختم الأمني</p>
+            <p className="text-xs text-gray-500 text-center mb-2">Cachet de sécurité</p>
             <div className="bg-white border rounded-lg p-3 text-center">
               <code className="text-xs font-mono text-gray-700 break-all tracking-wider">{seal.seal_code}</code>
             </div>
@@ -139,7 +139,7 @@ const VerifyRequest = () => {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6">
-          محاماة ذكية — نظام التحقق من المستندات
+          Avocat Intelligent — Système de vérification de documents
         </p>
       </div>
     </div>

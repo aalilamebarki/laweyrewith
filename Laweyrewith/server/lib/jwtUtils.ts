@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "";
 if (!JWT_SECRET) {
-  console.error("[jwtUtils] JWT_SECRET غير مضبوط — سيفشل التحقق من الرموز!");
+  console.error("[jwtUtils] JWT_SECRET non défini — la vérification des tokens échouera !");
 }
 
 const JWT_EXPIRY = "7d";

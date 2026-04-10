@@ -21,7 +21,7 @@ import {
   Zap, Settings2, MessageSquare, Pencil,
 } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { fr } from 'date-fns/locale/fr';
 import { getAuthToken } from '@/lib/authClient';
 
 const API_BASE = '/api/tasks';
@@ -66,32 +66,32 @@ async function fetchCases() {
 }
 
 const priorityConfig: Record<string, { label: string; color: string; icon: typeof Flag }> = {
-  urgent: { label: 'عاجل', color: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: Flag },
-  high: { label: 'مرتفع', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', icon: Flag },
-  medium: { label: 'متوسط', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Flag },
-  low: { label: 'منخفض', color: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Flag },
+  urgent: { label: 'Urgent', color: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: Flag },
+  high: { label: 'Haute', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', icon: Flag },
+  medium: { label: 'Moyenne', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Flag },
+  low: { label: 'Basse', color: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Flag },
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: typeof Circle }> = {
-  new: { label: 'جديدة', color: 'bg-blue-500', icon: Circle },
-  in_progress: { label: 'قيد التنفيذ', color: 'bg-amber-500', icon: Clock },
-  completed: { label: 'مكتملة', color: 'bg-emerald-500', icon: CheckCircle2 },
-  overdue: { label: 'متأخرة', color: 'bg-red-500', icon: AlertTriangle },
-  cancelled: { label: 'ملغاة', color: 'bg-slate-400', icon: Circle },
+  new: { label: 'Nouvelle', color: 'bg-blue-500', icon: Circle },
+  in_progress: { label: 'En cours', color: 'bg-amber-500', icon: Clock },
+  completed: { label: 'Terminée', color: 'bg-emerald-500', icon: CheckCircle2 },
+  overdue: { label: 'En retard', color: 'bg-red-500', icon: AlertTriangle },
+  cancelled: { label: 'Annulée', color: 'bg-slate-400', icon: Circle },
 };
 
 const kanbanColumns = [
-  { key: 'new', label: 'جديدة', color: 'border-blue-500' },
-  { key: 'in_progress', label: 'قيد التنفيذ', color: 'border-amber-500' },
-  { key: 'completed', label: 'مكتملة', color: 'border-emerald-500' },
-  { key: 'overdue', label: 'متأخرة', color: 'border-red-500' },
+  { key: 'new', label: 'Nouvelle', color: 'border-blue-500' },
+  { key: 'in_progress', label: 'En cours', color: 'border-amber-500' },
+  { key: 'completed', label: 'Terminée', color: 'border-emerald-500' },
+  { key: 'overdue', label: 'En retard', color: 'border-red-500' },
 ];
 
 const roleLabels: Record<string, string> = {
-  director: 'مدير',
-  partner: 'شريك',
-  clerk: 'كاتب إجراءات',
-  content_writer: 'محرر',
+  director: 'Directeur',
+  partner: 'Associé',
+  clerk: 'Greffier',
+  content_writer: 'Rédacteur',
 };
 
 async function fetchAutomationRules() {
@@ -102,12 +102,12 @@ async function fetchAutomationRules() {
 }
 
 const TRIGGER_EVENTS: { value: string; label: string }[] = [
-  { value: 'session_added',        label: 'إضافة جلسة جديدة' },
-  { value: 'case_created',         label: 'إنشاء ملف جديد' },
-  { value: 'deadline_approaching', label: 'اقتراب موعد نهائي' },
-  { value: 'judgment_received',    label: 'صدور حكم' },
-  { value: 'document_uploaded',    label: 'رفع وثيقة' },
-  { value: 'payment_received',     label: 'استلام دفعة' },
+  { value: 'session_added',        label: 'Ajout d\'une audience' },
+  { value: 'case_created',         label: 'Création d\'un dossier' },
+  { value: 'deadline_approaching', label: 'Échéance approchante' },
+  { value: 'judgment_received',    label: 'Jugement rendu' },
+  { value: 'document_uploaded',    label: 'Document téléversé' },
+  { value: 'payment_received',     label: 'Paiement reçu' },
 ];
 
 const Tasks = () => {
@@ -122,7 +122,6 @@ const Tasks = () => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingTask, setEditingTask] = useState<any>(null);
 
-  // Automation Rules state
   const [showRuleDialog, setShowRuleDialog] = useState(false);
   const [editingRule, setEditingRule] = useState<any>(null);
   const [ruleName, setRuleName] = useState('');
@@ -182,9 +181,9 @@ const Tasks = () => {
       queryClient.invalidateQueries({ queryKey: ['task-stats'] });
       setShowCreateDialog(false);
       resetForm();
-      toast({ title: 'تم إنشاء المهمة بنجاح' });
+      toast({ title: 'Tâche créée avec succès' });
     },
-    onError: () => toast({ title: 'خطأ في إنشاء المهمة', variant: 'destructive' }),
+    onError: () => toast({ title: 'Erreur lors de la création de la tâche', variant: 'destructive' }),
   });
 
   const updateMutation = useMutation({
@@ -199,7 +198,7 @@ const Tasks = () => {
       queryClient.invalidateQueries({ queryKey: ['task-stats'] });
       setEditingTask(null);
       resetForm();
-      toast({ title: 'تم تحديث المهمة' });
+      toast({ title: 'Tâche mise à jour' });
     },
   });
 
@@ -211,7 +210,7 @@ const Tasks = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task-stats'] });
-      toast({ title: 'تم حذف المهمة' });
+      toast({ title: 'Tâche supprimée' });
     },
   });
 
@@ -256,7 +255,6 @@ const Tasks = () => {
     updateMutation.mutate({ id: taskId, status: newStatus });
   }
 
-  // ── Automation Rules ──────────────────────────────────────────
   const { data: automationRules = [], isLoading: rulesLoading } = useQuery({
     queryKey: ['automation-rules'],
     queryFn: fetchAutomationRules,
@@ -285,32 +283,32 @@ const Tasks = () => {
     mutationFn: async (data: any) => {
       const headers = getAuthHeaders();
       const res = await fetch(`${API_BASE}/automation-rules`, { method: 'POST', headers, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error('فشل إنشاء القاعدة');
+      if (!res.ok) throw new Error('Échec de la création de la règle');
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
       setShowRuleDialog(false);
       resetRuleForm();
-      toast({ title: 'تم إنشاء قاعدة الأتمتة' });
+      toast({ title: 'Règle d\'automatisation créée' });
     },
-    onError: (e: any) => toast({ title: 'خطأ', description: e.message, variant: 'destructive' }),
+    onError: (e: any) => toast({ title: 'Erreur', description: e.message, variant: 'destructive' }),
   });
 
   const updateRuleMutation = useMutation({
     mutationFn: async ({ id, ...data }: any) => {
       const headers = getAuthHeaders();
       const res = await fetch(`${API_BASE}/automation-rules/${id}`, { method: 'PUT', headers, body: JSON.stringify(data) });
-      if (!res.ok) throw new Error('فشل التحديث');
+      if (!res.ok) throw new Error('Échec de la mise à jour');
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
       setShowRuleDialog(false);
       resetRuleForm();
-      toast({ title: 'تم تحديث القاعدة' });
+      toast({ title: 'Règle mise à jour' });
     },
-    onError: (e: any) => toast({ title: 'خطأ', description: e.message, variant: 'destructive' }),
+    onError: (e: any) => toast({ title: 'Erreur', description: e.message, variant: 'destructive' }),
   });
 
   const deleteRuleMutation = useMutation({
@@ -320,13 +318,13 @@ const Tasks = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
-      toast({ title: 'تم حذف القاعدة' });
+      toast({ title: 'Règle supprimée' });
     },
   });
 
   function handleRuleSubmit() {
     if (!ruleName.trim() || !ruleTitleTpl.trim()) {
-      toast({ title: 'يرجى ملء الحقول الإلزامية', variant: 'destructive' });
+      toast({ title: 'Veuillez remplir les champs obligatoires', variant: 'destructive' });
       return;
     }
     const payload = {
@@ -346,19 +344,19 @@ const Tasks = () => {
   }
 
   function getMemberName(userId: string | null) {
-    if (!userId) return 'غير مسند';
+    if (!userId) return 'Non attribué';
     const member = teamMembers.find((m: any) => m.user_id === userId);
-    return member?.full_name || 'مستخدم';
+    return member?.full_name || 'Utilisateur';
   }
 
   function getDueDateInfo(dueDate: string | null) {
     if (!dueDate) return null;
     const days = differenceInDays(new Date(dueDate), new Date());
-    if (days < 0) return { text: `متأخر ${Math.abs(days)} يوم`, cls: 'text-red-600 dark:text-red-400' };
-    if (days === 0) return { text: 'اليوم', cls: 'text-amber-600 dark:text-amber-400' };
-    if (days === 1) return { text: 'غداً', cls: 'text-amber-500' };
-    if (days <= 3) return { text: `${days} أيام`, cls: 'text-orange-500' };
-    return { text: `${days} يوم`, cls: 'text-muted-foreground' };
+    if (days < 0) return { text: `En retard de ${Math.abs(days)} jour(s)`, cls: 'text-red-600 dark:text-red-400' };
+    if (days === 0) return { text: 'Aujourd\'hui', cls: 'text-amber-600 dark:text-amber-400' };
+    if (days === 1) return { text: 'Demain', cls: 'text-amber-500' };
+    if (days <= 3) return { text: `${days} jours`, cls: 'text-orange-500' };
+    return { text: `${days} jours`, cls: 'text-muted-foreground' };
   }
 
   const TaskCard = ({ task }: { task: any }) => {
@@ -397,7 +395,7 @@ const Tasks = () => {
           </span>
           {task.is_automated && (
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400 flex items-center gap-0.5">
-              <Zap className="h-2.5 w-2.5" /> تلقائي
+              <Zap className="h-2.5 w-2.5" /> Automatique
             </span>
           )}
         </div>
@@ -422,13 +420,13 @@ const Tasks = () => {
             {task.status === 'new' && (
               <Button size="sm" variant="outline" className="h-6 text-[10px] px-2"
                 onClick={() => handleStatusChange(task.id, 'in_progress')}>
-                بدء التنفيذ
+                Démarrer
               </Button>
             )}
             {(task.status === 'in_progress' || task.status === 'overdue') && (
               <Button size="sm" variant="outline" className="h-6 text-[10px] px-2 text-emerald-600"
                 onClick={() => handleStatusChange(task.id, 'completed')}>
-                <CheckCircle2 className="h-3 w-3 mr-1" /> إكمال
+                <CheckCircle2 className="h-3 w-3 mr-1" /> Terminer
               </Button>
             )}
           </div>
@@ -444,79 +442,79 @@ const Tasks = () => {
         if (!open) { setShowCreateDialog(false); setEditingTask(null); resetForm(); }
       }}
     >
-      <DialogContent className="sm:max-w-lg" dir="rtl">
+      <DialogContent className="sm:max-w-lg" dir="ltr">
         <DialogHeader>
-          <DialogTitle>{editingTask ? 'تعديل المهمة' : 'إنشاء مهمة جديدة'}</DialogTitle>
+          <DialogTitle>{editingTask ? 'Modifier la tâche' : 'Créer une nouvelle tâche'}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">عنوان المهمة *</label>
-            <Input value={formTitle} onChange={(e) => setFormTitle(e.target.value)} placeholder="مثال: تحضير المذكرة الجوابية" />
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Titre de la tâche *</label>
+            <Input value={formTitle} onChange={(e) => setFormTitle(e.target.value)} placeholder="Ex : Préparer le mémoire en réponse" />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">الوصف</label>
-            <Textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="تفاصيل المهمة..." rows={3} />
+            <label className="text-xs font-medium text-muted-foreground mb-1 block">Description</label>
+            <Textarea value={formDescription} onChange={(e) => setFormDescription(e.target.value)} placeholder="Détails de la tâche..." rows={3} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">المسند إليه</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Attribuée à</label>
               <Select value={formAssignedTo} onValueChange={setFormAssignedTo}>
-                <SelectTrigger><SelectValue placeholder="اختر عضو الفريق" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Choisir un membre" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">بدون إسناد</SelectItem>
+                  <SelectItem value="none">Non attribuée</SelectItem>
                   {teamMembers.map((m: any) => (
                     <SelectItem key={m.user_id} value={m.user_id}>
-                      {m.full_name || 'مستخدم'} {m.role ? `(${roleLabels[m.role] || m.role})` : ''}
+                      {m.full_name || 'Utilisateur'} {m.role ? `(${roleLabels[m.role] || m.role})` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">الأولوية</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Priorité</label>
               <Select value={formPriority} onValueChange={setFormPriority}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="low">منخفض</SelectItem>
-                  <SelectItem value="medium">متوسط</SelectItem>
-                  <SelectItem value="high">مرتفع</SelectItem>
-                  <SelectItem value="urgent">عاجل</SelectItem>
+                  <SelectItem value="low">Basse</SelectItem>
+                  <SelectItem value="medium">Moyenne</SelectItem>
+                  <SelectItem value="high">Haute</SelectItem>
+                  <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">الملف القضائي</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Dossier judiciaire</label>
               <Select value={formCaseId} onValueChange={setFormCaseId}>
-                <SelectTrigger><SelectValue placeholder="ربط بملف" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Lier à un dossier" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">بدون ملف</SelectItem>
+                  <SelectItem value="none">Sans dossier</SelectItem>
                   {casesList.map((c: any) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.title} {c.case_number ? <span className="case-number-rtl">({c.case_number})</span> : ''}
+                      {c.title} {c.case_number ? <span className="case-number-ltr">({c.case_number})</span> : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">الموعد النهائي</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Échéance</label>
               <Input type="date" value={formDueDate} onChange={(e) => setFormDueDate(e.target.value)} />
             </div>
           </div>
 
           {editingTask && (
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">الحالة</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Statut</label>
               <Select value={editingTask?.status} onValueChange={(val) => setEditingTask({ ...editingTask, status: val })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="new">جديدة</SelectItem>
-                  <SelectItem value="in_progress">قيد التنفيذ</SelectItem>
-                  <SelectItem value="completed">مكتملة</SelectItem>
-                  <SelectItem value="overdue">متأخرة</SelectItem>
-                  <SelectItem value="cancelled">ملغاة</SelectItem>
+                  <SelectItem value="new">Nouvelle</SelectItem>
+                  <SelectItem value="in_progress">En cours</SelectItem>
+                  <SelectItem value="completed">Terminée</SelectItem>
+                  <SelectItem value="overdue">En retard</SelectItem>
+                  <SelectItem value="cancelled">Annulée</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -524,7 +522,7 @@ const Tasks = () => {
         </div>
         <DialogFooter className="gap-2">
           <DialogClose asChild>
-            <Button variant="outline">إلغاء</Button>
+            <Button variant="outline">Annuler</Button>
           </DialogClose>
           <Button onClick={() => {
             if (editingTask) {
@@ -536,7 +534,7 @@ const Tasks = () => {
               handleSubmit();
             }
           }} disabled={!formTitle.trim()}>
-            {editingTask ? 'حفظ التعديلات' : 'إنشاء المهمة'}
+            {editingTask ? 'Enregistrer' : 'Créer la tâche'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -544,15 +542,15 @@ const Tasks = () => {
   );
 
   return (
-    <div className="space-y-5 page-enter" dir="rtl">
+    <div className="space-y-5 page-enter" dir="ltr">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <ListTodo className="h-5 w-5 text-primary" />
-            إدارة المهام
+            Gestion des tâches
           </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">توزيع وتتبع مهام الفريق وإعداد قواعد الأتمتة</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Distribution et suivi des tâches d'équipe et configuration des règles d'automatisation</p>
         </div>
         {mainTab === 'tasks' ? (
           <div className="flex items-center gap-2">
@@ -561,22 +559,22 @@ const Tasks = () => {
                 onClick={() => setView('kanban')}
                 className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'kanban' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
               >
-                <Kanban className="h-3.5 w-3.5 inline-block ml-1" /> Kanban
+                <Kanban className="h-3.5 w-3.5 inline-block mr-1" /> Kanban
               </button>
               <button
                 onClick={() => setView('list')}
                 className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
               >
-                <ListTodo className="h-3.5 w-3.5 inline-block ml-1" /> قائمة
+                <ListTodo className="h-3.5 w-3.5 inline-block mr-1" /> Liste
               </button>
             </div>
             <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-              <Plus className="h-3.5 w-3.5" /> مهمة جديدة
+              <Plus className="h-3.5 w-3.5" /> Nouvelle tâche
             </Button>
           </div>
         ) : (
           <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetRuleForm(); setShowRuleDialog(true); }}>
-            <Plus className="h-3.5 w-3.5" /> قاعدة جديدة
+            <Plus className="h-3.5 w-3.5" /> Nouvelle règle
           </Button>
         )}
       </div>
@@ -585,10 +583,10 @@ const Tasks = () => {
       <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'tasks' | 'automation')}>
         <TabsList className="h-9">
           <TabsTrigger value="tasks" className="gap-1.5 text-xs">
-            <ListTodo className="h-3.5 w-3.5" /> المهام
+            <ListTodo className="h-3.5 w-3.5" /> Tâches
           </TabsTrigger>
           <TabsTrigger value="automation" className="gap-1.5 text-xs">
-            <Zap className="h-3.5 w-3.5" /> قواعد الأتمتة
+            <Zap className="h-3.5 w-3.5" /> Règles d'automatisation
             {automationRules.length > 0 && (
               <Badge variant="secondary" className="h-4 px-1 text-[9px]">{automationRules.length}</Badge>
             )}
@@ -602,11 +600,11 @@ const Tasks = () => {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {[
-            { label: 'الكل', count: stats.total, color: 'text-foreground' },
-            { label: 'جديدة', count: stats.new, color: 'text-blue-600' },
-            { label: 'قيد التنفيذ', count: stats.in_progress, color: 'text-amber-600' },
-            { label: 'مكتملة', count: stats.completed, color: 'text-emerald-600' },
-            { label: 'متأخرة', count: stats.overdue, color: 'text-red-600' },
+            { label: 'Tout', count: stats.total, color: 'text-foreground' },
+            { label: 'Nouvelles', count: stats.new, color: 'text-blue-600' },
+            { label: 'En cours', count: stats.in_progress, color: 'text-amber-600' },
+            { label: 'Terminées', count: stats.completed, color: 'text-emerald-600' },
+            { label: 'En retard', count: stats.overdue, color: 'text-red-600' },
           ].map((s, i) => (
             <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl border border-border/60 bg-card">
               <p className={cn('text-lg font-black tabular-nums', s.color)}>{s.count}</p>
@@ -620,37 +618,37 @@ const Tasks = () => {
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-auto h-8 text-xs gap-1">
             <Filter className="h-3 w-3" />
-            <SelectValue placeholder="الحالة" />
+            <SelectValue placeholder="Statut" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الحالات</SelectItem>
-            <SelectItem value="new">جديدة</SelectItem>
-            <SelectItem value="in_progress">قيد التنفيذ</SelectItem>
-            <SelectItem value="completed">مكتملة</SelectItem>
-            <SelectItem value="overdue">متأخرة</SelectItem>
+            <SelectItem value="all">Tous les statuts</SelectItem>
+            <SelectItem value="new">Nouvelle</SelectItem>
+            <SelectItem value="in_progress">En cours</SelectItem>
+            <SelectItem value="completed">Terminée</SelectItem>
+            <SelectItem value="overdue">En retard</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterPriority} onValueChange={setFilterPriority}>
           <SelectTrigger className="w-auto h-8 text-xs">
-            <SelectValue placeholder="الأولوية" />
+            <SelectValue placeholder="Priorité" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الأولويات</SelectItem>
-            <SelectItem value="urgent">عاجل</SelectItem>
-            <SelectItem value="high">مرتفع</SelectItem>
-            <SelectItem value="medium">متوسط</SelectItem>
-            <SelectItem value="low">منخفض</SelectItem>
+            <SelectItem value="all">Toutes les priorités</SelectItem>
+            <SelectItem value="urgent">Urgent</SelectItem>
+            <SelectItem value="high">Haute</SelectItem>
+            <SelectItem value="medium">Moyenne</SelectItem>
+            <SelectItem value="low">Basse</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterAssignee} onValueChange={setFilterAssignee}>
           <SelectTrigger className="w-auto h-8 text-xs">
-            <SelectValue placeholder="المسند إليه" />
+            <SelectValue placeholder="Attribuée à" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">كل الفريق</SelectItem>
+            <SelectItem value="all">Toute l'équipe</SelectItem>
             {teamMembers.map((m: any) => (
               <SelectItem key={m.user_id} value={m.user_id}>
-                {m.full_name || 'مستخدم'}
+                {m.full_name || 'Utilisateur'}
               </SelectItem>
             ))}
           </SelectContent>
@@ -677,7 +675,7 @@ const Tasks = () => {
                   ))}
                   {colTasks.length === 0 && (
                     <div className="flex items-center justify-center h-20 text-[11px] text-muted-foreground/50 border border-dashed border-border/40 rounded-xl">
-                      لا توجد مهام
+                      Aucune tâche
                     </div>
                   )}
                 </div>
@@ -692,9 +690,9 @@ const Tasks = () => {
               {allTasks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center gap-3">
                   <ListTodo className="h-8 w-8 text-muted-foreground/30" />
-                  <p className="text-sm text-muted-foreground">لا توجد مهام</p>
+                  <p className="text-sm text-muted-foreground">Aucune tâche</p>
                   <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-                    <Plus className="h-3.5 w-3.5" /> إنشاء مهمة
+                    <Plus className="h-3.5 w-3.5" /> Créer une tâche
                   </Button>
                 </div>
               ) : (
@@ -716,7 +714,7 @@ const Tasks = () => {
                             </span>
                           )}
                           {task.is_automated && (
-                            <span className="flex items-center gap-0.5 text-purple-500"><Zap className="h-3 w-3" />تلقائي</span>
+                            <span className="flex items-center gap-0.5 text-purple-500"><Zap className="h-3 w-3" />Automatique</span>
                           )}
                         </div>
                       </div>
@@ -758,10 +756,10 @@ const Tasks = () => {
                 <div>
                   <CardTitle className="text-base flex items-center gap-2">
                     <Zap className="h-4 w-4 text-purple-600" />
-                    قواعد الأتمتة
+                    Règles d'automatisation
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-1">
-                    تُنشئ المهام تلقائياً عند وقوع أحداث محددة في النظام
+                    Créent automatiquement des tâches lors d'événements spécifiques dans le système
                   </p>
                 </div>
               </div>
@@ -777,13 +775,13 @@ const Tasks = () => {
                     <Zap className="h-6 w-6 text-purple-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">لا توجد قواعد أتمتة</p>
+                    <p className="text-sm font-semibold text-foreground">Aucune règle d'automatisation</p>
                     <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                      أنشئ قاعدة لتعيين المهام تلقائياً عند إضافة جلسة أو صدور حكم أو أي حدث آخر
+                      Créez une règle pour attribuer automatiquement des tâches lors de l'ajout d'une audience, d'un jugement ou de tout autre événement
                     </p>
                   </div>
                   <Button size="sm" className="gap-1.5 mt-1" onClick={() => { resetRuleForm(); setShowRuleDialog(true); }}>
-                    <Plus className="h-3.5 w-3.5" /> إنشاء قاعدة أولى
+                    <Plus className="h-3.5 w-3.5" /> Créer une première règle
                   </Button>
                 </div>
               ) : (
@@ -802,12 +800,12 @@ const Tasks = () => {
                             <span className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-md', pri.color)}>{pri.label}</span>
                           </div>
                           <p className="text-xs text-muted-foreground mt-0.5">
-                            عند: <span className="font-medium text-foreground">{trigger?.label || rule.trigger_event}</span>
-                            {' '}← <span className="font-medium text-foreground">{rule.task_title_template}</span>
+                            Quand : <span className="font-medium text-foreground">{trigger?.label || rule.trigger_event}</span>
+                            {' '}→ <span className="font-medium text-foreground">{rule.task_title_template}</span>
                           </p>
                           <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
-                            <span>المسند إليه: {roleLabels[rule.assign_to_role] || rule.assign_to_role}</span>
-                            <span>الموعد: {rule.due_days} أيام</span>
+                            <span>Attribuée à : {roleLabels[rule.assign_to_role] || rule.assign_to_role}</span>
+                            <span>Échéance : {rule.due_days} jours</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
@@ -828,24 +826,24 @@ const Tasks = () => {
 
           {/* Rule Form Dialog */}
           <Dialog open={showRuleDialog} onOpenChange={(o) => { if (!o) { resetRuleForm(); } setShowRuleDialog(o); }}>
-            <DialogContent className="max-w-lg" dir="rtl">
+            <DialogContent className="max-w-lg" dir="ltr">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-purple-600" />
-                  {editingRule ? 'تعديل قاعدة الأتمتة' : 'قاعدة أتمتة جديدة'}
+                  {editingRule ? 'Modifier la règle d\'automatisation' : 'Nouvelle règle d\'automatisation'}
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-2">
                 <div>
-                  <Label className="text-xs font-medium">اسم القاعدة *</Label>
+                  <Label className="text-xs font-medium">Nom de la règle *</Label>
                   <Input
                     value={ruleName} onChange={(e) => setRuleName(e.target.value)}
-                    placeholder="مثال: مهمة تقرير بعد كل جلسة"
+                    placeholder="Ex : Tâche de rapport après chaque audience"
                     className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-medium">الحدث المُشغِّل *</Label>
+                  <Label className="text-xs font-medium">Événement déclencheur *</Label>
                   <Select value={ruleTrigger} onValueChange={setRuleTrigger}>
                     <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -856,49 +854,49 @@ const Tasks = () => {
                   </Select>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium">عنوان المهمة (النموذج) *</Label>
+                  <Label className="text-xs font-medium">Titre de la tâche (modèle) *</Label>
                   <Input
                     value={ruleTitleTpl} onChange={(e) => setRuleTitleTpl(e.target.value)}
-                    placeholder="مثال: إعداد تقرير جلسة {{case_number}}"
+                    placeholder="Ex : Préparer le rapport d'audience {{case_number}}"
                     className="mt-1 font-mono text-sm"
                   />
-                  <p className="text-[10px] text-muted-foreground mt-1">يمكن استخدام {'{{case_number}}'} و {'{{court}}'}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">Vous pouvez utiliser {'{{case_number}}'} et {'{{court}}'}</p>
                 </div>
                 <div>
-                  <Label className="text-xs font-medium">وصف المهمة (اختياري)</Label>
+                  <Label className="text-xs font-medium">Description de la tâche (optionnel)</Label>
                   <Textarea
                     value={ruleDescTpl} onChange={(e) => setRuleDescTpl(e.target.value)}
-                    placeholder="وصف تفصيلي للمهمة..."
+                    placeholder="Description détaillée de la tâche..."
                     className="mt-1 h-20 resize-none text-sm"
                   />
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <Label className="text-xs font-medium">الدور المسند إليه</Label>
+                    <Label className="text-xs font-medium">Rôle attribué</Label>
                     <Select value={ruleRole} onValueChange={setRuleRole}>
                       <SelectTrigger className="mt-1 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="director">مدير</SelectItem>
-                        <SelectItem value="partner">شريك</SelectItem>
-                        <SelectItem value="clerk">كاتب</SelectItem>
-                        <SelectItem value="procedures_clerk">كاتب إجراءات</SelectItem>
+                        <SelectItem value="director">Directeur</SelectItem>
+                        <SelectItem value="partner">Associé</SelectItem>
+                        <SelectItem value="clerk">Greffier</SelectItem>
+                        <SelectItem value="procedures_clerk">Greffier de procédures</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium">الأولوية</Label>
+                    <Label className="text-xs font-medium">Priorité</Label>
                     <Select value={rulePriority} onValueChange={setRulePriority}>
                       <SelectTrigger className="mt-1 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="urgent">عاجل</SelectItem>
-                        <SelectItem value="high">مرتفع</SelectItem>
-                        <SelectItem value="medium">متوسط</SelectItem>
-                        <SelectItem value="low">منخفض</SelectItem>
+                        <SelectItem value="urgent">Urgent</SelectItem>
+                        <SelectItem value="high">Haute</SelectItem>
+                        <SelectItem value="medium">Moyenne</SelectItem>
+                        <SelectItem value="low">Basse</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs font-medium">الموعد (بالأيام)</Label>
+                    <Label className="text-xs font-medium">Échéance (en jours)</Label>
                     <Input
                       type="number" min="1" max="30"
                       value={ruleDueDays} onChange={(e) => setRuleDueDays(e.target.value)}
@@ -909,7 +907,7 @@ const Tasks = () => {
               </div>
               <DialogFooter className="gap-2">
                 <DialogClose asChild>
-                  <Button variant="outline" onClick={resetRuleForm}>إلغاء</Button>
+                  <Button variant="outline" onClick={resetRuleForm}>Annuler</Button>
                 </DialogClose>
                 <Button
                   onClick={handleRuleSubmit}
@@ -919,7 +917,7 @@ const Tasks = () => {
                   {(createRuleMutation.isPending || updateRuleMutation.isPending) && (
                     <div className="h-3 w-3 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
                   )}
-                  {editingRule ? 'حفظ التعديلات' : 'إنشاء القاعدة'}
+                  {editingRule ? 'Enregistrer' : 'Créer la règle'}
                 </Button>
               </DialogFooter>
             </DialogContent>

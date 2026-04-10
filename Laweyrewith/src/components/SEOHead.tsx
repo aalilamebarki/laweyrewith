@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 
-const SITE_NAME = 'محاماة ذكية';
-const DEFAULT_DESCRIPTION = 'مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح.';
+const SITE_NAME = 'Avocats Intelligents';
+const DEFAULT_DESCRIPTION = 'Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement.';
 const DEFAULT_IMAGE = '/og-image.png';
 
 interface SEOHeadProps {
@@ -69,7 +69,7 @@ const SEOHead = ({
       <meta property="og:image:alt" content={altText} />
       <meta property="og:type" content={type} />
       <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:locale" content="ar_MA" />
+      <meta property="og:locale" content="fr_MA" />
 
       {/* ── Article OG ── */}
       {publishedTime && <meta property="article:published_time" content={publishedTime} />}
@@ -87,9 +87,9 @@ const SEOHead = ({
       <meta name="twitter:site" content="@mohamatazakia" />
 
       {/* ── Language & Alternates ── */}
-      <html lang="ar" dir="rtl" />
-      <link rel="alternate" hrefLang="ar" href={canonicalUrl} />
-      <link rel="alternate" hrefLang="fr-MA" href={canonicalUrl} />
+      <html lang="fr" dir="ltr" />
+      <link rel="alternate" hrefLang="fr" href={canonicalUrl} />
+      <link rel="alternate" hrefLang="ar-MA" href={canonicalUrl} />
       <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
 
       {/* ── Preload critical cover image (LCP optimisation) ── */}

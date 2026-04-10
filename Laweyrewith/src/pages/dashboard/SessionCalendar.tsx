@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useSessions } from '@/hooks/useSessions';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, isSameDay, addWeeks, subWeeks } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import { ChevronRight, ChevronLeft, CalendarDays, Clock, MapPin, User, Gavel, List, CalendarRange, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -17,14 +17,12 @@ const SessionCalendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('month');
 
-  // Group sessions by date
   const sessionsByDate = useMemo(() => {
     const map: Record<string, typeof sessions> = {};
     for (const s of sessions) {
       if (!map[s.session_date]) map[s.session_date] = [];
       map[s.session_date].push(s);
     }
-    // Sort each day's sessions by time
     for (const key of Object.keys(map)) {
       map[key].sort((a, b) => {
         const parseTime = (t: string | null): number => {
@@ -40,7 +38,6 @@ const SessionCalendar = () => {
 
   const today = format(new Date(), 'yyyy-MM-dd');
 
-  // Navigation
   const navigate_ = (dir: 1 | -1) => {
     if (viewMode === 'month') setCurrentDate(dir === 1 ? addMonths(currentDate, 1) : subMonths(currentDate, 1));
     else if (viewMode === 'week') setCurrentDate(dir === 1 ? addWeeks(currentDate, 1) : subWeeks(currentDate, 1));
@@ -49,34 +46,30 @@ const SessionCalendar = () => {
 
   const goToday = () => setCurrentDate(new Date());
 
-  // Calendar days for month view
   const monthDays = useMemo(() => {
     const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
     const end = endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 });
     return eachDayOfInterval({ start, end });
   }, [currentDate]);
 
-  // Week days
   const weekDays = useMemo(() => {
     const start = startOfWeek(currentDate, { weekStartsOn: 1 });
     const end = endOfWeek(currentDate, { weekStartsOn: 1 });
     return eachDayOfInterval({ start, end });
   }, [currentDate]);
 
-  const dayNames = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
-  // Title
   const headerTitle = useMemo(() => {
-    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: ar });
+    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: fr });
     if (viewMode === 'week') {
       const start = startOfWeek(currentDate, { weekStartsOn: 1 });
       const end = endOfWeek(currentDate, { weekStartsOn: 1 });
-      return `${format(start, 'd', { locale: ar })} - ${format(end, 'd MMMM yyyy', { locale: ar })}`;
+      return `${format(start, 'd', { locale: fr })} - ${format(end, 'd MMMM yyyy', { locale: fr })}`;
     }
-    return format(currentDate, 'EEEE d MMMM yyyy', { locale: ar });
+    return format(currentDate, 'EEEE d MMMM yyyy', { locale: fr });
   }, [currentDate, viewMode]);
 
-  // Sessions for the day view
   const daySessionsForDate = useCallback((date: Date) => {
     const key = format(date, 'yyyy-MM-dd');
     return sessionsByDate[key] || [];
@@ -110,13 +103,13 @@ const SessionCalendar = () => {
                   <MapPin className="h-3 w-3" /> {s.court_room}
                 </span>
               )}
-              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">اليوم</Badge>}
+              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">Aujourd'hui</Badge>}
             </div>
             <p className="text-sm font-medium truncate">{s.cases?.clients?.full_name || s.cases?.title || '—'}</p>
             {!compact && (
               <>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {s.cases?.case_number && <span className="font-mono case-number-rtl">{s.cases.case_number}</span>}
+                  {s.cases?.case_number && <span className="font-mono case-number-ltr">{s.cases.case_number}</span>}
                   {s.cases?.court && <span className="truncate">{s.cases.court}</span>}
                 </div>
                 {s.required_action && (
@@ -133,7 +126,6 @@ const SessionCalendar = () => {
     );
   };
 
-  // Month view
   const renderMonthView = () => (
     <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
       {dayNames.map(d => (
@@ -170,7 +162,7 @@ const SessionCalendar = () => {
                   )}
                   onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${s.case_id}`); }}
                 >
-                  {s.session_time && <span className="font-mono ml-1">{s.session_time}</span>}
+                  {s.session_time && <span className="font-mono mr-1">{s.session_time}</span>}
                   {s.cases?.clients?.full_name || s.cases?.title || '—'}
                 </div>
               ))}
@@ -184,7 +176,6 @@ const SessionCalendar = () => {
     </div>
   );
 
-  // Week view
   const renderWeekView = () => (
     <div className="grid grid-cols-7 gap-3">
       {weekDays.map(day => {
@@ -201,7 +192,7 @@ const SessionCalendar = () => {
               )}
               onClick={() => { setCurrentDate(day); setViewMode('day'); }}
             >
-              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: ar })}</div>
+              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: fr })}</div>
               <div className={cn(
                 "text-lg font-bold mx-auto w-8 h-8 flex items-center justify-center rounded-full",
                 isToday_ && "bg-primary text-primary-foreground"
@@ -221,7 +212,6 @@ const SessionCalendar = () => {
     </div>
   );
 
-  // Day view
   const renderDayView = () => {
     const daySessions = daySessionsForDate(currentDate);
     return (
@@ -230,7 +220,7 @@ const SessionCalendar = () => {
           <Card>
             <CardContent className="py-12 text-center">
               <CalendarDays className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
-              <p className="text-muted-foreground text-sm">لا توجد جلسات في هذا اليوم</p>
+              <p className="text-muted-foreground text-sm">Aucune audience ce jour</p>
             </CardContent>
           </Card>
         ) : (
@@ -240,28 +230,25 @@ const SessionCalendar = () => {
     );
   };
 
-  if (loading) return <div className="text-center py-12 text-muted-foreground">جاري التحميل...</div>;
+  if (loading) return <div className="text-center py-12 text-muted-foreground">Chargement...</div>;
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-foreground flex items-center gap-2">
-            <CalendarDays className="h-6 w-6" /> تقويم الجلسات
+            <CalendarDays className="h-6 w-6" /> Calendrier des audiences
           </h1>
-          <p className="text-sm text-muted-foreground">عرض تفاعلي لمواعيد جميع الجلسات</p>
+          <p className="text-sm text-muted-foreground">Vue interactive de toutes les dates d'audiences</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => navigate('/dashboard/court-sessions')} className="gap-1">
-          <List className="h-4 w-4" /> عرض الجدول
+          <List className="h-4 w-4" /> Vue tableau
         </Button>
       </div>
 
-      {/* Controls */}
       <Card>
         <CardContent className="pt-4 pb-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            {/* View toggle */}
             <div className="flex gap-1 bg-muted rounded-lg p-1">
               <Button
                 variant={viewMode === 'month' ? 'default' : 'ghost'}
@@ -269,7 +256,7 @@ const SessionCalendar = () => {
                 className="gap-1 h-8 text-xs"
                 onClick={() => setViewMode('month')}
               >
-                <CalendarIcon className="h-3.5 w-3.5" /> شهري
+                <CalendarIcon className="h-3.5 w-3.5" /> Mois
               </Button>
               <Button
                 variant={viewMode === 'week' ? 'default' : 'ghost'}
@@ -277,7 +264,7 @@ const SessionCalendar = () => {
                 className="gap-1 h-8 text-xs"
                 onClick={() => setViewMode('week')}
               >
-                <CalendarRange className="h-3.5 w-3.5" /> أسبوعي
+                <CalendarRange className="h-3.5 w-3.5" /> Semaine
               </Button>
               <Button
                 variant={viewMode === 'day' ? 'default' : 'ghost'}
@@ -285,18 +272,17 @@ const SessionCalendar = () => {
                 className="gap-1 h-8 text-xs"
                 onClick={() => setViewMode('day')}
               >
-                <CalendarDays className="h-3.5 w-3.5" /> يومي
+                <CalendarDays className="h-3.5 w-3.5" /> Jour
               </Button>
             </div>
 
-            {/* Navigation */}
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate_(1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={goToday}>اليوم</Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate_(-1)}>
                 <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={goToday}>Aujourd'hui</Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate_(1)}>
+                <ChevronRight className="h-4 w-4" />
               </Button>
               <h2 className="text-sm font-semibold text-foreground min-w-[140px] text-center">{headerTitle}</h2>
             </div>
@@ -304,7 +290,6 @@ const SessionCalendar = () => {
         </CardContent>
       </Card>
 
-      {/* Calendar */}
       <Card>
         <CardContent className="pt-4">
           {viewMode === 'month' && renderMonthView()}

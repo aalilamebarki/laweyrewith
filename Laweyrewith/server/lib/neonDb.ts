@@ -6,8 +6,8 @@ const DB_URL = process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL ?? "";
 
 if (!DB_URL) {
   console.error(
-    "[neon] ⚠️  NEON_DATABASE_URL غير موجود في متغيرات البيئة — " +
-    "مسارات قاعدة البيانات ستُعيد خطأ 503 حتى يُضاف المتغير وإعادة تشغيل الخادم."
+    "[neon] ⚠️  NEON_DATABASE_URL absent des variables d'environnement — " +
+    "les routes de base de données retourneront une erreur 503 jusqu'à l'ajout de la variable et le redémarrage du serveur."
   );
 }
 
@@ -26,7 +26,7 @@ export const neonPool = DB_URL
 
 if (neonPool) {
   neonPool.on("error", (err) => {
-    console.error("[neon] خطأ في pool:", err.message);
+    console.error("[neon] Erreur pool :", err.message);
   });
 }
 
@@ -47,7 +47,7 @@ function isRetryable(err: any): boolean {
 function assertPool(): pg.Pool {
   if (!neonPool) {
     throw Object.assign(
-      new Error("قاعدة البيانات غير متاحة — NEON_DATABASE_URL مفقود"),
+      new Error("Base de données indisponible — NEON_DATABASE_URL manquant"),
       { code: "DB_UNAVAILABLE" }
     );
   }

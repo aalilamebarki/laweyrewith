@@ -124,42 +124,41 @@
   }
 
   html {
-    direction: rtl;
+    direction: ltr;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: 'IBM Plex Sans Arabic', sans-serif;
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
   }
 
   #root {
-    direction: rtl;
+    direction: ltr;
   }
 
   input,
   textarea,
   select {
-    direction: rtl;
-    text-align: right;
+    direction: ltr;
+    text-align: left;
   }
 
-  .case-number-rtl {
-    direction: rtl !important;
+  .case-number-ltr {
+    direction: ltr !important;
     unicode-bidi: isolate-override !important;
-    text-align: right;
+    text-align: left;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
 
-  /* استثناء مبرر: الحقول التي تحتوي على بيانات تقنية بالأحرف اللاتينية */
-  input[dir="ltr"],
-  textarea[dir="ltr"],
-  select[dir="ltr"] {
-    direction: ltr;
-    text-align: left;
+  input[dir="rtl"],
+  textarea[dir="rtl"],
+  select[dir="rtl"] {
+    direction: rtl;
+    text-align: right;
   }
 }
 

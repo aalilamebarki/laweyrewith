@@ -15,7 +15,6 @@ import {
 export interface SearchableSelectOption {
   value: string;
   label: string;
-  /** optional secondary text shown below the label */
   sublabel?: string;
 }
 
@@ -29,22 +28,16 @@ interface SearchableSelectProps {
   className?: string;
   triggerClassName?: string;
   disabled?: boolean;
-  /** Extra content rendered after the list (e.g. "Add new" button) */
   footer?: React.ReactNode;
 }
 
-/**
- * A Select-like component with built-in fuzzy search.
- * Uses Popover + Command (cmdk) under the hood.
- * Designed for RTL (Arabic) interfaces.
- */
 const SearchableSelect = ({
   options,
   value,
   onValueChange,
-  placeholder = 'اختر...',
-  searchPlaceholder = 'ابحث...',
-  emptyMessage = 'لا توجد نتائج',
+  placeholder = 'Sélectionner...',
+  searchPlaceholder = 'Rechercher...',
+  emptyMessage = 'Aucun résultat',
   className,
   triggerClassName,
   disabled,
@@ -55,7 +48,6 @@ const SearchableSelect = ({
 
   const selected = options.find(o => o.value === value);
 
-  // Simple fuzzy: includes + levenshtein tolerance
   const filtered = React.useMemo(() => {
     if (!search.trim()) return options;
     const q = search.trim().toLowerCase();
@@ -87,7 +79,7 @@ const SearchableSelect = ({
           )}
         >
           <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
-          <span className="truncate flex-1 text-right">{selected?.label || placeholder}</span>
+          <span className="truncate flex-1 text-left">{selected?.label || placeholder}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -111,7 +103,7 @@ const SearchableSelect = ({
                 >
                   <Check
                     className={cn(
-                      'h-4 w-4 ml-2 shrink-0',
+                      'h-4 w-4 mr-2 shrink-0',
                       value === option.value ? 'opacity-100' : 'opacity-0',
                     )}
                   />
@@ -132,7 +124,6 @@ const SearchableSelect = ({
   );
 };
 
-/** Simple fuzzy match using character-by-character inclusion */
 function fuzzyMatch(text: string, query: string): boolean {
   if (!query) return true;
   let qi = 0;

@@ -1,8 +1,8 @@
 /**
- * RichTextEditor — محرر نصوص غني قابل لإعادة الاستخدام
- * يعتمد على Tiptap مع دعم كامل للغة العربية (RTL)
- * الاستخدام:
- *   <RichTextEditor value={html} onChange={setHtml} placeholder="اكتب هنا..." />
+ * RichTextEditor — Éditeur de texte enrichi réutilisable
+ * Basé sur Tiptap avec support complet LTR (français)
+ * Utilisation :
+ *   <RichTextEditor value={html} onChange={setHtml} placeholder="Écrivez ici..." />
  */
 import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -66,8 +66,8 @@ function ToolbarDivider() {
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = "اكتب هنا...",
-  dir = "rtl",
+  placeholder = "Écrivez ici...",
+  dir = "ltr",
   minHeight = "140px",
   className,
   disabled = false,
@@ -100,7 +100,7 @@ export function RichTextEditor({
         class: cn(
           "tiptap prose prose-sm max-w-none focus:outline-none",
           dir === "rtl" ? "text-right" : "text-left",
-          "[&_ul]:pr-5 [&_ol]:pr-5 [&_li]:my-0.5"
+          "[&_ul]:pl-5 [&_ol]:pl-5 [&_li]:my-0.5"
         ),
         style: `min-height:${minHeight}; direction:${dir}; padding: 0.5rem 0.75rem;`,
       },
@@ -132,30 +132,30 @@ export function RichTextEditor({
       )}
       dir={dir}
     >
-      {/* ── شريط الأدوات ──────────────────────────────── */}
+      {/* ── Barre d'outils ──────────────────────────────── */}
       <div
         className={cn(
           "flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-input bg-muted/30",
           dir === "rtl" ? "flex-row-reverse" : "flex-row"
         )}
       >
-        {/* تنسيق الخط */}
+        {/* Mise en forme */}
         <ToolbarButton
-          title="عريض"
+          title="Gras"
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={editor.isActive("bold")}
         >
           <Bold className="h-3.5 w-3.5" />
         </ToolbarButton>
         <ToolbarButton
-          title="مائل"
+          title="Italique"
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={editor.isActive("italic")}
         >
           <Italic className="h-3.5 w-3.5" />
         </ToolbarButton>
         <ToolbarButton
-          title="تسطير"
+          title="Souligné"
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           active={editor.isActive("underline")}
         >
@@ -164,16 +164,16 @@ export function RichTextEditor({
 
         <ToolbarDivider />
 
-        {/* العناوين */}
+        {/* Titres */}
         <ToolbarButton
-          title="عنوان كبير"
+          title="Titre principal"
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={editor.isActive("heading", { level: 2 })}
         >
           <Heading2 className="h-3.5 w-3.5" />
         </ToolbarButton>
         <ToolbarButton
-          title="عنوان صغير"
+          title="Sous-titre"
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           active={editor.isActive("heading", { level: 3 })}
         >
@@ -182,16 +182,16 @@ export function RichTextEditor({
 
         <ToolbarDivider />
 
-        {/* القوائم */}
+        {/* Listes */}
         <ToolbarButton
-          title="قائمة نقطية"
+          title="Liste à puces"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={editor.isActive("bulletList")}
         >
           <List className="h-3.5 w-3.5" />
         </ToolbarButton>
         <ToolbarButton
-          title="قائمة مرقمة"
+          title="Liste numérotée"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           active={editor.isActive("orderedList")}
         >
@@ -200,30 +200,30 @@ export function RichTextEditor({
 
         <ToolbarDivider />
 
-        {/* المحاذاة */}
+        {/* Alignement */}
         <ToolbarButton
-          title="محاذاة لليمين"
-          onClick={() => editor.chain().focus().setTextAlign("right").run()}
-          active={editor.isActive({ textAlign: "right" })}
-        >
-          <AlignRight className="h-3.5 w-3.5" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="توسيط"
-          onClick={() => editor.chain().focus().setTextAlign("center").run()}
-          active={editor.isActive({ textAlign: "center" })}
-        >
-          <AlignCenter className="h-3.5 w-3.5" />
-        </ToolbarButton>
-        <ToolbarButton
-          title="محاذاة لليسار"
+          title="Aligner à gauche"
           onClick={() => editor.chain().focus().setTextAlign("left").run()}
           active={editor.isActive({ textAlign: "left" })}
         >
           <AlignLeft className="h-3.5 w-3.5" />
         </ToolbarButton>
         <ToolbarButton
-          title="ضبط"
+          title="Centrer"
+          onClick={() => editor.chain().focus().setTextAlign("center").run()}
+          active={editor.isActive({ textAlign: "center" })}
+        >
+          <AlignCenter className="h-3.5 w-3.5" />
+        </ToolbarButton>
+        <ToolbarButton
+          title="Aligner à droite"
+          onClick={() => editor.chain().focus().setTextAlign("right").run()}
+          active={editor.isActive({ textAlign: "right" })}
+        >
+          <AlignRight className="h-3.5 w-3.5" />
+        </ToolbarButton>
+        <ToolbarButton
+          title="Justifier"
           onClick={() => editor.chain().focus().setTextAlign("justify").run()}
           active={editor.isActive({ textAlign: "justify" })}
         >
@@ -232,16 +232,16 @@ export function RichTextEditor({
 
         <ToolbarDivider />
 
-        {/* إزالة التنسيق */}
+        {/* Supprimer la mise en forme */}
         <ToolbarButton
-          title="إزالة التنسيق"
+          title="Supprimer la mise en forme"
           onClick={() => editor.chain().focus().clearNodes().unsetAllMarks().run()}
         >
           <RemoveFormatting className="h-3.5 w-3.5" />
         </ToolbarButton>
       </div>
 
-      {/* ── منطقة التحرير ──────────────────────────────── */}
+      {/* ── Zone d'édition ──────────────────────────────── */}
       <EditorContent editor={editor} />
     </div>
   );

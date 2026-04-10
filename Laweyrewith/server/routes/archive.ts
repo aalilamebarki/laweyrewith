@@ -102,7 +102,7 @@ router.put("/cases/:id/category", async (req, res) => {
     const userId = req.user!.userId;
     const { category } = req.body;
     if (!isValidCategory(category)) {
-      return res.status(400).json({ error: "تصنيف غير صالح" });
+      return res.status(400).json({ error: "Classification invalide" });
     }
 
     const { rows } = await dbQuery(
@@ -110,7 +110,7 @@ router.put("/cases/:id/category", async (req, res) => {
        WHERE id = $2 AND assigned_to = $3 RETURNING id`,
       [category, req.params.id, userId]
     );
-    if (rows.length === 0) return res.status(404).json({ error: "ملف غير موجود" });
+    if (rows.length === 0) return res.status(404).json({ error: "Dossier non trouvé" });
     res.json({ success: true });
   } catch (err: any) {
     console.error("[archive/category]", err.message);
@@ -125,7 +125,7 @@ router.post("/cases/:id/archive", async (req, res) => {
       `SELECT id, case_category, case_number, court FROM cases WHERE id = $1 AND assigned_to = $2`,
       [req.params.id, userId]
     );
-    if (!caseRow) return res.status(404).json({ error: "ملف غير موجود" });
+    if (!caseRow) return res.status(404).json({ error: "Dossier non trouvé" });
 
     const year = new Date().getFullYear();
     const typeCode = caseRow.case_category === "notification" ? "TBL"
@@ -145,7 +145,7 @@ router.post("/cases/:id/archive", async (req, res) => {
       [archiveRef, req.params.id, userId]
     );
 
-    if (rows.length === 0) return res.status(404).json({ error: "خطأ في الأرشفة" });
+    if (rows.length === 0) return res.status(404).json({ error: "Erreur d'archivage" });
     res.json({ data: rows[0], archiveRef });
   } catch (err: any) {
     console.error("[archive/archive]", err.message);
@@ -161,7 +161,7 @@ router.post("/cases/:id/unarchive", async (req, res) => {
        WHERE id = $1 AND assigned_to = $2 RETURNING id`,
       [req.params.id, userId]
     );
-    if (rows.length === 0) return res.status(404).json({ error: "ملف غير موجود" });
+    if (rows.length === 0) return res.status(404).json({ error: "Dossier non trouvé" });
     res.json({ success: true });
   } catch (err: any) {
     console.error("[archive/unarchive]", err.message);
@@ -282,9 +282,9 @@ router.get("/export", async (req, res) => {
     const wb = XLSX.utils.book_new();
 
     const categoryLabels: Record<string, string> = {
-      primary: "ابتدائي",
-      notification: "تبليغي",
-      execution: "تنفيذي",
+      primary: "Primaire",
+      notification: "Notification",
+      execution: "Exécution",
     };
 
     const yearGroups: Record<number, any[]> = {};
@@ -297,17 +297,17 @@ router.get("/export", async (req, res) => {
     const sortedYears = Object.keys(yearGroups).map(Number).sort((a, b) => b - a);
 
     if (sortedYears.length === 0) {
-      const emptySheet = XLSX.utils.aoa_to_sheet([["لا توجد ملفات مؤرشفة"]]);
-      XLSX.utils.book_append_sheet(wb, emptySheet, "فارغ");
+      const emptySheet = XLSX.utils.aoa_to_sheet([["Aucun dossier archivé"]]);
+      XLSX.utils.book_append_sheet(wb, emptySheet, "Vide");
     }
 
     for (const y of sortedYears) {
       const rows: any[][] = [
         [
-          "مرجع الأرشفة", "رقم الملف", "العنوان", "نوع الملف", "التصنيف",
-          "المحكمة", "الحالة", "الموكل", "هاتف الموكل", "رقم البطاقة",
-          "عنوان الموكل", "الخصم", "القاضي", "تاريخ التسجيل",
-          "تاريخ الأرشفة", "آخر مزامنة", "الإجراءات"
+          "Réf. archive", "N° dossier", "Titre", "Type de dossier", "Classification",
+          "Tribunal", "Statut", "Client", "Tél. client", "N° CIN",
+          "Adresse client", "Partie adverse", "Juge", "Date d'enregistrement",
+          "Date d'archivage", "Dernière sync.", "Procédures"
         ],
       ];
 
@@ -332,8 +332,8 @@ router.get("/export", async (req, res) => {
           c.opposing_party ?? "",
           c.mahakim_judge ?? "",
           c.mahakim_registration_date ?? "",
-          c.archived_at ? new Date(c.archived_at).toLocaleDateString("ar-MA") : "",
-          c.last_synced_at ? new Date(c.last_synced_at).toLocaleDateString("ar-MA") : "",
+          c.archived_at ? new Date(c.archived_at).toLocaleDateString("fr-MA") : "",
+          c.last_synced_at ? new Date(c.last_synced_at).toLocaleDateString("fr-MA") : "",
           procText,
         ]);
       }
@@ -345,7 +345,7 @@ router.get("/export", async (req, res) => {
         { wch: 28 }, { wch: 22 }, { wch: 18 }, { wch: 14 },
         { wch: 14 }, { wch: 14 }, { wch: 50 },
       ];
-      XLSX.utils.book_append_sheet(wb, ws, `أرشيف ${y}`);
+      XLSX.utils.book_append_sheet(wb, ws, `Archive ${y}`);
     }
 
     const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });

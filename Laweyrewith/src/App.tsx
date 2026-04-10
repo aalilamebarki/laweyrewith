@@ -105,7 +105,7 @@ const LazyFallback = () => (
   <div className="flex items-center justify-center min-h-[60vh]">
     <div className="flex flex-col items-center gap-3">
       <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-      <p className="text-xs text-muted-foreground">جاري التحميل...</p>
+      <p className="text-xs text-muted-foreground">Chargement...</p>
     </div>
   </div>
 );
@@ -128,13 +128,13 @@ const AnimatedRoutes = () => {
           <Route path="/legal-fee-calculator" element={<LegalFeeCalculator />} />
           <Route path="/case-tracker" element={<CaseTracker />} />
           <Route path="/court-map" element={<CourtMap />} />
-          <Route path="/court-map/محكمة-النقض" element={<CourtNaqd />} />
-          <Route path="/court-map/درجات-التقاضي" element={<CourtDegrees />} />
-          <Route path="/court-map/الاختصاص-القضائي" element={<CourtJurisdiction />} />
-          <Route path="/court-map/المحاكم-التجارية" element={<CourtCommercial />} />
-          <Route path="/court-map/المحاكم-الادارية" element={<CourtAdministrative />} />
-          <Route path="/court-map/رموز-الملفات-القضائية" element={<CourtFileCodes />} />
-          <Route path="/court-map/صعوبات-المقاولة" element={<CourtDifficulties />} />
+          <Route path="/court-map/cour-de-cassation" element={<CourtNaqd />} />
+          <Route path="/court-map/degres-de-juridiction" element={<CourtDegrees />} />
+          <Route path="/court-map/competence-juridictionnelle" element={<CourtJurisdiction />} />
+          <Route path="/court-map/tribunaux-de-commerce" element={<CourtCommercial />} />
+          <Route path="/court-map/tribunaux-administratifs" element={<CourtAdministrative />} />
+          <Route path="/court-map/codes-dossiers-judiciaires" element={<CourtFileCodes />} />
+          <Route path="/court-map/difficultes-entreprise" element={<CourtDifficulties />} />
           <Route path="/court-map/:courtSlug" element={<CourtDetail />} />
           <Route path="/ai-consultation" element={<AIConsultation />} />
           <Route path="/about" element={<About />} />
@@ -206,7 +206,7 @@ const App = () => {
   }, []);
 
   return (
-  <div dir="rtl" lang="ar" className="min-h-screen">
+  <div dir="ltr" lang="fr" className="min-h-screen">
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>

@@ -9,7 +9,7 @@ import { apiGet } from '@/lib/api';
 import { getAuthToken } from '@/lib/authClient';
 import {
   Gavel, Users, CalendarDays, AlertTriangle,
-  Plus, FolderOpen, ChevronLeft,
+  Plus, FolderOpen, ChevronRight,
   Scale, FileSignature,
   Circle, Landmark, Briefcase, ShieldCheck,
   ListTodo, Flag, Shield, Receipt, Clock,
@@ -74,11 +74,11 @@ const priorityColors: Record<string, string> = {
 };
 
 const statusMap: Record<string, { label: string; cls: string }> = {
-  active:   { label: 'نشط',     cls: 'bg-emerald-500' },
-  closed:   { label: 'مغلق',    cls: 'bg-slate-400' },
-  pending:  { label: 'معلق',    cls: 'bg-amber-500' },
-  appealed: { label: 'استئناف', cls: 'bg-blue-500' },
-  archived: { label: 'مؤرشف',  cls: 'bg-neutral-400' },
+  active:   { label: 'Actif',     cls: 'bg-emerald-500' },
+  closed:   { label: 'Clos',      cls: 'bg-slate-400' },
+  pending:  { label: 'En attente', cls: 'bg-amber-500' },
+  appealed: { label: 'En appel',  cls: 'bg-blue-500' },
+  archived: { label: 'Archivé',   cls: 'bg-neutral-400' },
 };
 
 async function fetchMyTasks() {
@@ -156,8 +156,8 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
       for (const c of activeCases) {
         const t = (c.case_type ?? '').toLowerCase();
         const court = (c.court ?? '').toLowerCase();
-        if (t.includes('تجاري') || court.includes('تجاري')) dist.commercial++;
-        else if (t.includes('إداري') || court.includes('إداري')) dist.administrative++;
+        if (t.includes('commercial') || court.includes('commercial')) dist.commercial++;
+        else if (t.includes('administratif') || court.includes('administratif')) dist.administrative++;
         else dist.civil++;
       }
       return dist;
@@ -176,45 +176,45 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
   const getCourtTypeBadge = (c: CaseRow) => {
     const t = (c.case_type ?? '').toLowerCase();
     const court = (c.court ?? '').toLowerCase();
-    if (t.includes('تجاري') || court.includes('تجاري')) return { label: 'تجاري', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
-    if (t.includes('إداري') || court.includes('إداري')) return { label: 'إداري', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' };
+    if (t.includes('commercial') || court.includes('commercial')) return { label: 'Commercial', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
+    if (t.includes('administratif') || court.includes('administratif')) return { label: 'Administratif', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' };
     return null;
   };
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d))    return { text: 'اليوم', cls: 'bg-primary text-primary-foreground' };
-    if (isTomorrow(d)) return { text: 'غداً',  cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
+    if (isToday(d))    return { text: "Aujourd'hui", cls: 'bg-primary text-primary-foreground' };
+    if (isTomorrow(d)) return { text: 'Demain',  cls: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7)     return { text: `${diff} أيام`, cls: 'bg-muted text-muted-foreground' };
+    if (diff <= 7)     return { text: `${diff} jours`, cls: 'bg-muted text-muted-foreground' };
     return null;
   };
 
   const statCards = [
-    { icon: CalendarDays, label: 'جلسات اليوم', value: statsData?.todaySessions ?? 0, color: 'text-blue-600', onClick: () => navigate('/dashboard/court-sessions') },
-    { icon: Gavel, label: 'ملفات نشطة', value: statsData?.activeCases ?? 0, color: 'text-indigo-600', onClick: () => navigate('/dashboard/cases') },
-    { icon: Users, label: 'الموكلين', value: statsData?.clients ?? 0, color: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
-    { icon: AlertTriangle, label: 'تحتاج متابعة', value: statsData?.needsAttention ?? 0, color: 'text-amber-600', warn: true, onClick: () => navigate('/dashboard/cases') },
+    { icon: CalendarDays, label: "Audiences du jour", value: statsData?.todaySessions ?? 0, color: 'text-blue-600', onClick: () => navigate('/dashboard/court-sessions') },
+    { icon: Gavel, label: 'Dossiers actifs', value: statsData?.activeCases ?? 0, color: 'text-indigo-600', onClick: () => navigate('/dashboard/cases') },
+    { icon: Users, label: 'Clients', value: statsData?.clients ?? 0, color: 'text-emerald-600', onClick: () => navigate('/dashboard/clients') },
+    { icon: AlertTriangle, label: 'Nécessite un suivi', value: statsData?.needsAttention ?? 0, color: 'text-amber-600', warn: true, onClick: () => navigate('/dashboard/cases') },
   ];
 
   const quickActions = [
-    { icon: Plus,          label: 'ملف جديد',     onClick: () => navigate('/dashboard/cases') },
-    { icon: CalendarDays,  label: 'جلسة جديدة',   onClick: () => navigate('/dashboard/court-sessions') },
-    { icon: Users,         label: 'موكل جديد',     onClick: () => navigate('/dashboard/clients') },
-    { icon: FileSignature, label: 'مستند جديد',   onClick: () => navigate('/dashboard/document-generator') },
-    { icon: Receipt,       label: 'فاتورة',       onClick: () => navigate('/dashboard/billing') },
-    ...(!isPartner ? [{ icon: Shield, label: 'أجل قانوني', onClick: () => navigate('/dashboard/legal-deadlines') }] : []),
+    { icon: Plus,          label: 'Nouveau dossier',   onClick: () => navigate('/dashboard/cases') },
+    { icon: CalendarDays,  label: 'Nouvelle audience', onClick: () => navigate('/dashboard/court-sessions') },
+    { icon: Users,         label: 'Nouveau client',    onClick: () => navigate('/dashboard/clients') },
+    { icon: FileSignature, label: 'Nouveau document',  onClick: () => navigate('/dashboard/document-generator') },
+    { icon: Receipt,       label: 'Facture',           onClick: () => navigate('/dashboard/billing') },
+    ...(!isPartner ? [{ icon: Shield, label: 'Délai légal', onClick: () => navigate('/dashboard/legal-deadlines') }] : []),
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="ltr">
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {statCards.map((stat, i) => (
           <button
             key={i}
             className={cn(
-              'text-right p-4 rounded-xl bg-background border border-border/40 cursor-pointer transition-all duration-200',
+              'text-left p-4 rounded-xl bg-background border border-border/40 cursor-pointer transition-all duration-200',
               'hover:border-border hover:shadow-sm',
               stat.warn && (stat.value ?? 0) > 0 && 'border-amber-200 dark:border-amber-800',
             )}
@@ -239,9 +239,9 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
       {courtTypeDist && (courtTypeDist.civil + courtTypeDist.commercial + courtTypeDist.administrative) > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: Landmark,    label: 'مدني / جنائي', count: courtTypeDist.civil,          color: 'text-blue-600' },
-            { icon: Briefcase,   label: 'تجاري',        count: courtTypeDist.commercial,      color: 'text-amber-600' },
-            { icon: ShieldCheck, label: 'إداري',        count: courtTypeDist.administrative,  color: 'text-emerald-600' },
+            { icon: Landmark,    label: 'Civil / Pénal',    count: courtTypeDist.civil,          color: 'text-blue-600' },
+            { icon: Briefcase,   label: 'Commercial',       count: courtTypeDist.commercial,      color: 'text-amber-600' },
+            { icon: ShieldCheck, label: 'Administratif',    count: courtTypeDist.administrative,  color: 'text-emerald-600' },
           ].map((item, i) => (
             <div key={i} className="flex items-center gap-3 p-4 rounded-xl bg-background border border-border/40">
               <item.icon className={cn('h-5 w-5 shrink-0', item.color)} />
@@ -255,7 +255,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
       )}
 
       <div>
-        <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-3">إجراءات سريعة</p>
+        <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-3">Actions rapides</p>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {quickActions.map((action, i) => (
             <button
@@ -276,13 +276,13 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
           <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <Clock className="h-4 w-4 text-blue-600" />
-              الجلسات القادمة
+              Prochaines audiences
               {!sessionsLoading && upcomingSessions.length > 0 && (
                 <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{upcomingSessions.length}</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/court-sessions')}>
-              الكل <ChevronLeft className="h-3 w-3" />
+              Tout <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -291,9 +291,9 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
             ) : upcomingSessions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
                 <CalendarDays className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">لا توجد جلسات قادمة</p>
+                <p className="text-sm text-muted-foreground">Aucune audience à venir</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs mt-1" onClick={() => navigate('/dashboard/court-sessions')}>
-                  <Plus className="h-3.5 w-3.5" /> إضافة جلسة
+                  <Plus className="h-3.5 w-3.5" /> Ajouter une audience
                 </Button>
               </div>
             ) : (
@@ -314,7 +314,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                       <div className={cn('shrink-0 h-10 w-10 rounded-lg flex flex-col items-center justify-center', urgent ? 'bg-primary text-primary-foreground' : 'bg-muted/60')}>
                         <span className={cn('text-sm font-bold leading-none tabular-nums', !urgent && 'text-foreground')}>{day.getDate()}</span>
                         <span className={cn('text-[9px] leading-none mt-0.5', urgent ? 'text-primary-foreground/70' : 'text-muted-foreground')}>
-                          {day.toLocaleDateString('ar-MA', { month: 'short' })}
+                          {day.toLocaleDateString('fr-FR', { month: 'short' })}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0">
@@ -343,10 +343,10 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
           <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <FolderOpen className="h-4 w-4 text-indigo-600" />
-              آخر الملفات
+              Derniers dossiers
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/cases')}>
-              الكل <ChevronLeft className="h-3 w-3" />
+              Tout <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -355,9 +355,9 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
             ) : recentCases.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center gap-2">
                 <Gavel className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">لا توجد ملفات بعد</p>
+                <p className="text-sm text-muted-foreground">Aucun dossier pour le moment</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs mt-1" onClick={() => navigate('/dashboard/cases')}>
-                  <Plus className="h-3.5 w-3.5" /> إضافة ملف
+                  <Plus className="h-3.5 w-3.5" /> Ajouter un dossier
                 </Button>
               </div>
             ) : (
@@ -374,7 +374,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                       <Scale className="h-4 w-4 text-muted-foreground/50 shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-[11px] text-muted-foreground truncate case-number-rtl">{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{c.case_number ?? c.court ?? '—'}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {ctBadge && (
@@ -398,14 +398,14 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
           <CardHeader className="flex flex-row items-center justify-between pb-3 pt-5 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <ListTodo className={cn('h-4 w-4', overdueTasks.length > 0 ? 'text-red-500' : 'text-violet-600')} />
-              مهامي
+              Mes tâches
               <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{myTasks.length}</Badge>
               {overdueTasks.length > 0 && (
-                <Badge variant="destructive" className="h-5 px-1.5 text-[10px]">{overdueTasks.length} متأخرة</Badge>
+                <Badge variant="destructive" className="h-5 px-1.5 text-[10px]">{overdueTasks.length} en retard</Badge>
               )}
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7 px-2 gap-1" onClick={() => navigate('/dashboard/tasks')}>
-              الكل <ChevronLeft className="h-3 w-3" />
+              Tout <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -427,7 +427,7 @@ const DirectorDashboard = ({ isPartner = false }: DirectorDashboardProps) => {
                       <p className="text-sm font-medium text-foreground truncate">{task.title}</p>
                       {task.due_date && (
                         <p className={cn('text-[11px] mt-0.5', daysLeft !== null && daysLeft < 0 ? 'text-red-500 font-medium' : daysLeft !== null && daysLeft <= 1 ? 'text-amber-500' : 'text-muted-foreground')}>
-                          {daysLeft !== null && daysLeft < 0 ? `متأخر ${Math.abs(daysLeft)} يوم` : daysLeft === 0 ? 'اليوم' : daysLeft === 1 ? 'غداً' : `${daysLeft} يوم`}
+                          {daysLeft !== null && daysLeft < 0 ? `En retard de ${Math.abs(daysLeft)} jour(s)` : daysLeft === 0 ? "Aujourd'hui" : daysLeft === 1 ? 'Demain' : `${daysLeft} jours`}
                         </p>
                       )}
                     </div>

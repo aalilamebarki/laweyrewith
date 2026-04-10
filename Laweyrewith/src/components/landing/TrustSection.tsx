@@ -4,10 +4,10 @@ import { Target, Shield, Eye, Handshake } from 'lucide-react';
 import AnimatedSection from './AnimatedSection';
 
 const reasons = [
-  { icon: Target, title: 'دقة المعلومات', description: 'كل مقال مبني على نصوص قانونية رسمية واجتهادات قضائية محدّثة' },
-  { icon: Shield, title: 'حماية الحقوق', description: 'نساعدك على معرفة حقوقك وكيفية الدفاع عنها بطريقة قانونية سليمة' },
-  { icon: Eye, title: 'شفافية المصادر', description: 'نذكر دائماً المراجع والمصادر حتى تتحقق بنفسك من كل معلومة' },
-  { icon: Handshake, title: 'أسلوب واضح', description: 'نكتب بلغة بسيطة ومباشرة بعيداً عن التعقيد والمصطلحات المبهمة' },
+  { icon: Target, title: 'Précision des informations', description: 'Chaque article est fondé sur des textes juridiques officiels et une jurisprudence à jour' },
+  { icon: Shield, title: 'Protection des droits', description: 'Nous vous aidons à connaître vos droits et à les défendre de manière juridiquement correcte' },
+  { icon: Eye, title: 'Transparence des sources', description: 'Nous citons toujours les références et les sources pour que vous puissiez vérifier chaque information' },
+  { icon: Handshake, title: 'Style clair', description: 'Nous écrivons dans un langage simple et direct, loin de la complexité et des termes obscurs' },
 ];
 
 const TrustSection = () => (
@@ -15,14 +15,14 @@ const TrustSection = () => (
     <div className="container mx-auto px-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
         <div className="space-y-6">
-          <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">لماذا محاماة ذكية</Badge>
+          <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">Pourquoi nous choisir</Badge>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">
-            محتوى مختلف عن أي موقع 
-            <span className="text-primary"> قانوني آخر</span>
+            Un contenu différent de tout autre site
+            <span className="text-primary"> juridique</span>
           </h2>
           <p className="text-muted-foreground leading-relaxed">
-            لا نكتب لنملأ صفحات. كل مقال هو إجابة حقيقية لسؤال حقيقي 
-            يطرحه الناس كل يوم.
+            Nous n'écrivons pas pour remplir des pages. Chaque article est une réponse réelle
+            à une question réelle que les gens se posent chaque jour.
           </p>
         </div>
 

@@ -68,7 +68,7 @@ const GoogleCalendarQuickAction = () => {
         setConnected(true);
         setConnecting(false);
         setOpen(false);
-        toast.success('تم ربط Google Calendar بنجاح!');
+        toast.success('Google Calendar connecté avec succès !');
       });
 
       url.searchParams.delete(CALLBACK_STATUS_PARAM);
@@ -77,7 +77,7 @@ const GoogleCalendarQuickAction = () => {
 
     if (callbackStatus === 'error') {
       setConnecting(false);
-      toast.error('تعذر إكمال ربط Google Calendar');
+      toast.error('Impossible de connecter Google Calendar');
       url.searchParams.delete(CALLBACK_STATUS_PARAM);
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     }
@@ -88,12 +88,12 @@ const GoogleCalendarQuickAction = () => {
         setConnected(true);
         setConnecting(false);
         setOpen(false);
-        toast.success('تم ربط Google Calendar بنجاح!');
+        toast.success('Google Calendar connecté avec succès !');
       }
 
       if (event.data?.type === 'google-calendar-error') {
         setConnecting(false);
-        toast.error('تعذر إكمال ربط Google Calendar');
+        toast.error('Impossible de connecter Google Calendar');
       }
     };
 
@@ -106,7 +106,7 @@ const GoogleCalendarQuickAction = () => {
     try {
       const token = getAuthToken();
       if (!token) {
-        toast.error('يجب تسجيل الدخول أولاً');
+        toast.error('Veuillez vous connecter d\'abord');
         setConnecting(false);
         return;
       }
@@ -120,7 +120,7 @@ const GoogleCalendarQuickAction = () => {
       const res = { data: gcalRes.ok ? await gcalRes.json() : null, error: gcalRes.ok ? null : new Error(await gcalRes.text()) };
 
       if (res.error || !res.data?.url) {
-        toast.error('فشل في بدء عملية الربط');
+        toast.error('Échec du lancement de la connexion');
         setConnecting(false);
         return;
       }
@@ -129,7 +129,7 @@ const GoogleCalendarQuickAction = () => {
 
       if (!authWindow) {
         setConnecting(false);
-        toast.error('تعذر فتح صفحة Google. اسمح بفتح النوافذ المنبثقة ثم أعد المحاولة');
+        toast.error('Impossible d\'ouvrir la page Google. Autorisez les pop-ups puis réessayez');
         return;
       }
 
@@ -141,7 +141,7 @@ const GoogleCalendarQuickAction = () => {
         }
       }, 1200);
     } catch {
-      toast.error('حدث خطأ غير متوقع');
+      toast.error('Une erreur inattendue est survenue');
       setConnecting(false);
     }
   };
@@ -151,7 +151,7 @@ const GoogleCalendarQuickAction = () => {
     try {
       const token = getAuthToken();
       if (!token) {
-        toast.error('يجب تسجيل الدخول');
+        toast.error('Veuillez vous connecter');
         setSyncing(false);
         return;
       }
@@ -163,13 +163,13 @@ const GoogleCalendarQuickAction = () => {
       const res = { data: syncFetch.ok ? await syncFetch.json() : null, error: syncFetch.ok ? null : new Error(await syncFetch.text()) };
 
       if (res.error) {
-        toast.error(res.error.message || 'فشل في المزامنة');
+        toast.error(res.error.message || 'Échec de la synchronisation');
       } else {
         const d = res.data;
-        toast.success(`تمت مزامنة ${d.synced} جلسة${d.errors > 0 ? ` (${d.errors} أخطاء)` : ''}`);
+        toast.success(`${d.synced} audience(s) synchronisée(s)${d.errors > 0 ? ` (${d.errors} erreur(s))` : ''}`);
       }
     } catch {
-      toast.error('حدث خطأ في المزامنة');
+      toast.error('Erreur lors de la synchronisation');
     }
     setSyncing(false);
   };
@@ -180,9 +180,9 @@ const GoogleCalendarQuickAction = () => {
     try {
       await apiDelete('/api/crud/google-calendar-tokens');
       setConnected(false);
-      toast.success('تم فصل Google Calendar');
+      toast.success('Google Calendar déconnecté');
     } catch {
-      toast.error('فشل في فصل الربط');
+      toast.error('Échec de la déconnexion');
     }
   };
 
@@ -206,7 +206,7 @@ const GoogleCalendarQuickAction = () => {
               >
                 <GoogleCalendarIcon className="h-5 w-5 shrink-0" />
                 <span className="text-[11px] sm:text-xs font-semibold leading-tight">
-                  {connecting ? 'جاري الربط...' : connected ? '✓ تم الربط' : 'غير مربوط'}
+                  {connecting ? 'Connexion...' : connected ? '✓ Connecté' : 'Non connecté'}
                 </span>
                 {connected && (
                   <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background animate-pulse" />
@@ -215,7 +215,7 @@ const GoogleCalendarQuickAction = () => {
             </PopoverTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            {connected ? 'Google Calendar مربوط ✓' : 'ربط مع Google Calendar'}
+            {connected ? 'Google Calendar connecté ✓' : 'Connecter Google Calendar'}
           </TooltipContent>
         </Tooltip>
 
@@ -225,10 +225,10 @@ const GoogleCalendarQuickAction = () => {
             <span className="text-sm font-semibold flex-1">Google Calendar</span>
             {connected ? (
               <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 text-[10px] gap-1 px-1.5">
-                <CheckCircle2 className="h-3 w-3" /> مربوط
+                <CheckCircle2 className="h-3 w-3" /> Connecté
               </Badge>
             ) : (
-              <Badge variant="secondary" className="text-[10px] px-1.5">غير مربوط</Badge>
+              <Badge variant="secondary" className="text-[10px] px-1.5">Non connecté</Badge>
             )}
           </div>
 
@@ -236,7 +236,7 @@ const GoogleCalendarQuickAction = () => {
             {connected ? (
               <>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  مزامنة جلسات المحكمة تلقائياً مع تقويمك
+                  Synchronisation automatique des audiences avec votre calendrier
                 </p>
                 <Button
                   size="sm"
@@ -245,7 +245,7 @@ const GoogleCalendarQuickAction = () => {
                   disabled={syncing}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                  {syncing ? 'جاري المزامنة...' : 'مزامنة الآن'}
+                  {syncing ? 'Synchronisation...' : 'Synchroniser maintenant'}
                 </Button>
                 <Button
                   variant="ghost"
@@ -254,13 +254,13 @@ const GoogleCalendarQuickAction = () => {
                   onClick={handleDisconnect}
                 >
                   <Unlink className="h-3 w-3" />
-                  فصل الربط
+                  Déconnecter
                 </Button>
               </>
             ) : (
               <>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  سيتم فتح Google في تبويب مستقل ثم العودة تلقائياً بعد نجاح الربط
+                  Google s'ouvrira dans un nouvel onglet puis reviendra automatiquement après la connexion
                 </p>
                 <Button
                   size="sm"
@@ -269,7 +269,7 @@ const GoogleCalendarQuickAction = () => {
                   disabled={connecting}
                 >
                   <GoogleCalendarIcon className="h-4 w-4" />
-                  {connecting ? 'جاري فتح Google...' : 'متابعة ربط Google Calendar'}
+                  {connecting ? 'Ouverture de Google...' : 'Connecter Google Calendar'}
                 </Button>
               </>
             )}

@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
-import { CalendarDays, ClipboardList, ChevronLeft, Clock, ListChecks, Plus, Pencil } from 'lucide-react';
+import { CalendarDays, ClipboardList, ChevronRight, Clock, ListChecks, Plus, Pencil } from 'lucide-react';
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -141,10 +141,10 @@ const ProceduresClerkDashboard = () => {
       setDialogOpen(false);
       setEditingId(null);
       setForm(emptyForm);
-      toast({ title: editingId ? 'تم تحديث الإجراء' : 'تم إضافة الإجراء بنجاح' });
+      toast({ title: editingId ? 'Procédure mise à jour' : 'Procédure ajoutée avec succès' });
     },
     onError: (error: Error) => {
-      toast({ title: 'خطأ', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erreur', description: error.message, variant: 'destructive' });
     },
   });
 
@@ -168,7 +168,7 @@ const ProceduresClerkDashboard = () => {
 
   const handleSubmit = () => {
     if (!form.case_id || !form.action_type) {
-      toast({ title: 'يرجى ملء الحقول المطلوبة', variant: 'destructive' });
+      toast({ title: 'Veuillez remplir les champs obligatoires', variant: 'destructive' });
       return;
     }
     saveMutation.mutate(editingId ? { ...form, id: editingId } : form);
@@ -176,37 +176,37 @@ const ProceduresClerkDashboard = () => {
 
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
-    if (isToday(d)) return { text: 'اليوم', cls: 'bg-blue-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: 'غداً', cls: 'bg-amber-100 text-amber-700 border-amber-300' };
+    if (isToday(d)) return { text: "Aujourd'hui", cls: 'bg-blue-600 text-white border-transparent' };
+    if (isTomorrow(d)) return { text: 'Demain', cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
-    if (diff <= 7) return { text: `${diff}ي`, cls: 'bg-muted text-muted-foreground border-border' };
+    if (diff <= 7) return { text: `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="ltr">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <ClipboardList className="h-5 w-5 text-orange-500" />
-            لوحة كاتب الإجراءات
+            Tableau de bord des procédures
           </h2>
-          <p className="text-sm text-muted-foreground">متابعة الإجراءات والجلسات</p>
+          <p className="text-sm text-muted-foreground">Suivi des procédures et audiences</p>
         </div>
         <Button size="sm" onClick={openCreate} className="gap-1.5">
           <Plus className="h-3.5 w-3.5" />
-          إجراء جديد
+          Nouvelle procédure
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="p-4 rounded-xl border bg-orange-50 dark:bg-orange-950/50 border-orange-100 dark:border-orange-900/50">
           <p className="text-3xl font-black text-foreground">{stats?.totalProcedures ?? 0}</p>
-          <p className="text-xs text-muted-foreground">إجراء مسجّل</p>
+          <p className="text-xs text-muted-foreground">Procédure(s) enregistrée(s)</p>
         </div>
         <div className="p-4 rounded-xl border bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50">
           <p className="text-3xl font-black text-foreground">{stats?.todaySessions ?? 0}</p>
-          <p className="text-xs text-muted-foreground">جلسة اليوم</p>
+          <p className="text-xs text-muted-foreground">Audience(s) du jour</p>
         </div>
       </div>
 
@@ -215,10 +215,10 @@ const ProceduresClerkDashboard = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <ListChecks className="h-4 w-4 text-orange-500" />
-              آخر الإجراءات
+              Dernières procédures
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={openCreate}>
-              <Plus className="h-3 w-3" /> إضافة
+              <Plus className="h-3 w-3" /> Ajouter
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
@@ -226,10 +226,10 @@ const ProceduresClerkDashboard = () => {
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : recentProcedures.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-muted-foreground text-sm mb-3">لا توجد إجراءات مسجّلة</p>
+                <p className="text-muted-foreground text-sm mb-3">Aucune procédure enregistrée</p>
                 <Button size="sm" variant="outline" onClick={openCreate} className="gap-1.5">
                   <Plus className="h-3.5 w-3.5" />
-                  أضف أول إجراء
+                  Ajouter la première procédure
                 </Button>
               </div>
             ) : (
@@ -242,7 +242,7 @@ const ProceduresClerkDashboard = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{p.action_type}</p>
                       <p className="text-[10px] text-muted-foreground truncate">
-                        {p.cases?.title || (p.cases?.case_number && <span className="case-number-rtl">{p.cases.case_number}</span>) || '—'} {p.action_date && `· ${p.action_date}`}
+                        {p.cases?.title || (p.cases?.case_number && <span>{p.cases.case_number}</span>) || '—'} {p.action_date && `· ${p.action_date}`}
                       </p>
                     </div>
                     {p.decision && (
@@ -267,17 +267,17 @@ const ProceduresClerkDashboard = () => {
           <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-5">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-blue-500" />
-              الجلسات القادمة
+              Prochaines audiences
             </CardTitle>
             <Button variant="ghost" size="sm" className="text-xs h-7 px-2 gap-1" onClick={() => navigate('/dashboard/court-sessions')}>
-              عرض الكل <ChevronLeft className="h-3 w-3" />
+              Voir tout <ChevronRight className="h-3 w-3" />
             </Button>
           </CardHeader>
           <CardContent className="px-5 pb-4">
             {sessionsLoading ? (
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : upcomingSessions.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8 text-sm">لا توجد جلسات قادمة</p>
+              <p className="text-center text-muted-foreground py-8 text-sm">Aucune audience à venir</p>
             ) : (
               <div className="space-y-2">
                 {upcomingSessions.map((s: SessionRow) => {
@@ -287,7 +287,7 @@ const ProceduresClerkDashboard = () => {
                     <div key={s.id} className="flex items-center gap-3 p-2.5 rounded-xl border border-border/60 hover:bg-accent/40 transition-all">
                       <div className="shrink-0 h-10 w-10 rounded-xl bg-muted/60 flex flex-col items-center justify-center border border-border/60">
                         <span className="text-sm font-black text-foreground leading-none">{day.getDate()}</span>
-                        <span className="text-[9px] text-muted-foreground">{day.toLocaleDateString('ar-MA', { month: 'short' })}</span>
+                        <span className="text-[9px] text-muted-foreground">{day.toLocaleDateString('fr-FR', { month: 'short' })}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-foreground truncate">{s.cases?.clients?.full_name || s.cases?.title}</p>
@@ -309,24 +309,24 @@ const ProceduresClerkDashboard = () => {
 
       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/dashboard/court-sessions')}>
         <CalendarDays className="h-3.5 w-3.5" />
-        يومية الجلسات
+        Agenda des audiences
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md" dir="rtl">
+        <DialogContent className="sm:max-w-md" dir="ltr">
           <DialogHeader>
-            <DialogTitle>{editingId ? 'تعديل الإجراء' : 'إضافة إجراء جديد'}</DialogTitle>
+            <DialogTitle>{editingId ? 'Modifier la procédure' : 'Ajouter une nouvelle procédure'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="proc-case">الملف *</Label>
+              <Label htmlFor="proc-case">Dossier *</Label>
               <select
                 id="proc-case"
                 className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 value={form.case_id}
                 onChange={(e) => setForm(prev => ({ ...prev, case_id: e.target.value }))}
               >
-                <option value="">اختر الملف…</option>
+                <option value="">Sélectionner le dossier…</option>
                 {cases.map((c: CaseOption) => (
                   <option key={c.id} value={c.id}>
                     {c.title} {c.case_number ? `(${c.case_number})` : ''}
@@ -335,17 +335,17 @@ const ProceduresClerkDashboard = () => {
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="proc-type">نوع الإجراء *</Label>
+              <Label htmlFor="proc-type">Type de procédure *</Label>
               <Input
                 id="proc-type"
-                placeholder="مثال: تقديم مذكرة، طلب تأجيل…"
+                placeholder="Ex : Dépôt de mémoire, demande de report…"
                 value={form.action_type}
                 onChange={(e) => setForm(prev => ({ ...prev, action_type: e.target.value }))}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="proc-date">تاريخ الإجراء</Label>
+                <Label htmlFor="proc-date">Date de la procédure</Label>
                 <Input
                   id="proc-date"
                   type="date"
@@ -354,7 +354,7 @@ const ProceduresClerkDashboard = () => {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="proc-next">الجلسة القادمة</Label>
+                <Label htmlFor="proc-next">Prochaine audience</Label>
                 <Input
                   id="proc-next"
                   type="date"
@@ -364,10 +364,10 @@ const ProceduresClerkDashboard = () => {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="proc-decision">القرار / الملاحظات</Label>
+              <Label htmlFor="proc-decision">Décision / Observations</Label>
               <Input
                 id="proc-decision"
-                placeholder="القرار أو ملاحظات…"
+                placeholder="Décision ou observations…"
                 value={form.decision}
                 onChange={(e) => setForm(prev => ({ ...prev, decision: e.target.value }))}
               />
@@ -375,10 +375,10 @@ const ProceduresClerkDashboard = () => {
           </div>
           <DialogFooter className="gap-2">
             <DialogClose asChild>
-              <Button variant="outline" size="sm">إلغاء</Button>
+              <Button variant="outline" size="sm">Annuler</Button>
             </DialogClose>
             <Button size="sm" onClick={handleSubmit} disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? 'جاري الحفظ…' : editingId ? 'تحديث' : 'إضافة'}
+              {saveMutation.isPending ? 'Enregistrement…' : editingId ? 'Mettre à jour' : 'Ajouter'}
             </Button>
           </DialogFooter>
         </DialogContent>

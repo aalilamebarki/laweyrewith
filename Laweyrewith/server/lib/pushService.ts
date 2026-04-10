@@ -17,7 +17,7 @@ function ensureConfigured() {
     configured = true;
     return true;
   } catch (err) {
-    console.warn("[push] فشل ضبط VAPID:", (err as Error).message);
+    console.warn("[push] Échec configuration VAPID :", (err as Error).message);
     return false;
   }
 }
@@ -55,7 +55,7 @@ export async function sendPushToUser(
       if (statusCode === 410 || statusCode === 404) {
         await dbDelete("push_subscriptions", { id: sub.id });
       } else {
-        console.warn("[push] خطأ إرسال:", (err as Error).message);
+        console.warn("[push] Erreur d'envoi :", (err as Error).message);
       }
     }
   }

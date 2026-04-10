@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, endOfWeek, addMonths, subMonths, isSameMonth, isSameDay, addWeeks, subWeeks } from 'date-fns';
-import { ar } from 'date-fns/locale';
+import { fr } from 'date-fns/locale';
 import { ChevronRight, ChevronLeft, CalendarDays, Clock, MapPin, Gavel, CalendarRange, Calendar as CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SessionRecord } from '@/hooks/useSessions';
@@ -60,16 +60,16 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
     return eachDayOfInterval({ start, end });
   }, [currentDate]);
 
-  const dayNames = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
   const headerTitle = useMemo(() => {
-    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: ar });
+    if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: fr });
     if (viewMode === 'week') {
       const start = startOfWeek(currentDate, { weekStartsOn: 1 });
       const end = endOfWeek(currentDate, { weekStartsOn: 1 });
-      return `${format(start, 'd', { locale: ar })} - ${format(end, 'd MMMM yyyy', { locale: ar })}`;
+      return `${format(start, 'd', { locale: fr })} - ${format(end, 'd MMMM yyyy', { locale: fr })}`;
     }
-    return format(currentDate, 'EEEE d MMMM yyyy', { locale: ar });
+    return format(currentDate, 'EEEE d MMMM yyyy', { locale: fr });
   }, [currentDate, viewMode]);
 
   const daySessionsForDate = useCallback((date: Date) => {
@@ -104,13 +104,13 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
                   <MapPin className="h-3 w-3" /> {s.court_room}
                 </span>
               )}
-              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">اليوم</Badge>}
+              {isToday && <Badge className="bg-primary text-primary-foreground text-[10px] h-5">Aujourd'hui</Badge>}
             </div>
             <p className="text-sm font-medium truncate">{s.cases?.clients?.full_name || s.cases?.title || '—'}</p>
             {!compact && (
               <>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {s.cases?.case_number && <span className="font-mono case-number-rtl">{displayCaseNumber(s.cases.case_number)}</span>}
+                  {s.cases?.case_number && <span className="font-mono">{displayCaseNumber(s.cases.case_number)}</span>}
                   {s.cases?.court && <span className="truncate">{s.cases.court}</span>}
                 </div>
                 {s.required_action && (
@@ -162,7 +162,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
                   )}
                   onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${s.case_id}`); }}
                 >
-                  {s.session_time && <span className="font-mono ml-1">{s.session_time}</span>}
+                  {s.session_time && <span className="font-mono mr-1">{s.session_time}</span>}
                   {s.cases?.clients?.full_name || s.cases?.title || '—'}
                 </div>
               ))}
@@ -188,7 +188,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
               className={cn("text-center p-2 rounded-lg cursor-pointer hover:bg-muted/50", isToday_ && "bg-primary/10")}
               onClick={() => { setCurrentDate(day); setViewMode('day'); }}
             >
-              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: ar })}</div>
+              <div className="text-xs text-muted-foreground">{format(day, 'EEEE', { locale: fr })}</div>
               <div className={cn("text-lg font-bold mx-auto w-8 h-8 flex items-center justify-center rounded-full", isToday_ && "bg-primary text-primary-foreground")}>
                 {format(day, 'd')}
               </div>
@@ -213,7 +213,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
           <Card>
             <CardContent className="py-12 text-center">
               <CalendarDays className="h-10 w-10 mx-auto text-muted-foreground/40 mb-3" />
-              <p className="text-muted-foreground text-sm">لا توجد جلسات في هذا اليوم</p>
+              <p className="text-muted-foreground text-sm">Aucune audience ce jour</p>
             </CardContent>
           </Card>
         ) : (
@@ -224,29 +224,28 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Controls */}
+    <div className="space-y-4" dir="ltr">
       <Card>
         <CardContent className="pt-4 pb-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex gap-1 bg-muted rounded-lg p-1">
               <Button variant={viewMode === 'month' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('month')}>
-                <CalendarIcon className="h-3.5 w-3.5" /> شهري
+                <CalendarIcon className="h-3.5 w-3.5" /> Mois
               </Button>
               <Button variant={viewMode === 'week' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('week')}>
-                <CalendarRange className="h-3.5 w-3.5" /> أسبوعي
+                <CalendarRange className="h-3.5 w-3.5" /> Semaine
               </Button>
               <Button variant={viewMode === 'day' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('day')}>
-                <CalendarDays className="h-3.5 w-3.5" /> يومي
+                <CalendarDays className="h-3.5 w-3.5" /> Jour
               </Button>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(1)}>
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentDate(new Date())}>اليوم</Button>
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(-1)}>
                 <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentDate(new Date())}>Aujourd'hui</Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(1)}>
+                <ChevronRight className="h-4 w-4" />
               </Button>
               <h2 className="text-sm font-semibold text-foreground min-w-[140px] text-center">{headerTitle}</h2>
             </div>
@@ -254,7 +253,6 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
         </CardContent>
       </Card>
 
-      {/* Calendar */}
       <Card>
         <CardContent className="pt-4">
           {viewMode === 'month' && renderMonthView()}

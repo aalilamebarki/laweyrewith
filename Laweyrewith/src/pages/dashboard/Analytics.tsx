@@ -15,10 +15,10 @@ import { cn } from '@/lib/utils';
 import { getAuthToken } from '@/lib/authClient';
 
 const TYPE_COLORS: Record<string, { color: string; label: string; icon: typeof Landmark }> = {
-  civil: { color: '#3b82f6', label: 'مدني / جنائي', icon: Landmark },
-  commercial: { color: '#f59e0b', label: 'تجاري', icon: Briefcase },
-  administrative: { color: '#10b981', label: 'إداري', icon: ShieldCheck },
-  other: { color: '#94a3b8', label: 'أخرى', icon: Gavel },
+  civil: { color: '#3b82f6', label: 'Civil / Pénal', icon: Landmark },
+  commercial: { color: '#f59e0b', label: 'Commercial', icon: Briefcase },
+  administrative: { color: '#10b981', label: 'Administratif', icon: ShieldCheck },
+  other: { color: '#94a3b8', label: 'Autres', icon: Gavel },
 };
 
 const PIE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#94a3b8'];
@@ -70,8 +70,8 @@ const Analytics = () => {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">الإحصائيات</h1>
-          <p className="text-muted-foreground">إحصائيات وتحليلات المكتب</p>
+          <h1 className="text-2xl font-bold text-foreground">Statistiques</h1>
+          <p className="text-muted-foreground">Statistiques et analyses du cabinet</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}
@@ -86,8 +86,8 @@ const Analytics = () => {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">الإحصائيات</h1>
-          <p className="text-muted-foreground">إحصائيات وتحليلات المكتب حسب نوع المحكمة</p>
+          <h1 className="text-2xl font-bold text-foreground">Statistiques</h1>
+          <p className="text-muted-foreground">Statistiques et analyses du cabinet par type de tribunal</p>
         </div>
         {hasData && (
           <div className="flex items-center gap-3">
@@ -105,38 +105,36 @@ const Analytics = () => {
         <Card>
           <CardContent className="py-16 text-center">
             <BarChart3 className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">أضف ملفات قضائية لتظهر الإحصائيات</p>
+            <p className="text-sm text-muted-foreground">Ajoutez des dossiers judiciaires pour afficher les statistiques</p>
           </CardContent>
         </Card>
       ) : (
         <>
-          {/* Stats Summary */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="p-4 rounded-2xl border border-border bg-card text-center">
               <p className="text-2xl font-black text-foreground">{data.totalCases}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">إجمالي الملفات</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Total des dossiers</p>
             </div>
             <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 text-center">
               <p className="text-2xl font-black text-blue-600">{data.byType?.civil || 0}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">ملفات مدنية</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Dossiers civils</p>
             </div>
             <div className="p-4 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-center">
               <p className="text-2xl font-black text-amber-600">{data.byType?.commercial || 0}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">ملفات تجارية</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Dossiers commerciaux</p>
             </div>
             <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-center">
               <p className="text-2xl font-black text-emerald-600">{data.byType?.administrative || 0}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">ملفات إدارية</p>
+              <p className="text-[11px] text-muted-foreground mt-1">Dossiers administratifs</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Pie Chart */}
             <Card className="border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <PieChartIcon className="h-4 w-4 text-primary" />
-                  توزيع الملفات حسب الاختصاص
+                  Répartition des dossiers par compétence
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -157,8 +155,8 @@ const Analytics = () => {
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(value: number) => [`${value} ملف`, '']}
-                        contentStyle={{ direction: 'rtl', borderRadius: '12px', fontSize: '12px' }}
+                        formatter={(value: number) => [`${value} dossier(s)`, '']}
+                        contentStyle={{ direction: 'ltr', borderRadius: '12px', fontSize: '12px' }}
                       />
                       <Legend
                         formatter={(value) => <span className="text-xs">{value}</span>}
@@ -166,17 +164,16 @@ const Analytics = () => {
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="text-center text-muted-foreground py-12 text-sm">لا توجد بيانات</p>
+                  <p className="text-center text-muted-foreground py-12 text-sm">Aucune donnée</p>
                 )}
               </CardContent>
             </Card>
 
-            {/* Bar Chart - Top Courts */}
             <Card className="border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 text-primary" />
-                  أعلى 10 محاكم بعدد الملفات
+                  Top 10 tribunaux par nombre de dossiers
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -189,12 +186,12 @@ const Analytics = () => {
                         dataKey="court"
                         type="category"
                         width={160}
-                        tick={{ fontSize: 10, textAnchor: 'start' }}
-                        orientation="right"
+                        tick={{ fontSize: 10, textAnchor: 'end' }}
+                        orientation="left"
                       />
                       <Tooltip
-                        formatter={(value: number) => [`${value} ملف`, 'العدد']}
-                        contentStyle={{ direction: 'rtl', borderRadius: '12px', fontSize: '12px' }}
+                        formatter={(value: number) => [`${value} dossier(s)`, 'Nombre']}
+                        contentStyle={{ direction: 'ltr', borderRadius: '12px', fontSize: '12px' }}
                       />
                       <Bar dataKey="count" radius={[4, 4, 4, 4]}>
                         {barData.map((entry: any, i: number) => (
@@ -204,17 +201,16 @@ const Analytics = () => {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="text-center text-muted-foreground py-12 text-sm">لا توجد بيانات</p>
+                  <p className="text-center text-muted-foreground py-12 text-sm">Aucune donnée</p>
                 )}
               </CardContent>
             </Card>
 
-            {/* Timeline Chart */}
             <Card className="border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-primary" />
-                  تطور الملفات الشهري حسب الاختصاص
+                  Évolution mensuelle des dossiers par compétence
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -225,7 +221,7 @@ const Analytics = () => {
                       <XAxis dataKey="month" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip
-                        contentStyle={{ direction: 'rtl', borderRadius: '12px', fontSize: '12px' }}
+                        contentStyle={{ direction: 'ltr', borderRadius: '12px', fontSize: '12px' }}
                       />
                       <Legend formatter={(value) => <span className="text-xs">{TYPE_COLORS[value]?.label || value}</span>} />
                       <Line type="monotone" dataKey="civil" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} />
@@ -234,17 +230,16 @@ const Analytics = () => {
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
-                  <p className="text-center text-muted-foreground py-12 text-sm">لا توجد بيانات شهرية</p>
+                  <p className="text-center text-muted-foreground py-12 text-sm">Aucune donnée mensuelle</p>
                 )}
               </CardContent>
             </Card>
 
-            {/* Financial Table */}
             <Card className="border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <DollarSign className="h-4 w-4 text-primary" />
-                  الأداء المالي حسب نوع المحكمة
+                  Performance financière par type de tribunal
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -253,11 +248,11 @@ const Analytics = () => {
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="bg-muted/50 border-b border-border">
-                          <th className="text-right p-2.5 font-semibold">النوع</th>
-                          <th className="text-center p-2.5 font-semibold">الفواتير</th>
-                          <th className="text-center p-2.5 font-semibold">ق.ض (HT)</th>
+                          <th className="text-left p-2.5 font-semibold">Type</th>
+                          <th className="text-center p-2.5 font-semibold">Factures</th>
+                          <th className="text-center p-2.5 font-semibold">Montant HT</th>
                           <th className="text-center p-2.5 font-semibold">TVA</th>
-                          <th className="text-center p-2.5 font-semibold">الإجمالي (TTC)</th>
+                          <th className="text-center p-2.5 font-semibold">Total TTC</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -270,16 +265,16 @@ const Analytics = () => {
                               </div>
                             </td>
                             <td className="p-2.5 text-center font-mono">{row.count}</td>
-                            <td className="p-2.5 text-center font-mono">{row.revenue.toLocaleString()} د.م</td>
-                            <td className="p-2.5 text-center font-mono">{row.tax.toLocaleString()} د.م</td>
-                            <td className="p-2.5 text-center font-mono font-semibold">{row.total.toLocaleString()} د.م</td>
+                            <td className="p-2.5 text-center font-mono">{row.revenue.toLocaleString()} MAD</td>
+                            <td className="p-2.5 text-center font-mono">{row.tax.toLocaleString()} MAD</td>
+                            <td className="p-2.5 text-center font-mono font-semibold">{row.total.toLocaleString()} MAD</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
                 ) : (
-                  <p className="text-center text-muted-foreground py-12 text-sm">لا توجد بيانات مالية</p>
+                  <p className="text-center text-muted-foreground py-12 text-sm">Aucune donnée financière</p>
                 )}
               </CardContent>
             </Card>

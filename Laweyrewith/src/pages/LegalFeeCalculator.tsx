@@ -12,20 +12,20 @@ import { Scale, Calculator, ArrowRight, Info, Sparkles, ArrowLeft, Menu, X, Chec
 import { motion, AnimatePresence } from 'framer-motion';
 
 const courtTypes = [
-  { value: 'ابتدائية', label: 'المحكمة الابتدائية' },
-  { value: 'استئنافية', label: 'محكمة الاستئناف' },
-  { value: 'نقض', label: 'محكمة النقض' },
-  { value: 'تجارية', label: 'المحكمة التجارية' },
-  { value: 'إدارية', label: 'المحكمة الإدارية' },
+  { value: 'ابتدائية', label: 'Tribunal de première instance' },
+  { value: 'استئنافية', label: "Cour d'appel" },
+  { value: 'نقض', label: 'Cour de cassation' },
+  { value: 'تجارية', label: 'Tribunal de commerce' },
+  { value: 'إدارية', label: 'Tribunal administratif' },
 ];
 
 const caseTypes = [
-  { value: 'مدني', label: 'قضية مدنية', icon: '⚖️' },
-  { value: 'جنائي', label: 'قضية جنائية', icon: '🔒' },
-  { value: 'تجاري', label: 'قضية تجارية', icon: '💼' },
-  { value: 'أسرة', label: 'قضية أسرية', icon: '👨‍👩‍👧' },
-  { value: 'عقاري', label: 'قضية عقارية', icon: '🏠' },
-  { value: 'إداري', label: 'قضية إدارية', icon: '🏛️' },
+  { value: 'مدني', label: 'Affaire civile', icon: '⚖️' },
+  { value: 'جنائي', label: 'Affaire pénale', icon: '🔒' },
+  { value: 'تجاري', label: 'Affaire commerciale', icon: '💼' },
+  { value: 'أسرة', label: 'Affaire familiale', icon: '👨‍👩‍👧' },
+  { value: 'عقاري', label: 'Affaire immobilière', icon: '🏠' },
+  { value: 'إداري', label: 'Affaire administrative', icon: '🏛️' },
 ];
 
 const LegalFeeCalculator = () => {
@@ -42,13 +42,13 @@ const LegalFeeCalculator = () => {
     let details = '';
 
     switch (caseType) {
-      case 'مدني': fee = baseAmount <= 20000 ? 100 : baseAmount * 0.01; details = 'رسم ثابت أو 1% من قيمة الدعوى'; break;
-      case 'تجاري': fee = baseAmount <= 50000 ? 200 : baseAmount * 0.015; details = 'رسم ثابت أو 1.5% من قيمة الدعوى'; break;
-      case 'عقاري': fee = baseAmount * 0.02 + 100; details = '2% من قيمة العقار + رسم ثابت'; break;
-      case 'أسرة': fee = 50; details = 'رسم ثابت لقضايا الأسرة'; break;
-      case 'جنائي': fee = 0; details = 'قضايا جنائية - بدون رسوم'; break;
-      case 'إداري': fee = 150; details = 'رسم ثابت للقضايا الإدارية'; break;
-      default: fee = 100; details = 'رسم قياسي';
+      case 'مدني': fee = baseAmount <= 20000 ? 100 : baseAmount * 0.01; details = 'Frais fixes ou 1% de la valeur du litige'; break;
+      case 'تجاري': fee = baseAmount <= 50000 ? 200 : baseAmount * 0.015; details = 'Frais fixes ou 1,5% de la valeur du litige'; break;
+      case 'عقاري': fee = baseAmount * 0.02 + 100; details = '2% de la valeur du bien + frais fixes'; break;
+      case 'أسرة': fee = 50; details = 'Frais fixes pour les affaires familiales'; break;
+      case 'جنائي': fee = 0; details = 'Affaires pénales — sans frais'; break;
+      case 'إداري': fee = 150; details = 'Frais fixes pour les affaires administratives'; break;
+      default: fee = 100; details = 'Frais standard';
     }
 
     if (courtType === 'استئنافية') fee *= 1.5;
@@ -60,12 +60,12 @@ const LegalFeeCalculator = () => {
   return (
     <>
       <SEOHead
-        title="حاسبة الرسوم القضائية"
-        description="احسب الرسوم القضائية المغربية حسب نوع القضية والمحكمة — أداة مجانية ودقيقة."
+        title="Calculateur de frais judiciaires"
+        description="Calculez les frais judiciaires marocains selon le type d'affaire et le tribunal — outil gratuit et précis."
         path="/legal-fee-calculator"
       />
 
-      <div className="min-h-screen bg-background relative overflow-hidden" dir="rtl">
+      <div className="min-h-screen bg-background relative overflow-hidden" dir="ltr">
         {/* Background */}
         <div className="absolute inset-0">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-legal-emerald/[0.03] blur-[100px]" />
@@ -79,12 +79,12 @@ const LegalFeeCalculator = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+              <span className="text-sm font-bold text-foreground">Avocat Intelligent</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
-              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المقالات</Link>
-              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المستشار الذكي</Link>
-              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">الرئيسية <ArrowLeft className="h-3 w-3" /></Link>
+              <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">Articles</Link>
+              <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">Assistant IA</Link>
+              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">Accueil <ArrowRight className="h-3 w-3" /></Link>
             </div>
             <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
               {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -103,20 +103,20 @@ const LegalFeeCalculator = () => {
               <Calculator className="h-8 w-8 text-primary-foreground" />
             </div>
             <Badge className="bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20 px-4 py-1 text-xs rounded-full">
-              أداة مجانية
+              Outil gratuit
             </Badge>
-            <h1 className="text-3xl md:text-4xl font-bold text-foreground">حاسبة الرسوم القضائية</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">احسب الرسوم القضائية حسب نوع القضية والمحكمة المغربية</p>
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground">Calculateur de frais judiciaires</h1>
+            <p className="text-muted-foreground text-sm sm:text-base">Calculez les frais judiciaires selon le type d'affaire et le tribunal marocain</p>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
             <Card className="border-border/20 shadow-xl shadow-foreground/[0.03] rounded-2xl overflow-hidden">
-              <div className="h-[3px] bg-gradient-to-l from-legal-emerald via-legal-gold to-legal-emerald" />
+              <div className="h-[3px] bg-gradient-to-r from-legal-emerald via-legal-gold to-legal-emerald" />
               <CardContent className="pt-7 pb-7 space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold">نوع المحكمة</Label>
+                  <Label className="text-sm font-semibold">Type de tribunal</Label>
                   <Select value={courtType} onValueChange={setCourtType}>
-                    <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="اختر المحكمة" /></SelectTrigger>
+                    <SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Choisir le tribunal" /></SelectTrigger>
                     <SelectContent>
                       {courtTypes.map((c) => (
                         <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
@@ -126,7 +126,7 @@ const LegalFeeCalculator = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold">نوع القضية</Label>
+                  <Label className="text-sm font-semibold">Type d'affaire</Label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {caseTypes.map(ct => (
                       <button key={ct.value} onClick={() => setCaseType(ct.value)}
@@ -143,7 +143,7 @@ const LegalFeeCalculator = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold">قيمة الدعوى (درهم) - اختياري</Label>
+                  <Label className="text-sm font-semibold">Valeur du litige (MAD) — optionnel</Label>
                   <Input type="number" placeholder="0" value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     dir="ltr" className="h-12 rounded-xl" />
@@ -151,8 +151,8 @@ const LegalFeeCalculator = () => {
 
                 <Button onClick={calculateFees} className="w-full h-12 rounded-xl font-semibold text-base shadow-lg shadow-primary/20"
                   disabled={!courtType || !caseType}>
-                  <Calculator className="h-4 w-4 ml-2" />
-                  احسب الرسوم
+                  <Calculator className="h-4 w-4 mr-2" />
+                  Calculer les frais
                 </Button>
 
                 <AnimatePresence>
@@ -162,9 +162,9 @@ const LegalFeeCalculator = () => {
                         <div className="absolute inset-0 bg-gradient-to-br from-legal-emerald/10 to-legal-gold/5" />
                         <div className="relative p-6 text-center space-y-3">
                           <CheckCircle className="h-8 w-8 text-legal-emerald mx-auto" />
-                          <p className="text-sm text-muted-foreground">الرسوم المقدرة</p>
-                          <p className="text-4xl font-bold bg-gradient-to-l from-legal-emerald to-primary bg-clip-text text-transparent">
-                            {result.fee.toLocaleString('ar-MA')} درهم
+                          <p className="text-sm text-muted-foreground">Frais estimés</p>
+                          <p className="text-4xl font-bold bg-gradient-to-r from-legal-emerald to-primary bg-clip-text text-transparent">
+                            {result.fee.toLocaleString('fr-MA')} MAD
                           </p>
                           <p className="text-xs text-muted-foreground">{result.details}</p>
                         </div>
@@ -175,7 +175,7 @@ const LegalFeeCalculator = () => {
 
                 <div className="flex items-start gap-2.5 text-xs text-muted-foreground bg-muted/30 rounded-xl p-4 border border-border/10">
                   <Info className="h-4 w-4 mt-0.5 shrink-0 text-legal-gold" />
-                  <p className="leading-relaxed">هذه الحاسبة تقدم تقديرات تقريبية. الرسوم الفعلية قد تختلف حسب ظروف كل قضية. يُرجى الرجوع إلى كتابة ضبط المحكمة للمبالغ الدقيقة.</p>
+                  <p className="leading-relaxed">Ce calculateur fournit des estimations approximatives. Les frais réels peuvent varier selon les circonstances de chaque affaire. Veuillez consulter le greffe du tribunal pour les montants exacts.</p>
                 </div>
               </CardContent>
             </Card>

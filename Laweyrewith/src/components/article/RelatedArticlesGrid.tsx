@@ -1,10 +1,3 @@
-/**
- * RelatedArticlesGrid.tsx
- * Semantic related articles component.
- * Uses entity-based matching to surface the most contextually relevant articles.
- * Renders with proper semantic HTML for SEO + GEO.
- */
-
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Calendar, Clock, ArrowLeft, Tag } from 'lucide-react';
@@ -31,15 +24,15 @@ const RelatedArticlesGrid = ({ articles, currentCategory, currentTags = [] }: Re
 
   return (
     <section
-      aria-label="مقالات ذات صلة"
+      aria-label="Articles associés"
       className="mt-16 pt-12 border-t border-border/15 print:hidden"
     >
       <header className="flex items-center justify-between mb-8">
         <div>
-          <h2 className="text-xl font-bold text-foreground">مقالات ذات صلة</h2>
+          <h2 className="text-xl font-bold text-foreground">Articles associés</h2>
           {currentCategory && (
             <p className="text-xs text-muted-foreground mt-1">
-              من تصنيف{' '}
+              De la catégorie{' '}
               <span className="text-primary font-medium">{currentCategory}</span>
             </p>
           )}
@@ -47,16 +40,16 @@ const RelatedArticlesGrid = ({ articles, currentCategory, currentTags = [] }: Re
         <Link
           to="/blog"
           className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-          aria-label="عرض جميع المقالات"
+          aria-label="Voir tous les articles"
         >
-          عرض الكل <ArrowLeft className="h-3 w-3" />
+          Voir tout <ArrowLeft className="h-3 w-3" />
         </Link>
       </header>
 
       <div
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5"
         role="list"
-        aria-label="قائمة المقالات ذات الصلة"
+        aria-label="Liste des articles associés"
       >
         {sorted.map((article, i) => {
           const sharedTags = article.tags?.filter(t => currentTags.includes(t)) || [];
@@ -72,7 +65,7 @@ const RelatedArticlesGrid = ({ articles, currentCategory, currentTags = [] }: Re
               <Link
                 to={`/blog/${article.slug}`}
                 className="group block h-full rounded-2xl border border-border/15 bg-card overflow-hidden hover:shadow-xl hover:border-primary/10 hover:-translate-y-0.5 transition-all duration-400"
-                aria-label={`اقرأ مقال: ${article.title}`}
+                aria-label={`Lire l'article : ${article.title}`}
               >
                 {article.cover_image && (
                   <div className="relative h-44 overflow-hidden">
@@ -97,7 +90,7 @@ const RelatedArticlesGrid = ({ articles, currentCategory, currentTags = [] }: Re
 
                 <div className="p-4 space-y-2.5">
                   {sharedTags.length > 0 && (
-                    <div className="flex flex-wrap gap-1" aria-label="وسوم مشتركة">
+                    <div className="flex flex-wrap gap-1" aria-label="Tags communs">
                       {sharedTags.slice(0, 2).map(tag => (
                         <span
                           key={tag}
@@ -125,13 +118,13 @@ const RelatedArticlesGrid = ({ articles, currentCategory, currentTags = [] }: Re
                       className="flex items-center gap-1"
                     >
                       <Calendar className="h-3 w-3" aria-hidden="true" />
-                      {new Date(article.created_at).toLocaleDateString('ar-MA', {
+                      {new Date(article.created_at).toLocaleDateString('fr-FR', {
                         year: 'numeric', month: 'short', day: 'numeric',
                       })}
                     </time>
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" aria-hidden="true" />
-                      {article.reading_time || 5} د
+                      {article.reading_time || 5} min
                     </span>
                   </div>
                 </div>

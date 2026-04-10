@@ -3,7 +3,6 @@ import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import SEOHead from '@/components/SEOHead';
 
-// Lazy load below-the-fold sections
 const LiveTicker = lazy(() => import('@/components/landing/LiveTicker'));
 const StatsStrip = lazy(() => import('@/components/landing/StatsStrip'));
 const BentoGrid = lazy(() => import('@/components/landing/BentoGrid'));
@@ -18,27 +17,27 @@ const TeamSectionComponent = lazy(() => import('@/components/TeamSection'));
 const organizationLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'محاماة ذكية',
+  name: 'Avocat Intelligent',
   url: typeof window !== 'undefined' ? window.location.origin : '',
   logo: typeof window !== 'undefined' ? `${window.location.origin}/og-image.png` : '',
-  description: 'مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح.',
+  description: 'Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement.',
   sameAs: [],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer service',
-    availableLanguage: ['Arabic', 'French'],
+    availableLanguage: ['French', 'Arabic'],
   },
 };
 
 const Index = () => (
   <>
     <SEOHead
-      title="محاماة ذكية"
-      description="مقالات قانونية معمّقة، أدوات ذكية، واستشارات مدعومة بالذكاء الاصطناعي لفهم القانون المغربي بوضوح."
+      title="Avocat Intelligent"
+      description="Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement."
       path="/"
       jsonLd={organizationLd}
     />
-    <div className="min-h-screen flex flex-col bg-background" dir="rtl">
+    <div className="min-h-screen flex flex-col bg-background" dir="ltr">
       <Navbar />
       <main className="flex-1">
         <HeroSection />

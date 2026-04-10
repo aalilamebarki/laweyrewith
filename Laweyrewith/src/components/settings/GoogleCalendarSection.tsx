@@ -36,7 +36,7 @@ const GoogleCalendarSection = () => {
     setConnecting(true);
     try {
       const token = getAuthToken();
-      if (!token) { toast.error('يجب تسجيل الدخول أولاً'); setConnecting(false); return; }
+      if (!token) { toast.error('Veuillez vous connecter d\'abord'); setConnecting(false); return; }
 
       const res = await fetch('/api/gcal/auth', {
         method: 'POST',
@@ -45,7 +45,7 @@ const GoogleCalendarSection = () => {
       const body = await res.json();
 
       if (!res.ok || !body.url) {
-        toast.error(body.error || 'ميزة ربط Google Calendar غير متاحة حالياً — تحتاج إعداداً إضافياً من المطور.');
+        toast.error(body.error || 'La connexion Google Calendar n\'est pas disponible actuellement — une configuration supplémentaire est nécessaire.');
         setConnecting(false);
         return;
       }
@@ -61,13 +61,13 @@ const GoogleCalendarSection = () => {
             const { data } = await apiGet('/api/crud/google-calendar-tokens');
             if (data) {
               setConnected(true);
-              toast.success('تم ربط Google Calendar بنجاح!');
+              toast.success('Google Calendar connecté avec succès !');
             }
           } catch { /* ignored */ }
         }
       }, 1000);
     } catch {
-      toast.error('حدث خطأ غير متوقع');
+      toast.error('Une erreur inattendue est survenue');
       setConnecting(false);
     }
   };
@@ -78,9 +78,9 @@ const GoogleCalendarSection = () => {
     try {
       await apiDelete('/api/crud/google-calendar-tokens');
       setConnected(false);
-      toast.success('تم فصل Google Calendar');
+      toast.success('Google Calendar déconnecté');
     } catch {
-      toast.error('فشل في فصل الربط');
+      toast.error('Échec de la déconnexion');
     }
     setDisconnecting(false);
   };
@@ -89,7 +89,7 @@ const GoogleCalendarSection = () => {
     setSyncing(true);
     try {
       const token = getAuthToken();
-      if (!token) { toast.error('يجب تسجيل الدخول'); setSyncing(false); return; }
+      if (!token) { toast.error('Veuillez vous connecter'); setSyncing(false); return; }
 
       const res = await fetch('/api/gcal/sync', {
         method: 'POST',
@@ -98,12 +98,12 @@ const GoogleCalendarSection = () => {
       const body = await res.json();
 
       if (!res.ok) {
-        toast.error(body.error || 'فشل في المزامنة');
+        toast.error(body.error || 'Échec de la synchronisation');
       } else {
-        toast.success(`تمت مزامنة ${body.synced ?? 0} جلسة${(body.errors ?? 0) > 0 ? ` (${body.errors} أخطاء)` : ''}`);
+        toast.success(`${body.synced ?? 0} audience(s) synchronisée(s)${(body.errors ?? 0) > 0 ? ` (${body.errors} erreur(s))` : ''}`);
       }
     } catch {
-      toast.error('حدث خطأ في المزامنة');
+      toast.error('Erreur lors de la synchronisation');
     }
     setSyncing(false);
   };
@@ -112,7 +112,7 @@ const GoogleCalendarSection = () => {
     return (
       <Card>
         <CardContent className="py-8 text-center text-muted-foreground text-sm">
-          جاري التحقق من حالة الربط...
+          Vérification de l'état de connexion...
         </CardContent>
       </Card>
     );
@@ -126,19 +126,19 @@ const GoogleCalendarSection = () => {
           Google Calendar
         </CardTitle>
         <CardDescription>
-          ربط تقويم Google لمزامنة جلسات المحكمة تلقائياً
+          Connectez Google Calendar pour synchroniser automatiquement les audiences
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium">حالة الربط:</span>
+            <span className="text-sm font-medium">État de la connexion :</span>
             {connected ? (
               <Badge className="bg-green-100 text-green-800 gap-1">
-                <CheckCircle2 className="h-3 w-3" /> مربوط
+                <CheckCircle2 className="h-3 w-3" /> Connecté
               </Badge>
             ) : (
-              <Badge variant="secondary">غير مربوط</Badge>
+              <Badge variant="secondary">Non connecté</Badge>
             )}
           </div>
         </div>
@@ -147,21 +147,21 @@ const GoogleCalendarSection = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={handleSync} disabled={syncing} className="gap-2">
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-              {syncing ? 'جاري المزامنة...' : 'مزامنة الجلسات الآن'}
+              {syncing ? 'Synchronisation...' : 'Synchroniser les audiences maintenant'}
             </Button>
             <Button variant="outline" onClick={handleDisconnect} disabled={disconnecting} className="gap-2 text-destructive hover:text-destructive">
               <Unlink className="h-4 w-4" />
-              {disconnecting ? 'جاري الفصل...' : 'فصل الربط'}
+              {disconnecting ? 'Déconnexion...' : 'Déconnecter'}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              اربط حسابك في Google لمزامنة جميع جلسات المحكمة المقبلة مع تقويمك الشخصي. كل محامي يربط تقويمه بشكل مستقل.
+              Connectez votre compte Google pour synchroniser toutes les audiences à venir avec votre calendrier personnel. Chaque avocat connecte son calendrier indépendamment.
             </p>
             <Button onClick={handleConnect} disabled={connecting} className="gap-2">
               <Link2 className="h-4 w-4" />
-              {connecting ? 'جاري الربط...' : 'ربط Google Calendar'}
+              {connecting ? 'Connexion...' : 'Connecter Google Calendar'}
             </Button>
           </div>
         )}

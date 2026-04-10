@@ -127,11 +127,11 @@ const DirectionsButton = ({ lat, lng, label, address, className, size = 'sm', sh
           onClick={() => setShowMenu(!showMenu)}
         >
           <Navigation className="h-3.5 w-3.5" />
-          الاتجاهات
+          Itinéraire
           <ChevronDown className={cn("h-3 w-3 transition-transform", showMenu && "rotate-180")} />
         </Button>
         {showMenu && (
-          <div className="absolute top-full mt-1 right-0 z-50 min-w-[180px] bg-popover border border-border rounded-xl shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+          <div className="absolute top-full mt-1 left-0 z-50 min-w-[180px] bg-popover border border-border rounded-xl shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
             <button
               onClick={handleGoogleMaps}
               className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-accent transition-colors"
@@ -158,7 +158,7 @@ const DirectionsButton = ({ lat, lng, label, address, className, size = 'sm', sh
           onClick={handleCopy}
         >
           {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'تم النسخ' : 'نسخ العنوان'}
+          {copied ? 'Copié' : "Copier l'adresse"}
         </Button>
       )}
     </div>

@@ -31,65 +31,64 @@ interface AuditRow {
   user_agent: string | null;
 }
 
-const PAY_AR: Record<string, string> = {
-  cash: 'نقداً', check: 'شيك', transfer: 'تحويل بنكي', card: 'بطاقة',
+const PAY_FR: Record<string, string> = {
+  cash: 'Espèces', check: 'Chèque', transfer: 'Virement bancaire', card: 'Carte',
 };
 
 function fmtAmount(n: number) {
-  return fmtMoney(n) + ' د.م';
+  return fmtMoney(n) + ' MAD';
 }
 
 function fmtDate(iso: string) {
   try {
-    return new Date(iso).toLocaleDateString('ar-MA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch { return iso; }
 }
 
 function ExpandedRow({ row }: { row: AuditRow }) {
   const verifyUrl = `${window.location.origin}/verify/${row.signature_uuid}`;
   return (
-    <div className="bg-muted/30 border border-border rounded-lg p-4 mt-1 space-y-3 text-sm" dir="rtl">
+    <div className="bg-muted/30 border border-border rounded-lg p-4 mt-1 space-y-3 text-sm" dir="ltr">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="space-y-2">
-          <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">بيانات الوصل</p>
-          <Detail label="رقم الوصل"    value={row.invoice_number} mono />
-          <Detail label="المعرّف الفريد" value={row.signature_uuid ?? '—'} mono small />
-          <Detail label="الموكل (ع)"   value={row.client_name_ar ?? '—'} />
-          <Detail label="Nom (Fr)"      value={row.client_name_fr ?? '—'} />
-          <Detail label="CIN"           value={row.client_cin ?? '—'} mono />
-          <Detail label="رقم الملف"    value={row.case_number ?? '—'} mono rtl />
+          <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">Données du reçu</p>
+          <Detail label="N° du reçu"      value={row.invoice_number} mono />
+          <Detail label="ID unique"        value={row.signature_uuid ?? '—'} mono small />
+          <Detail label="Client (AR)"      value={row.client_name_ar ?? '—'} />
+          <Detail label="Nom (FR)"         value={row.client_name_fr ?? '—'} />
+          <Detail label="CIN"              value={row.client_cin ?? '—'} mono />
+          <Detail label="N° de dossier"    value={row.case_number ?? '—'} mono />
         </div>
         <div className="space-y-2">
-          <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">التوثيق</p>
-          <Detail label="المحامي"     value={row.lawyer_name ?? '—'} />
-          <Detail label="طريقة الأداء" value={PAY_AR[row.payment_method ?? ''] ?? row.payment_method ?? '—'} />
-          <Detail label="تاريخ الإصدار" value={fmtDate(row.issued_at)} />
-          <Detail label="المتصفح"     value={row.user_agent?.slice(0, 60) + '…' ?? '—'} small />
-          <Detail label="مسار PDF"    value={row.pdf_path ?? '—'} small />
+          <p className="font-semibold text-xs text-muted-foreground uppercase tracking-wide">Documentation</p>
+          <Detail label="Avocat"           value={row.lawyer_name ?? '—'} />
+          <Detail label="Mode de paiement" value={PAY_FR[row.payment_method ?? ''] ?? row.payment_method ?? '—'} />
+          <Detail label="Date d'émission"  value={fmtDate(row.issued_at)} />
+          <Detail label="Navigateur"       value={row.user_agent?.slice(0, 60) + '…' ?? '—'} small />
+          <Detail label="Chemin PDF"       value={row.pdf_path ?? '—'} small />
         </div>
       </div>
-      {/* Security seal */}
       <div className="rounded-md border border-primary/20 bg-primary/5 p-3">
-        <p className="text-xs text-muted-foreground mb-1 font-semibold">الختم الأمني (SHA-256)</p>
+        <p className="text-xs text-muted-foreground mb-1 font-semibold">Sceau de sécurité (SHA-256)</p>
         <code className="text-xs font-mono text-primary break-all select-all">{row.security_seal ?? '—'}</code>
       </div>
       <div className="flex gap-2 flex-wrap">
         {row.security_seal && (
           <Button size="sm" variant="outline" className="gap-1 text-xs"
-            onClick={() => { navigator.clipboard.writeText(row.security_seal!); toast({ title: 'تم نسخ الختم' }); }}>
-            <Copy className="h-3 w-3" /> نسخ الختم
+            onClick={() => { navigator.clipboard.writeText(row.security_seal!); toast({ title: 'Sceau copié' }); }}>
+            <Copy className="h-3 w-3" /> Copier le sceau
           </Button>
         )}
         {row.signature_uuid && (
           <Button size="sm" variant="outline" className="gap-1 text-xs"
             onClick={() => window.open(verifyUrl, '_blank')}>
-            <ExternalLink className="h-3 w-3" /> فتح رابط التحقق
+            <ExternalLink className="h-3 w-3" /> Ouvrir le lien de vérification
           </Button>
         )}
         {row.pdf_path && (
           <Button size="sm" variant="outline" className="gap-1 text-xs"
             onClick={() => window.open(`/api/invoice-pdf/${row.signature_uuid}`, '_blank')}>
-            <FileText className="h-3 w-3" /> عرض PDF
+            <FileText className="h-3 w-3" /> Voir PDF
           </Button>
         )}
       </div>
@@ -100,8 +99,8 @@ function ExpandedRow({ row }: { row: AuditRow }) {
 function Detail({ label, value, mono, small, rtl }: { label: string; value: string; mono?: boolean; small?: boolean; rtl?: boolean }) {
   return (
     <div className="flex gap-2 items-start">
-      <span className="text-muted-foreground shrink-0 w-28">{label}:</span>
-      <span className={`${mono ? 'font-mono' : ''} ${small ? 'text-xs' : ''} ${rtl ? 'case-number-rtl' : ''} text-foreground break-all`}>{value}</span>
+      <span className="text-muted-foreground shrink-0 w-28">{label} :</span>
+      <span className={`${mono ? 'font-mono' : ''} ${small ? 'text-xs' : ''} text-foreground break-all`}>{value}</span>
     </div>
   );
 }
@@ -146,7 +145,7 @@ export default function AuditLog() {
   const withPdf = useMemo(() => rows.filter(r => r.pdf_path).length, [rows]);
 
   function exportCsv() {
-    const header = ['رقم الوصل', 'الموكل', 'CIN', 'المبلغ', 'طريقة الأداء', 'رقم الملف', 'المحامي', 'تاريخ الإصدار', 'الختم الأمني', 'المعرّف الفريد'].join(',');
+    const header = ['N° du reçu', 'Client', 'CIN', 'Montant', 'Mode de paiement', 'N° de dossier', 'Avocat', "Date d'émission", 'Sceau de sécurité', 'ID unique'].join(',');
     const body = filtered.map(r => [
       r.invoice_number,
       r.client_name_ar ?? '',
@@ -162,59 +161,56 @@ export default function AuditLog() {
     const blob = new Blob(['\uFEFF' + header + '\n' + body], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `ارشيف_الوصولات_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `archive_recus_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   }
 
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* ── Header ── */}
+    <div className="space-y-6" dir="ltr">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
             <ShieldCheck className="h-6 w-6 text-primary" />
-            أرشيف الوصولات الموثّقة
+            Archive des reçus certifiés
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            سجل لا يُحذف ولا يُعدَّل — مرجع قانوني عند أي منازعة أو تزوير
+            Registre immuable — référence légale en cas de litige ou de fraude
           </p>
         </div>
         <Button onClick={exportCsv} variant="outline" className="gap-2">
-          <Download className="h-4 w-4" /> تصدير CSV
+          <Download className="h-4 w-4" /> Exporter CSV
         </Button>
       </div>
 
-      {/* ── Stats ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard icon={<ScrollText className="h-5 w-5 text-primary" />}  label="إجمالي الوصولات" value={rows.length.toString()} />
-        <StatCard icon={<Banknote    className="h-5 w-5 text-green-600" />} label="مجموع المبالغ"   value={fmtAmount(totalAmount)} />
-        <StatCard icon={<Users       className="h-5 w-5 text-blue-600"  />} label="موكلون مختلفون" value={uniqueClients.toString()} />
-        <StatCard icon={<TrendingUp  className="h-5 w-5 text-violet-600"/>} label="وصولات مع PDF"  value={withPdf.toString()} />
+        <StatCard icon={<ScrollText className="h-5 w-5 text-primary" />}  label="Total des reçus" value={rows.length.toString()} />
+        <StatCard icon={<Banknote    className="h-5 w-5 text-green-600" />} label="Total des montants"   value={fmtAmount(totalAmount)} />
+        <StatCard icon={<Users       className="h-5 w-5 text-blue-600"  />} label="Clients distincts" value={uniqueClients.toString()} />
+        <StatCard icon={<TrendingUp  className="h-5 w-5 text-violet-600"/>} label="Reçus avec PDF"  value={withPdf.toString()} />
       </div>
 
-      {/* ── Table card ── */}
       <Card>
         <CardHeader className="pb-3 flex-row items-center justify-between gap-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <ScrollText className="h-4 w-4" /> السجل الكامل
+            <ScrollText className="h-4 w-4" /> Registre complet
           </CardTitle>
           <div className="relative w-64">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="بحث بالاسم أو الرقم أو الختم…"
-              className="pr-9 text-sm"
+              placeholder="Rechercher par nom, numéro ou sceau..."
+              className="pl-9 text-sm"
             />
           </div>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="text-center py-12 text-muted-foreground">جارٍ التحميل…</div>
+            <div className="text-center py-12 text-muted-foreground">Chargement…</div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <ScrollText className="h-10 w-10 mx-auto mb-3 opacity-30" />
-              {rows.length === 0 ? 'لا توجد وصولات بعد — سيظهر الأرشيف عند إصدار أول وصل' : 'لا توجد نتائج مطابقة'}
+              {rows.length === 0 ? "Aucun reçu — l'archive apparaîtra lors de l'émission du premier reçu" : 'Aucun résultat correspondant'}
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -222,47 +218,39 @@ export default function AuditLog() {
                 <div key={row.id}>
                   <button
                     type="button"
-                    className="w-full text-right px-4 py-3 hover:bg-muted/40 transition-colors flex items-center gap-3"
+                    className="w-full text-left px-4 py-3 hover:bg-muted/40 transition-colors flex items-center gap-3"
                     onClick={() => setExpanded(expanded === row.id ? null : row.id)}
                   >
-                    {/* Integrity indicator */}
                     <span className="shrink-0">
                       {row.security_seal
                         ? <CheckCircle2 className="h-4 w-4 text-green-500" />
                         : <AlertTriangle className="h-4 w-4 text-amber-400" />}
                     </span>
 
-                    {/* Invoice number */}
                     <span className="font-mono text-xs bg-muted px-2 py-0.5 rounded shrink-0">
                       {row.invoice_number}
                     </span>
 
-                    {/* Client */}
                     <span className="flex-1 text-sm font-medium truncate">
                       {row.client_name_ar ?? row.client_name_fr ?? '—'}
                     </span>
 
-                    {/* Amount */}
                     <span className="text-sm font-bold text-primary shrink-0">
                       {fmtAmount(Number(row.amount))}
                     </span>
 
-                    {/* Payment badge */}
                     <Badge variant="outline" className="shrink-0 text-xs">
-                      {PAY_AR[row.payment_method ?? ''] ?? row.payment_method ?? '—'}
+                      {PAY_FR[row.payment_method ?? ''] ?? row.payment_method ?? '—'}
                     </Badge>
 
-                    {/* PDF badge */}
                     {row.pdf_path
                       ? <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       : <span className="w-3.5" />}
 
-                    {/* Date */}
                     <span className="text-xs text-muted-foreground shrink-0 hidden md:block">
                       {fmtDate(row.issued_at)}
                     </span>
 
-                    {/* Expand toggle */}
                     {expanded === row.id
                       ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
                       : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
@@ -280,14 +268,13 @@ export default function AuditLog() {
         </CardContent>
       </Card>
 
-      {/* ── Setup note ── */}
       <Card className="border-amber-200 bg-amber-50 dark:bg-amber-950/20">
         <CardContent className="pt-4 pb-3">
           <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold mb-1 flex items-center gap-1">
-            <AlertTriangle className="h-3.5 w-3.5" /> إعداد مطلوب (مرة واحدة فقط)
+            <AlertTriangle className="h-3.5 w-3.5" /> Configuration requise (une seule fois)
           </p>
           <p className="text-xs text-amber-700 dark:text-amber-400">
-            قم بتشغيل ملف <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded">scripts/neon-schema.sql</code> لإنشاء جدول التدقيق في قاعدة البيانات
+            Exécutez le fichier <code className="bg-amber-100 dark:bg-amber-900 px-1 rounded">scripts/neon-schema.sql</code> pour créer la table d'audit dans la base de données
           </p>
         </CardContent>
       </Card>

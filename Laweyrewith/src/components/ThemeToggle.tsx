@@ -9,7 +9,7 @@ const ThemeToggle = () => {
     <button
       onClick={toggleTheme}
       className="relative h-9 w-9 rounded-full border border-border/40 bg-card/50 backdrop-blur-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border transition-all hover:bg-accent"
-      aria-label={theme === 'dark' ? 'تبديل إلى الوضع النهاري' : 'تبديل إلى الوضع الليلي'}
+      aria-label={theme === 'dark' ? 'Passer en mode jour' : 'Passer en mode nuit'}
     >
       <motion.div
         key={theme}

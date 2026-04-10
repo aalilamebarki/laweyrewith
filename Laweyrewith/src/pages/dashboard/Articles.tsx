@@ -31,15 +31,15 @@ const Articles = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">المقالات</h1>
-          <p className="text-muted-foreground">إدارة المقالات القانونية</p>
+          <h1 className="text-2xl font-bold text-foreground">Articles</h1>
+          <p className="text-muted-foreground">Gestion des articles juridiques</p>
         </div>
-        <Button className="gap-2"><Plus className="h-4 w-4" /> مقال جديد</Button>
+        <Button className="gap-2"><Plus className="h-4 w-4" /> Nouvel article</Button>
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input placeholder="بحث..." value={search} onChange={(e) => setSearch(e.target.value)} className="pr-10" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="Rechercher..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
       </div>
 
       <Card>
@@ -47,17 +47,17 @@ const Articles = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>العنوان</TableHead>
-                <TableHead>التصنيف</TableHead>
-                <TableHead>الحالة</TableHead>
-                <TableHead>التاريخ</TableHead>
+                <TableHead>Titre</TableHead>
+                <TableHead>Catégorie</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead>Date</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8">جاري التحميل...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-8">Chargement...</TableCell></TableRow>
               ) : filtered.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">لا توجد مقالات</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Aucun article</TableCell></TableRow>
               ) : (
                 filtered.map((a) => (
                   <TableRow key={a.id}>
@@ -65,10 +65,10 @@ const Articles = () => {
                     <TableCell>{a.category}</TableCell>
                     <TableCell>
                       <Badge variant={a.published ? 'default' : 'secondary'}>
-                        {a.published ? 'منشور' : 'مسودة'}
+                        {a.published ? 'Publié' : 'Brouillon'}
                       </Badge>
                     </TableCell>
-                    <TableCell>{new Date(a.created_at).toLocaleDateString('ar-MA')}</TableCell>
+                    <TableCell>{new Date(a.created_at).toLocaleDateString('fr-FR')}</TableCell>
                   </TableRow>
                 ))
               )}

@@ -12,10 +12,10 @@ const currentYear = new Date().getFullYear();
 const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
 
 const QUARTER_LABELS: Record<number, string> = {
-  1: 'الفصل الأول (يناير – مارس)',
-  2: 'الفصل الثاني (أبريل – يونيو)',
-  3: 'الفصل الثالث (يوليوز – شتنبر)',
-  4: 'الفصل الرابع (أكتوبر – دجنبر)',
+  1: '1er trimestre (Janvier – Mars)',
+  2: '2e trimestre (Avril – Juin)',
+  3: '3e trimestre (Juillet – Septembre)',
+  4: '4e trimestre (Octobre – Décembre)',
 };
 
 const QUARTER_MONTHS: Record<number, number[]> = {
@@ -26,9 +26,9 @@ const QUARTER_MONTHS: Record<number, number[]> = {
 };
 
 const MONTH_NAMES: Record<number, string> = {
-  1: 'يناير', 2: 'فبراير', 3: 'مارس', 4: 'أبريل',
-  5: 'ماي', 6: 'يونيو', 7: 'يوليوز', 8: 'غشت',
-  9: 'شتنبر', 10: 'أكتوبر', 11: 'نونبر', 12: 'دجنبر',
+  1: 'Janvier', 2: 'Février', 3: 'Mars', 4: 'Avril',
+  5: 'Mai', 6: 'Juin', 7: 'Juillet', 8: 'Août',
+  9: 'Septembre', 10: 'Octobre', 11: 'Novembre', 12: 'Décembre',
 };
 
 interface QuarterData {
@@ -103,15 +103,14 @@ const Reports = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <FileBarChart className="h-5 w-5 text-primary" />
-            التقرير الضريبي السنوي
+            Rapport fiscal annuel
           </h1>
           <p className="text-muted-foreground text-xs mt-1">
-            ملخص الإيرادات والضرائب المستحقة حسب الفصول — السنة المالية {year}
+            Résumé des revenus et taxes dues par trimestre — Année fiscale {year}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -122,7 +121,7 @@ const Reports = () => {
             onClick={async () => { const { exportTaxReportPDF } = await import('@/lib/export-tax-report'); exportTaxReportPDF(quarterData, annualTotals, year); }}
             disabled={entries.length === 0}
           >
-            <Download className="h-3.5 w-3.5" /> تصدير PDF
+            <Download className="h-3.5 w-3.5" /> Exporter PDF
           </Button>
           <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
             <SelectTrigger className="w-32">
@@ -137,14 +136,13 @@ const Reports = () => {
         </div>
       </div>
 
-      {/* Annual Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Card>
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] text-muted-foreground">إجمالي الإيرادات TTC</p>
-                <p className="text-lg font-bold text-primary">{fmtNum(annualTotals.totalTTC)} د</p>
+                <p className="text-[10px] text-muted-foreground">Total revenus TTC</p>
+                <p className="text-lg font-bold text-primary">{fmtNum(annualTotals.totalTTC)} MAD</p>
               </div>
               <TrendingUp className="h-6 w-6 text-emerald-500" />
             </div>
@@ -154,8 +152,8 @@ const Reports = () => {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] text-muted-foreground">المبلغ قبل الضريبة HT</p>
-                <p className="text-lg font-bold text-foreground">{fmtNum(annualTotals.totalHT)} د</p>
+                <p className="text-[10px] text-muted-foreground">Montant hors taxe HT</p>
+                <p className="text-lg font-bold text-foreground">{fmtNum(annualTotals.totalHT)} MAD</p>
               </div>
               <DollarSign className="h-6 w-6 text-muted-foreground" />
             </div>
@@ -165,8 +163,8 @@ const Reports = () => {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] text-muted-foreground">مجموع TVA المستحقة</p>
-                <p className="text-lg font-bold text-orange-600">{fmtNum(annualTotals.totalTax)} د</p>
+                <p className="text-[10px] text-muted-foreground">Total TVA due</p>
+                <p className="text-lg font-bold text-orange-600">{fmtNum(annualTotals.totalTax)} MAD</p>
               </div>
               <Receipt className="h-6 w-6 text-orange-500" />
             </div>
@@ -176,7 +174,7 @@ const Reports = () => {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] text-muted-foreground">عدد الوثائق</p>
+                <p className="text-[10px] text-muted-foreground">Nombre de documents</p>
                 <p className="text-lg font-bold text-foreground">
                   {annualTotals.invoiceCount + annualTotals.feeStatementCount}
                 </p>
@@ -187,53 +185,50 @@ const Reports = () => {
         </Card>
       </div>
 
-      {/* Quarterly Breakdown Table */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">تفصيل الإيرادات والضرائب حسب الفصول</CardTitle>
+          <CardTitle className="text-sm">Détail des revenus et taxes par trimestre</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {entries.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <FileBarChart className="h-10 w-10 mx-auto mb-3 opacity-30" />
-              <p>لا توجد بيانات مالية لهذه السنة</p>
+              <p>Aucune donnée financière pour cette année</p>
             </div>
           ) : (
             <div className="overflow-x-auto touch-pan-x">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="text-right">الفترة</TableHead>
-                    <TableHead className="text-right">وصولات</TableHead>
-                    <TableHead className="text-right">بيانات أتعاب</TableHead>
-                    <TableHead className="text-right">المبلغ HT</TableHead>
-                    <TableHead className="text-right">TVA المستحقة</TableHead>
-                    <TableHead className="text-right">المبلغ TTC</TableHead>
+                    <TableHead className="text-left">Période</TableHead>
+                    <TableHead className="text-left">Reçus</TableHead>
+                    <TableHead className="text-left">Relevés d'honoraires</TableHead>
+                    <TableHead className="text-left">Montant HT</TableHead>
+                    <TableHead className="text-left">TVA due</TableHead>
+                    <TableHead className="text-left">Montant TTC</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {quarterData.map(q => (
                     <>
-                      {/* Quarter header row */}
                       <TableRow key={`q-${q.quarter}`} className="bg-muted/40 font-semibold">
                         <TableCell className="text-sm font-bold text-primary">
                           {QUARTER_LABELS[q.quarter]}
                         </TableCell>
                         <TableCell className="font-bold">{q.invoiceCount}</TableCell>
                         <TableCell className="font-bold">{q.feeStatementCount}</TableCell>
-                        <TableCell className="font-bold">{fmtNum(q.totalHT)} د</TableCell>
-                        <TableCell className="font-bold text-orange-600">{fmtNum(q.totalTax)} د</TableCell>
-                        <TableCell className="font-bold text-primary">{fmtNum(q.totalTTC)} د</TableCell>
+                        <TableCell className="font-bold">{fmtNum(q.totalHT)} MAD</TableCell>
+                        <TableCell className="font-bold text-orange-600">{fmtNum(q.totalTax)} MAD</TableCell>
+                        <TableCell className="font-bold text-primary">{fmtNum(q.totalTTC)} MAD</TableCell>
                       </TableRow>
-                      {/* Month rows */}
                       {q.months.map(m => (
                         <TableRow key={`m-${m.month}`} className="text-muted-foreground">
-                          <TableCell className="text-xs pr-8">{MONTH_NAMES[m.month]}</TableCell>
+                          <TableCell className="text-xs pl-8">{MONTH_NAMES[m.month]}</TableCell>
                           <TableCell className="text-xs">{m.invoiceCount}</TableCell>
                           <TableCell className="text-xs">{m.feeStatementCount}</TableCell>
-                          <TableCell className="text-xs">{fmtNum(m.totalHT)} د</TableCell>
-                          <TableCell className="text-xs text-orange-600">{fmtNum(m.totalTax)} د</TableCell>
-                          <TableCell className="text-xs">{fmtNum(m.totalTTC)} د</TableCell>
+                          <TableCell className="text-xs">{fmtNum(m.totalHT)} MAD</TableCell>
+                          <TableCell className="text-xs text-orange-600">{fmtNum(m.totalTax)} MAD</TableCell>
+                          <TableCell className="text-xs">{fmtNum(m.totalTTC)} MAD</TableCell>
                         </TableRow>
                       ))}
                     </>
@@ -241,12 +236,12 @@ const Reports = () => {
                 </TableBody>
                 <TableFooter>
                   <TableRow className="bg-primary/10 font-bold">
-                    <TableCell className="text-sm font-bold">المجموع السنوي</TableCell>
+                    <TableCell className="text-sm font-bold">Total annuel</TableCell>
                     <TableCell className="font-bold">{annualTotals.invoiceCount}</TableCell>
                     <TableCell className="font-bold">{annualTotals.feeStatementCount}</TableCell>
-                    <TableCell className="font-bold">{fmtNum(annualTotals.totalHT)} د</TableCell>
-                    <TableCell className="font-bold text-orange-600">{fmtNum(annualTotals.totalTax)} د</TableCell>
-                    <TableCell className="font-bold text-primary">{fmtNum(annualTotals.totalTTC)} د</TableCell>
+                    <TableCell className="font-bold">{fmtNum(annualTotals.totalHT)} MAD</TableCell>
+                    <TableCell className="font-bold text-orange-600">{fmtNum(annualTotals.totalTax)} MAD</TableCell>
+                    <TableCell className="font-bold text-primary">{fmtNum(annualTotals.totalTTC)} MAD</TableCell>
                   </TableRow>
                 </TableFooter>
               </Table>
@@ -255,7 +250,6 @@ const Reports = () => {
         </CardContent>
       </Card>
 
-      {/* Quarterly Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {quarterData.map(q => (
           <Card key={q.quarter} className={q.totalTTC > 0 ? 'border-primary/30' : ''}>
@@ -264,27 +258,27 @@ const Reports = () => {
                 <span>{QUARTER_LABELS[q.quarter]}</span>
                 {q.totalTTC > 0 && (
                   <Badge variant="outline" className="bg-primary/10 text-primary text-[10px]">
-                    نشط
+                    Actif
                   </Badge>
                 )}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">الإيرادات HT</span>
-                <span className="font-semibold">{fmtNum(q.totalHT)} د</span>
+                <span className="text-muted-foreground">Revenus HT</span>
+                <span className="font-semibold">{fmtNum(q.totalHT)} MAD</span>
               </div>
               <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">TVA المستحقة</span>
-                <span className="font-semibold text-orange-600">{fmtNum(q.totalTax)} د</span>
+                <span className="text-muted-foreground">TVA due</span>
+                <span className="font-semibold text-orange-600">{fmtNum(q.totalTax)} MAD</span>
               </div>
               <div className="flex justify-between text-xs border-t pt-1">
-                <span className="text-muted-foreground">المجموع TTC</span>
-                <span className="font-bold text-primary">{fmtNum(q.totalTTC)} د</span>
+                <span className="text-muted-foreground">Total TTC</span>
+                <span className="font-bold text-primary">{fmtNum(q.totalTTC)} MAD</span>
               </div>
               <div className="flex gap-3 text-[10px] text-muted-foreground">
-                <span>{q.invoiceCount} وصل</span>
-                <span>{q.feeStatementCount} بيان الأتعاب</span>
+                <span>{q.invoiceCount} reçu(s)</span>
+                <span>{q.feeStatementCount} relevé(s) d'honoraires</span>
               </div>
             </CardContent>
           </Card>

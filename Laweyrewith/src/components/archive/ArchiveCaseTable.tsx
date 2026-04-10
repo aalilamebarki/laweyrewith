@@ -49,17 +49,17 @@ interface ArchiveCaseTableProps {
 }
 
 const statusMap: Record<string, { label: string; cls: string }> = {
-  active:   { label: 'نشط',     cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800' },
-  closed:   { label: 'مغلق',    cls: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700' },
-  pending:  { label: 'معلق',    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800' },
-  appealed: { label: 'استئناف', cls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800' },
-  archived: { label: 'مؤرشف',  cls: 'bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800/40 dark:text-neutral-400 dark:border-neutral-700' },
+  active:   { label: 'Actif',     cls: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800' },
+  closed:   { label: 'Clôturé',    cls: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/40 dark:text-slate-400 dark:border-slate-700' },
+  pending:  { label: 'En attente',    cls: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800' },
+  appealed: { label: 'Appel', cls: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800' },
+  archived: { label: 'Archivé',  cls: 'bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800/40 dark:text-neutral-400 dark:border-neutral-700' },
 };
 
 const categoryLabels: Record<string, string> = {
-  primary: 'ابتدائي',
-  notification: 'تبليغي',
-  execution: 'تنفيذي',
+  primary: 'Première instance',
+  notification: 'Notification',
+  execution: 'Exécution',
 };
 
 const ArchiveCaseTable = ({
@@ -82,7 +82,7 @@ const ArchiveCaseTable = ({
 
   const copyRef = (ref: string) => {
     navigator.clipboard.writeText(ref);
-    toast.success('تم نسخ المرجع');
+    toast.success('Référence copiée');
   };
 
   if (loading) {
@@ -108,15 +108,15 @@ const ArchiveCaseTable = ({
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent border-border/40">
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground w-[180px]">الملف</TableHead>
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground">الموكل</TableHead>
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground hidden md:table-cell">المحكمة</TableHead>
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground hidden md:table-cell">الخصم</TableHead>
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground hidden sm:table-cell">الحالة</TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground w-[180px]">Dossier</TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground">Client</TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden md:table-cell">Tribunal</TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden md:table-cell">Partie adverse</TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden sm:table-cell">Statut</TableHead>
               {showArchiveRef && (
-                <TableHead className="text-right text-xs font-semibold text-muted-foreground hidden lg:table-cell">مرجع الأرشفة</TableHead>
+                <TableHead className="text-left text-xs font-semibold text-muted-foreground hidden lg:table-cell">Réf. archive</TableHead>
               )}
-              <TableHead className="text-right text-xs font-semibold text-muted-foreground w-[60px]"></TableHead>
+              <TableHead className="text-left text-xs font-semibold text-muted-foreground w-[60px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -176,8 +176,8 @@ const ArchiveCaseTable = ({
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="w-48">
                         <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/cases/${c.id}`); }}>
-                          <FolderOpen className="h-4 w-4 ml-2" />
-                          فتح الملف
+                          <FolderOpen className="h-4 w-4 mr-2" />
+                          Ouvrir le dossier
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {showArchiveButton && (
@@ -189,8 +189,8 @@ const ArchiveCaseTable = ({
                             }}
                             className="text-amber-600"
                           >
-                            <Archive className="h-4 w-4 ml-2" />
-                            إرسال للأرشيف
+                            <Archive className="h-4 w-4 mr-2" />
+                            Envoyer aux archives
                           </DropdownMenuItem>
                         )}
                         {showUnarchiveButton && (
@@ -202,8 +202,8 @@ const ArchiveCaseTable = ({
                             }}
                             className="text-blue-600"
                           >
-                            <ArchiveRestore className="h-4 w-4 ml-2" />
-                            إلغاء الأرشفة
+                            <ArchiveRestore className="h-4 w-4 mr-2" />
+                            Désarchiver
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>
@@ -223,25 +223,25 @@ const ArchiveCaseTable = ({
       )}
 
       <div className="text-xs text-muted-foreground mt-2">
-        إجمالي: {totalCount} ملف
+        Total : {totalCount} dossier(s)
       </div>
 
       <AlertDialog open={!!confirmId} onOpenChange={(v) => !v && setConfirmId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirmType === 'archive' ? 'تأكيد الأرشفة' : 'تأكيد إلغاء الأرشفة'}
+              {confirmType === 'archive' ? "Confirmer l'archivage" : "Confirmer le désarchivage"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmType === 'archive'
-                ? 'سيتم نقل هذا الملف إلى الأرشيف المركزي وتوليد مرجع أرشفة فريد. يمكنك استعادته لاحقاً.'
-                : 'سيتم إعادة هذا الملف من الأرشيف إلى قائمة الملفات النشطة.'}
+                ? "Ce dossier sera transféré aux archives centrales et une référence d'archivage unique sera générée. Vous pourrez le restaurer ultérieurement."
+                : 'Ce dossier sera restauré des archives vers la liste des dossiers actifs.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirm}>
-              {confirmType === 'archive' ? 'أرشفة' : 'استعادة'}
+              {confirmType === 'archive' ? 'Archiver' : 'Restaurer'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

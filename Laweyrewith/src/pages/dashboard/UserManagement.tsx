@@ -17,14 +17,14 @@ import { useToast } from '@/hooks/use-toast';
 import { getAuthToken } from '@/lib/authClient';
 
 const ROLE_CONFIG: Record<string, { label: string; color: string; description: string }> = {
-  director: { label: 'محامي مدير', color: 'bg-primary/10 text-primary', description: 'صلاحيات كاملة' },
-  partner: { label: 'شريك', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400', description: 'صلاحيات الإدارة والملفات' },
-  clerk: { label: 'كاتب عام', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-400', description: 'الملفات والموكلين والجلسات' },
-  trainee: { label: 'محامي متدرب', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400', description: 'الملفات المسندة والمذكرات' },
-  procedures_clerk: { label: 'كاتب إجراءات', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', description: 'الإجراءات والجلسات فقط' },
-  accountant: { label: 'محاسب', color: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400', description: 'المالية والفواتير فقط' },
-  content_writer: { label: 'محرر محتوى', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', description: 'المقالات والمحتوى' },
-  client: { label: 'موكل', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', description: 'بوابة الموكل' },
+  director: { label: 'Avocat directeur', color: 'bg-primary/10 text-primary', description: 'Tous les droits' },
+  partner: { label: 'Associé', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400', description: 'Gestion et dossiers' },
+  clerk: { label: 'Secrétaire général', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-400', description: 'Dossiers, clients et audiences' },
+  trainee: { label: 'Avocat stagiaire', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400', description: 'Dossiers assignés et mémoires' },
+  procedures_clerk: { label: 'Greffier de procédures', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', description: 'Procédures et audiences uniquement' },
+  accountant: { label: 'Comptable', color: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400', description: 'Finances et factures uniquement' },
+  content_writer: { label: 'Rédacteur de contenu', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', description: 'Articles et contenu' },
+  client: { label: 'Client', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', description: 'Portail client' },
 };
 
 const ASSIGNABLE_ROLES: AppRole[] = ['partner', 'clerk', 'trainee', 'procedures_clerk', 'accountant', 'content_writer'];
@@ -59,7 +59,7 @@ const UserManagement = () => {
         roleId: r.id,
         userId: r.user_id,
         role: r.role as AppRole,
-        fullName: profileMap.get(r.user_id)?.full_name || 'مستخدم',
+        fullName: profileMap.get(r.user_id)?.full_name || 'Utilisateur',
         phone: profileMap.get(r.user_id)?.phone,
         isCurrentUser: r.user_id === user?.id,
       }));
@@ -74,10 +74,10 @@ const UserManagement = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['office_members'] });
       setEditingUser(null);
-      toast({ title: 'تم تحديث الدور بنجاح' });
+      toast({ title: 'Rôle mis à jour avec succès' });
     },
     onError: (error: Error) => {
-      toast({ title: 'خطأ في تحديث الدور', description: error.message, variant: 'destructive' });
+      toast({ title: 'Erreur lors de la mise à jour du rôle', description: error.message, variant: 'destructive' });
     },
   });
 
@@ -87,17 +87,17 @@ const UserManagement = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['office_members'] });
-      toast({ title: 'تم إزالة المستخدم من المكتب' });
+      toast({ title: "Utilisateur retiré du cabinet" });
     },
     onError: (error: Error) => {
-      toast({ title: 'خطأ في إزالة المستخدم', description: error.message, variant: 'destructive' });
+      toast({ title: "Erreur lors du retrait de l'utilisateur", description: error.message, variant: 'destructive' });
     },
   });
 
   const addUserMutation = useMutation({
     mutationFn: async ({ email, password, fullName, role }: { email: string; password: string; fullName: string; role: AppRole }) => {
       const sessionToken = getAuthToken();
-      if (!sessionToken) throw new Error('غير مصرّح');
+      if (!sessionToken) throw new Error('Non autorisé');
       const session = { access_token: sessionToken };
 
       const response = await fetch('/api/users/invite', {
@@ -110,7 +110,7 @@ const UserManagement = () => {
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'فشل في إضافة المستخدم');
+      if (!response.ok) throw new Error(result.error || "Échec de l'ajout de l'utilisateur");
       return result;
     },
     onSuccess: () => {
@@ -120,10 +120,10 @@ const UserManagement = () => {
       setNewUserName('');
       setNewUserPassword('');
       setNewUserRole('clerk');
-      toast({ title: 'تم إضافة المستخدم بنجاح', description: 'سيتم تفعيل الحساب بعد التأكيد' });
+      toast({ title: 'Utilisateur ajouté avec succès', description: 'Le compte sera activé après confirmation' });
     },
     onError: (error: Error) => {
-      toast({ title: 'خطأ في إضافة المستخدم', description: error.message, variant: 'destructive' });
+      toast({ title: "Erreur lors de l'ajout de l'utilisateur", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -141,35 +141,35 @@ const UserManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">إدارة المستخدمين</h1>
-          <p className="text-muted-foreground text-sm">إدارة حسابات وأدوار فريق العمل</p>
+          <h1 className="text-2xl font-bold text-foreground">Gestion des utilisateurs</h1>
+          <p className="text-muted-foreground text-sm">Gérer les comptes et rôles de l'équipe</p>
         </div>
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="gap-1.5">
               <Plus className="h-4 w-4" />
-              إضافة مستخدم
+              Ajouter un utilisateur
             </Button>
           </DialogTrigger>
-          <DialogContent dir="rtl">
+          <DialogContent dir="ltr">
             <DialogHeader>
-              <DialogTitle>إضافة مستخدم جديد</DialogTitle>
+              <DialogTitle>Ajouter un nouvel utilisateur</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>الاسم الكامل</Label>
-                <Input value={newUserName} onChange={e => setNewUserName(e.target.value)} placeholder="اسم المستخدم" />
+                <Label>Nom complet</Label>
+                <Input value={newUserName} onChange={e => setNewUserName(e.target.value)} placeholder="Nom de l'utilisateur" />
               </div>
               <div className="space-y-2">
-                <Label>البريد الإلكتروني</Label>
-                <Input type="email" value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="email@example.com" dir="ltr" />
+                <Label>E-mail</Label>
+                <Input type="email" value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} placeholder="email@example.com" />
               </div>
               <div className="space-y-2">
-                <Label>كلمة المرور</Label>
-                <Input type="password" value={newUserPassword} onChange={e => setNewUserPassword(e.target.value)} placeholder="كلمة المرور" dir="ltr" />
+                <Label>Mot de passe</Label>
+                <Input type="password" value={newUserPassword} onChange={e => setNewUserPassword(e.target.value)} placeholder="Mot de passe" />
               </div>
               <div className="space-y-2">
-                <Label>الدور</Label>
+                <Label>Rôle</Label>
                 <Select value={newUserRole} onValueChange={v => setNewUserRole(v as AppRole)}>
                   <SelectTrigger>
                     <SelectValue />
@@ -191,7 +191,7 @@ const UserManagement = () => {
             </div>
             <DialogFooter>
               <Button onClick={handleAddUser} disabled={addUserMutation.isPending || !newUserEmail || !newUserName || !newUserPassword}>
-                {addUserMutation.isPending ? 'جاري الإضافة...' : 'إضافة المستخدم'}
+                {addUserMutation.isPending ? 'Ajout en cours...' : "Ajouter l'utilisateur"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -215,7 +215,7 @@ const UserManagement = () => {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <UserCog className="h-5 w-5" />
-            أعضاء المكتب ({members.length})
+            Membres du cabinet ({members.length})
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -224,7 +224,7 @@ const UserManagement = () => {
               {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
             </div>
           ) : members.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">لا يوجد أعضاء بعد</p>
+            <p className="text-center text-muted-foreground py-8">Aucun membre pour le moment</p>
           ) : (
             <div className="space-y-2">
               {members.map(member => {
@@ -241,12 +241,12 @@ const UserManagement = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">
                         {member.fullName}
-                        {member.isCurrentUser && <span className="text-xs text-muted-foreground mr-1">(أنت)</span>}
+                        {member.isCurrentUser && <span className="text-xs text-muted-foreground ml-1">(Vous)</span>}
                       </p>
-                      {member.phone && <p className="text-xs text-muted-foreground" dir="ltr">{member.phone}</p>}
+                      {member.phone && <p className="text-xs text-muted-foreground">{member.phone}</p>}
                     </div>
                     <Badge variant="secondary" className={cn('text-xs px-2 py-0.5 shrink-0', cfg.color)}>
-                      <Shield className="h-3 w-3 ml-1" />
+                      <Shield className="h-3 w-3 mr-1" />
                       {cfg.label}
                     </Badge>
                     {!member.isCurrentUser && member.role !== 'director' && (
@@ -264,7 +264,7 @@ const UserManagement = () => {
                           size="icon"
                           className="h-8 w-8 text-destructive hover:text-destructive"
                           onClick={() => {
-                            if (confirm('هل أنت متأكد من إزالة هذا المستخدم من المكتب؟')) {
+                            if (confirm('Êtes-vous sûr de vouloir retirer cet utilisateur du cabinet ?')) {
                               removeUserMutation.mutate(member.roleId);
                             }
                           }}
@@ -282,13 +282,13 @@ const UserManagement = () => {
       </Card>
 
       <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
-        <DialogContent dir="rtl">
+        <DialogContent dir="ltr">
           <DialogHeader>
-            <DialogTitle>تعديل دور المستخدم</DialogTitle>
+            <DialogTitle>Modifier le rôle de l'utilisateur</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>الدور الجديد</Label>
+              <Label>Nouveau rôle</Label>
               <Select value={editingUser?.currentRole} onValueChange={v => setEditingUser(prev => prev ? { ...prev, currentRole: v } : null)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -317,7 +317,7 @@ const UserManagement = () => {
               }}
               disabled={updateRoleMutation.isPending}
             >
-              {updateRoleMutation.isPending ? 'جاري التحديث...' : 'حفظ التغييرات'}
+              {updateRoleMutation.isPending ? 'Mise à jour...' : 'Enregistrer les modifications'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -325,7 +325,7 @@ const UserManagement = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">دليل الأدوار والصلاحيات</CardTitle>
+          <CardTitle className="text-base">Guide des rôles et permissions</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

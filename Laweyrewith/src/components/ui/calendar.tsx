@@ -126,7 +126,7 @@ function Calendar({
         <DayPicker
           showOutsideDays={showOutsideDays}
           locale={locale || ar}
-          dir="rtl"
+          dir="ltr"
           month={activeMonth}
           onMonthChange={handleMonthChange}
           className={cn("p-3 pointer-events-auto", className)}

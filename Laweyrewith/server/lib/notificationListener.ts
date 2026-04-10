@@ -15,7 +15,7 @@ async function processUnsentNotifications(): Promise<number> {
     for (const notif of pending) {
       try {
         const sentCount = await sendPushToUser(notif.user_id, {
-          title: "⚖️ إشعار جديد",
+          title: "⚖️ Nouvelle notification",
           body: notif.message.length > 200 ? notif.message.slice(0, 197) + "..." : notif.message,
           url: `/dashboard/cases/${notif.case_id}`,
           tag: `notif-${notif.id}`,
@@ -44,11 +44,11 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
 
 export function startNotificationListener(): void {
   if (intervalId) return;
-  console.log(`[notif-listener] بدء مراقبة الإشعارات (كل ${POLL_INTERVAL_MS / 1000} ثانية)`);
+  console.log(`[notif-listener] Démarrage surveillance des notifications (toutes les ${POLL_INTERVAL_MS / 1000} secondes)`);
   intervalId = setInterval(async () => {
     const sent = await processUnsentNotifications();
     if (sent > 0) {
-      console.log(`[notif-listener] تم إرسال ${sent} إشعار push`);
+      console.log(`[notif-listener] ${sent} notification(s) push envoyée(s)`);
     }
   }, POLL_INTERVAL_MS);
 }

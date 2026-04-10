@@ -23,7 +23,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
   const { uuid } = req.params;
 
   if (!uuid || !/^[0-9a-f-]{36}$/i.test(uuid)) {
-    res.status(400).send('رمز غير صالح');
+    res.status(400).send('Code invalide');
     return;
   }
 
@@ -34,14 +34,14 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
     );
 
     if (!row) {
-      res.status(404).send('بيان الأتعاب غير موجود');
+      res.status(404).send('Relevé d\'honoraires non trouvé');
       return;
     }
 
     const { pdf_path, statement_number } = row as { statement_number: string; pdf_path: string | null };
 
     if (!pdf_path) {
-      res.status(404).send('ملف PDF غير متاح بعد — يرجى مراجعة المحامي');
+      res.status(404).send('Fichier PDF pas encore disponible — veuillez contacter l\'avocat');
       return;
     }
 
@@ -49,7 +49,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
     const filePath = path.join(INVOICES_DIR, fileName);
 
     if (!fs.existsSync(filePath)) {
-      res.status(404).send('تعذّر تحميل بيان الأتعاب');
+      res.status(404).send('Impossible de charger le relevé d\'honoraires');
       return;
     }
 
@@ -57,7 +57,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
 
     res.set({
       'Content-Type':           'application/pdf',
-      'Content-Disposition':    `inline; filename="بيان-الأتعاب-${statement_number}.pdf"`,
+      'Content-Disposition':    `inline; filename="releve-honoraires-${statement_number}.pdf"`,
       'Content-Length':         pdfBuffer.length.toString(),
       'Cache-Control':          'no-store',
       'X-Content-Type-Options': 'nosniff',
@@ -67,7 +67,7 @@ router.get('/:uuid', async (req: express.Request, res: express.Response) => {
 
   } catch (err) {
     console.error('[feeStatementPdf]', err instanceof Error ? err.message : String(err));
-    res.status(500).send('خطأ في الخادم');
+    res.status(500).send('Erreur du serveur');
   }
 });
 
