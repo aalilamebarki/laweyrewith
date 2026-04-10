@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Scale, Calculator, ArrowRight, Info, Sparkles, ArrowLeft, Menu, X, CheckCircle } from 'lucide-react';
+import { Scale, Calculator, ArrowLeft, Info, Menu, X, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const courtTypes = [
@@ -82,7 +82,7 @@ const LegalFeeCalculator = () => {
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المقالات</Link>
               <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المستشار الذكي</Link>
-              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">الرئيسية <ArrowRight className="h-3 w-3" /></Link>
+              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3 w-3" /> الرئيسية</Link>
             </div>
             <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
               {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -147,9 +147,9 @@ const LegalFeeCalculator = () => {
                     dir="ltr" className="h-12 rounded-xl" />
                 </div>
 
-                <Button onClick={calculateFees} className="w-full h-12 rounded-xl font-semibold text-base shadow-lg shadow-primary/20"
+                <Button onClick={calculateFees} className="w-full h-12 rounded-xl font-semibold text-base shadow-lg shadow-primary/20 gap-2"
                   disabled={!courtType || !caseType}>
-                  <Calculator className="h-4 w-4 ml-2" />
+                  <Calculator className="h-4 w-4" />
                   حساب الرسوم
                 </Button>
 

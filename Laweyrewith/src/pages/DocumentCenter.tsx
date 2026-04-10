@@ -168,7 +168,7 @@ const DocumentCenter = () => {
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
               className="max-w-3xl mx-auto text-center space-y-6">
               <Badge className="bg-legal-navy/10 text-legal-navy border-legal-navy/20 px-4 py-1.5 text-xs rounded-full">
-                <Landmark className="h-3 w-3 ml-1.5" />
+                <Landmark className="h-3 w-3 mr-1.5" />
                 مركز الوثائق الرسمية
               </Badge>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground leading-[1.15]">

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Scale, Search, ArrowRight, FileText, Clock, AlertCircle, Menu, X, Sparkles } from 'lucide-react';
+import { Scale, Search, ArrowLeft, FileText, Clock, AlertCircle, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiPublicGet } from '@/lib/api';
 
@@ -79,7 +79,7 @@ const CaseTracker = () => {
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المقالات</Link>
               <Link to="/ai-consultation" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors">المستشار الذكي</Link>
-              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">الرئيسية <ArrowRight className="h-3 w-3" /></Link>
+              <Link to="/" className="flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3 w-3" /> الرئيسية</Link>
             </div>
             <button className="md:hidden p-2 rounded-lg hover:bg-accent" onClick={() => setMobileNav(!mobileNav)}>
               {mobileNav ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
