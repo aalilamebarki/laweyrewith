@@ -1,38 +1,38 @@
 export const colors = {
-  background: "#0f172a",
-  surface: "#1e293b",
-  surfaceElevated: "#263347",
-  border: "#334155",
-  borderLight: "#3d506b",
+  background: "#0a0a0a",
+  surface: "#141414",
+  surfaceElevated: "#1c1c1c",
+  border: "#2a2a2a",
+  borderLight: "#383838",
 
-  primary: "#3b82f6",
-  primaryDark: "#2563eb",
-  primaryLight: "#60a5fa",
+  primary: "#ffffff",
+  primaryDark: "#d4d4d4",
+  primaryLight: "#e5e5e5",
 
-  accent: "#f59e0b",
-  accentLight: "#fbbf24",
+  accent: "#ffffff",
+  accentLight: "#f5f5f5",
 
-  success: "#10b981",
+  success: "#22c55e",
   error: "#ef4444",
   warning: "#f59e0b",
 
-  textPrimary: "#f1f5f9",
-  textSecondary: "#94a3b8",
-  textMuted: "#64748b",
-  textInverse: "#0f172a",
+  textPrimary: "#ffffff",
+  textSecondary: "#a3a3a3",
+  textMuted: "#525252",
+  textInverse: "#000000",
 
   white: "#ffffff",
   black: "#000000",
 
-  statusActive: "#10b981",
-  statusClosed: "#64748b",
+  statusActive: "#22c55e",
+  statusClosed: "#525252",
   statusSuspended: "#f59e0b",
-  statusPending: "#3b82f6",
+  statusPending: "#a3a3a3",
 
-  overlay: "rgba(0, 0, 0, 0.7)",
-  scanOverlay: "rgba(0, 0, 0, 0.5)",
-  scanFrame: "#3b82f6",
-  scanFrameCorner: "#f59e0b",
+  overlay: "rgba(0, 0, 0, 0.85)",
+  scanOverlay: "rgba(0, 0, 0, 0.65)",
+  scanFrame: "rgba(255,255,255,0.7)",
+  scanFrameCorner: "#ffffff",
 };
 
 export type Colors = typeof colors;

@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management, AI-powered legal consultation, a legal knowledge blog, automated court data synchronization from the Moroccan courts portal (mahakim.ma), and a Digital Vault for secure document storage with OCR. The interface is fully RTL (right-to-left) Arabic with a role-based access control system. The project aims to streamline legal practice operations, enhance efficiency, and provide intelligent tools for legal professionals in Morocco.
+A comprehensive Arabic-language SaaS platform for Moroccan lawyers and law firms. The system provides case management, client tracking, court session scheduling, financial management, AI-powered legal consultation, a legal knowledge blog, automated court data synchronization from the Moroccan courts portal (mahakim.ma), a Digital Vault for secure document storage with OCR, and a professional Expo mobile app with advanced document scanning. The interface is fully RTL (right-to-left) Arabic with a role-based access control system. The project aims to streamline legal practice operations, enhance efficiency, and provide intelligent tools for legal professionals in Morocco.
 
 ## User Preferences
 
