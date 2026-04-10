@@ -181,19 +181,24 @@ async function fetchAdalaSearch(query: string): Promise<AdalaRuling[]> {
 }
 
 router.get("/search", async (req: Request, res: Response) => {
-  const query = ((req.query.q as string) || "النقض").trim().slice(0, 100);
-  const cacheKey = query.toLowerCase();
+  try {
+    const query = ((req.query.q as string) || "النقض").trim().slice(0, 100);
+    const cacheKey = query.toLowerCase();
 
-  const now = Date.now();
-  const cached = searchCache.get(cacheKey);
-  if (cached && now - cached.fetchedAt < CACHE_TTL) {
-    return res.json(cached.data);
+    const now = Date.now();
+    const cached = searchCache.get(cacheKey);
+    if (cached && now - cached.fetchedAt < CACHE_TTL) {
+      return res.json(cached.data);
+    }
+
+    const data = await fetchAdalaSearch(query);
+    if (searchCache.size >= MAX_CACHE_KEYS) evictOldestCacheEntry();
+    searchCache.set(cacheKey, { data, fetchedAt: now });
+    return res.json(data);
+  } catch (err: any) {
+    console.error("[adala/search]", err.message);
+    return res.status(500).json({ error: "خطأ في البحث" });
   }
-
-  const data = await fetchAdalaSearch(query);
-  if (searchCache.size >= MAX_CACHE_KEYS) evictOldestCacheEntry();
-  searchCache.set(cacheKey, { data, fetchedAt: now });
-  return res.json(data);
 });
 
 router.get("/rulings", async (req: Request, res: Response) => {

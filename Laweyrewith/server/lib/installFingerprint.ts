@@ -40,7 +40,7 @@ export async function getFingerprint(): Promise<string> {
   const hostname = os.hostname();
   const secret =
     process.env.LICENSE_SECRET ||
-    "CHANGE_THIS_TO_RANDOM_SECRET_IN_PRODUCTION";
+    (process.env.JWT_SECRET ? crypto.createHmac("sha256", process.env.JWT_SECRET).update("license-fp").digest("hex") : crypto.randomBytes(32).toString("hex"));
 
   _cachedFingerprint = crypto
     .createHmac("sha256", secret)

@@ -4,7 +4,14 @@
  */
 import crypto from "crypto";
 
-const LICENSE_SECRET = process.env.LICENSE_SECRET || "CHANGE_THIS_TO_RANDOM_SECRET_IN_PRODUCTION";
+const LICENSE_SECRET = process.env.LICENSE_SECRET || (() => {
+  if (process.env.JWT_SECRET) {
+    console.warn("[license] ⚠️  LICENSE_SECRET غير مُعيَّن — استخدام مفتاح مشتق من JWT_SECRET");
+    return crypto.createHash("sha256").update(process.env.JWT_SECRET + ":license").digest("hex");
+  }
+  console.error("[license] ❌ LICENSE_SECRET و JWT_SECRET غير موجودين — التراخيص لن تعمل بشكل آمن");
+  return crypto.randomBytes(32).toString("hex");
+})();
 
 export interface LicensePayload {
   plan: "starter" | "professional" | "enterprise";

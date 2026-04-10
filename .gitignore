@@ -1,0 +1,28 @@
+# Environment & Secrets
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Archives & reports
+*.zip
+eslint_report.json
+unused_vars_report.json
+
+# Uploads
+uploads/
+
+# Generated
+.cache/

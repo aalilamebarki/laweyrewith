@@ -299,61 +299,76 @@ router.get("/update-check", async (_req: Request, res: Response) => {
 });
 
 router.post("/publish-release", async (req: Request, res: Response) => {
-  const { dev_key, version, title, description, changelog } = req.body || {};
-
-  const DEV_KEY = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
-  if (!dev_key || dev_key !== DEV_KEY) {
-    return res.status(401).json({ error: "مفتاح المطور غير صحيح" });
-  }
-
-  if (!version || !title) {
-    return res.status(400).json({ error: "رقم الإصدار والعنوان مطلوبان" });
-  }
-
-  const releases = loadReleases();
-  const existing = releases.find((r) => r.version === version);
-  if (existing) {
-    return res.status(409).json({ error: `الإصدار ${version} موجود مسبقاً` });
-  }
-
-  let commit = "unknown";
   try {
-    commit = (await getLocalCommit()).slice(0, 7);
-  } catch {}
+    const { dev_key, version, title, description, changelog } = req.body || {};
 
-  const release: PublishedRelease = {
-    version,
-    title,
-    description: description || "",
-    commit,
-    published_at: new Date().toISOString(),
-    published_by: "developer",
-    changelog: Array.isArray(changelog) ? changelog : changelog ? [changelog] : [],
-  };
+    const DEV_KEY = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
+    if (!dev_key || dev_key !== DEV_KEY) {
+      return res.status(401).json({ error: "مفتاح المطور غير صحيح" });
+    }
 
-  releases.push(release);
-  saveReleases(releases);
+    if (!version || !title) {
+      return res.status(400).json({ error: "رقم الإصدار والعنوان مطلوبان" });
+    }
 
-  return res.json({
-    success: true,
-    message: `تم نشر الإصدار ${version} — سيظهر التحديث للمستخدمين الآن`,
-    release,
-  });
+    const releases = loadReleases();
+    const existing = releases.find((r) => r.version === version);
+    if (existing) {
+      return res.status(409).json({ error: `الإصدار ${version} موجود مسبقاً` });
+    }
+
+    let commit = "unknown";
+    try {
+      commit = (await getLocalCommit()).slice(0, 7);
+    } catch {}
+
+    const release: PublishedRelease = {
+      version,
+      title,
+      description: description || "",
+      commit,
+      published_at: new Date().toISOString(),
+      published_by: "developer",
+      changelog: Array.isArray(changelog) ? changelog : changelog ? [changelog] : [],
+    };
+
+    releases.push(release);
+    saveReleases(releases);
+
+    return res.json({
+      success: true,
+      message: `تم نشر الإصدار ${version} — سيظهر التحديث للمستخدمين الآن`,
+      release,
+    });
+  } catch (err: any) {
+    console.error("[admin/publish-release]", err.message);
+    return res.status(500).json({ error: "خطأ في نشر الإصدار" });
+  }
 });
 
 router.get("/releases", async (_req: Request, res: Response) => {
-  const releases = loadReleases();
-  const installed = getInstalledVersion();
-  return res.json({ releases, installedVersion: installed?.version || null });
+  try {
+    const releases = loadReleases();
+    const installed = getInstalledVersion();
+    return res.json({ releases, installedVersion: installed?.version || null });
+  } catch (err: any) {
+    console.error("[admin/releases]", err.message);
+    return res.status(500).json({ error: "خطأ في جلب الإصدارات" });
+  }
 });
 
 router.delete("/releases/:version", async (req: Request, res: Response) => {
-  const { version } = req.params;
-  let releases = loadReleases();
-  const before = releases.length;
-  releases = releases.filter((r) => r.version !== version);
-  saveReleases(releases);
-  return res.json({ success: true, deleted: before - releases.length });
+  try {
+    const { version } = req.params;
+    let releases = loadReleases();
+    const before = releases.length;
+    releases = releases.filter((r) => r.version !== version);
+    saveReleases(releases);
+    return res.json({ success: true, deleted: before - releases.length });
+  } catch (err: any) {
+    console.error("[admin/delete-release]", err.message);
+    return res.status(500).json({ error: "خطأ في حذف الإصدار" });
+  }
 });
 
 router.post("/deploy", async (req: Request, res: Response) => {
@@ -512,22 +527,27 @@ router.get("/deploy/status", async (_req: Request, res: Response) => {
 });
 
 router.get("/licenses", async (_req: Request, res: Response) => {
-  const licenses = ensureLicenseFile();
-  const safe = licenses.map((l) => ({
-    key_preview: l.key.substring(0, 9) + "****",
-    key: l.key,
-    status: l.status,
-    plan: l.plan,
-    holder_name: l.holder_name,
-    domain: l.domain,
-    expires_at: l.expires_at,
-    last_checked_at: l.last_checked_at,
-    validation_failures: l.validation_failures,
-    days_left: l.expires_at
-      ? Math.max(0, Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000))
-      : null,
-  }));
-  res.json({ licenses: safe });
+  try {
+    const licenses = ensureLicenseFile();
+    const safe = licenses.map((l) => ({
+      key_preview: l.key.substring(0, 9) + "****",
+      key: l.key,
+      status: l.status,
+      plan: l.plan,
+      holder_name: l.holder_name,
+      domain: l.domain,
+      expires_at: l.expires_at,
+      last_checked_at: l.last_checked_at,
+      validation_failures: l.validation_failures,
+      days_left: l.expires_at
+        ? Math.max(0, Math.ceil((new Date(l.expires_at).getTime() - Date.now()) / 86400000))
+        : null,
+    }));
+    res.json({ licenses: safe });
+  } catch (err: any) {
+    console.error("[admin/licenses]", err.message);
+    return res.status(500).json({ error: "خطأ في جلب التراخيص" });
+  }
 });
 
 const PLAN_FEATURES: Record<string, string[]> = {
@@ -550,68 +570,88 @@ const PLAN_FEATURES: Record<string, string[]> = {
 };
 
 router.post("/licenses/generate", async (req: Request, res: Response) => {
-  const {
-    holder_name = "عميل",
-    plan = "professional",
-    days_valid = 365,
-    domain = "",
-  } = req.body;
+  try {
+    const {
+      holder_name = "عميل",
+      plan = "professional",
+      days_valid = 365,
+      domain = "",
+    } = req.body;
 
-  const features = PLAN_FEATURES[plan as string] ?? PLAN_FEATURES.professional;
+    const features = PLAN_FEATURES[plan as string] ?? PLAN_FEATURES.professional;
 
-  const id = crypto.randomBytes(6).toString("hex").toUpperCase().substring(0, 12);
-  const chunks = id.match(/.{1,4}/g) || [];
-  const key = `MHMT-${chunks.join("-")}`;
-  const expires_at = new Date(Date.now() + days_valid * 86400000).toISOString();
+    const id = crypto.randomBytes(6).toString("hex").toUpperCase().substring(0, 12);
+    const chunks = id.match(/.{1,4}/g) || [];
+    const key = `MHMT-${chunks.join("-")}`;
+    const expires_at = new Date(Date.now() + days_valid * 86400000).toISOString();
 
-  const licenses = ensureLicenseFile();
-  licenses.push({
-    key,
-    status: "active",
-    plan,
-    holder_name,
-    expires_at,
-    features,
-    activated_at: new Date().toISOString(),
-    last_checked_at: new Date().toISOString(),
-    validation_failures: 0,
-    domain,
-  });
-  saveLicenses(licenses);
+    const licenses = ensureLicenseFile();
+    licenses.push({
+      key,
+      status: "active",
+      plan,
+      holder_name,
+      expires_at,
+      features,
+      activated_at: new Date().toISOString(),
+      last_checked_at: new Date().toISOString(),
+      validation_failures: 0,
+      domain,
+    });
+    saveLicenses(licenses);
 
-  res.json({ success: true, key, plan, holder_name, expires_at, days_valid, features });
+    res.json({ success: true, key, plan, holder_name, expires_at, days_valid, features });
+  } catch (err: any) {
+    console.error("[admin/licenses-generate]", err.message);
+    return res.status(500).json({ error: "خطأ في إنشاء الترخيص" });
+  }
 });
 
 router.post("/licenses/:key/revoke", async (req: Request, res: Response) => {
-  const { key } = req.params;
-  const licenses = ensureLicenseFile();
-  const lic = licenses.find((l) => l.key === key.toUpperCase());
-  if (!lic) return res.status(404).json({ error: "الترخيص غير موجود" });
-  lic.status = "revoked";
-  saveLicenses(licenses);
-  res.json({ success: true, key: lic.key, holder_name: lic.holder_name });
+  try {
+    const { key } = req.params;
+    const licenses = ensureLicenseFile();
+    const lic = licenses.find((l) => l.key === key.toUpperCase());
+    if (!lic) return res.status(404).json({ error: "الترخيص غير موجود" });
+    lic.status = "revoked";
+    saveLicenses(licenses);
+    res.json({ success: true, key: lic.key, holder_name: lic.holder_name });
+  } catch (err: any) {
+    console.error("[admin/licenses-revoke]", err.message);
+    return res.status(500).json({ error: "خطأ في إلغاء الترخيص" });
+  }
 });
 
 router.post("/licenses/:key/renew", async (req: Request, res: Response) => {
-  const { key } = req.params;
-  const { days = 365 } = req.body;
-  const licenses = ensureLicenseFile();
-  const lic = licenses.find((l) => l.key === key.toUpperCase());
-  if (!lic) return res.status(404).json({ error: "الترخيص غير موجود" });
-  lic.status = "active";
-  lic.expires_at = new Date(Date.now() + days * 86400000).toISOString();
-  lic.validation_failures = 0;
-  saveLicenses(licenses);
-  res.json({ success: true, key: lic.key, holder_name: lic.holder_name, expires_at: lic.expires_at });
+  try {
+    const { key } = req.params;
+    const { days = 365 } = req.body;
+    const licenses = ensureLicenseFile();
+    const lic = licenses.find((l) => l.key === key.toUpperCase());
+    if (!lic) return res.status(404).json({ error: "الترخيص غير موجود" });
+    lic.status = "active";
+    lic.expires_at = new Date(Date.now() + days * 86400000).toISOString();
+    lic.validation_failures = 0;
+    saveLicenses(licenses);
+    res.json({ success: true, key: lic.key, holder_name: lic.holder_name, expires_at: lic.expires_at });
+  } catch (err: any) {
+    console.error("[admin/licenses-renew]", err.message);
+    return res.status(500).json({ error: "خطأ في تجديد الترخيص" });
+  }
 });
 
 router.delete("/licenses/:key", async (req: Request, res: Response) => {
-  const { key } = req.params;
-  let licenses = ensureLicenseFile();
-  const before = licenses.length;
-  licenses = licenses.filter((l) => l.key !== key.toUpperCase());
-  saveLicenses(licenses);
-  res.json({ success: true, deleted: before - licenses.length });
+  try {
+    const { key } = req.params;
+    let licenses = ensureLicenseFile();
+    const before = licenses.length;
+    licenses = licenses.filter((l) => l.key !== key.toUpperCase());
+    saveLicenses(licenses);
+    res.json({ success: true, deleted: before - licenses.length });
+  } catch (err: any) {
+    console.error("[admin/licenses-delete]", err.message);
+    return res.status(500).json({ error: "خطأ في حذف الترخيص" });
+  }
 });
 
 export default router;

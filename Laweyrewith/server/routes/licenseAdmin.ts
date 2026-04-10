@@ -8,7 +8,9 @@ import { dbQuery } from "../lib/neonDb.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
-const LICENSE_SECRET = process.env.LICENSE_SECRET || "CHANGE_THIS_TO_RANDOM_SECRET_IN_PRODUCTION";
+const LICENSE_SECRET = process.env.LICENSE_SECRET || (
+  process.env.JWT_SECRET ? crypto.createHash("sha256").update(process.env.JWT_SECRET + ":license").digest("hex") : crypto.randomBytes(32).toString("hex")
+);
 const ADMIN_SECRET = process.env.ADMIN_SECRET || null;
 
 /** التحقق من المفتاح الإداري إذا كان مُعيَّناً */

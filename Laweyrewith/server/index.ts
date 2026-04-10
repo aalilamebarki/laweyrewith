@@ -105,11 +105,20 @@ function isMoroccoBusinessHours(): boolean {
   return hour >= BUSINESS_HOUR_START && hour < BUSINESS_HOUR_END;
 }
 
+const SERVER_START_TIME = Date.now();
+
 app.get("/api/health", (_req, res) => {
   const t = moroccoNow();
   const dayNames = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const uptimeSeconds = Math.floor((Date.now() - SERVER_START_TIME) / 1000);
+  const dbStatus = isDbAvailable() ? "connected" : "unavailable";
+  const overallStatus = dbStatus === "connected" ? "ok" : "degraded";
+
   res.json({
-    status: "ok",
+    status: overallStatus,
+    version: process.env.npm_package_version || "1.0.0",
+    uptime_seconds: uptimeSeconds,
+    uptime_human: `${Math.floor(uptimeSeconds / 3600)}h ${Math.floor((uptimeSeconds % 3600) / 60)}m ${uptimeSeconds % 60}s`,
     timestamp: new Date().toISOString(),
     morocco_time: t.timeStr,
     morocco_date: t.dateStr,
@@ -117,7 +126,9 @@ app.get("/api/health", (_req, res) => {
     is_weekend: t.dayOfWeek === 0 || t.dayOfWeek === 6,
     business_hours: isMoroccoBusinessHours(),
     timezone: MOROCCO_TZ,
-    db: isDbAvailable() ? "connected" : "unavailable",
+    db: dbStatus,
+    memory_mb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    node_version: process.version,
   });
 });
 
@@ -127,7 +138,7 @@ app.use(securityHeaders);
 app.use("/api/auth", authRouter);
 app.use("/api/gcal", gcalRouter);
 app.use("/api/mahakim", mahakimRouter);
-app.use("/api/admin", adminRouter);
+app.use("/api/admin", requireAuth, adminRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);

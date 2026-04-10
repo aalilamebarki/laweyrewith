@@ -75,6 +75,10 @@ build = ["bash", "-c", "cd buddy-mail-magic-a52e763e-1 && npm run build"]
 
 [userenv.shared]
 INTERNAL_SECRET = "7b93c77246b352f8e1b931c8bf6bf761395c42e2305a0b1f6fae57d966121de2"
+NEON_DATABASE_URL = "postgresql://neondb_owner:npg_cfRnjQB12YhP@ep-wandering-dawn-ag6xbyos-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+JWT_SECRET = "0aa419645bf43f580a01f9e8d804d0ca5082e6da9d3dcb68f601d0d55bde09fc4c7e52d31af74ddd3026d0b673392f2ecc828a82f8ab53caaaa06fcf8747fbec"
+AI_API_KEY = "AIzaSyBNVJQpvgZylcLtmelz2s0krGtVWfZpEdw"
+AI_PROVIDER = "gemini"
 
 [postMerge]
 path = "scripts/post-merge.sh"

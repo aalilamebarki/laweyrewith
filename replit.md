@@ -48,7 +48,7 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 - **Supabase**: PostgreSQL database, Authentication, Storage (for legal PDFs), Edge Functions, Realtime.
-- **Neon PostgreSQL**: (Note: Migrated to Supabase PostgreSQL as of March 2026, but historically used).
+- **Neon PostgreSQL**: Primary database via `NEON_DATABASE_URL` env var (secrets stored in Replit Secrets, not .env).
 - **Google Calendar API**: For syncing court sessions.
 - **Web Push (VAPID)**: For browser push notifications.
 - **mahakim.ma**: Moroccan Courts Portal API for case synchronization.
@@ -56,6 +56,15 @@ Preferred communication style: Simple, everyday language.
 - **Google Fonts**: IBM Plex Sans Arabic and Playfair Display.
 - **PM2**: Process manager for production.
 - **Cloudflare WARP**: (Optional, for geo-blocked scraping).
+
+## Security Hardening (April 2026)
+- **Secrets Management**: `NEON_DATABASE_URL`, `JWT_SECRET`, `AI_API_KEY` moved from `.env` to Replit Secrets. `.env` no longer contains plaintext credentials.
+- **`.gitignore`**: Root and project-level `.gitignore` files exclude `.env`, `uploads/`, `node_modules/`, build output, and reports.
+- **Insecure Fallbacks Removed**: `CHANGE_THIS_TO_RANDOM_SECRET_IN_PRODUCTION` replaced with JWT_SECRET-derived keys in `licenseEngine.ts`, `installFingerprint.ts`, `licenseAdmin.ts`.
+- **Error Handling**: All API routes now wrapped in try-catch: `adala.ts` (search), `admin.ts` (releases + licenses CRUD), `uploads.ts` (file serve).
+- **Health Check**: Enhanced `/api/health` returns status, version, uptime, memory, db status, Morocco time.
+- **ErrorBoundary**: Global React ErrorBoundary in `App.tsx` catches render errors with Arabic UI and chunk-reload logic.
+- **README.md**: Comprehensive bilingual documentation in `Laweyrewith/README.md`.
 
 ## Document Automation & Security System
 
