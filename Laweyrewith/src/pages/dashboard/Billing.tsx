@@ -1,5 +1,6 @@
 import { useState, useRef, Component, type ReactNode, type ErrorInfo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { PAYMENT_METHOD_META } from '@/components/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -47,12 +48,7 @@ class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: s
 
 /* ── helpers ─────────────────────────────────────── */
 
-const PAYMENT_META: Record<string, { label: string; color: string }> = {
-  cash:     { label: 'Espèces',        color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
-  check:    { label: 'Chèque',          color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800' },
-  transfer: { label: 'Virement bancaire',  color: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800' },
-  card:     { label: 'Carte bancaire', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800' },
-};
+const PAYMENT_META = PAYMENT_METHOD_META;
 
 const ENTRY_TYPE_META: Record<string, { label: string; dot: string }> = {
   invoice:       { label: 'Reçu de paiement',    dot: 'bg-emerald-500' },
@@ -411,7 +407,7 @@ const Billing = () => {
           ) : (
             <div className="space-y-2">
               {filteredInvoices.map(inv => {
-                const pm = PAYMENT_META[inv.payment_method] || { label: inv.payment_method, color: '' };
+                const pm = PAYMENT_META[inv.payment_method] || { label: inv.payment_method, className: '' };
                 return (
                   <Card key={inv.id} className="border border-border hover:shadow-sm transition-shadow">
                     <CardContent className="p-0">
@@ -438,7 +434,7 @@ const Billing = () => {
                           </div>
 
                           <div className="flex flex-col gap-1">
-                            <Badge variant="outline" className={`text-xs ${pm.color}`}>{pm.label}</Badge>
+                            <Badge variant="outline" className={`text-xs ${pm.className}`}>{pm.label}</Badge>
                             <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                               <CalendarDays className="h-3 w-3" />{formatDateShort(inv.created_at)}
                             </span>

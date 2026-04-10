@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
+import { LoadingSpinner } from "@/components/shared";
 import {
   FileText, Gavel, Search, Send, ChevronDown, X,
   Download, FileSpreadsheet, ShieldCheck, Clock, FileDown,
@@ -156,9 +157,7 @@ export default function LegalRequests() {
   const CaseList = ({ onSelect }: { onSelect: (id: string) => void }) => (
     <div className="space-y-0.5">
       {isLoading ? (
-        <div className="flex items-center justify-center py-8">
-          <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-        </div>
+        <LoadingSpinner className="py-8" />
       ) : filtered.length === 0 ? (
         <p className="text-center py-8 text-xs text-muted-foreground">Aucun dossier</p>
       ) : (

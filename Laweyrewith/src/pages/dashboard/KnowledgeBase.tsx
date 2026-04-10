@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '@/lib/api';
+import { LoadingSpinner } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -542,7 +543,7 @@ const KnowledgeBase = () => {
   };
 
   const renderDocumentsList = (docs: LegalDocument[], isRulings: boolean) => {
-    if (loading) return <div className="p-8 text-center text-muted-foreground">جاري التحميل...</div>;
+    if (loading) return <LoadingSpinner message="جاري التحميل..." className="py-8" />;
     if (docs.length === 0) return (
       <div className="p-12 text-center space-y-3">
         <BookOpen className="h-12 w-12 text-muted-foreground/30 mx-auto" />

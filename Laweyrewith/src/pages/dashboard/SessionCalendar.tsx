@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LoadingSpinner } from '@/components/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -230,7 +231,7 @@ const SessionCalendar = () => {
     );
   };
 
-  if (loading) return <div className="text-center py-12 text-muted-foreground">Chargement...</div>;
+  if (loading) return <LoadingSpinner message="Chargement..." className="py-12" />;
 
   return (
     <div className="space-y-4">

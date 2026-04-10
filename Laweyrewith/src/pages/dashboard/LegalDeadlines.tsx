@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
+import { CardSkeleton } from '@/components/shared';
 import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -184,9 +185,7 @@ const LegalDeadlines = () => {
       </div>
 
       {isLoading ? (
-        <div className="space-y-3">
-          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
-        </div>
+        <CardSkeleton count={4} />
       ) : (
         <div className="space-y-3">
           {activeDeadlines.length === 0 && expiredDeadlines.length === 0 && completedDeadlines.length === 0 ? (

@@ -22,20 +22,11 @@ import ImportCaseDialog from '@/components/cases/ImportCaseDialog';
 import AssignPartiesDialog from '@/components/cases/AssignPartiesDialog';
 import PageHeader from '@/components/PageHeader';
 import { cn } from '@/lib/utils';
+import { CaseStatusBadge } from '@/components/shared';
 
 const PAGE_SIZE = 20;
 
-const StatusBadge = ({ status }: { status: string }) => {
-  const map: Record<string, { label: string; className: string }> = {
-    active:   { label: 'Actif', className: 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800' },
-    closed:   { label: 'Clôturé', className: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700' },
-    pending:  { label: 'En attente', className: 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800' },
-    appealed: { label: 'Appel', className: 'bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-800' },
-    archived: { label: 'Archivé', className: 'bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800/60 dark:text-neutral-400 dark:border-neutral-700' },
-  };
-  const s = map[status] || { label: status, className: 'bg-muted text-muted-foreground border-border' };
-  return <Badge variant="outline" className={`text-[11px] font-medium border ${s.className}`}>{s.label}</Badge>;
-};
+const StatusBadge = ({ status }: { status: string }) => <CaseStatusBadge status={status} />;
 
 const Cases = () => {
   const [searchParams] = useSearchParams();

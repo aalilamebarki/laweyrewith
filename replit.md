@@ -17,6 +17,21 @@ Preferred communication style: Simple, everyday language.
 - **Cards**: `shadow-none bg-background border-border/40`. Clean section headers with small icons.
 - **Typography**: IBM Plex Sans Arabic 300-800. Headings tracking-tight.
 
+## Shared Components (DRY Architecture)
+**Location:** `src/components/shared/` — Always import from here before creating new components.
+
+| Component | Usage |
+|---|---|
+| `CaseStatusBadge`, `TaskStatusBadge`, `TaskPriorityBadge`, `SessionStatusBadge`, `PaymentMethodBadge` | All entity status badges — import from `@/components/shared` |
+| `EmptyState` | Consistent empty list/page state with icon, title, CTA |
+| `LoadingSpinner`, `TableSkeleton`, `CardSkeleton` | Loading states — replace all inline spinners |
+| `ConfirmDialog` | Delete/confirm dialogs — replaces AlertDialog boilerplate |
+| `ActionMenu`, `QuickActions` | Action dropdowns with edit/delete/view |
+| `SectionCard` | Dashboard section card wrapper |
+| `PAYMENT_METHOD_META` | Payment method labels & colors (exported object) |
+
+See `ARCHITECTURE.md` for full usage examples and guidelines.
+
 ## System Architecture
 
 ### Frontend
