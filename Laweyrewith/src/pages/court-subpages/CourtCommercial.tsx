@@ -32,8 +32,8 @@ export default function CourtCommercial() {
         headline: 'المحاكم التجارية في المغرب — الاختصاص والمسطرة والتوزيع الجغرافي',
         description: 'دليل شامل عن المحاكم التجارية المغربية: اختصاصاتها، المسطرة التجارية، أنواع الملفات، وتوزيعها الجغرافي وفق قانون المحاكم التجارية.',
         url: PAGE_URL, inLanguage: 'ar',
-        author: { '@type': 'Organization', name: 'محاماة ذكية' },
-        publisher: { '@type': 'Organization', name: 'محاماة ذكية' },
+        author: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
+        publisher: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -70,7 +70,7 @@ export default function CourtCommercial() {
       ]}
     >
       <Helmet>
-        <title>المحاكم التجارية في المغرب — الاختصاص والمسطرة والتوزيع | محاماة ذكية</title>
+        <title>المحاكم التجارية في المغرب — الاختصاص والمسطرة والتوزيع | نـبـراس - الخبير القانوني</title>
         <meta name="description" content="دليل قانوني شامل عن المحاكم التجارية المغربية: اختصاصاتها (النزاعات التجارية، صعوبات المقاولة)، المسطرة التجارية، رموز الملفات، وتوزيعها الجغرافي في 8 مدن." />
         <meta name="keywords" content="المحاكم التجارية المغرب, قانون المحاكم التجارية, نزاعات تجارية, صعوبات المقاولة, محكمة استئناف تجارية, المسطرة التجارية, القانون التجاري المغربي" />
         <link rel="canonical" href={PAGE_URL} />

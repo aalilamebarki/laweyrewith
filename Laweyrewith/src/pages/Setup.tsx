@@ -190,7 +190,7 @@ export default function Setup() {
             {step === 0 && (
               <>
                 <div>
-                  <h2 className="text-xl font-bold">{t('مرحباً بك في محاماة ذكية', 'Bienvenue dans Avocat Intelligent')}</h2>
+                  <h2 className="text-xl font-bold">{t('مرحباً بك في نـبـراس - الخبير القانوني', 'Bienvenue dans Avocat Intelligent')}</h2>
                   <p className="text-sm text-muted-foreground mt-1">
                     {t('سنُعدّ النظام معك خطوة بخطوة. تأكد من جاهزية قاعدة البيانات وكود الترخيص قبل البدء.', 'Nous allons configurer le système étape par étape.')}
                   </p>
@@ -398,7 +398,7 @@ export default function Setup() {
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground text-center">
-        {t('محاماة ذكية — نظام إدارة مكاتب المحاماة', 'Avocat Intelligent — Système de gestion de cabinet')}
+        {t('نـبـراس - الخبير القانوني — نظام إدارة مكاتب المحاماة', 'Avocat Intelligent — Système de gestion de cabinet')}
       </p>
     </div>
   );

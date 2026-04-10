@@ -218,6 +218,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'sidebar.systemTitle':     'نظام إدارة المكتب',
     'sidebar.mainSite':        'الموقع الرئيسي',
     'sidebar.backToSite':      'العودة للموقع العام',
+    'app.name':                'نـبـراس - الخبير القانوني',
   },
 
   fr: {
@@ -428,6 +429,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'sidebar.systemTitle':     'Système de gestion',
     'sidebar.mainSite':        'Site principal',
     'sidebar.backToSite':      'Retour au site public',
+    'app.name':                'NIBRAS - Elite Juris',
   },
 };
 

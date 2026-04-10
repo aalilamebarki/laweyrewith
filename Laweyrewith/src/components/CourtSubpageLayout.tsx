@@ -35,7 +35,7 @@ export default function CourtSubpageLayout({ children, breadcrumbs = [], activeS
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
               <Scale className="h-4 w-4 text-primary-foreground" />
             </div>
-            <span className="text-sm font-bold text-foreground">Avocats Intelligents</span>
+            <span className="text-sm font-bold text-foreground">NIBRAS - Elite Juris</span>
           </Link>
           <div className="hidden md:flex items-center gap-1">
             <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">Articles</Link>
@@ -106,7 +106,7 @@ export default function CourtSubpageLayout({ children, breadcrumbs = [], activeS
             ))}
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-4 border-t border-border/20">
-            <span>© {new Date().getFullYear()} Avocats Intelligents — Tous droits réservés</span>
+            <span>© {new Date().getFullYear()} NIBRAS - Elite Juris — Tous droits réservés</span>
             <Link to="/court-map" className="hover:text-primary transition-colors">Carte complète des tribunaux</Link>
           </div>
         </div>

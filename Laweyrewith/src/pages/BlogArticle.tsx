@@ -310,7 +310,7 @@ const AuthorBioCard = () => (
             </motion.div>
             <div className="flex-1 space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-lg font-bold text-foreground">محاماة ذكية</h3>
+                <h3 className="text-lg font-bold text-foreground">نـبـراس - الخبير القانوني</h3>
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 مدوّنة قانونية مغربية تهدف لتبسيط المعرفة القانونية وجعلها في متناول الجميع بأسلوب واضح ومحتوى محدّث.
@@ -345,7 +345,7 @@ const LegalDisclaimer = () => (
       <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">إخلاء المسؤولية</h4>
     </div>
     <p className="text-xs text-muted-foreground/80 leading-relaxed">
-      هذا المقال لأغراض تعليمية وإعلامية فقط ولا يُعد بديلاً عن الاستشارة القانونية المتخصصة. القوانين قد تتغير، ويُنصح بالرجوع إلى محامٍ مرخص. © {new Date().getFullYear()} محاماة ذكية.
+      هذا المقال لأغراض تعليمية وإعلامية فقط ولا يُعد بديلاً عن الاستشارة القانونية المتخصصة. القوانين قد تتغير، ويُنصح بالرجوع إلى محامٍ مرخص. © {new Date().getFullYear()} نـبـراس - الخبير القانوني.
     </p>
   </div>
 );
@@ -526,7 +526,7 @@ const BlogArticle = () => {
         type="article"
         publishedTime={article.published_at || article.created_at}
         modifiedTime={article.updated_at}
-        author={article.author_name || 'محاماة ذكية'}
+        author={article.author_name || 'نـبـراس - الخبير القانوني'}
         section={article.category}
         tags={article.tags}
         preloadImage={article.cover_image || undefined}
@@ -551,7 +551,7 @@ const BlogArticle = () => {
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                   <Scale className="h-4 w-4 text-primary-foreground" />
                 </div>
-                <span className="text-sm font-bold text-foreground hidden sm:block">محاماة ذكية</span>
+                <span className="text-sm font-bold text-foreground hidden sm:block">نـبـراس - الخبير القانوني</span>
               </Link>
 
               <div className="hidden md:flex items-center gap-1">
@@ -675,7 +675,7 @@ const BlogArticle = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-semibold text-foreground">محاماة ذكية</span>
+                      <span className="text-sm font-semibold text-foreground">نـبـراس - الخبير القانوني</span>
                     </div>
                     <span className="text-[11px] text-muted-foreground">محتوى قانوني موثّق</span>
                   </div>
@@ -870,14 +870,14 @@ const BlogArticle = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">محاماة ذكية</span>
+              <span className="font-bold text-foreground text-sm">نـبـراس - الخبير القانوني</span>
             </div>
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
               <Link to="/blog" className="hover:text-foreground transition-colors">المدونة</Link>
               <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
               <Link to="/legal-fee-calculator" className="hover:text-foreground transition-colors">حاسبة الرسوم</Link>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
           </div>
         </footer>
       </div>

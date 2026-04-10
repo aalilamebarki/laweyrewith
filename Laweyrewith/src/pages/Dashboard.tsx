@@ -43,7 +43,7 @@ const DashboardInner = () => {
   return (
     <>
       <Helmet>
-        <title>{role === 'client' ? 'Espace Client' : 'Tableau de bord'} — Outlook Genie</title>
+        <title>{role === 'client' ? 'Espace Client' : 'Tableau de bord'} — NIBRAS - Elite Juris</title>
       </Helmet>
 
       <div className="min-h-screen bg-background flex" dir="ltr">

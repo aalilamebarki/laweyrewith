@@ -1,4 +1,4 @@
-# محاماة ذكية — Moroccan Legal Practice Management System
+# نـبـراس - الخبير القانوني | NIBRAS - Elite Juris — Moroccan Legal Practice Management System
 
 ## Overview
 

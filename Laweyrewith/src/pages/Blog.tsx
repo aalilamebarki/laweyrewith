@@ -79,11 +79,11 @@ const Blog = () => {
   const schemaData = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'المدونة القانونية - محاماة ذكية',
+    name: 'المدونة القانونية - نـبـراس - الخبير القانوني',
     description: 'مقالات قانونية متخصصة في القانون المغربي',
     url: window.location.href,
     inLanguage: 'ar',
-    publisher: { '@type': 'Organization', name: 'محاماة ذكية', url: window.location.origin },
+    publisher: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني', url: window.location.origin },
   };
 
   return (
@@ -103,7 +103,7 @@ const Blog = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+              <span className="text-sm font-bold text-foreground">نـبـراس - الخبير القانوني</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-primary font-medium transition-colors rounded-lg bg-primary/5">المقالات</Link>
@@ -405,14 +405,14 @@ const Blog = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">محاماة ذكية</span>
+              <span className="font-bold text-foreground text-sm">نـبـراس - الخبير القانوني</span>
             </div>
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
               <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
               <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
               <Link to="/legal-fee-calculator" className="hover:text-foreground transition-colors">الأدوات</Link>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
           </div>
         </footer>
       </div>

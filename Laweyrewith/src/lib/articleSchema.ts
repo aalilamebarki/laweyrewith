@@ -7,7 +7,7 @@
 
 import type { Article } from './contentService';
 
-const SITE_NAME = 'محاماة ذكية';
+const SITE_NAME = 'نـبـراس - الخبير القانوني';
 const SITE_URL = typeof window !== 'undefined' ? window.location.origin : '';
 const SITE_LOGO = `${SITE_URL}/og-image.png`;
 

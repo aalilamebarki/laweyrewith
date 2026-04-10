@@ -47,7 +47,7 @@ function Shell({ children }: { children: ReactNode }) {
           </svg>
         </div>
         <span style={{ fontWeight: 700, fontSize: '1.1rem', color: '#1e293b', letterSpacing: '-0.02em' }}>
-          Avocats Intelligents
+          NIBRAS - Elite Juris
         </span>
       </div>
 

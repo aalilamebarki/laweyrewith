@@ -63,7 +63,7 @@ export default function LoginScreen() {
           <View style={[styles.logoCircle, { backgroundColor: c.primary }]}>
             <Ionicons name="briefcase" size={38} color="#fff" />
           </View>
-          <Text style={[styles.appName, { color: c.textPrimary }]}>محاماة ذكية</Text>
+          <Text style={[styles.appName, { color: c.textPrimary }]}>نـبـراس - الخبير القانوني</Text>
           <View style={[styles.subtitleWrap, { backgroundColor: c.primary + "18", borderColor: c.primary + "30" }]}>
             <Ionicons name="phone-portrait-outline" size={12} color={c.primary} />
             <Text style={[styles.subtitle, { color: c.primary }]}>الماسح القانوني المحمول</Text>
@@ -135,7 +135,7 @@ export default function LoginScreen() {
         <View style={styles.hintWrap}>
           <Ionicons name="shield-checkmark-outline" size={13} color={c.textMuted} />
           <Text style={[styles.hint, { color: c.textMuted }]}>
-            استخدم بيانات حسابك في نظام محاماة ذكية
+            استخدم بيانات حسابك في نظام نـبـراس - الخبير القانوني
           </Text>
         </View>
       </ScrollView>

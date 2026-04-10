@@ -1,6 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 
-const SITE_NAME = 'Avocats Intelligents';
+const SITE_NAME = 'NIBRAS - Elite Juris';
 const DEFAULT_DESCRIPTION = 'Articles juridiques approfondis, outils intelligents et consultations assistées par IA pour comprendre le droit marocain clairement.';
 const DEFAULT_IMAGE = '/og-image.png';
 

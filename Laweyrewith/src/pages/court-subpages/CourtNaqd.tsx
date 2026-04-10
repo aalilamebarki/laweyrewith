@@ -162,8 +162,8 @@ export default function CourtNaqd() {
         '@id': PAGE_URL,
         headline: 'محكمة النقض المغربية — التشكيل والاختصاصات وإجراءات الطعن',
         description: 'دليل قانوني شامل عن محكمة النقض المغربية: هيكلها، غرفها السبع المتخصصة، شروط قبول الطعن، وسائل النقض وفق القانون التنظيمي 38.15',
-        author: { '@type': 'Organization', name: 'محاماة ذكية' },
-        publisher: { '@type': 'Organization', name: 'محاماة ذكية', logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },
+        author: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
+        publisher: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني', logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` } },
         url: PAGE_URL,
         inLanguage: 'ar',
         dateModified: '2025-01-01',
@@ -208,7 +208,7 @@ export default function CourtNaqd() {
       ]}
     >
       <Helmet>
-        <title>محكمة النقض المغربية — التشكيل والغرف والطعن بالنقض | محاماة ذكية</title>
+        <title>محكمة النقض المغربية — التشكيل والغرف والطعن بالنقض | نـبـراس - الخبير القانوني</title>
         <meta name="description" content="دليل قانوني شامل ومحدّث عن محكمة النقض في المغرب: هيكلها التنظيمي، غرفها السبع المتخصصة، شروط قبول الطعن، وسائل النقض، وأجال الإيداع وفق القانون التنظيمي 38.15." />
         <meta name="keywords" content="محكمة النقض المغرب, الطعن بالنقض, وسائل النقض, غرف محكمة النقض السبع, محامي النقض, قانون المسطرة المدنية, القانون التنظيمي 38.15, أجل الطعن بالنقض" />
         <link rel="canonical" href={PAGE_URL} />

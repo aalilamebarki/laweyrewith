@@ -76,7 +76,7 @@ export default function SettingsScreen() {
         </View>
         <View style={styles.profileInfo}>
           <Text style={[styles.profileName, { color: c.textPrimary }]}>المحامي</Text>
-          <Text style={[styles.profileSub, { color: c.textMuted }]} numberOfLines={1}>{serverUrl || "محاماة ذكية"}</Text>
+          <Text style={[styles.profileSub, { color: c.textMuted }]} numberOfLines={1}>{serverUrl || "نـبـراس - الخبير القانوني"}</Text>
           {license?.plan && !loading && (
             <View style={[styles.planBadge, { backgroundColor: c.primary + "20", borderColor: c.primary + "40" }]}>
               <Ionicons name="shield-checkmark" size={10} color={c.primary} />
@@ -183,7 +183,7 @@ export default function SettingsScreen() {
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border, flexDirection: "column", gap: 8 }]}>
             {[
               { icon: "phone-portrait-outline", label: "الإصدار", value: "1.0.0" },
-              { icon: "briefcase-outline", label: "النظام", value: "محاماة ذكية" },
+              { icon: "briefcase-outline", label: "النظام", value: "نـبـراس - الخبير القانوني" },
               { icon: "flag-outline", label: "اللغة", value: "العربية (RTL)" },
             ].map(item => (
               <View key={item.label} style={styles.infoRow}>

@@ -271,7 +271,7 @@ const CourtMap = () => {
     dateModified: new Date().toISOString().split('T')[0],
     publisher: {
       '@type': 'Organization',
-      name: 'محاماة ذكية',
+      name: 'نـبـراس - الخبير القانوني',
       url: origin,
       logo: { '@type': 'ImageObject', url: `${origin}/logo.png` },
     },
@@ -411,7 +411,7 @@ const CourtMap = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
+              <span className="text-sm font-bold text-foreground">نـبـراس - الخبير القانوني</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
@@ -1733,7 +1733,7 @@ const CourtMap = () => {
                   أنت تعرف المحاكم — الآن تحتاج من يُدير ملفاتك فيها
                 </h2>
                 <p className="text-white/75 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-                  منصة <strong className="text-white">محاماة ذكية</strong> تُتيح لك تتبع قضاياك وجلساتك وآجالك الإجرائية
+                  منصة <strong className="text-white">نـبـراس - الخبير القانوني</strong> تُتيح لك تتبع قضاياك وجلساتك وآجالك الإجرائية
                   أمام أي محكمة من محاكم المملكة — مع تنبيهات ذكية وتقارير فورية
                 </p>
               </motion.div>
@@ -1782,14 +1782,14 @@ const CourtMap = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">محاماة ذكية</span>
+              <span className="font-bold text-foreground text-sm">نـبـراس - الخبير القانوني</span>
             </div>
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
               <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
               <Link to="/blog" className="hover:text-foreground transition-colors">المقالات</Link>
               <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} محاماة ذكية. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
           </div>
         </footer>
       </div>

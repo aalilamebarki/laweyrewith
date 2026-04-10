@@ -153,7 +153,7 @@ const SetupWizard = ({ open, onClose, onDismiss }: Props) => {
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold leading-tight">
-                  {completed ? 'Bienvenue sur Avocats Intelligents !' : STEP_META[step]?.title}
+                  {completed ? 'Bienvenue sur NIBRAS - Elite Juris !' : STEP_META[step]?.title}
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-0.5">
                   {completed ? 'Toutes les étapes de configuration sont terminées' : STEP_META[step]?.description}
