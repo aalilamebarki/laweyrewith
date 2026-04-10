@@ -414,7 +414,7 @@ const Billing = () => {
                   <Card key={inv.id} className="border border-border hover:shadow-sm transition-shadow">
                     <CardContent className="p-0">
                       <div className="flex items-stretch">
-                        <div className="w-1 rounded-l-lg bg-emerald-500 flex-shrink-0" />
+                        <div className="w-1 rounded-s-lg bg-emerald-500 flex-shrink-0" />
                         <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-2 p-3">
 
                           <div className="min-w-[90px]">
@@ -573,14 +573,14 @@ const Billing = () => {
                       {/* Body */}
                       <div className="flex flex-wrap">
                         {caseNums && (
-                          <div className="px-4 py-3 border-r border-border/60 min-w-[160px] flex-1">
+                          <div className="px-4 py-3 border-e border-border/60 min-w-[160px] flex-1">
                             <p className="text-[10px] text-muted-foreground mb-1">{t('billing.caseNumbers')}</p>
                             {s.fee_statement_cases && s.fee_statement_cases.length > 0 ? (
                               <div className="space-y-0.5">
                                 {s.fee_statement_cases.slice(0, 3).map(fc => (
                                   <p key={fc.id} className="text-xs font-medium case-number-ltr">
                                     {fc.cases?.case_number || '—'}
-                                    {fc.cases?.court && <span className="text-muted-foreground text-[10px] ml-1">— {fc.cases.court}</span>}
+                                    {fc.cases?.court && <span className="text-muted-foreground text-[10px] ms-1">— {fc.cases.court}</span>}
                                   </p>
                                 ))}
                                 {s.fee_statement_cases.length > 3 && (
@@ -595,18 +595,18 @@ const Billing = () => {
 
                         <div className="flex flex-1 flex-wrap">
                           {expTotal > 0 && (
-                            <div className="px-4 py-3 border-r border-border/60 text-center">
+                            <div className="px-4 py-3 border-e border-border/60 text-center">
                               <p className="text-[10px] text-muted-foreground">{t('billing.expenses')}</p>
                               <p className="text-sm font-semibold" dir="ltr">{fmtMoney(expTotal)}</p>
                               <p className="text-[9px] text-muted-foreground">MAD</p>
                             </div>
                           )}
-                          <div className="px-4 py-3 border-r border-border/60 text-center">
+                          <div className="px-4 py-3 border-e border-border/60 text-center">
                             <p className="text-[10px] text-muted-foreground">{t('billing.feesHT')}</p>
                             <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(s.lawyer_fees))}</p>
                             <p className="text-[9px] text-muted-foreground">MAD</p>
                           </div>
-                          <div className="px-4 py-3 border-r border-border/60 text-center">
+                          <div className="px-4 py-3 border-e border-border/60 text-center">
                             <p className="text-[10px] text-muted-foreground">{t('billing.vat')} {s.tax_rate}%</p>
                             <p className="text-sm font-semibold text-orange-600 dark:text-orange-400" dir="ltr">{fmtMoney(Number(s.tax_amount))}</p>
                             <p className="text-[9px] text-muted-foreground">MAD</p>

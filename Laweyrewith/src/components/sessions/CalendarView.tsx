@@ -134,7 +134,8 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
   };
 
   const renderMonthView = () => (
-    <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden">
+    <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+    <div className="grid grid-cols-7 gap-px bg-border rounded-lg overflow-hidden min-w-[600px]">
       {dayNames.map(d => (
         <div key={d} className="bg-muted/50 p-2 text-center text-xs font-medium text-muted-foreground">{d}</div>
       ))}
@@ -180,10 +181,12 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
         );
       })}
     </div>
+    </div>
   );
 
   const renderWeekView = () => (
-    <div className="grid grid-cols-7 gap-3">
+    <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+    <div className="grid grid-cols-7 gap-3 min-w-[600px]">
       {weekDays.map(day => {
         const key = format(day, 'yyyy-MM-dd');
         const daySessions = sessionsByDate[key] || [];
@@ -209,6 +212,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
         );
       })}
     </div>
+    </div>
   );
 
   const renderDayView = () => {
@@ -233,19 +237,19 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
     <div className="space-y-4">
       <Card>
         <CardContent className="pt-4 pb-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex gap-1 bg-muted rounded-lg p-1">
-              <Button variant={viewMode === 'month' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('month')}>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="flex gap-1 bg-muted rounded-lg p-1 self-center sm:self-auto">
+              <Button variant={viewMode === 'month' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs flex-1 sm:flex-none" onClick={() => setViewMode('month')}>
                 <CalendarIcon className="h-3.5 w-3.5" /> {t('شهر', 'Mois')}
               </Button>
-              <Button variant={viewMode === 'week' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('week')}>
+              <Button variant={viewMode === 'week' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs flex-1 sm:flex-none" onClick={() => setViewMode('week')}>
                 <CalendarRange className="h-3.5 w-3.5" /> {t('أسبوع', 'Semaine')}
               </Button>
-              <Button variant={viewMode === 'day' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs" onClick={() => setViewMode('day')}>
+              <Button variant={viewMode === 'day' ? 'default' : 'ghost'} size="sm" className="gap-1 h-8 text-xs flex-1 sm:flex-none" onClick={() => setViewMode('day')}>
                 <CalendarDays className="h-3.5 w-3.5" /> {t('يوم', 'Jour')}
               </Button>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2">
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(lang === 'ar' ? 1 : -1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -253,7 +257,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
               <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => nav(lang === 'ar' ? -1 : 1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
-              <h2 className="text-sm font-semibold text-foreground min-w-[140px] text-center">{headerTitle}</h2>
+              <h2 className="text-sm font-semibold text-foreground min-w-0 text-center">{headerTitle}</h2>
             </div>
           </div>
         </CardContent>
