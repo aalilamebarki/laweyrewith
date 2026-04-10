@@ -635,7 +635,7 @@ const Tasks = () => {
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-auto h-8 text-xs gap-1">
             <Filter className="h-3 w-3" />
-            <SelectValue placeholder="Statut" />
+            <SelectValue placeholder={t('الحالة', 'Statut')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('كل الحالات', 'Tous les statuts')}</SelectItem>
@@ -647,7 +647,7 @@ const Tasks = () => {
         </Select>
         <Select value={filterPriority} onValueChange={setFilterPriority}>
           <SelectTrigger className="w-auto h-8 text-xs">
-            <SelectValue placeholder="Priorité" />
+            <SelectValue placeholder={t('الأولوية', 'Priorité')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('كل الأولويات', 'Toutes les priorités')}</SelectItem>
@@ -659,13 +659,13 @@ const Tasks = () => {
         </Select>
         <Select value={filterAssignee} onValueChange={setFilterAssignee}>
           <SelectTrigger className="w-auto h-8 text-xs">
-            <SelectValue placeholder="Attribuée à" />
+            <SelectValue placeholder={t('مُعيَّنة إلى', 'Attribuée à')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('كل الفريق', 'Toute l\'équipe')}</SelectItem>
             {teamMembers.map((m: any) => (
               <SelectItem key={m.user_id} value={m.user_id}>
-                {m.full_name || 'Utilisateur'}
+                {m.full_name || t('مستخدم', 'Utilisateur')}
               </SelectItem>
             ))}
           </SelectContent>

@@ -9,6 +9,7 @@ import { apiGet } from '@/lib/api';
 import { Shield, ChevronRight, AlertTriangle, Clock } from 'lucide-react';
 import { differenceInDays, format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface DeadlineRow {
   id: string;
@@ -25,19 +26,20 @@ interface UrgencyInfo {
   dotCls: string;
 }
 
-const getUrgencyInfo = (dateStr: string): UrgencyInfo => {
-  const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
-  if (days === 0) return { label: "Aujourd'hui", cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
-  if (days === 1) return { label: 'Demain', cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
-  if (days <= 3) return { label: `${days} jours`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
-  return { label: `${days} jours`, cls: 'bg-muted text-muted-foreground border-border', dotCls: 'bg-blue-400' };
-};
-
 const UpcomingDeadlinesWidget = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
   const today = format(new Date(), 'yyyy-MM-dd');
   const inSevenDays = format(addDays(new Date(), 7), 'yyyy-MM-dd');
+
+  const getUrgencyInfo = (dateStr: string): UrgencyInfo => {
+    const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
+    if (days === 0) return { label: t('اليوم', "Aujourd'hui"), cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
+    if (days === 1) return { label: t('غداً', 'Demain'), cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
+    if (days <= 3) return { label: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
+    return { label: lang === 'ar' ? `${days} يوم` : `${days} jours`, cls: 'bg-muted text-muted-foreground border-border', dotCls: 'bg-blue-400' };
+  };
 
   const { data: deadlines = [], isLoading } = useQuery<DeadlineRow[]>({
     queryKey: ['upcoming_deadlines_widget', user?.id],
@@ -64,7 +66,7 @@ const UpcomingDeadlinesWidget = () => {
           )}>
             <Shield className={cn('h-3 w-3', criticalCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-red-500 dark:text-red-400')} />
           </div>
-          Prochaines échéances légales
+          {t('الآجال القانونية القادمة', 'Prochaines échéances légales')}
           {deadlines.length > 0 && (
             <Badge variant={criticalCount > 0 ? 'destructive' : 'secondary'} className="h-4 px-1.5 text-[10px]">
               {deadlines.length}
@@ -77,7 +79,7 @@ const UpcomingDeadlinesWidget = () => {
           className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground"
           onClick={() => navigate('/dashboard/legal-deadlines')}
         >
-          Tout <ChevronRight className="h-3 w-3" />
+          {t('الكل', 'Tout')} <ChevronRight className="h-3 w-3" />
         </Button>
       </CardHeader>
       <CardContent className="px-5 pb-4">
@@ -90,7 +92,7 @@ const UpcomingDeadlinesWidget = () => {
             <div className="h-10 w-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 flex items-center justify-center">
               <Shield className="h-5 w-5 text-emerald-500" />
             </div>
-            <p className="text-sm text-muted-foreground">Aucune échéance dans les 7 prochains jours</p>
+            <p className="text-sm text-muted-foreground">{t('لا توجد آجال في الأيام السبعة القادمة', 'Aucune échéance dans les 7 prochains jours')}</p>
           </div>
         ) : (
           <div className="space-y-1.5">

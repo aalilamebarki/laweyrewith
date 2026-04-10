@@ -37,9 +37,9 @@ class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: s
     if (this.state.error) {
       return (
         <div className="p-6 rounded-lg border border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800 text-center space-y-3">
-          <p className="font-bold text-red-700 dark:text-red-400">Erreur lors du chargement de la page de facturation</p>
+          <p className="font-bold text-red-700 dark:text-red-400">خطأ أثناء تحميل صفحة الفوترة</p>
           <p className="text-xs text-red-600 dark:text-red-300 font-mono break-all" dir="ltr">{this.state.error}</p>
-          <button onClick={() => this.setState({ error: null })} className="text-xs text-red-700 dark:text-red-400 underline">Réessayer</button>
+          <button onClick={() => this.setState({ error: null })} className="text-xs text-red-700 dark:text-red-400 underline">إعادة المحاولة</button>
         </div>
       );
     }

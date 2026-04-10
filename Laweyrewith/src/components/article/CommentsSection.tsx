@@ -107,18 +107,18 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
         parent_id: parentId,
         content: content.trim(),
       });
-      toast.success('Votre commentaire a été ajouté');
+      toast.success('تمت إضافة تعليقك');
       if (parentId) { setReplyContent(''); setReplyTo(null); }
       else setNewComment('');
       fetchComments();
     } catch {
-      toast.error("Une erreur s'est produite lors de l'ajout du commentaire");
+      toast.error('حدث خطأ أثناء إضافة التعليق');
     }
     setSubmitting(false);
   };
 
   const handleReaction = async (commentId: string, userReacted: boolean) => {
-    if (!userId) { toast.info('Connectez-vous pour réagir'); return; }
+    if (!userId) { toast.info('سجّل دخولك للتفاعل'); return; }
     if (userReacted) {
       await apiDelete(`/api/crud/comment-reactions?comment_id=${commentId}`);
     } else {
@@ -132,7 +132,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
   const handleDelete = async (commentId: string) => {
     try {
       await apiDelete(`/api/crud/comments/${commentId}`);
-      toast.success('Commentaire supprimé');
+      toast.success('تم حذف التعليق');
       fetchComments();
     } catch { /* ignore */ }
   };
@@ -140,13 +140,13 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
   const timeAgo = (dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "À l'instant";
-    if (mins < 60) return `Il y a ${mins} minute(s)`;
+    if (mins < 1) return 'الآن';
+    if (mins < 60) return `منذ ${mins} دقيقة`;
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `Il y a ${hours} heure(s)`;
+    if (hours < 24) return `منذ ${hours} ساعة`;
     const days = Math.floor(hours / 24);
-    if (days < 30) return `Il y a ${days} jour(s)`;
-    return new Date(dateStr).toLocaleDateString('fr-FR');
+    if (days < 30) return `منذ ${days} يوم`;
+    return new Date(dateStr).toLocaleDateString('ar-MA');
   };
 
   const displayedComments = showAllComments ? comments : comments.slice(0, 5);
@@ -166,10 +166,10 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-semibold text-foreground">
-                {comment.profile?.full_name || 'Utilisateur'}
+                {comment.profile?.full_name || 'مستخدم'}
               </span>
               {comment.user_id === userId && (
-                <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-legal-emerald/30 text-legal-emerald rounded-full">Vous</Badge>
+                <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-legal-emerald/30 text-legal-emerald rounded-full">أنت</Badge>
               )}
               <span className="text-[10px] text-muted-foreground">{timeAgo(comment.created_at)}</span>
             </div>
@@ -194,7 +194,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
                   onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
                   className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
                 >
-                  <Reply className="h-3 w-3" /> Répondre
+                  <Reply className="h-3 w-3" /> رد
                 </button>
               )}
 
@@ -220,7 +220,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
                     <textarea
                       value={replyContent}
                       onChange={e => setReplyContent(e.target.value)}
-                      placeholder="Écrivez votre réponse..."
+                      placeholder="اكتب ردك..."
                       className="flex-1 min-h-[60px] rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
                     />
                     <Button
@@ -257,10 +257,10 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
         </div>
         <div>
           <h2 className="text-lg font-bold text-foreground font-legal">
-            Commentaires et discussion
+            التعليقات والنقاش
           </h2>
           <p className="text-xs text-muted-foreground">
-            {comments.length > 0 ? `${comments.length} commentaire(s)` : 'Soyez le premier à commenter'}
+            {comments.length > 0 ? `${comments.length} تعليق` : 'كن أول من يعلّق'}
           </p>
         </div>
       </div>
@@ -274,17 +274,17 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
           <textarea
             value={newComment}
             onChange={e => setNewComment(e.target.value)}
-            placeholder="Partagez votre avis ou votre question juridique..."
+            placeholder="شاركنا رأيك أو سؤالك القانوني..."
             className="w-full min-h-[90px] rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
           />
           <div className="flex items-center justify-between mt-3">
-            <p className="text-[10px] text-muted-foreground">Les commentaires sont soumis à modération</p>
+            <p className="text-[10px] text-muted-foreground">التعليقات خاضعة للمراجعة</p>
             <Button
               onClick={() => handleSubmit(null)}
               disabled={submitting || !newComment.trim()}
               className="gap-1.5 rounded-xl bg-legal-navy hover:bg-legal-navy/90 text-white text-xs h-9 px-4"
             >
-              <Send className="h-3.5 w-3.5" /> Publier
+              <Send className="h-3.5 w-3.5" /> نشر
             </Button>
           </div>
         </motion.div>
@@ -295,11 +295,11 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
           className="mb-8 rounded-2xl border border-border/40 bg-muted/20 p-5 sm:p-6 text-center"
         >
           <LogIn className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm text-foreground font-medium mb-1">Connectez-vous pour participer à la discussion</p>
-          <p className="text-xs text-muted-foreground mb-4">Partagez votre avis et posez vos questions juridiques</p>
+          <p className="text-sm text-foreground font-medium mb-1">سجّل دخولك للمشاركة في النقاش</p>
+          <p className="text-xs text-muted-foreground mb-4">شارك برأيك وطرح أسئلتك القانونية</p>
           <Link to="/auth">
             <Button className="gap-2 rounded-xl bg-legal-navy hover:bg-legal-navy/90 text-white text-xs">
-              <LogIn className="h-3.5 w-3.5" /> Se connecter
+              <LogIn className="h-3.5 w-3.5" /> تسجيل الدخول
             </Button>
           </Link>
         </motion.div>
@@ -321,7 +321,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
       ) : comments.length === 0 ? (
         <div className="text-center py-10 text-muted-foreground">
           <MessageCircle className="h-10 w-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">Aucun commentaire pour le moment — soyez le premier à participer</p>
+          <p className="text-sm">لا توجد تعليقات بعد — كن أول من يشارك</p>
         </div>
       ) : (
         <div className="divide-y divide-border/20">
@@ -341,7 +341,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
             onClick={() => setShowAllComments(true)}
             className="gap-1.5 rounded-xl text-xs"
           >
-            <ChevronDown className="h-3 w-3" /> Voir tous les commentaires ({comments.length})
+            <ChevronDown className="h-3 w-3" /> عرض جميع التعليقات ({comments.length})
           </Button>
         </div>
       )}

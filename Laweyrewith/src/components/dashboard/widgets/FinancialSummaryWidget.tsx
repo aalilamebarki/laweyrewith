@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { AlertCircle, ChevronRight, Wallet, TrendingUp, Receipt } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface InvoiceRow { amount: string; status: string; created_at: string }
 
@@ -22,6 +23,7 @@ const formatAmount = (amount: number) =>
 const FinancialSummaryWidget = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
 
   const { data, isLoading } = useQuery<FinancialData | null>({
     queryKey: ['financial_summary_widget', user?.id],
@@ -48,6 +50,11 @@ const FinancialSummaryWidget = () => {
     staleTime: 3 * 60 * 1000,
   });
 
+  const pendingLabel = isLoading ? null :
+    lang === 'ar'
+      ? `${data?.pendingCount ?? 0} إيصال`
+      : `${data?.pendingCount ?? 0} reçu(s)`;
+
   const cards: Array<{
     icon: React.ComponentType<{ className?: string }>;
     label: string;
@@ -59,7 +66,7 @@ const FinancialSummaryWidget = () => {
   }> = [
     {
       icon: Wallet,
-      label: 'Revenus du mois',
+      label: t('إيرادات الشهر', 'Revenus du mois'),
       value: isLoading ? null : `${formatAmount(data?.monthlyRevenue ?? 0)} MAD`,
       iconCls: 'text-green-600 dark:text-green-400',
       bgCls: 'bg-green-50 dark:bg-green-950/50',
@@ -68,7 +75,7 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: AlertCircle,
-      label: 'Non encaissé',
+      label: t('غير محصّل', 'Non encaissé'),
       value: isLoading ? null : `${formatAmount(data?.unpaidAmount ?? 0)} MAD`,
       iconCls: (data?.unpaidAmount ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
       bgCls: (data?.unpaidAmount ?? 0) > 0 ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-muted/30',
@@ -77,8 +84,8 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: TrendingUp,
-      label: 'Factures en attente',
-      value: isLoading ? null : `${data?.pendingCount ?? 0} facture(s)`,
+      label: t('إيصالات قيد الانتظار', 'Factures en attente'),
+      value: pendingLabel,
       iconCls: (data?.pendingCount ?? 0) > 0 ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground',
       bgCls: (data?.pendingCount ?? 0) > 0 ? 'bg-red-50 dark:bg-red-950/50' : 'bg-muted/30',
       borderCls: (data?.pendingCount ?? 0) > 0 ? 'border-red-100 dark:border-red-900/50' : 'border-border',
@@ -93,7 +100,7 @@ const FinancialSummaryWidget = () => {
           <div className="h-5 w-5 rounded-md bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
             <Receipt className="h-3 w-3 text-green-600 dark:text-green-400" />
           </div>
-          Résumé financier
+          {t('الملخص المالي', 'Résumé financier')}
         </CardTitle>
         <Button
           variant="ghost"
@@ -101,7 +108,7 @@ const FinancialSummaryWidget = () => {
           className="text-xs text-muted-foreground h-7 px-2 gap-1 hover:text-foreground"
           onClick={() => navigate('/dashboard/billing')}
         >
-          Voir les détails <ChevronRight className="h-3 w-3" />
+          {t('عرض التفاصيل', 'Voir les détails')} <ChevronRight className="h-3 w-3" />
         </Button>
       </CardHeader>
       <CardContent className="px-5 pb-4">
