@@ -8,7 +8,7 @@
 import express from "express";
 import crypto from "crypto";
 import { createRequire } from "module";
-import { dbSelectOne } from "../lib/neonDb.js";
+import { dbSelectOne, dbSelect, dbInsert, dbQuery } from "../lib/neonDb.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -103,11 +103,9 @@ function computeSecuritySealServer(caseNumber: string, internalRef: string, date
 }
 
 function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: string): string {
-  const ACCENT = "1a3a5c";
-  const WHITE  = "FFFFFF";
-  const BORDER = "d4dce8";
-  const BG     = "f8f9fb";
-  const MUTED  = "8496aa";
+  const BLK  = "000000";
+  const GRAY = "666666";
+  const LTGRAY = "999999";
 
   const noBdr = `<w:top w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:bottom w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:left w:val="none" w:sz="0" w:space="0" w:color="auto"/><w:right w:val="none" w:sz="0" w:space="0" w:color="auto"/>`;
 
@@ -116,14 +114,14 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
     return `<w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${qrSizeEmu}" cy="${qrSizeEmu}"/><wp:docPr id="${docPrId}" name="QR${docPrId}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="qr-seal.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${qrRelId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${qrSizeEmu}" cy="${qrSizeEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>`;
   }
 
-  function qrCell(label: string, docPrId: number, bgColor: string): string {
+  function qrCell(label: string, docPrId: number): string {
     return `<w:tc>
-        <w:tcPr><w:tcW w:w="900" w:type="pct"/><w:shd w:val="clear" w:color="auto" w:fill="${bgColor}"/><w:vAlign w:val="center"/></w:tcPr>
+        <w:tcPr><w:tcW w:w="900" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="0"/></w:pPr>
           <w:r>${qrDrawing(docPrId)}</w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:b/><w:bCs/><w:color w:val="${MUTED}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>${escXml(label)}</w:t></w:r>
+          <w:r><w:rPr><w:rtl/><w:b/><w:bCs/><w:color w:val="${GRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>${escXml(label)}</w:t></w:r>
         </w:p>
       </w:tc>`;
   }
@@ -139,42 +137,42 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
       <w:tblW w:w="5000" w:type="pct"/>
       <w:jc w:val="center"/>
       <w:tblBorders>
-        <w:top w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:left w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:right w:val="single" w:sz="8" w:space="0" w:color="${ACCENT}"/>
-        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
-        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${BORDER}"/>
+        <w:top w:val="single" w:sz="8" w:space="0" w:color="${BLK}"/>
+        <w:left w:val="single" w:sz="8" w:space="0" w:color="${BLK}"/>
+        <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${BLK}"/>
+        <w:right w:val="single" w:sz="8" w:space="0" w:color="${BLK}"/>
+        <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${BLK}"/>
+        <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${BLK}"/>
       </w:tblBorders>
     </w:tblPr>
     <w:tblGrid><w:gridCol w:w="1800"/><w:gridCol w:w="6000"/><w:gridCol w:w="1800"/></w:tblGrid>
     <w:tr>
       <w:trPr><w:trHeight w:val="280"/></w:trPr>
       <w:tc>
-        <w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:gridSpan w:val="3"/><w:shd w:val="clear" w:color="auto" w:fill="${ACCENT}"/><w:vAlign w:val="center"/><w:tcBorders>${noBdr}</w:tcBorders></w:tcPr>
+        <w:tcPr><w:tcW w:w="5000" w:type="pct"/><w:gridSpan w:val="3"/><w:vAlign w:val="center"/><w:tcBorders>${noBdr}<w:bottom w:val="single" w:sz="6" w:space="0" w:color="${BLK}"/></w:tcBorders></w:tcPr>
         <w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:before="0" w:after="0"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${WHITE}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني</w:t></w:r>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${BLK}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr><w:t xml:space="preserve">شريط التحقق الأمني</w:t></w:r>
         </w:p>
       </w:tc>
     </w:tr>
     <w:tr>
-      ${qrCell("رمز التوثيق", 91, BG)}
+      ${qrCell("رمز التوثيق", 91)}
       <w:tc>
         <w:tcPr><w:tcW w:w="3200" w:type="pct"/><w:vAlign w:val="center"/></w:tcPr>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="10"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${MUTED}"/><w:sz w:val="13"/><w:szCs w:val="13"/></w:rPr><w:t>ختم التحقق الرقمي</w:t></w:r>
+          <w:r><w:rPr><w:b/><w:bCs/><w:rtl/><w:color w:val="${GRAY}"/><w:sz w:val="13"/><w:szCs w:val="13"/></w:rPr><w:t>ختم التحقق الرقمي</w:t></w:r>
         </w:p>
         <w:p><w:pPr><w:bidi w:val="0"/><w:jc w:val="center"/><w:spacing w:before="0" w:after="10"/></w:pPr>
-          <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${ACCENT}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
+          <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="10"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="b0bcc8"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>وثيقة صادرة إلكترونياً</w:t></w:r>
+          <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>وثيقة صادرة إلكترونياً</w:t></w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="${MUTED}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>محاماة ذكية</w:t></w:r>
+          <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>محاماة ذكية</w:t></w:r>
         </w:p>
       </w:tc>
-      ${qrCell("رابط التحقق", 92, BG)}
+      ${qrCell("رابط التحقق", 92)}
     </w:tr>
   </w:tbl>
 </w:ftr>`;
@@ -1761,6 +1759,22 @@ router.post("/generate", async (req, res) => {
     const safeClient = (finalPrefill.clientName  || "").replace(/[/\\:*?"<>|]/g, "-");
     const filename   = `${meta.label} — ${safeClient} — ${safeNum}.docx`;
 
+    const seal = computeSecuritySealServer(
+      finalPrefill.caseNumber || "",
+      finalPrefill.internalRef || finalPrefill.caseNumber || "",
+      finalPrefill.date || ""
+    );
+    const opNames = (finalPrefill.opponents ?? []).map((o: any) => o.name).filter(Boolean).join(", ");
+    try {
+      await upsertRequestSeal(
+        userId, caseId, finalPrefill.caseNumber || "",
+        requestType, meta.label,
+        finalPrefill.clientName || "", opNames, seal, "docx"
+      );
+    } catch (sealDbErr: any) {
+      console.warn("[request_seals] save skipped:", sealDbErr.message);
+    }
+
     return res.json({
       base64: buffer.toString("base64"),
       filename,
@@ -1769,6 +1783,141 @@ router.post("/generate", async (req, res) => {
   } catch (err: any) {
     console.error("[requests/generate]", err.message);
     return res.status(500).json({ error: "فشل توليد الملف", detail: err.message });
+  }
+});
+
+// ── إنشاء جدول الأختام الأمنية ─────────────────────────────────────────────
+
+async function ensureRequestSealsTable(): Promise<void> {
+  try {
+    await dbQuery(`
+      CREATE TABLE IF NOT EXISTS request_seals (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL,
+        case_id UUID NOT NULL,
+        case_number TEXT NOT NULL,
+        request_type TEXT NOT NULL,
+        request_label TEXT NOT NULL,
+        client_name TEXT,
+        opponents TEXT,
+        seal_code TEXT NOT NULL,
+        format TEXT NOT NULL DEFAULT 'docx',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE(user_id, case_id, request_type, client_name, opponents, format)
+      )
+    `);
+  } catch (e: any) {
+    if (!e.message?.includes("already exists")) {
+      console.error("[request_seals] table creation error:", e.message);
+    }
+  }
+}
+ensureRequestSealsTable();
+
+async function upsertRequestSeal(
+  userId: string,
+  caseId: string,
+  caseNumber: string,
+  requestType: string,
+  requestLabel: string,
+  clientName: string,
+  opponents: string,
+  sealCode: string,
+  format: string
+): Promise<{ seal: string; isNew: boolean }> {
+  const existing = await dbSelectOne<any>(
+    `SELECT seal_code FROM request_seals
+     WHERE user_id = $1 AND case_id = $2 AND request_type = $3
+       AND client_name = $4 AND opponents = $5 AND format = $6`,
+    [userId, caseId, requestType, clientName, opponents, format]
+  );
+  if (existing) {
+    return { seal: existing.seal_code, isNew: false };
+  }
+  await dbQuery(
+    `INSERT INTO request_seals (user_id, case_id, case_number, request_type, request_label, client_name, opponents, seal_code, format)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (user_id, case_id, request_type, client_name, opponents, format) DO NOTHING`,
+    [userId, caseId, caseNumber, requestType, requestLabel, clientName, opponents, sealCode, format]
+  );
+  return { seal: sealCode, isNew: true };
+}
+
+// ── GET /api/requests/seals — قائمة الأختام الأمنية ──────────────────────────
+
+router.get("/seals", async (req, res) => {
+  const userId = (req as any).user!.userId;
+  try {
+    const rows = await dbSelect<any>(
+      `SELECT rs.id, rs.case_number, rs.request_type, rs.request_label,
+              rs.client_name, rs.opponents, rs.seal_code, rs.format, rs.created_at
+       FROM request_seals rs
+       WHERE rs.user_id = $1
+       ORDER BY rs.created_at DESC`,
+      [userId]
+    );
+    return res.json({ seals: rows });
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/requests/seals/verify/:sealCode — التحقق من ختم ────────────────
+
+router.get("/seals/verify/:sealCode", async (req, res) => {
+  const sealCode = req.params.sealCode;
+  try {
+    const row = await dbSelectOne<any>(
+      `SELECT rs.id, rs.case_number, rs.request_type, rs.request_label,
+              rs.client_name, rs.opponents, rs.seal_code, rs.format, rs.created_at
+       FROM request_seals rs
+       WHERE rs.seal_code = $1`,
+      [sealCode]
+    );
+    if (row) {
+      return res.json({ verified: true, seal: row });
+    } else {
+      return res.json({ verified: false });
+    }
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/requests/seals/export — تصدير Excel ────────────────────────────
+
+router.get("/seals/export", async (req, res) => {
+  const userId = (req as any).user!.userId;
+  try {
+    const rows = await dbSelect<any>(
+      `SELECT rs.case_number, rs.request_type, rs.request_label,
+              rs.client_name, rs.opponents, rs.seal_code, rs.format, rs.created_at
+       FROM request_seals rs
+       WHERE rs.user_id = $1
+       ORDER BY rs.created_at DESC`,
+      [userId]
+    );
+
+    const BOM = "\uFEFF";
+    const headers = ["رقم الملف", "نوع الطلب", "اسم الطلب", "الموكل", "الخصوم", "ختم الأمان", "الصيغة", "تاريخ الإنشاء"];
+    const csvRows = rows.map((r: any) => [
+      r.case_number,
+      r.request_type,
+      r.request_label,
+      r.client_name || "",
+      r.opponents || "",
+      r.seal_code,
+      r.format,
+      new Date(r.created_at).toLocaleString("ar-MA", { timeZone: "Africa/Casablanca" }),
+    ].map((v: string) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+
+    const csv = BOM + [headers.join(","), ...csvRows].join("\r\n");
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="request-seals.csv"');
+    return res.send(csv);
+  } catch (err: any) {
+    return res.status(500).json({ error: err.message });
   }
 });
 
