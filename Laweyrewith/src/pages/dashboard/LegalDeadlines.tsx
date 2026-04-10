@@ -67,6 +67,8 @@ const LegalDeadlines = () => {
     opposition: { label: t('تعرض', 'Opposition'), days: 10, description: t('10 أيام من تاريخ التبليغ', '10 jours à compter de la notification') },
     retrial: { label: t('إعادة النظر', 'Révision'), days: 30, description: t('30 يوماً من تاريخ العلم', '30 jours à compter de la prise de connaissance') },
     third_party_opposition: { label: t('تعرض الغير الخارج عن الخصومة', 'Tierce opposition'), days: 15, description: t('15 يوماً', '15 jours') },
+    notice: { label: t('إنذار', 'Mise en demeure'), days: 15, description: t('15 يوماً من تاريخ التوصل بالإنذار', '15 jours à compter de la réception de la mise en demeure') },
+    conciliation: { label: t('صلح', 'Conciliation'), days: 30, description: t('30 يوماً من تاريخ إرسال رسالة الصلح', '30 jours à compter de l\'envoi de la lettre de conciliation') },
   };
 
   const { data: deadlines = [], isLoading } = useQuery({

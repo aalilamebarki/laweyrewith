@@ -1,5 +1,22 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
+import { resolveOfficeId } from "../lib/resolveOffice.js";
+import { dispatchNotification } from "../lib/notificationDispatcher.js";
+
+const PRE_LITIGATION_PATTERNS: { pattern: RegExp; deadlineType: string; days: number; followUpMessage: string }[] = [
+  {
+    pattern: /إنذار|انذار|indhar|mise.en.demeure/i,
+    deadlineType: "notice",
+    days: 15,
+    followUpMessage: "انتهى أجل الإنذار — يجب تقديم المقال الافتتاحي أو اتخاذ الإجراء المناسب",
+  },
+  {
+    pattern: /صلح|تسوية.*ودية|مصالحة|concili|risalat.solh/i,
+    deadlineType: "conciliation",
+    days: 30,
+    followUpMessage: "انتهى أجل مسطرة الصلح — يجب رفع الدعوى أو اتخاذ الإجراء المناسب",
+  },
+];
 
 const router = Router();
 
@@ -44,12 +61,75 @@ router.post("/generated-documents", async (req, res) => {
       data.metadata = JSON.stringify(data.metadata);
     }
     const row = await dbInsert("generated_documents", data);
+
+    if (data.case_id && data.doc_type) {
+      try {
+        await createPreLitigationDeadline(userId, data.case_id, data.doc_type, row.id);
+      } catch (dlErr: any) {
+        console.error("[auto-deadline] Non-blocking error:", dlErr.message);
+      }
+    }
+
     res.json({ data: row });
   } catch (err: any) {
     console.error("[crud/generated-documents POST]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
+
+async function createPreLitigationDeadline(
+  userId: string,
+  caseId: string,
+  docType: string,
+  documentId: string
+) {
+  const normalizedType = docType.replace(/[\u064B-\u065F\u0670]/g, "");
+  const match = PRE_LITIGATION_PATTERNS.find(p => p.pattern.test(normalizedType));
+  if (!match) return;
+
+  const officeId = await resolveOfficeId(userId);
+  if (!officeId) return;
+
+  const caseRow = await dbSelectOne(
+    `SELECT id, title, case_number FROM cases WHERE id = $1 AND office_id = $2 LIMIT 1`,
+    [caseId, officeId]
+  );
+  if (!caseRow) return;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const deadlineDate = new Date();
+  deadlineDate.setDate(deadlineDate.getDate() + match.days);
+  const deadlineDateStr = deadlineDate.toISOString().slice(0, 10);
+
+  const inserted = await dbQuery(
+    `INSERT INTO legal_deadlines (case_id, deadline_type, notification_date, deadline_date, days_total, status, notes, created_by, office_id)
+     SELECT $1, $2, $3, $4, $5, 'active', $6, $7, $8
+     WHERE NOT EXISTS (
+       SELECT 1 FROM legal_deadlines
+       WHERE case_id = $1 AND deadline_type = $2 AND status = 'active' AND office_id = $8
+     )
+     RETURNING id`,
+    [caseId, match.deadlineType, today, deadlineDateStr, match.days,
+     `${match.followUpMessage} (مستند: ${documentId})`, userId, officeId]
+  );
+
+  if (!inserted.rows || inserted.rows.length === 0) return;
+
+  const caseLabel = caseRow.title || caseRow.case_number || caseId;
+  const typeLabel = match.deadlineType === "notice" ? "الإنذار" : "الصلح";
+
+  await dispatchNotification({
+    userId,
+    caseId,
+    message: `تم إنشاء أجل ${typeLabel} تلقائياً للملف "${caseLabel}" — ${match.days} يوم`,
+    type: "case_status_update",
+    pushTitle: `📋 أجل ${typeLabel} — ${match.days} يوم`,
+    pushUrl: `/dashboard/legal-deadlines`,
+    pushTag: `auto-deadline-${match.deadlineType}-${caseId}`,
+  });
+
+  console.log(`[auto-deadline] Created ${match.deadlineType} deadline for case ${caseId}, ${match.days} days`);
+}
 
 router.put("/generated-documents/:id", async (req, res) => {
   try {

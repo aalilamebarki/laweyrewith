@@ -158,6 +158,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
   - Court analytics: pie chart by type, top courts bar chart, monthly trend, financial table
   - Dashboard court-type distribution cards and case-type badges
   - Key packages: leaflet@1.9.4, react-leaflet@4.2.1, react-leaflet-cluster
+- Pre-litigation auto-deadlines: when an إنذار or صلح document is created, the system auto-creates a legal deadline (15 days for notices, 30 days for conciliation) with notifications
 - Knowledge base of Moroccan laws and rulings
 
 ## Scraper API Endpoints

@@ -146,6 +146,8 @@ router.post("/deadlines", async (req, res) => {
       opposition: 10,
       retrial: 30,
       third_party_opposition: 15,
+      notice: 15,
+      conciliation: 30,
     };
 
     const days = deadlineDays[deadline_type] || 30;

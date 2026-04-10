@@ -146,6 +146,8 @@ function deadlineLabel(type: string): string {
     opposition: "التعرض",
     retrial: "إعادة المحاكمة",
     third_party_opposition: "تعرض الغير الخارج عن الخصومة",
+    notice: "الإنذار",
+    conciliation: "الصلح",
   };
   return labels[type] || type;
 }
