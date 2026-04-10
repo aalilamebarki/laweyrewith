@@ -202,7 +202,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
   return (
     <div className="flex flex-col h-full bg-background">
       <div className="h-14 px-4 flex items-center justify-between border-b border-border/30 shrink-0">
-        <Link to="/dashboard" className="flex items-center gap-2.5 min-w-0" dir="ltr" onClick={() => { clearLastRoute(); onNavigate?.(); }}>
+        <Link to="/dashboard" className="flex items-center gap-2.5 min-w-0" onClick={() => { clearLastRoute(); onNavigate?.(); }}>
           <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
             <Scale className="h-4 w-4 text-primary-foreground" />
           </div>
@@ -307,7 +307,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           </SheetContent>
         </Sheet>
 
-        <Link to="/dashboard" className="flex items-center gap-2 shrink-0" dir="ltr" onClick={() => clearLastRoute()}>
+        <Link to="/dashboard" className="flex items-center gap-2 shrink-0" onClick={() => clearLastRoute()}>
           <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center">
             <Scale className="h-3.5 w-3.5 text-primary-foreground" />
           </div>

@@ -45,7 +45,7 @@ const Navbar = () => {
         : 'bg-transparent'
     }`}>
       <div className="container mx-auto px-4 flex items-center justify-between h-16 md:h-20">
-        <SmartLink to="/" dir="ltr" className="order-2 md:order-1 flex items-center gap-2.5">
+        <SmartLink to="/" className="order-2 md:order-1 flex items-center gap-2.5">
           <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>

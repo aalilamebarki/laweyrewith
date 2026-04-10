@@ -319,10 +319,12 @@ warp-cli connect
 - `index.html` MUST have `lang="ar" dir="rtl"` as the default (Arabic is the default language). The LanguageContext updates these dynamically, but the HTML default ensures correct initial render on mobile.
 
 ### Logo Direction Rule (IMPORTANT)
-- All logo links/containers (`<Link>` or `<div>` containing Scale icon + text) MUST have `dir="ltr"` attribute
-- This keeps the visual order: `[⚖️ Scale icon] [نِبراس text]` (icon LEFT of text) regardless of page RTL direction
-- Applies to: `Navbar.tsx`, `Footer.tsx`, `DashboardSidebar.tsx` (both desktop and mobile), `CourtSubpageLayout.tsx`, and any other component with the logo
-- Without `dir="ltr"` on the logo, RTL flex would put the icon on the RIGHT of text, which looks "inverted" to users
+- Logo links/containers (`<Link>` or `<div>` containing Scale icon + text) must NOT have a forced `dir` attribute
+- The natural RTL/LTR behavior is the CORRECT behavior:
+  - **Arabic (RTL):** icon (first DOM child) appears on the RIGHT of text ✓
+  - **French (LTR):** icon (first DOM child) appears on the LEFT of text ✓
+- DOM order is always: `[Scale icon div]` then `[span text]` — let flex + page direction handle visual placement
+- Do NOT add `dir="ltr"` to logo elements (this was reverted — it forced icon always on left which is wrong for Arabic)
 
 ### Direction Rules (RTL/LTR)
 | Context | Arabic (ar) | French (fr) |

@@ -31,7 +31,7 @@ export default function CourtSubpageLayout({ children, breadcrumbs = [], activeS
     <div className="min-h-screen bg-background" dir="ltr">
       <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
         <div className="container mx-auto px-4 flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2.5" dir="ltr">
+          <Link to="/" className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
               <Scale className="h-4 w-4 text-primary-foreground" />
             </div>
