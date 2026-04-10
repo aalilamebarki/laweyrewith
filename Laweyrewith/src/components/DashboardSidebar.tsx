@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 import PushNotificationPrompt from './PushNotificationPrompt';
 import { Link, useLocation, Location } from 'react-router-dom';
 import { useAuth, AppRole } from '@/hooks/useAuth';
@@ -196,6 +197,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           <span className="text-sm font-bold text-foreground">محاماة ذكية</span>
         </Link>
         <div className="flex items-center gap-0.5">
+          <ThemeToggle />
           <LanguageSwitcher />
           <NotificationBell />
         </div>
@@ -311,6 +313,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
         </Sheet>
 
         <div className="flex items-center gap-0.5">
+          <ThemeToggle />
           {syncIndicator}
           <NotificationBell />
         </div>
