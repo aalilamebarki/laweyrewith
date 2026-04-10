@@ -1,16 +1,18 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator,
-  Alert,
+  KeyboardAvoidingView, Platform, ActivityIndicator,
+  Alert, Modal, Dimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { login } from "@/lib/api";
+import { login, getServerUrl, setServerUrl as saveServerUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+
+const { height: SCREEN_H } = Dimensions.get("window");
 
 export default function LoginScreen() {
   const c = useColors();
@@ -22,9 +24,21 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showServerModal, setShowServerModal] = useState(false);
+  const [tempUrl, setTempUrl] = useState("");
+
+  useEffect(() => {
+    getServerUrl().then((url) => {
+      if (url) setServerUrl(url);
+    });
+  }, []);
 
   const handleLogin = async () => {
-    if (!serverUrl.trim() || !email.trim() || !password.trim()) {
+    if (!serverUrl.trim()) {
+      setShowServerModal(true);
+      return;
+    }
+    if (!email.trim() || !password.trim()) {
       Alert.alert("تنبيه", "يرجى ملء جميع الحقول");
       return;
     }
@@ -46,71 +60,83 @@ export default function LoginScreen() {
     }
   };
 
+  const openServerModal = () => {
+    setTempUrl(serverUrl);
+    setShowServerModal(true);
+  };
+
+  const saveServer = async () => {
+    const clean = tempUrl.trim().replace(/\/+$/, "");
+    setServerUrl(clean);
+    if (clean) await saveServerUrl(clean);
+    setShowServerModal(false);
+  };
+
+  const serverDisplay = serverUrl
+    ? serverUrl.replace(/^https?:\/\//, "")
+    : "اضغط لإعداد الاتصال";
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: c.background }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 32 }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Hero */}
+      <View style={[styles.container, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+
         <View style={styles.hero}>
-          <View style={[styles.heroBg, { backgroundColor: c.primary + "10" }]} />
-          <View style={[styles.heroBgSmall, { backgroundColor: c.primary + "08" }]} />
           <View style={[styles.logoCircle, { backgroundColor: c.primary }]}>
-            <Ionicons name="briefcase" size={38} color="#fff" />
+            <Ionicons name="briefcase" size={30} color={c.textInverse} />
           </View>
-          <Text style={[styles.appName, { color: c.textPrimary }]}>نِـبـراس - الخبير القانوني</Text>
-          <View style={[styles.subtitleWrap, { backgroundColor: c.primary + "18", borderColor: c.primary + "30" }]}>
-            <Ionicons name="phone-portrait-outline" size={12} color={c.primary} />
-            <Text style={[styles.subtitle, { color: c.primary }]}>الماسح القانوني المحمول</Text>
+          <View style={styles.titleWrap}>
+            <Text style={[styles.appName, { color: c.textPrimary }]}>نِـبـراس</Text>
+            <Text style={[styles.appSub, { color: c.textSecondary }]}>الخبير القانوني</Text>
           </View>
         </View>
 
-        {/* Form Card */}
+        <TouchableOpacity
+          style={[styles.serverBar, { backgroundColor: c.surface, borderColor: serverUrl ? c.success + "40" : c.warning + "40" }]}
+          onPress={openServerModal}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="settings-outline" size={16} color={serverUrl ? c.success : c.warning} />
+          <Text style={[styles.serverText, { color: serverUrl ? c.textSecondary : c.warning }]} numberOfLines={1}>
+            {serverDisplay}
+          </Text>
+          <View style={[styles.statusDot, { backgroundColor: serverUrl ? c.success : c.warning }]} />
+        </TouchableOpacity>
+
         <View style={[styles.form, { backgroundColor: c.surface, borderColor: c.border }]}>
-          <Text style={[styles.formTitle, { color: c.textPrimary }]}>مرحباً بك</Text>
-          <Text style={[styles.formSub, { color: c.textMuted }]}>أدخل بيانات حسابك للمتابعة</Text>
-
-          <View style={styles.divider} />
-
-          <InputField
-            icon="globe-outline"
-            label="عنوان الخادم"
-            value={serverUrl}
-            onChangeText={setServerUrl}
-            placeholder="laweyrewith.growhubtips.com"
-            keyboardType="url"
-            c={c}
-          />
-
-          <InputField
-            icon="mail-outline"
-            label="البريد الإلكتروني"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="lawyer@office.com"
-            keyboardType="email-address"
-            c={c}
-          />
+          <Text style={[styles.formTitle, { color: c.textPrimary }]}>تسجيل الدخول</Text>
 
           <View style={styles.field}>
-            <Text style={[styles.label, { color: c.textSecondary }]}>كلمة المرور</Text>
+            <View style={[styles.inputWrap, { backgroundColor: c.background, borderColor: c.border }]}>
+              <TextInput
+                style={[styles.input, { color: c.textPrimary }]}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="البريد الإلكتروني"
+                placeholderTextColor={c.textMuted}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                textAlign="right"
+              />
+              <Ionicons name="mail-outline" size={17} color={c.textMuted} style={styles.inputIcon} />
+            </View>
+          </View>
+
+          <View style={styles.field}>
             <View style={[styles.inputWrap, { backgroundColor: c.background, borderColor: c.border }]}>
               <TextInput
                 style={[styles.input, { color: c.textPrimary }]}
                 value={password}
                 onChangeText={setPassword}
-                placeholder="••••••••"
+                placeholder="كلمة المرور"
                 placeholderTextColor={c.textMuted}
                 secureTextEntry={!showPass}
                 textAlign="right"
               />
-              <TouchableOpacity onPress={() => setShowPass(v => !v)} style={styles.eyeBtn}>
-                <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={18} color={c.textMuted} />
+              <TouchableOpacity onPress={() => setShowPass(v => !v)} style={styles.inputIcon}>
+                <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={17} color={c.textMuted} />
               </TouchableOpacity>
             </View>
           </View>
@@ -122,144 +148,167 @@ export default function LoginScreen() {
             activeOpacity={0.85}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={c.textInverse} size="small" />
             ) : (
-              <>
-                <Ionicons name="arrow-back" size={20} color="#fff" />
-                <Text style={styles.btnText}>تسجيل الدخول</Text>
-              </>
+              <Text style={[styles.btnText, { color: c.textInverse }]}>دخول</Text>
             )}
           </TouchableOpacity>
         </View>
 
-        <View style={styles.hintWrap}>
-          <Ionicons name="shield-checkmark-outline" size={13} color={c.textMuted} />
-          <Text style={[styles.hint, { color: c.textMuted }]}>
-            استخدم بيانات حسابك في نظام نِـبـراس - الخبير القانوني
-          </Text>
+        <View style={styles.footer}>
+          <Ionicons name="shield-checkmark-outline" size={12} color={c.textMuted} />
+          <Text style={[styles.footerText, { color: c.textMuted }]}>اتصال آمن ومشفر</Text>
         </View>
-      </ScrollView>
+      </View>
+
+      <Modal visible={showServerModal} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity onPress={() => setShowServerModal(false)}>
+                <Ionicons name="close" size={22} color={c.textMuted} />
+              </TouchableOpacity>
+              <Text style={[styles.modalTitle, { color: c.textPrimary }]}>إعداد الخادم</Text>
+              <View style={{ width: 22 }} />
+            </View>
+
+            <Text style={[styles.modalDesc, { color: c.textSecondary }]}>
+              أدخل عنوان خادم نِـبـراس الخاص بمكتبك
+            </Text>
+
+            <View style={[styles.inputWrap, { backgroundColor: c.background, borderColor: c.border }]}>
+              <TextInput
+                style={[styles.input, { color: c.textPrimary }]}
+                value={tempUrl}
+                onChangeText={setTempUrl}
+                placeholder="example.com"
+                placeholderTextColor={c.textMuted}
+                autoCapitalize="none"
+                keyboardType="url"
+                textAlign="left"
+                autoFocus
+              />
+              <Ionicons name="globe-outline" size={17} color={c.textMuted} style={styles.inputIcon} />
+            </View>
+
+            <TouchableOpacity
+              style={[styles.btn, { backgroundColor: c.primary }]}
+              onPress={saveServer}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.btnText, { color: c.textInverse }]}>حفظ</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
-function InputField({ icon, label, value, onChangeText, placeholder, keyboardType, c }: any) {
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: c.textSecondary }]}>{label}</Text>
-      <View style={[styles.inputWrap, { backgroundColor: c.background, borderColor: c.border }]}>
-        <TextInput
-          style={[styles.input, { color: c.textPrimary }]}
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={c.textMuted}
-          autoCapitalize="none"
-          keyboardType={keyboardType}
-          textAlign="right"
-        />
-        <View style={styles.inputIconWrap}>
-          <Ionicons name={icon} size={17} color={c.textMuted} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, paddingHorizontal: 20, alignItems: "center" },
+  container: {
+    flex: 1,
+    paddingHorizontal: 24,
+    justifyContent: "center",
+  },
   hero: {
+    flexDirection: "row-reverse",
     alignItems: "center",
-    marginBottom: 28,
-    gap: 12,
-    paddingVertical: 32,
-    width: "100%",
-    position: "relative",
-  },
-  heroBg: {
-    position: "absolute",
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    top: -40,
-    alignSelf: "center",
-  },
-  heroBgSmall: {
-    position: "absolute",
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    top: 20,
+    gap: 14,
+    marginBottom: 20,
     alignSelf: "center",
   },
   logoCircle: {
-    width: 90,
-    height: 90,
-    borderRadius: 28,
+    width: 56,
+    height: 56,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#3b82f6",
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    elevation: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
   },
-  appName: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  subtitleWrap: {
+  titleWrap: { alignItems: "flex-end" },
+  appName: { fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
+  appSub: { fontSize: 13, fontWeight: "500", marginTop: -2 },
+  serverBar: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  serverText: { flex: 1, fontSize: 13, textAlign: "right" },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  form: {
     borderRadius: 20,
     borderWidth: 1,
-  },
-  subtitle: { fontSize: 12, fontWeight: "600" },
-  form: {
-    width: "100%",
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 22,
+    padding: 20,
     gap: 14,
-    marginBottom: 16,
+    elevation: 4,
     shadowColor: "#000",
     shadowOpacity: 0.15,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
-  formTitle: { fontSize: 20, fontWeight: "800", textAlign: "right" },
-  formSub: { fontSize: 13, textAlign: "right", marginTop: -6 },
-  divider: { height: 1, backgroundColor: "#334155", marginVertical: 4 },
-  field: { gap: 7 },
-  label: { fontSize: 13, fontWeight: "600", textAlign: "right" },
+  formTitle: { fontSize: 18, fontWeight: "800", textAlign: "right" },
+  field: { gap: 6 },
   inputWrap: {
     flexDirection: "row-reverse",
     alignItems: "center",
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 14,
-    height: 50,
+    height: 48,
   },
-  inputIconWrap: { marginLeft: 10 },
-  eyeBtn: { marginLeft: 10, padding: 2 },
+  inputIcon: { marginLeft: 8 },
   input: { flex: 1, fontSize: 15, height: "100%" },
   btn: {
-    flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 14,
-    height: 54,
-    gap: 10,
-    marginTop: 6,
-    shadowColor: "#3b82f6",
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    height: 50,
+    marginTop: 2,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
   btnDisabled: { opacity: 0.65 },
-  btnText: { fontSize: 17, fontWeight: "800", color: "#fff" },
-  hintWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 5 },
-  hint: { fontSize: 12 },
+  btnText: { fontSize: 17, fontWeight: "800" },
+  footer: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    marginTop: 16,
+  },
+  footerText: { fontSize: 11 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 28,
+  },
+  modalContent: {
+    width: "100%",
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 22,
+    gap: 16,
+  },
+  modalHeader: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  modalTitle: { fontSize: 17, fontWeight: "700" },
+  modalDesc: { fontSize: 13, textAlign: "right", lineHeight: 20 },
 });
