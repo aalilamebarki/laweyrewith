@@ -23,6 +23,10 @@ args = "Start application"
 task = "workflow.run"
 args = "Backend Server"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Expo Mobile"
+
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
@@ -46,6 +50,18 @@ outputType = "console"
 task = "shell.exec"
 args = "cd Laweyrewith && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
 
+[[workflows.workflow]]
+name = "Expo Mobile"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd LaweyrewithMobile && npx expo start --tunnel --port 8080"
+waitForPort = 8080
+
 [[ports]]
 localPort = 3001
 externalPort = 3001
@@ -65,6 +81,14 @@ externalPort = 3002
 [[ports]]
 localPort = 5003
 externalPort = 3003
+
+[[ports]]
+localPort = 8081
+externalPort = 8081
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
 
 [deployment]
 deploymentTarget = "vm"
