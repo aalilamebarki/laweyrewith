@@ -47,7 +47,7 @@ const Navbar = () => {
           <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
             <Scale className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="text-lg font-bold text-foreground">نـبـراس - الخبير القانوني</span>
+          <span className="text-lg font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
         </SmartLink>
 
         <div className="hidden md:flex items-center gap-1">

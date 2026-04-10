@@ -83,8 +83,8 @@ export default function CourtJurisdiction() {
         description: 'دليل شامل عن قواعد الاختصاص القضائي في المغرب: الاختصاص النوعي (مدني، تجاري، إداري، جنائي)، الاختصاص المحلي، والاختصاص القيمي.',
         url: PAGE_URL,
         inLanguage: 'ar',
-        author: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
-        publisher: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
+        author: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
+        publisher: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -128,7 +128,7 @@ export default function CourtJurisdiction() {
       ]}
     >
       <Helmet>
-        <title>الاختصاص القضائي في المغرب — النوعي والمحلي والقيمي | نـبـراس - الخبير القانوني</title>
+        <title>الاختصاص القضائي في المغرب — النوعي والمحلي والقيمي | نِـبـراس - الخبير القانوني</title>
         <meta name="description" content="دليل شامل عن قواعد الاختصاص القضائي في المغرب: النوعي (مدني، تجاري، إداري، جنائي)، المحلي (موطن المدعى عليه، مكان العقد، موقع العقار)، والقيمي." />
         <meta name="keywords" content="الاختصاص القضائي المغرب, الاختصاص النوعي, الاختصاص المحلي, الاختصاص القيمي, المحاكم المختصة, قانون المسطرة المدنية, قضايا تجارية, محاكم إدارية" />
         <link rel="canonical" href={PAGE_URL} />

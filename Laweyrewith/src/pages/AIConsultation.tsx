@@ -683,7 +683,7 @@ const AIConsultation = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">نـبـراس - الخبير القانوني</span>
+              <span className="text-sm font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
             </Link>
             {mode === 'chat' ? (
               <Button variant="ghost" size="sm" onClick={resetConsultation} className="gap-1.5 text-xs rounded-lg">

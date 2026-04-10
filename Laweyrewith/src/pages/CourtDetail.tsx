@@ -214,7 +214,7 @@ const CourtDetail = () => {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${court.lat},${court.lng}&travelmode=driving`;
   const wazeUrl = `https://waze.com/ul?ll=${court.lat},${court.lng}&navigate=yes`;
 
-  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات | نـبـراس - الخبير القانوني`;
+  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات | نِـبـراس - الخبير القانوني`;
   const seoDescription = `أين تقع ${court.label}؟ العنوان الكامل: ${court.address}، ${court.city}، المغرب${court.postalCode ? ` (${court.postalCode})` : ''}. ساعات العمل، الخريطة، الاتجاهات بالسيارة. ${court.jurisdiction}. للاستشارة القانونية المجانية، جرّب مستشارنا الذكي.`;
   const seoKeywords = [
     court.label,
@@ -230,7 +230,7 @@ const CourtDetail = () => {
     'القضاء المغربي',
     'استشارة قانونية مجانية المغرب',
     cfg.label,
-    'نـبـراس - الخبير القانوني',
+    'نِـبـراس - الخبير القانوني',
   ].join('، ');
 
   const faqItems = [
@@ -264,7 +264,7 @@ const CourtDetail = () => {
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'نـبـراس - الخبير القانوني — المستشار القانوني الذكي',
+      name: 'نِـبـراس - الخبير القانوني — المستشار القانوني الذكي',
       applicationCategory: 'LegalService',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD', description: 'استشارة أولى مجانية' },
@@ -349,7 +349,7 @@ const CourtDetail = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">نـبـراس - الخبير القانوني</span>
+              <span className="text-sm font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
@@ -975,7 +975,7 @@ const CourtDetail = () => {
                 <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                   <Scale className="h-3.5 w-3.5 text-primary-foreground" />
                 </div>
-                <span className="font-bold text-foreground text-sm">نـبـراس - الخبير القانوني</span>
+                <span className="font-bold text-foreground text-sm">نِـبـراس - الخبير القانوني</span>
               </div>
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
@@ -983,7 +983,7 @@ const CourtDetail = () => {
                 <Link to="/court-map" className="hover:text-foreground transition-colors">خريطة المحاكم</Link>
                 <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
               </div>
-              <p className="text-[11px] text-muted-foreground/50">&copy; {new Date().getFullYear()} نـبـراس - الخبير القانوني</p>
+              <p className="text-[11px] text-muted-foreground/50">&copy; {new Date().getFullYear()} نِـبـراس - الخبير القانوني</p>
             </div>
           </div>
         </footer>

@@ -218,7 +218,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'sidebar.systemTitle':     'نظام إدارة المكتب',
     'sidebar.mainSite':        'الموقع الرئيسي',
     'sidebar.backToSite':      'العودة للموقع العام',
-    'app.name':                'نـبـراس - الخبير القانوني',
+    'app.name':                'نِـبـراس - الخبير القانوني',
   },
 
   fr: {

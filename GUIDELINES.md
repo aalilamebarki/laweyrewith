@@ -1,4 +1,4 @@
-# دستور البرمجة — نـبـراس - الخبير القانوني
+# دستور البرمجة — نِـبـراس - الخبير القانوني
 # Constitution de Développement — NIBRAS - Elite Juris
 
 > **هذا الملف دستور برمجي ملزم. يجب الرجوع إليه قبل تنفيذ أي ميزة جديدة.**
@@ -10,7 +10,7 @@
 
 | اللغة / Langue | الاسم الرسمي / Nom officiel |
 |---|---|
-| العربية (ar) | نـبـراس - الخبير القانوني |
+| العربية (ar) | نِـبـراس - الخبير القانوني |
 | الفرنسية (fr) | NIBRAS - Elite Juris |
 
 **مفتاح الترجمة / Clé de traduction :** `t('app.name')`  
@@ -157,4 +157,4 @@ const { dir, lang } = useLanguage();
 ---
 
 *آخر تحديث / Dernière mise à jour : Avril 2026*  
-*المشروع / Projet : نـبـراس - الخبير القانوني | NIBRAS - Elite Juris*
+*المشروع / Projet : نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris*

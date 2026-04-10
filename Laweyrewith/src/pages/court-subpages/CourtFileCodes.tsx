@@ -90,8 +90,8 @@ export default function CourtFileCodes() {
         headline: 'رموز الملفات القضائية في المغرب — الدليل الشامل لأنواع الملفات',
         description: 'دليل متكامل لجميع رموز الملفات القضائية المغربية: المدنية (11xx-68xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx).',
         url: PAGE_URL, inLanguage: 'ar',
-        author: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
-        publisher: { '@type': 'Organization', name: 'نـبـراس - الخبير القانوني' },
+        author: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
+        publisher: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -138,7 +138,7 @@ export default function CourtFileCodes() {
       ]}
     >
       <Helmet>
-        <title>رموز الملفات القضائية في المغرب — الدليل الشامل 2025 | نـبـراس - الخبير القانوني</title>
+        <title>رموز الملفات القضائية في المغرب — الدليل الشامل 2025 | نِـبـراس - الخبير القانوني</title>
         <meta name="description" content="دليل متكامل ومحدّث لجميع رموز الملفات القضائية المغربية: المدنية (11xx-17xx)، قضاء الأسرة (51xx-52xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx)، العقاري (1403/1453). ابحث بسهولة عن رمز ملفك." />
         <meta name="keywords" content="رموز الملفات القضائية المغرب, رمز الملف القضائي, 1403 تحفيظ, 51xx قضاء الأسرة, 52xx الأحداث, 14xx أحوال شخصية, 82xx تجاري, 71xx إداري, أنواع الملفات القضائية, كتابة الضبط" />
         <link rel="canonical" href={PAGE_URL} />

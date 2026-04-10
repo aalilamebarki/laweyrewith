@@ -1,4 +1,4 @@
-# ARCHITECTURE.md — نـبـراس - الخبير القانوني | NIBRAS - Elite Juris
+# ARCHITECTURE.md — نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris
 
 > **قواعد الهندسة المعمارية للمشروع. يجب الرجوع إلى هذا الملف قبل إضافة أي ميزة.**
 > **Règles d'architecture du projet. À consulter avant d'ajouter toute fonctionnalité.**
@@ -328,4 +328,4 @@ const { dir, lang, t } = useLanguage();
 ---
 
 *آخر تحديث / Dernière mise à jour : Avril 2026*  
-*المشروع / Projet : نـبـراس - الخبير القانوني | NIBRAS - Elite Juris*
+*المشروع / Projet : نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris*

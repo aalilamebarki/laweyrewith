@@ -10,7 +10,7 @@ const Footer = () => (
             <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
               <Scale className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="text-lg font-bold text-foreground">نـبـراس - الخبير القانوني</span>
+            <span className="text-lg font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
           </div>
           <p className="text-sm text-muted-foreground max-w-sm leading-relaxed">
             مدوّنة قانونية مغربية تهدف لتبسيط المعرفة القانونية 
@@ -47,7 +47,7 @@ const Footer = () => (
       </div>
 
       <div className="mt-10 pt-6 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} نـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} نِـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="hover:text-foreground cursor-pointer transition-colors">سياسة الخصوصية</span>
           <span className="hover:text-foreground cursor-pointer transition-colors">الشروط والأحكام</span>
