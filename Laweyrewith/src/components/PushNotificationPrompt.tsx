@@ -3,11 +3,13 @@ import { Bell, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { toast } from 'sonner';
+import { useLanguage } from '@/context/LanguageContext';
 
 const PROMPT_DISMISSED_KEY = 'push_prompt_dismissed';
 
 const PushNotificationPrompt = () => {
   const { supported, permission, isSubscribed, loading, subscribe } = usePushNotifications();
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -24,10 +26,10 @@ const PushNotificationPrompt = () => {
   const handleEnable = async () => {
     const ok = await subscribe();
     if (ok) {
-      toast.success('Notifications push activées avec succès');
+      toast.success(t('تم تفعيل إشعارات الدفع بنجاح', 'Notifications push activées avec succès'));
       setVisible(false);
     } else if (Notification.permission === 'denied') {
-      toast.error('Permission refusée. Vous pouvez activer les notifications dans les paramètres du navigateur');
+      toast.error(t('تم رفض الإذن. يمكنك تفعيل الإشعارات من إعدادات المتصفح', 'Permission refusée. Vous pouvez activer les notifications dans les paramètres du navigateur'));
       setVisible(false);
     }
   };
@@ -40,22 +42,25 @@ const PushNotificationPrompt = () => {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 sm:right-auto sm:left-4 sm:w-96 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+    <div className="fixed bottom-4 start-4 end-4 sm:end-auto sm:start-4 sm:w-96 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
       <div className="bg-card border border-border shadow-lg rounded-xl p-4 flex items-start gap-3">
         <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
           <Bell className="h-5 w-5 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-foreground">Activer les notifications push</p>
+          <p className="text-sm font-semibold text-foreground">{t('تفعيل إشعارات الدفع', 'Activer les notifications push')}</p>
           <p className="text-xs text-muted-foreground mt-1">
-            Recevez des alertes pour les dates d'audiences et les mises à jour des dossiers même lorsque le navigateur est fermé
+            {t(
+              'تلقَّ تنبيهات بمواعيد الجلسات وتحديثات الملفات حتى عند إغلاق المتصفح',
+              'Recevez des alertes pour les dates d\'audiences et les mises à jour des dossiers même lorsque le navigateur est fermé'
+            )}
           </p>
           <div className="flex gap-2 mt-3">
             <Button size="sm" onClick={handleEnable} disabled={loading} className="text-xs h-8">
-              {loading ? 'Activation...' : 'Activer'}
+              {loading ? t('جارٍ التفعيل...', 'Activation...') : t('تفعيل', 'Activer')}
             </Button>
             <Button size="sm" variant="ghost" onClick={handleDismiss} className="text-xs h-8 text-muted-foreground">
-              Plus tard
+              {t('لاحقاً', 'Plus tard')}
             </Button>
           </div>
         </div>

@@ -1,14 +1,10 @@
-/**
- * Composant de notification d'échec de synchronisation intelligent
- * Smart Sync Failure Notifier — shows failures with actionable suggestions
- */
-
 import { useState } from 'react';
 import { AlertTriangle, RefreshCw, ExternalLink, X, ChevronDown, ChevronUp, Clock, ShieldAlert, WifiOff, FileQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SyncFailure, SyncQueueState } from '@/hooks/useSyncQueue';
 import { useNavigate } from 'react-router-dom';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface SyncFailureNotifierProps {
   state: SyncQueueState;
@@ -16,48 +12,64 @@ interface SyncFailureNotifierProps {
   onDismiss?: () => void;
 }
 
-const ERROR_CONFIG: Record<SyncFailure['errorType'], {
-  icon: typeof AlertTriangle;
-  label: string;
-  suggestion: string;
-  color: string;
-}> = {
-  blocked: {
-    icon: ShieldAlert,
-    label: 'Blocage temporaire',
-    suggestion: "Le portail bloque l'accès actuellement — une nouvelle tentative sera effectuée automatiquement dans 30 minutes",
-    color: 'text-orange-600 dark:text-orange-400',
-  },
-  timeout: {
-    icon: Clock,
-    label: 'Délai expiré',
-    suggestion: 'Le portail est lent — essayez de resynchroniser à un moment moins chargé (tôt le matin)',
-    color: 'text-amber-600 dark:text-amber-400',
-  },
-  empty: {
-    icon: FileQuestion,
-    label: 'Aucune procédure',
-    suggestion: "Le dossier n'est peut-être pas encore enregistré sur le portail — vérifiez le numéro de dossier ou attendez son enregistrement",
-    color: 'text-blue-600 dark:text-blue-400',
-  },
-  network: {
-    icon: WifiOff,
-    label: 'Erreur réseau',
-    suggestion: 'Vérifiez votre connexion Internet et réessayez',
-    color: 'text-red-600 dark:text-red-400',
-  },
-  unknown: {
-    icon: AlertTriangle,
-    label: 'Erreur inconnue',
-    suggestion: 'Une erreur inattendue est survenue — une nouvelle tentative sera effectuée automatiquement',
-    color: 'text-muted-foreground',
-  },
+const useSyncErrorConfig = () => {
+  const { t } = useLanguage();
+
+  return {
+    blocked: {
+      icon: ShieldAlert,
+      label: t('حظر مؤقت', 'Blocage temporaire'),
+      suggestion: t(
+        'البوابة تحظر الوصول حالياً — سيتم إعادة المحاولة تلقائياً خلال 30 دقيقة',
+        "Le portail bloque l'accès actuellement — une nouvelle tentative sera effectuée automatiquement dans 30 minutes"
+      ),
+      color: 'text-orange-600 dark:text-orange-400',
+    },
+    timeout: {
+      icon: Clock,
+      label: t('انتهت المهلة', 'Délai expiré'),
+      suggestion: t(
+        'البوابة بطيئة — حاول إعادة المزامنة في وقت أقل ازدحاماً (الصباح الباكر)',
+        'Le portail est lent — essayez de resynchroniser à un moment moins chargé (tôt le matin)'
+      ),
+      color: 'text-amber-600 dark:text-amber-400',
+    },
+    empty: {
+      icon: FileQuestion,
+      label: t('لا توجد إجراءات', 'Aucune procédure'),
+      suggestion: t(
+        'ربما لم يتم تسجيل الملف على البوابة بعد — تحقق من رقم الملف أو انتظر تسجيله',
+        "Le dossier n'est peut-être pas encore enregistré sur le portail — vérifiez le numéro de dossier ou attendez son enregistrement"
+      ),
+      color: 'text-blue-600 dark:text-blue-400',
+    },
+    network: {
+      icon: WifiOff,
+      label: t('خطأ في الشبكة', 'Erreur réseau'),
+      suggestion: t(
+        'تحقق من اتصالك بالإنترنت وأعد المحاولة',
+        'Vérifiez votre connexion Internet et réessayez'
+      ),
+      color: 'text-red-600 dark:text-red-400',
+    },
+    unknown: {
+      icon: AlertTriangle,
+      label: t('خطأ غير معروف', 'Erreur inconnue'),
+      suggestion: t(
+        'حدث خطأ غير متوقع — سيتم إعادة المحاولة تلقائياً',
+        'Une erreur inattendue est survenue — une nouvelle tentative sera effectuée automatiquement'
+      ),
+      color: 'text-muted-foreground',
+    },
+  } as Record<string, { icon: typeof AlertTriangle; label: string; suggestion: string; color: string }>;
 };
 
 export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierProps) => {
   const [expanded, setExpanded] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const navigate = useNavigate();
+  const { t } = useLanguage();
+  const errorConfig = useSyncErrorConfig();
 
   const { failures, isRunning, successCount } = state;
 
@@ -72,7 +84,10 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
       <div className="mx-4 mb-3 flex items-center gap-2 p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs">
         <span className="text-emerald-600">✅</span>
         <span className="text-emerald-700 dark:text-emerald-400 flex-1">
-          {successCount} dossier(s) synchronisé(s) avec succès
+          {t(
+            `تمت مزامنة ${successCount} ملف(ات) بنجاح`,
+            `${successCount} dossier(s) synchronisé(s) avec succès`
+          )}
         </span>
         <Button
           variant="ghost"
@@ -100,10 +115,13 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
         <AlertTriangle className="h-4 w-4 text-destructive shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="text-xs font-medium text-destructive">
-            {failures.length} dossier(s) non synchronisé(s)
+            {t(
+              `${failures.length} ملف(ات) لم تتم مزامنته`,
+              `${failures.length} dossier(s) non synchronisé(s)`
+            )}
             {successCount > 0 && (
-              <span className="text-emerald-600 font-normal ml-1">
-                ({successCount} réussi(s) ✓)
+              <span className="text-emerald-600 font-normal ms-1">
+                ({t(`${successCount} ناجح ✓`, `${successCount} réussi(s) ✓`)})
               </span>
             )}
           </p>
@@ -122,7 +140,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
       {expanded && (
         <div className="border-t border-destructive/10 p-2.5 space-y-3">
           {Object.entries(grouped).map(([type, items]) => {
-            const config = ERROR_CONFIG[type as SyncFailure['errorType']];
+            const config = errorConfig[type as SyncFailure['errorType']];
             const Icon = config.icon;
 
             return (
@@ -139,7 +157,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
                   </div>
                 </div>
 
-                <div className="ml-5 space-y-1">
+                <div className="ms-5 space-y-1">
                   {items.slice(0, 5).map(f => (
                     <button
                       key={f.caseId}
@@ -158,7 +176,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
                   ))}
                   {items.length > 5 && (
                     <p className="text-[10px] text-muted-foreground/60 px-2">
-                      +{items.length - 5} autre(s) dossier(s)...
+                      {t(`+${items.length - 5} ملف(ات) أخرى...`, `+${items.length - 5} autre(s) dossier(s)...`)}
                     </p>
                   )}
                 </div>
@@ -176,7 +194,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
               }}
             >
               <RefreshCw className="h-3 w-3" />
-              Réessayer plus tard
+              {t('إعادة المحاولة لاحقاً', 'Réessayer plus tard')}
             </Button>
             <Button
               variant="outline"
@@ -187,7 +205,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
               }}
             >
               <ExternalLink className="h-3 w-3" />
-              Ouvrir le portail manuellement
+              {t('فتح البوابة يدوياً', 'Ouvrir le portail manuellement')}
             </Button>
           </div>
         </div>
