@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -17,7 +18,7 @@ import {
   Plus, ListTodo, Kanban, Filter, CheckCircle2, Clock,
   AlertTriangle, Circle, ChevronLeft, MoreHorizontal,
   Calendar, User, FolderOpen, Flag, Trash2, Edit3,
-  Zap, Settings2, MessageSquare,
+  Zap, Settings2, MessageSquare, Pencil,
 } from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { ar } from 'date-fns/locale';
@@ -93,16 +94,44 @@ const roleLabels: Record<string, string> = {
   content_writer: 'محرر',
 };
 
+async function fetchAutomationRules() {
+  const headers = getAuthHeaders();
+  const res = await fetch(`${API_BASE}/automation-rules`, { headers });
+  const data = await res.json();
+  return data.rules || [];
+}
+
+const TRIGGER_EVENTS: { value: string; label: string }[] = [
+  { value: 'session_added',        label: 'إضافة جلسة جديدة' },
+  { value: 'case_created',         label: 'إنشاء ملف جديد' },
+  { value: 'deadline_approaching', label: 'اقتراب موعد نهائي' },
+  { value: 'judgment_received',    label: 'صدور حكم' },
+  { value: 'document_uploaded',    label: 'رفع وثيقة' },
+  { value: 'payment_received',     label: 'استلام دفعة' },
+];
+
 const Tasks = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [mainTab, setMainTab] = useState<'tasks' | 'automation'>('tasks');
   const [view, setView] = useState<'kanban' | 'list'>('kanban');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterPriority, setFilterPriority] = useState('all');
   const [filterAssignee, setFilterAssignee] = useState('all');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [editingTask, setEditingTask] = useState<any>(null);
+
+  // Automation Rules state
+  const [showRuleDialog, setShowRuleDialog] = useState(false);
+  const [editingRule, setEditingRule] = useState<any>(null);
+  const [ruleName, setRuleName] = useState('');
+  const [ruleTrigger, setRuleTrigger] = useState('session_added');
+  const [ruleTitleTpl, setRuleTitleTpl] = useState('');
+  const [ruleDescTpl, setRuleDescTpl] = useState('');
+  const [ruleRole, setRuleRole] = useState('clerk');
+  const [rulePriority, setRulePriority] = useState('medium');
+  const [ruleDueDays, setRuleDueDays] = useState('3');
 
   const [formTitle, setFormTitle] = useState('');
   const [formDescription, setFormDescription] = useState('');
@@ -225,6 +254,95 @@ const Tasks = () => {
 
   function handleStatusChange(taskId: string, newStatus: string) {
     updateMutation.mutate({ id: taskId, status: newStatus });
+  }
+
+  // ── Automation Rules ──────────────────────────────────────────
+  const { data: automationRules = [], isLoading: rulesLoading } = useQuery({
+    queryKey: ['automation-rules'],
+    queryFn: fetchAutomationRules,
+    staleTime: 2 * 60_000,
+  });
+
+  function resetRuleForm() {
+    setRuleName(''); setRuleTrigger('session_added'); setRuleTitleTpl('');
+    setRuleDescTpl(''); setRuleRole('clerk'); setRulePriority('medium'); setRuleDueDays('3');
+    setEditingRule(null);
+  }
+
+  function openRuleEdit(rule: any) {
+    setEditingRule(rule);
+    setRuleName(rule.name);
+    setRuleTrigger(rule.trigger_event);
+    setRuleTitleTpl(rule.task_title_template);
+    setRuleDescTpl(rule.task_description_template || '');
+    setRuleRole(rule.assign_to_role || 'clerk');
+    setRulePriority(rule.priority || 'medium');
+    setRuleDueDays(String(rule.due_days || 3));
+    setShowRuleDialog(true);
+  }
+
+  const createRuleMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const headers = getAuthHeaders();
+      const res = await fetch(`${API_BASE}/automation-rules`, { method: 'POST', headers, body: JSON.stringify(data) });
+      if (!res.ok) throw new Error('فشل إنشاء القاعدة');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
+      setShowRuleDialog(false);
+      resetRuleForm();
+      toast({ title: 'تم إنشاء قاعدة الأتمتة' });
+    },
+    onError: (e: any) => toast({ title: 'خطأ', description: e.message, variant: 'destructive' }),
+  });
+
+  const updateRuleMutation = useMutation({
+    mutationFn: async ({ id, ...data }: any) => {
+      const headers = getAuthHeaders();
+      const res = await fetch(`${API_BASE}/automation-rules/${id}`, { method: 'PUT', headers, body: JSON.stringify(data) });
+      if (!res.ok) throw new Error('فشل التحديث');
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
+      setShowRuleDialog(false);
+      resetRuleForm();
+      toast({ title: 'تم تحديث القاعدة' });
+    },
+    onError: (e: any) => toast({ title: 'خطأ', description: e.message, variant: 'destructive' }),
+  });
+
+  const deleteRuleMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const headers = getAuthHeaders();
+      await fetch(`${API_BASE}/automation-rules/${id}`, { method: 'DELETE', headers });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['automation-rules'] });
+      toast({ title: 'تم حذف القاعدة' });
+    },
+  });
+
+  function handleRuleSubmit() {
+    if (!ruleName.trim() || !ruleTitleTpl.trim()) {
+      toast({ title: 'يرجى ملء الحقول الإلزامية', variant: 'destructive' });
+      return;
+    }
+    const payload = {
+      name: ruleName.trim(),
+      trigger_event: ruleTrigger,
+      task_title_template: ruleTitleTpl.trim(),
+      task_description_template: ruleDescTpl.trim() || null,
+      assign_to_role: ruleRole,
+      priority: rulePriority,
+      due_days: parseInt(ruleDueDays) || 3,
+    };
+    if (editingRule) {
+      updateRuleMutation.mutate({ id: editingRule.id, ...payload });
+    } else {
+      createRuleMutation.mutate(payload);
+    }
   }
 
   function getMemberName(userId: string | null) {
@@ -426,35 +544,60 @@ const Tasks = () => {
   );
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5 page-enter" dir="rtl">
+      {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
             <ListTodo className="h-5 w-5 text-primary" />
             إدارة المهام
           </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">توزيع وتتبع مهام الفريق</p>
+          <p className="text-xs text-muted-foreground mt-0.5">توزيع وتتبع مهام الفريق وإعداد قواعد الأتمتة</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex bg-muted rounded-lg p-0.5">
-            <button
-              onClick={() => setView('kanban')}
-              className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'kanban' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
-            >
-              <Kanban className="h-3.5 w-3.5 inline-block ml-1" /> Kanban
-            </button>
-            <button
-              onClick={() => setView('list')}
-              className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
-            >
-              <ListTodo className="h-3.5 w-3.5 inline-block ml-1" /> قائمة
-            </button>
+        {mainTab === 'tasks' ? (
+          <div className="flex items-center gap-2">
+            <div className="flex bg-muted rounded-lg p-0.5">
+              <button
+                onClick={() => setView('kanban')}
+                className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'kanban' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
+              >
+                <Kanban className="h-3.5 w-3.5 inline-block ml-1" /> Kanban
+              </button>
+              <button
+                onClick={() => setView('list')}
+                className={cn('px-2.5 py-1 rounded-md text-xs font-medium transition-colors', view === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground')}
+              >
+                <ListTodo className="h-3.5 w-3.5 inline-block ml-1" /> قائمة
+              </button>
+            </div>
+            <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
+              <Plus className="h-3.5 w-3.5" /> مهمة جديدة
+            </Button>
           </div>
-          <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetForm(); setShowCreateDialog(true); }}>
-            <Plus className="h-3.5 w-3.5" /> مهمة جديدة
+        ) : (
+          <Button size="sm" className="gap-1.5 h-8 text-xs" onClick={() => { resetRuleForm(); setShowRuleDialog(true); }}>
+            <Plus className="h-3.5 w-3.5" /> قاعدة جديدة
           </Button>
-        </div>
+        )}
       </div>
+
+      {/* Main Tabs */}
+      <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as 'tasks' | 'automation')}>
+        <TabsList className="h-9">
+          <TabsTrigger value="tasks" className="gap-1.5 text-xs">
+            <ListTodo className="h-3.5 w-3.5" /> المهام
+          </TabsTrigger>
+          <TabsTrigger value="automation" className="gap-1.5 text-xs">
+            <Zap className="h-3.5 w-3.5" /> قواعد الأتمتة
+            {automationRules.length > 0 && (
+              <Badge variant="secondary" className="h-4 px-1 text-[9px]">{automationRules.length}</Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        {/* ── Tasks Tab ── */}
+        <TabsContent value="tasks" className="mt-4 space-y-4">
+      
 
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -604,7 +747,185 @@ const Tasks = () => {
         </Card>
       )}
 
-      <TaskFormDialog />
+          <TaskFormDialog />
+        </TabsContent>
+
+        {/* ── Automation Rules Tab ── */}
+        <TabsContent value="automation" className="mt-4">
+          <Card className="border-border/60">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Zap className="h-4 w-4 text-purple-600" />
+                    قواعد الأتمتة
+                  </CardTitle>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    تُنشئ المهام تلقائياً عند وقوع أحداث محددة في النظام
+                  </p>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {rulesLoading ? (
+                <div className="p-4 space-y-3">
+                  {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
+                </div>
+              ) : automationRules.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-14 gap-3 text-center px-4">
+                  <div className="h-12 w-12 rounded-2xl bg-purple-50 dark:bg-purple-950/30 flex items-center justify-center">
+                    <Zap className="h-6 w-6 text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">لا توجد قواعد أتمتة</p>
+                    <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
+                      أنشئ قاعدة لتعيين المهام تلقائياً عند إضافة جلسة أو صدور حكم أو أي حدث آخر
+                    </p>
+                  </div>
+                  <Button size="sm" className="gap-1.5 mt-1" onClick={() => { resetRuleForm(); setShowRuleDialog(true); }}>
+                    <Plus className="h-3.5 w-3.5" /> إنشاء قاعدة أولى
+                  </Button>
+                </div>
+              ) : (
+                <div className="divide-y divide-border/60">
+                  {automationRules.map((rule: any) => {
+                    const trigger = TRIGGER_EVENTS.find(e => e.value === rule.trigger_event);
+                    const pri = priorityConfig[rule.priority] || priorityConfig.medium;
+                    return (
+                      <div key={rule.id} className="group flex items-start gap-3 px-4 py-3.5 hover:bg-muted/20 transition-colors">
+                        <div className="h-8 w-8 rounded-lg bg-purple-50 dark:bg-purple-950/30 flex items-center justify-center shrink-0 mt-0.5">
+                          <Zap className="h-4 w-4 text-purple-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-semibold text-foreground">{rule.name}</p>
+                            <span className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-md', pri.color)}>{pri.label}</span>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            عند: <span className="font-medium text-foreground">{trigger?.label || rule.trigger_event}</span>
+                            {' '}← <span className="font-medium text-foreground">{rule.task_title_template}</span>
+                          </p>
+                          <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
+                            <span>المسند إليه: {roleLabels[rule.assign_to_role] || rule.assign_to_role}</span>
+                            <span>الموعد: {rule.due_days} أيام</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => openRuleEdit(rule)}>
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => deleteRuleMutation.mutate(rule.id)}>
+                            <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Rule Form Dialog */}
+          <Dialog open={showRuleDialog} onOpenChange={(o) => { if (!o) { resetRuleForm(); } setShowRuleDialog(o); }}>
+            <DialogContent className="max-w-lg" dir="rtl">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-purple-600" />
+                  {editingRule ? 'تعديل قاعدة الأتمتة' : 'قاعدة أتمتة جديدة'}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-2">
+                <div>
+                  <Label className="text-xs font-medium">اسم القاعدة *</Label>
+                  <Input
+                    value={ruleName} onChange={(e) => setRuleName(e.target.value)}
+                    placeholder="مثال: مهمة تقرير بعد كل جلسة"
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label className="text-xs font-medium">الحدث المُشغِّل *</Label>
+                  <Select value={ruleTrigger} onValueChange={setRuleTrigger}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {TRIGGER_EVENTS.map(e => (
+                        <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium">عنوان المهمة (النموذج) *</Label>
+                  <Input
+                    value={ruleTitleTpl} onChange={(e) => setRuleTitleTpl(e.target.value)}
+                    placeholder="مثال: إعداد تقرير جلسة {{case_number}}"
+                    className="mt-1 font-mono text-sm"
+                  />
+                  <p className="text-[10px] text-muted-foreground mt-1">يمكن استخدام {'{{case_number}}'} و {'{{court}}'}</p>
+                </div>
+                <div>
+                  <Label className="text-xs font-medium">وصف المهمة (اختياري)</Label>
+                  <Textarea
+                    value={ruleDescTpl} onChange={(e) => setRuleDescTpl(e.target.value)}
+                    placeholder="وصف تفصيلي للمهمة..."
+                    className="mt-1 h-20 resize-none text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <Label className="text-xs font-medium">الدور المسند إليه</Label>
+                    <Select value={ruleRole} onValueChange={setRuleRole}>
+                      <SelectTrigger className="mt-1 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="director">مدير</SelectItem>
+                        <SelectItem value="partner">شريك</SelectItem>
+                        <SelectItem value="clerk">كاتب</SelectItem>
+                        <SelectItem value="procedures_clerk">كاتب إجراءات</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium">الأولوية</Label>
+                    <Select value={rulePriority} onValueChange={setRulePriority}>
+                      <SelectTrigger className="mt-1 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="urgent">عاجل</SelectItem>
+                        <SelectItem value="high">مرتفع</SelectItem>
+                        <SelectItem value="medium">متوسط</SelectItem>
+                        <SelectItem value="low">منخفض</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="text-xs font-medium">الموعد (بالأيام)</Label>
+                    <Input
+                      type="number" min="1" max="30"
+                      value={ruleDueDays} onChange={(e) => setRuleDueDays(e.target.value)}
+                      className="mt-1 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+              <DialogFooter className="gap-2">
+                <DialogClose asChild>
+                  <Button variant="outline" onClick={resetRuleForm}>إلغاء</Button>
+                </DialogClose>
+                <Button
+                  onClick={handleRuleSubmit}
+                  disabled={!ruleName.trim() || !ruleTitleTpl.trim() || createRuleMutation.isPending || updateRuleMutation.isPending}
+                  className="gap-1.5"
+                >
+                  {(createRuleMutation.isPending || updateRuleMutation.isPending) && (
+                    <div className="h-3 w-3 rounded-full border-2 border-primary-foreground border-t-transparent animate-spin" />
+                  )}
+                  {editingRule ? 'حفظ التعديلات' : 'إنشاء القاعدة'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

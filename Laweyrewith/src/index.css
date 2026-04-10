@@ -11,110 +11,114 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222.2 84% 4.9%;
+    /* ── Luxury Black & White Zinc Palette ── */
+    --background: 0 0% 97.5%;
+    --foreground: 0 0% 6%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 0% 6%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 0 0% 6%;
 
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    /* Primary = True Black */
+    --primary: 0 0% 7%;
+    --primary-foreground: 0 0% 98%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 0 0% 94%;
+    --secondary-foreground: 0 0% 12%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 0 0% 94%;
+    --muted-foreground: 0 0% 44%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 0 0% 93%;
+    --accent-foreground: 0 0% 10%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221 83% 53%;
+    --border: 0 0% 89%;
+    --input: 0 0% 89%;
+    --ring: 0 0% 12%;
 
-    --radius: 0.75rem;
+    --radius: 0.625rem;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 221 83% 53%;
+    /* Sidebar — slightly darker than background */
+    --sidebar-background: 0 0% 99%;
+    --sidebar-foreground: 0 0% 20%;
+    --sidebar-primary: 0 0% 7%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-accent: 0 0% 93%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 0 0% 12%;
 
-    --success: 142 76% 36%;
+    --success: 142 60% 32%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 36 90% 46%;
     --warning-foreground: 0 0% 100%;
 
-    /* Premium Legal Palette */
-    --legal-navy: 220 60% 15%;
-    --legal-gold: 38 78% 52%;
-    --legal-emerald: 160 84% 24%;
-    --legal-burgundy: 345 60% 35%;
-    --legal-slate: 215 25% 55%;
-    --legal-cream: 40 33% 96%;
-    --legal-amber: 30 85% 55%;
+    /* Premium Legal Palette — muted for luxury look */
+    --legal-navy: 220 50% 16%;
+    --legal-gold: 38 75% 48%;
+    --legal-emerald: 160 80% 24%;
+    --legal-burgundy: 345 55% 32%;
+    --legal-slate: 215 18% 50%;
+    --legal-cream: 40 28% 96%;
+    --legal-amber: 30 82% 52%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 0 0% 6%;
+    --foreground: 0 0% 94%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 94%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 94%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    /* Primary = Off-White in dark mode */
+    --primary: 0 0% 92%;
+    --primary-foreground: 0 0% 7%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 13%;
+    --secondary-foreground: 0 0% 88%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 0 0% 13%;
+    --muted-foreground: 0 0% 55%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 0 0% 14%;
+    --accent-foreground: 0 0% 90%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 65% 44%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 217 91% 60%;
+    --border: 0 0% 16%;
+    --input: 0 0% 16%;
+    --ring: 0 0% 80%;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217 91% 60%;
+    --sidebar-background: 0 0% 5%;
+    --sidebar-foreground: 0 0% 88%;
+    --sidebar-primary: 0 0% 90%;
+    --sidebar-primary-foreground: 0 0% 7%;
+    --sidebar-accent: 0 0% 12%;
+    --sidebar-accent-foreground: 0 0% 88%;
+    --sidebar-border: 0 0% 14%;
+    --sidebar-ring: 0 0% 80%;
 
-    --success: 142 76% 36%;
+    --success: 142 55% 38%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 36 82% 48%;
     --warning-foreground: 0 0% 100%;
 
-    --legal-navy: 220 50% 22%;
-    --legal-gold: 38 78% 58%;
-    --legal-emerald: 160 70% 35%;
-    --legal-burgundy: 345 50% 45%;
-    --legal-slate: 215 20% 60%;
-    --legal-cream: 40 20% 92%;
-    --legal-amber: 30 80% 60%;
+    --legal-navy: 220 40% 28%;
+    --legal-gold: 38 72% 54%;
+    --legal-emerald: 160 65% 32%;
+    --legal-burgundy: 345 48% 42%;
+    --legal-slate: 215 16% 56%;
+    --legal-cream: 40 16% 88%;
+    --legal-amber: 30 78% 56%;
   }
 }
 
@@ -767,4 +771,191 @@ ul.list-disc, ol.list-decimal {
   .entity-link::after {
     content: none !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LUXURY DASHBOARD ENHANCEMENTS — Netflix-Style Typography & UX
+═══════════════════════════════════════════════════════════ */
+
+/* ── Typography scale ── */
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* ── Page fade-in animation ── */
+@keyframes pgFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.page-enter {
+  animation: pgFadeUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Skeleton shimmer ── */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 25%,
+    hsl(var(--muted-foreground) / 0.08) 50%,
+    hsl(var(--muted)) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius);
+}
+
+/* ── Stat card ── */
+.stat-card {
+  @apply relative overflow-hidden rounded-xl border border-border/60 bg-card p-5;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover {
+  @apply border-border;
+  box-shadow: 0 4px 20px hsl(var(--foreground) / 0.06);
+}
+.stat-card-accent {
+  @apply absolute inset-0 opacity-0 transition-opacity duration-300;
+  background: radial-gradient(circle at 30% 50%, hsl(var(--primary) / 0.04), transparent 70%);
+}
+.stat-card:hover .stat-card-accent {
+  opacity: 1;
+}
+
+/* ── Touch-friendly minimum tap target ── */
+@media (hover: none) and (pointer: coarse) {
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .btn-sm-touch {
+    min-height: 40px !important;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+}
+
+/* ── Dashboard grid ── */
+.dashboard-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 640px) {
+  .dashboard-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .dashboard-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.dashboard-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+@media (min-width: 768px) {
+  .dashboard-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ── Data table ── */
+.data-table th {
+  @apply text-xs font-semibold text-muted-foreground uppercase tracking-wide px-4 py-3 text-right;
+  letter-spacing: 0.04em;
+}
+.data-table td {
+  @apply px-4 py-3 text-sm text-foreground;
+}
+.data-table tr {
+  @apply border-b border-border/50 transition-colors;
+}
+.data-table tbody tr:hover {
+  @apply bg-muted/30;
+}
+
+/* ── Section heading ── */
+.section-heading {
+  @apply text-xs font-bold uppercase tracking-widest text-muted-foreground/70 mb-3;
+  letter-spacing: 0.08em;
+}
+
+/* ── Status badge pill ── */
+.status-pill {
+  @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+/* ── Sidebar item active state — refined ── */
+.nav-item-active {
+  @apply bg-primary text-primary-foreground;
+}
+.nav-item-active svg {
+  @apply text-primary-foreground;
+}
+
+/* ── Notification badge ── */
+.notif-dot {
+  @apply absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-background;
+}
+
+/* ── Smooth transition for all interactive elements ── */
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Card with hover lift ── */
+.card-lift {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px hsl(var(--foreground) / 0.08);
+}
+
+/* ── Divider ── */
+.divider-fade {
+  height: 1px;
+  background: linear-gradient(to left, transparent, hsl(var(--border)), transparent);
+  border: none;
+  margin: 1rem 0;
+}
+
+/* ── Empty state ── */
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 gap-4 text-center;
+}
+.empty-state-icon {
+  @apply h-14 w-14 rounded-2xl bg-muted flex items-center justify-center;
+}
+.empty-state-icon svg {
+  @apply h-7 w-7 text-muted-foreground/40;
+}
+
+/* ── Scrollbar (refined, barely visible) ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.35);
 }

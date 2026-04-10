@@ -6,8 +6,8 @@
     <title>محاماة ذكية - نظام إدارة مكتب المحاماة المغربي</title>
     <meta name="description" content="نظام متكامل لإدارة مكاتب المحاماة المغربية" />
     <meta name="author" content="محاماة ذكية" />
-    <meta name="theme-color" content="#1e3a5f" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
 
     <meta property="og:title" content="محاماة ذكية - نظام إدارة مكتب المحاماة المغربي" />
@@ -18,36 +18,34 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@mohamatazakia" />
 
-    <!-- DNS prefetch for external resources -->
+    <!-- DNS prefetch -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link rel="dns-prefetch" href="https://images.unsplash.com" />
 
-    <!-- Preconnect to Google Fonts (critical for font loading) -->
+    <!-- Preconnect to Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
     <!--
-      Font loading strategy:
-      1. Preload the most critical weight (400) for immediate text rendering
-      2. Load remaining weights non-blocking (media="print" trick)
-      3. font-display=swap provided by Google Fonts — prevents FOIT
-      4. noscript fallback ensures fonts load without JavaScript
+      Font: IBM Plex Sans Arabic — all weights 300-800
+      Strategy: preload → non-blocking load → noscript fallback
     -->
     <link rel="preload" as="style"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" />
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700;800&display=swap" />
     <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700;800&display=swap"
       media="print" onload="this.media='all'" />
     <noscript>
       <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" />
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700;800&display=swap" />
     </noscript>
 
-    <!-- Accessibility: skip-to-content anchor -->
     <style>
-      /* Inline critical CSS to prevent layout shift during font load */
-      body { font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif; }
+      body {
+        font-family: 'IBM Plex Sans Arabic', 'Noto Sans Arabic', Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
       #root { min-height: 100vh; }
     </style>
   </head>
