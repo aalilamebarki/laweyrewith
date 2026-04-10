@@ -2,12 +2,16 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
-import { FileText, Gavel, Search, Send, ChevronDown, X } from "lucide-react";
+import {
+  FileText, Gavel, Search, Send, ChevronDown, X,
+  Download, FileSpreadsheet, ShieldCheck, Clock, FileDown,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CaseRequestsTab } from "@/components/cases/CaseRequestsTab";
+import { toast } from "@/hooks/use-toast";
 
 interface CaseSummary {
   id: string;
@@ -25,6 +29,18 @@ interface ApiCase {
   clients?: { full_name?: string };
 }
 
+interface RequestSeal {
+  id: string;
+  case_number: string;
+  request_type: string;
+  request_label: string;
+  client_name: string | null;
+  opponents: string | null;
+  seal_code: string;
+  format: string;
+  created_at: string;
+}
+
 function mapApiCase(c: ApiCase): CaseSummary {
   return {
     id: c.id,
@@ -35,6 +51,23 @@ function mapApiCase(c: ApiCase): CaseSummary {
   };
 }
 
+function formatDateAr(iso: string) {
+  try {
+    return new Date(iso).toLocaleString("ar-MA", {
+      timeZone: "Africa/Casablanca",
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+const FORMAT_LABEL: Record<string, string> = {
+  docx: "Word",
+  pdf: "PDF",
+};
+
 export default function LegalRequests() {
   const { user } = useAuth();
   const userId = user?.id;
@@ -43,9 +76,9 @@ export default function LegalRequests() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
+  const [exportingXlsx, setExportingXlsx] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // debounce: انتظر 350ms قبل إرسال البحث
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -62,6 +95,16 @@ export default function LegalRequests() {
       return (res.data ?? []).map(mapApiCase);
     },
     staleTime: 30_000,
+  });
+
+  const { data: seals = [], isLoading: sealsLoading } = useQuery<RequestSeal[]>({
+    queryKey: ["request-seals", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const res = await apiGet<{ seals: RequestSeal[] }>("/api/requests/seals");
+      return res.seals ?? [];
+    },
+    staleTime: 60_000,
   });
 
   const filtered = debouncedSearch
@@ -82,6 +125,32 @@ export default function LegalRequests() {
     setSelectedCaseId(id);
     setMobilePickerOpen(false);
     setSearch("");
+  }
+
+  async function handleExportXlsx() {
+    setExportingXlsx(true);
+    try {
+      const token = localStorage.getItem("auth_token") || "";
+      const res = await fetch("/api/requests/seals/export", {
+        headers: { Authorization: token ? `Bearer ${token}` : "" },
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        throw new Error(json?.error || "فشل تصدير الملف");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "سجل-الطلبات.xlsx";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "تم التصدير", description: "تم تنزيل سجل الطلبات بصيغة Excel" });
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "خطأ في التصدير", description: err.message });
+    } finally {
+      setExportingXlsx(false);
+    }
   }
 
   const CaseList = ({ onSelect }: { onSelect: (id: string) => void }) => (
@@ -128,10 +197,31 @@ export default function LegalRequests() {
         <div className="h-9 w-9 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
           <Send className="h-4 w-4 text-amber-500" />
         </div>
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="text-lg font-bold text-foreground leading-tight">الطلبات القانونية</h1>
-          <p className="text-xs text-muted-foreground">إنشاء وتحميل الطلبات القضائية بصيغة Word</p>
+          <p className="text-xs text-muted-foreground">إنشاء وتحميل الطلبات القضائية بصيغة Word أو PDF</p>
         </div>
+        {/* زر تصدير Excel */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2 shrink-0 border-green-600/30 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/30"
+          onClick={handleExportXlsx}
+          disabled={exportingXlsx || seals.length === 0}
+          title={seals.length === 0 ? "لا توجد طلبات مُنشأة بعد" : "تصدير سجل الطلبات بصيغة Excel"}
+        >
+          {exportingXlsx ? (
+            <div className="h-3.5 w-3.5 rounded-full border-2 border-green-600 border-t-transparent animate-spin" />
+          ) : (
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+          )}
+          <span className="hidden sm:inline">تصدير Excel</span>
+          {seals.length > 0 && (
+            <Badge variant="secondary" className="h-4 px-1.5 text-[9px] bg-green-100 text-green-700 dark:bg-green-900/40">
+              {seals.length}
+            </Badge>
+          )}
+        </Button>
       </div>
 
       {/* منتقي الملف على الهاتف */}
@@ -203,22 +293,118 @@ export default function LegalRequests() {
         {/* منطقة الطلبات */}
         <div className="flex-1 min-w-0">
           {!selectedCaseId ? (
-            <div className="rounded-xl border border-border/60 bg-card flex flex-col items-center justify-center py-16 gap-4 text-center px-6">
-              <div className="h-12 w-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
-                <FileText className="h-6 w-6 text-amber-500/60" />
+            <div className="space-y-5">
+              {/* بطاقة الترحيب */}
+              <div className="rounded-xl border border-border/60 bg-card flex flex-col items-center justify-center py-10 gap-4 text-center px-6">
+                <div className="h-12 w-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-amber-500/60" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground mb-1">
+                    {cases.length === 0 && !isLoading ? "لا توجد ملفات نشطة" : "اختر ملفاً لإنشاء الطلبات"}
+                  </p>
+                  <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                    اختر ملفاً لعرض الطلبات المتاحة وتنزيلها بصيغة Word أو PDF مع بيانات الملف مُعبَّأة تلقائياً
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5 justify-center mt-1">
+                  {["سجل نيابة", "تبليغ حكم", "تنفيذ حكم", "تقييد احتياطي", "مهلة إضافية", "نسخة حكم"].map((label) => (
+                    <Badge key={label} variant="secondary" className="text-[10px]">{label}</Badge>
+                  ))}
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground mb-1">
-                  {cases.length === 0 && !isLoading ? "لا توجد ملفات نشطة" : "اختر ملفاً لإنشاء الطلبات"}
-                </p>
-                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                  اختر ملفاً لعرض الطلبات المتاحة وتنزيلها بصيغة Word مع بيانات الملف مُعبَّأة تلقائياً
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-1.5 justify-center mt-1">
-                {["سجل نيابة", "تبليغ حكم", "تنفيذ حكم", "تقييد احتياطي", "مهلة إضافية", "نسخة حكم"].map((label) => (
-                  <Badge key={label} variant="secondary" className="text-[10px]">{label}</Badge>
-                ))}
+
+              {/* سجل الطلبات المُنشأة */}
+              <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-bold text-foreground">سجل الطلبات المُنشأة</span>
+                    {seals.length > 0 && (
+                      <Badge variant="secondary" className="h-4 px-1.5 text-[9px]">{seals.length}</Badge>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1.5 text-xs border-green-600/30 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/30"
+                    onClick={handleExportXlsx}
+                    disabled={exportingXlsx || seals.length === 0}
+                  >
+                    {exportingXlsx ? (
+                      <div className="h-3 w-3 rounded-full border-2 border-green-600 border-t-transparent animate-spin" />
+                    ) : (
+                      <FileSpreadsheet className="h-3 w-3" />
+                    )}
+                    تصدير Excel
+                  </Button>
+                </div>
+
+                {sealsLoading ? (
+                  <div className="flex items-center justify-center py-10">
+                    <div className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                  </div>
+                ) : seals.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
+                    <FileDown className="h-8 w-8 text-muted-foreground/30" />
+                    <p className="text-xs text-muted-foreground">لم يتم إنشاء أي طلبات بعد</p>
+                    <p className="text-[11px] text-muted-foreground/60">اختر ملفاً من القائمة لإنشاء طلبك الأول</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs" dir="rtl">
+                      <thead>
+                        <tr className="border-b border-border/60 bg-muted/30">
+                          <th className="text-right px-4 py-2.5 font-semibold text-muted-foreground">رقم الملف</th>
+                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">نوع الطلب</th>
+                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden sm:table-cell">الموكل</th>
+                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden md:table-cell">الصيغة</th>
+                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground hidden lg:table-cell">ختم الأمان</th>
+                          <th className="text-right px-3 py-2.5 font-semibold text-muted-foreground">التاريخ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {seals.map((seal) => (
+                          <tr key={seal.id} className="border-b border-border/40 hover:bg-muted/20 transition-colors">
+                            <td className="px-4 py-2.5">
+                              <span className="font-mono font-bold case-number-rtl text-foreground">{seal.case_number}</span>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <span className="text-foreground">{seal.request_label}</span>
+                            </td>
+                            <td className="px-3 py-2.5 hidden sm:table-cell text-muted-foreground">
+                              {seal.client_name || "—"}
+                            </td>
+                            <td className="px-3 py-2.5 hidden md:table-cell">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "text-[10px] h-5",
+                                  seal.format === "pdf"
+                                    ? "border-red-400/40 text-red-600"
+                                    : "border-blue-400/40 text-blue-600"
+                                )}
+                              >
+                                {FORMAT_LABEL[seal.format] ?? seal.format}
+                              </Badge>
+                            </td>
+                            <td className="px-3 py-2.5 hidden lg:table-cell">
+                              <div className="flex items-center gap-1.5">
+                                <ShieldCheck className="h-3 w-3 text-green-600 shrink-0" />
+                                <span className="font-mono text-[10px] text-muted-foreground truncate max-w-[120px]">
+                                  {seal.seal_code}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
+                              {formatDateAr(seal.created_at)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -239,6 +425,14 @@ export default function LegalRequests() {
                   )}
                   <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground lg:hidden" onClick={() => setMobilePickerOpen(true)}>
                     تغيير
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs text-muted-foreground"
+                    onClick={() => setSelectedCaseId(null)}
+                  >
+                    السجل
                   </Button>
                 </div>
               </div>
