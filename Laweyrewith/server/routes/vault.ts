@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import crypto from "crypto";
 import { requireAuth } from "../middleware/auth.js";
 import { dbQuery, dbSelectOne } from "../lib/neonDb.js";
+import { sendPushToAllUsers } from "../lib/pushService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VAULT_ROOT = path.resolve(__dirname, "../../uploads/vault");
@@ -60,7 +61,7 @@ router.post(
     }
 
     const { caseId } = req.params;
-    const { title, category, ocr_text } = req.body;
+    const { title, category, ocr_text, client_security_id, office_name } = req.body;
     const userId = req.user!.userId;
     const officeId = req.user!.officeId;
 
@@ -69,7 +70,9 @@ router.post(
       return res.status(400).json({ error: "عنوان الوثيقة مطلوب" });
     }
 
-    const securityId = crypto.randomBytes(12).toString("hex").toUpperCase();
+    // Use client-provided security ID (so it matches the QR embedded in the PDF)
+    const securityId = client_security_id?.trim() ||
+      crypto.randomBytes(12).toString("hex").toUpperCase();
     const filePath = `vault/${file.filename}`;
 
     try {
@@ -92,6 +95,16 @@ router.post(
           securityId,
         ]
       );
+
+      // Notify all web dashboard users about the new mobile document upload
+      const officeLabel = office_name?.trim() || "المكتب";
+      sendPushToAllUsers({
+        title: "📄 وثيقة جديدة من التطبيق المحمول",
+        body: `${officeLabel}: ${title.trim()} — ${category?.trim() || "عام"}`,
+        url: `/cases/${caseId}`,
+        tag: `mobile-vault-${securityId}`,
+      }).catch(() => {});
+
       res.json({ data: rows[0] });
     } catch (err: any) {
       fs.unlinkSync(file.path);

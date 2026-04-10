@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, Platform,
-  ScrollView, Alert, ActivityIndicator,
+  ScrollView, Alert, ActivityIndicator, TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { getOfficeName, setOfficeName } from "@/lib/officeStore";
 
 interface LicenseStatus {
   allowed: boolean;
@@ -28,6 +29,9 @@ export default function SettingsScreen() {
   const { serverUrl, signOut } = useAuth();
   const [license, setLicense] = useState<LicenseStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const [officeName, setOfficeNameState] = useState("مكتب المحاماة");
+  const [editingOfficeName, setEditingOfficeName] = useState(false);
+  const [officeNameInput, setOfficeNameInput] = useState("");
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -36,7 +40,19 @@ export default function SettingsScreen() {
       .then(setLicense)
       .catch(() => setLicense({ allowed: false, reason: "تعذّر التحقق من الترخيص" }))
       .finally(() => setLoading(false));
+    getOfficeName().then(name => {
+      setOfficeNameState(name);
+      setOfficeNameInput(name);
+    });
   }, []);
+
+  const handleSaveOfficeName = async () => {
+    const trimmed = officeNameInput.trim() || "مكتب المحاماة";
+    await setOfficeName(trimmed);
+    setOfficeNameState(trimmed);
+    setEditingOfficeName(false);
+    Alert.alert("تم الحفظ", "سيظهر هذا الاسم في شريط الأمان على كل وثيقة ممسوحة");
+  };
 
   const handleSignOut = () => {
     Alert.alert("تسجيل الخروج", "هل تريد الخروج من الحساب؟", [
@@ -76,6 +92,49 @@ export default function SettingsScreen() {
         contentContainerStyle={[styles.scroll, { paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Office Name — Security Bar */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: c.textMuted }]}>إعدادات المسح الضوئي</Text>
+          <View style={[styles.officeCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={styles.officeCardHeader}>
+              <View style={[styles.cardIconWrap, { backgroundColor: c.white + "10" }]}>
+                <Ionicons name="shield-checkmark-outline" size={18} color={c.white} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.officeCardTitle, { color: c.textPrimary }]}>اسم مكتب المحاماة</Text>
+                <Text style={[styles.officeCardSub, { color: c.textMuted }]}>يظهر في شريط الأمان على كل وثيقة</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.editBtn, { borderColor: c.border }]}
+                onPress={() => setEditingOfficeName(!editingOfficeName)}
+              >
+                <Ionicons name={editingOfficeName ? "close" : "pencil"} size={15} color={c.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            {editingOfficeName ? (
+              <View style={styles.officeInputRow}>
+                <TextInput
+                  style={[styles.officeInput, { backgroundColor: c.background, borderColor: c.border, color: c.textPrimary }]}
+                  value={officeNameInput}
+                  onChangeText={setOfficeNameInput}
+                  placeholder="اسم المكتب..."
+                  placeholderTextColor={c.textMuted}
+                  textAlign="right"
+                  autoFocus
+                />
+                <TouchableOpacity
+                  style={[styles.officeSaveBtn, { backgroundColor: c.white }]}
+                  onPress={handleSaveOfficeName}
+                >
+                  <Text style={[styles.officeSaveBtnText, { color: c.black }]}>حفظ</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <Text style={[styles.officeNameDisplay, { color: c.textSecondary }]}>{officeName}</Text>
+            )}
+          </View>
+        </View>
+
         {/* Server info */}
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: c.textMuted }]}>الاتصال</Text>
@@ -209,6 +268,29 @@ const styles = StyleSheet.create({
   infoRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   infoLabel: { fontSize: 13, flex: 1, textAlign: "right" },
   infoValue: { fontSize: 13, fontWeight: "500" },
+  officeCard: {
+    borderRadius: 14, borderWidth: 1, padding: 14, gap: 10,
+  },
+  officeCardHeader: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 12,
+  },
+  officeCardTitle: { fontSize: 13, fontWeight: "700", textAlign: "right" },
+  officeCardSub: { fontSize: 11, textAlign: "right" },
+  editBtn: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: "center", justifyContent: "center", borderWidth: 1,
+  },
+  officeInputRow: { flexDirection: "row-reverse", gap: 8, alignItems: "center" },
+  officeInput: {
+    flex: 1, borderRadius: 10, borderWidth: 1,
+    paddingHorizontal: 12, paddingVertical: 10, fontSize: 14,
+  },
+  officeSaveBtn: {
+    borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10,
+  },
+  officeSaveBtnText: { fontWeight: "700", fontSize: 13 },
+  officeNameDisplay: { fontSize: 14, textAlign: "right", paddingHorizontal: 4 },
+
   signOutBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",

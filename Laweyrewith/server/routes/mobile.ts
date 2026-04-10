@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { dbQuery, dbInsert, dbSelect, dbSelectOne } from "../lib/neonDb.js";
+import { sendPushToAllUsers } from "../lib/pushService.js";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -215,6 +216,8 @@ router.post(
       const filePath = `mobile-scans/${req.file.filename}`;
       const docTitle = (title as string) || `مسح ضوئي - ${new Date().toLocaleDateString("ar-MA")}`;
 
+      const { document_id: clientDocId, office_name } = req.body;
+
       const docId = await dbInsert("generated_documents", {
         user_id: userId,
         case_id,
@@ -233,9 +236,19 @@ router.post(
         file_type: req.file.mimetype,
       });
 
+      // Notify web dashboard users
+      const officeLabel = office_name?.trim() || "المكتب";
+      sendPushToAllUsers({
+        title: "📋 وثيقة جديدة من التطبيق المحمول",
+        body: `${officeLabel}: ${docTitle}`,
+        url: `/cases/${case_id}`,
+        tag: `mobile-doc-${clientDocId || docId}`,
+      }).catch(() => {});
+
       res.json({
         success: true,
         document_id: docId,
+        client_document_id: clientDocId || null,
         file_path: filePath,
         message: "تم رفع المستند بنجاح",
       });
