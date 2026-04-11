@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, Platform, ActivityIndicator,
-  Modal, Animated, Dimensions,
+  Modal, Dimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,26 +11,7 @@ import * as Haptics from "expo-haptics";
 import { login, getServerUrl, setServerUrl as saveServerUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
-
-function useToast() {
-  const [visible, setVisible] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [type, setType] = useState<"error" | "success" | "warning">("error");
-  const anim = useRef(new Animated.Value(0)).current;
-
-  const show = (message: string, t: "error" | "success" | "warning" = "error") => {
-    setMsg(message);
-    setType(t);
-    setVisible(true);
-    Animated.sequence([
-      Animated.timing(anim, { toValue: 1, duration: 250, useNativeDriver: true }),
-      Animated.delay(2500),
-      Animated.timing(anim, { toValue: 0, duration: 250, useNativeDriver: true }),
-    ]).start(() => setVisible(false));
-  };
-
-  return { visible, msg, type, anim, show };
-}
+import Toast, { useToast } from "@/components/ui/Toast";
 
 export default function LoginScreen() {
   const c = useColors();
@@ -47,9 +28,7 @@ export default function LoginScreen() {
   const [tempUrl, setTempUrl] = useState("");
 
   useEffect(() => {
-    getServerUrl().then((url) => {
-      if (url) setServerUrl(url);
-    });
+    getServerUrl().then((url) => { if (url) setServerUrl(url); });
   }, []);
 
   const handleLogin = async () => {
@@ -87,61 +66,35 @@ export default function LoginScreen() {
 
   const saveServer = async () => {
     let clean = tempUrl.trim().replace(/\/+$/, "");
-    if (!clean) {
-      toast.show("يرجى إدخال عنوان صحيح", "warning");
-      return;
-    }
-    if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
-      clean = "https://" + clean;
-    }
+    if (!clean) { toast.show("يرجى إدخال عنوان صحيح", "warning"); return; }
+    if (!clean.startsWith("http://") && !clean.startsWith("https://")) clean = "https://" + clean;
     setServerUrl(clean);
     await saveServerUrl(clean);
     setShowServerModal(false);
     toast.show("تم حفظ عنوان الخادم", "success");
   };
 
-  const serverLabel = serverUrl
-    ? serverUrl.replace(/^https?:\/\//, "")
-    : "";
-
-  const toastColors = { error: "#ef4444", success: "#22c55e", warning: "#f59e0b" };
-  const toastIcons = { error: "close-circle" as const, success: "checkmark-circle" as const, warning: "alert-circle" as const };
+  const serverLabel = serverUrl ? serverUrl.replace(/^https?:\/\//, "") : "";
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: c.background }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+
       <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
-
-        {toast.visible && (
-          <Animated.View
-            style={[
-              styles.toast,
-              {
-                backgroundColor: toastColors[toast.type] + "18",
-                borderColor: toastColors[toast.type] + "50",
-                top: insets.top + 12,
-                opacity: toast.anim,
-                transform: [{ translateY: toast.anim.interpolate({ inputRange: [0, 1], outputRange: [-20, 0] }) }],
-              },
-            ]}
-          >
-            <Ionicons name={toastIcons[toast.type]} size={18} color={toastColors[toast.type]} />
-            <Text style={[styles.toastText, { color: toastColors[toast.type] }]}>{toast.msg}</Text>
-          </Animated.View>
-        )}
-
         <View style={styles.content}>
           <View style={styles.hero}>
-            <View style={[styles.logoBox, { backgroundColor: c.primary }]}>
-              <Ionicons name="briefcase" size={24} color={c.textInverse} />
+            <View style={styles.logoContainer}>
+              <View style={[styles.logoOuter, { borderColor: c.borderLight }]}>
+                <View style={[styles.logoInner, { backgroundColor: c.white }]}>
+                  <Ionicons name="briefcase" size={28} color={c.black} />
+                </View>
+              </View>
             </View>
-            <Text style={[styles.title, { color: c.textPrimary }]}>نِـبـراس</Text>
-            <Text style={[styles.subtitle, { color: c.textMuted }]}>الخبير القانوني</Text>
+            <Text style={[styles.appName, { color: c.textPrimary }]}>نِـبـراس</Text>
+            <Text style={[styles.appTag, { color: c.textMuted }]}>الخبير القانوني</Text>
           </View>
 
-          <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.formCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.inputGroup}>
               <View style={[styles.inputBox, { backgroundColor: c.background, borderColor: c.border }]}>
                 <TextInput
@@ -149,12 +102,14 @@ export default function LoginScreen() {
                   value={email}
                   onChangeText={setEmail}
                   placeholder="البريد الإلكتروني"
-                  placeholderTextColor={c.textMuted}
+                  placeholderTextColor={c.textHint}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   textAlign="right"
                 />
-                <Ionicons name="person-outline" size={16} color={c.textMuted} />
+                <View style={[styles.inputIcon, { backgroundColor: c.surfaceElevated }]}>
+                  <Ionicons name="mail-outline" size={14} color={c.textMuted} />
+                </View>
               </View>
 
               <View style={[styles.inputBox, { backgroundColor: c.background, borderColor: c.border }]}>
@@ -163,40 +118,40 @@ export default function LoginScreen() {
                   value={password}
                   onChangeText={setPassword}
                   placeholder="كلمة المرور"
-                  placeholderTextColor={c.textMuted}
+                  placeholderTextColor={c.textHint}
                   secureTextEntry={!showPass}
                   textAlign="right"
                 />
-                <TouchableOpacity onPress={() => setShowPass(v => !v)}>
-                  <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={16} color={c.textMuted} />
+                <TouchableOpacity onPress={() => setShowPass(v => !v)} style={[styles.inputIcon, { backgroundColor: c.surfaceElevated }]}>
+                  <Ionicons name={showPass ? "eye-off-outline" : "eye-outline"} size={14} color={c.textMuted} />
                 </TouchableOpacity>
               </View>
             </View>
 
             <TouchableOpacity
-              style={[styles.loginBtn, { backgroundColor: c.primary }, loading && { opacity: 0.6 }]}
+              style={[styles.loginBtn, loading && { opacity: 0.6 }]}
               onPress={handleLogin}
               disabled={loading}
               activeOpacity={0.8}
             >
               {loading ? (
-                <ActivityIndicator color={c.textInverse} size="small" />
+                <ActivityIndicator color="#000" size="small" />
               ) : (
-                <Text style={[styles.loginBtnText, { color: c.textInverse }]}>تسجيل الدخول</Text>
+                <Text style={styles.loginBtnText}>تسجيل الدخول</Text>
               )}
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity
-            style={[styles.serverBtn, { borderColor: serverUrl ? c.border : c.warning + "50" }]}
+            style={[styles.serverBtn, { borderColor: serverUrl ? c.border : c.warningBg }]}
             onPress={openServerModal}
             activeOpacity={0.7}
           >
             <View style={[styles.dot, { backgroundColor: serverUrl ? c.success : c.warning }]} />
             <Text style={[styles.serverBtnText, { color: c.textSecondary }]} numberOfLines={1}>
-              {serverLabel || "إعداد الخادم"}
+              {serverLabel || "إعداد عنوان الخادم"}
             </Text>
-            <Ionicons name="server-outline" size={14} color={c.textMuted} />
+            <Ionicons name="server-outline" size={13} color={c.textMuted} />
           </TouchableOpacity>
         </View>
       </View>
@@ -205,7 +160,7 @@ export default function LoginScreen() {
         <TouchableOpacity style={styles.modalBg} activeOpacity={1} onPress={() => setShowServerModal(false)}>
           <TouchableOpacity activeOpacity={1} style={[styles.modal, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.modalTop}>
-              <TouchableOpacity onPress={() => setShowServerModal(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setShowServerModal(false)} hitSlop={10}>
                 <Ionicons name="close" size={20} color={c.textMuted} />
               </TouchableOpacity>
               <Text style={[styles.modalTitle, { color: c.textPrimary }]}>عنوان الخادم</Text>
@@ -217,8 +172,8 @@ export default function LoginScreen() {
                 style={[styles.input, { color: c.textPrimary, textAlign: "left" }]}
                 value={tempUrl}
                 onChangeText={setTempUrl}
-                placeholder="example.com"
-                placeholderTextColor={c.textMuted}
+                placeholder="example.replit.app"
+                placeholderTextColor={c.textHint}
                 autoCapitalize="none"
                 keyboardType="url"
                 autoFocus
@@ -226,12 +181,8 @@ export default function LoginScreen() {
               <Ionicons name="globe-outline" size={16} color={c.textMuted} />
             </View>
 
-            <TouchableOpacity
-              style={[styles.loginBtn, { backgroundColor: c.primary }]}
-              onPress={saveServer}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.loginBtnText, { color: c.textInverse }]}>حفظ</Text>
+            <TouchableOpacity style={styles.loginBtn} onPress={saveServer} activeOpacity={0.8}>
+              <Text style={styles.loginBtnText}>حفظ</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         </TouchableOpacity>
@@ -242,100 +193,52 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 28,
-    gap: 20,
+  content: { flex: 1, justifyContent: "center", paddingHorizontal: 24, gap: 20 },
+  hero: { alignItems: "center", gap: 8, marginBottom: 8 },
+  logoContainer: { marginBottom: 12 },
+  logoOuter: {
+    width: 76, height: 76, borderRadius: 38,
+    borderWidth: 1, alignItems: "center", justifyContent: "center",
   },
-  hero: { alignItems: "center", gap: 6, marginBottom: 4 },
-  logoBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-    elevation: 8,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+  logoInner: {
+    width: 56, height: 56, borderRadius: 28,
+    alignItems: "center", justifyContent: "center",
   },
-  title: { fontSize: 28, fontWeight: "900", letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, fontWeight: "500" },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    gap: 16,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+  appName: { fontSize: 32, fontWeight: "900", letterSpacing: -0.5 },
+  appTag: { fontSize: 14, fontWeight: "500", letterSpacing: 0.5 },
+  formCard: {
+    borderRadius: 20, borderWidth: 1, padding: 20, gap: 16,
   },
   inputGroup: { gap: 10 },
   inputBox: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    height: 48,
-    gap: 10,
+    flexDirection: "row-reverse", alignItems: "center",
+    borderRadius: 12, borderWidth: 1, paddingHorizontal: 4, height: 50, gap: 8,
+    paddingLeft: 14,
   },
   input: { flex: 1, fontSize: 15, height: "100%" },
+  inputIcon: {
+    width: 36, height: 36, borderRadius: 10,
+    alignItems: "center", justifyContent: "center",
+  },
   loginBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    height: 48,
-    elevation: 3,
+    alignItems: "center", justifyContent: "center",
+    borderRadius: 14, height: 50,
+    backgroundColor: "#ffffff",
   },
-  loginBtnText: { fontSize: 16, fontWeight: "700" },
+  loginBtnText: { fontSize: 16, fontWeight: "700", color: "#000000" },
   serverBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: "dashed",
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderStyle: "dashed",
   },
-  serverBtnText: { fontSize: 13 },
+  serverBtnText: { fontSize: 13, fontWeight: "500" },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  toast: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    zIndex: 100,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  toastText: { fontSize: 14, fontWeight: "600", flex: 1, textAlign: "right" },
   modalBg: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.65)",
-    justifyContent: "center",
-    paddingHorizontal: 28,
+    flex: 1, backgroundColor: "rgba(0,0,0,0.75)",
+    justifyContent: "center", paddingHorizontal: 24,
   },
-  modal: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 20,
-    gap: 16,
-  },
+  modal: { borderRadius: 20, borderWidth: 1, padding: 20, gap: 16 },
   modalTop: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
   },
   modalTitle: { fontSize: 16, fontWeight: "700" },
 });

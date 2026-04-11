@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  Platform, ScrollView, Alert, ActivityIndicator, KeyboardAvoidingView,
+  Platform, ScrollView, ActivityIndicator, KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,13 +9,15 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import Header from "@/components/ui/Header";
+import Toast, { useToast } from "@/components/ui/Toast";
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   const c = useColors();
   return (
     <View style={styles.field}>
       <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>
-        {label} {required && <Text style={{ color: "#ef4444" }}>*</Text>}
+        {label} {required && <Text style={{ color: "#ff1744" }}>*</Text>}
       </Text>
       {children}
     </View>
@@ -26,9 +28,10 @@ export default function AddClientScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const toast = useToast();
 
   const [fullName, setFullName] = useState("");
+  const [fullNameFr, setFullNameFr] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [cin, setCin] = useState("");
@@ -37,7 +40,7 @@ export default function AddClientScreen() {
 
   const handleSubmit = async () => {
     if (!fullName.trim()) {
-      Alert.alert("تنبيه", "اسم الموكل مطلوب");
+      toast.show("اسم الموكل مطلوب", "warning");
       return;
     }
     setLoading(true);
@@ -46,6 +49,7 @@ export default function AddClientScreen() {
         method: "POST",
         body: JSON.stringify({
           full_name: fullName.trim(),
+          full_name_fr: fullNameFr.trim() || undefined,
           phone: phone.trim() || undefined,
           email: email.trim() || undefined,
           cin: cin.trim() || undefined,
@@ -53,53 +57,48 @@ export default function AddClientScreen() {
         }),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/mobile/clients"] });
-      Alert.alert("تم", `تم إضافة الموكل "${fullName}" بنجاح`, [
-        {
-          text: "إضافة ملف له",
-          onPress: () => router.replace({
-            pathname: "/(app)/add-case",
-            params: { client_id: res.client?.id, client_name: fullName.trim() },
-          }),
-        },
-        { text: "العودة", onPress: () => router.back() },
-      ]);
+      toast.show(`تم إضافة "${fullName}"`, "success");
+      setTimeout(() => router.back(), 800);
     } catch (err: any) {
-      Alert.alert("خطأ", err.message || "فشل إضافة الموكل");
+      toast.show(err.message || "فشل إضافة الموكل", "error");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: c.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: c.surface, borderBottomColor: c.border }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-forward" size={22} color={c.primary} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: c.textPrimary }]}>موكل جديد</Text>
-        <View style={{ width: 36 }} />
-      </View>
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+      <Header title="موكل جديد" showBack />
 
       <ScrollView
         contentContainerStyle={[styles.form, { paddingBottom: Platform.OS === "web" ? 40 : insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.iconWrap, { backgroundColor: c.primary + "18" }]}>
-          <Ionicons name="person-add-outline" size={32} color={c.primary} />
+        <View style={[styles.iconWrap, { borderColor: c.borderLight }]}>
+          <Ionicons name="person-add-outline" size={28} color={c.textPrimary} />
         </View>
 
-        <FormField label="الاسم الكامل" required>
+        <FormField label="الاسم الكامل (عربي)" required>
           <TextInput
             style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary }]}
             value={fullName}
             onChangeText={setFullName}
             placeholder="الاسم الكامل للموكل"
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={c.textHint}
             textAlign="right"
             autoFocus
+          />
+        </FormField>
+
+        <FormField label="الاسم الكامل (فرنسي)">
+          <TextInput
+            style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary }]}
+            value={fullNameFr}
+            onChangeText={setFullNameFr}
+            placeholder="Nom complet en français"
+            placeholderTextColor={c.textHint}
+            textAlign="left"
           />
         </FormField>
 
@@ -109,7 +108,7 @@ export default function AddClientScreen() {
             value={phone}
             onChangeText={setPhone}
             placeholder="0600000000"
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={c.textHint}
             textAlign="right"
             keyboardType="phone-pad"
           />
@@ -121,7 +120,7 @@ export default function AddClientScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="example@gmail.com"
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={c.textHint}
             textAlign="left"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -134,7 +133,7 @@ export default function AddClientScreen() {
             value={cin}
             onChangeText={setCin}
             placeholder="AB123456"
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={c.textHint}
             textAlign="right"
             autoCapitalize="characters"
           />
@@ -146,7 +145,7 @@ export default function AddClientScreen() {
             value={address}
             onChangeText={setAddress}
             placeholder="العنوان الكامل"
-            placeholderTextColor={c.textMuted}
+            placeholderTextColor={c.textHint}
             textAlign="right"
             multiline
             numberOfLines={3}
@@ -154,15 +153,15 @@ export default function AddClientScreen() {
         </FormField>
 
         <TouchableOpacity
-          style={[styles.submitBtn, { backgroundColor: loading ? c.primaryDark : c.primary, opacity: loading ? 0.7 : 1 }]}
+          style={[styles.submitBtn, loading && { opacity: 0.6 }]}
           onPress={handleSubmit}
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#000" />
           ) : (
             <>
-              <Ionicons name="person-add-outline" size={20} color="#fff" />
+              <Ionicons name="person-add-outline" size={18} color="#000" />
               <Text style={styles.submitText}>حفظ الموكل</Text>
             </>
           )}
@@ -174,21 +173,22 @@ export default function AddClientScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1,
-    flexDirection: "row-reverse", alignItems: "center", gap: 8,
-  },
-  backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  headerTitle: { flex: 1, fontSize: 18, fontWeight: "700", textAlign: "right" },
   form: { padding: 16, gap: 16 },
-  iconWrap: { alignSelf: "center", width: 70, height: 70, borderRadius: 35, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  iconWrap: {
+    alignSelf: "center", width: 64, height: 64, borderRadius: 32,
+    borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 4,
+  },
   field: { gap: 6 },
   fieldLabel: { fontSize: 13, fontWeight: "600", textAlign: "right" },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontSize: 14 },
+  input: {
+    borderWidth: 1, borderRadius: 12, paddingHorizontal: 14,
+    paddingVertical: 13, fontSize: 14,
+  },
   multiInput: { minHeight: 80, textAlignVertical: "top", paddingTop: 12 },
   submitBtn: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
     gap: 8, paddingVertical: 16, borderRadius: 14, marginTop: 8,
+    backgroundColor: "#ffffff",
   },
-  submitText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  submitText: { color: "#000", fontSize: 16, fontWeight: "700" },
 });

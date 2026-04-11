@@ -16,28 +16,28 @@ export default function AppLayout() {
     }
   }, [isLoading, isAuthenticated]);
 
-  const tabBarHeight = 64 + (Platform.OS === "web" ? 34 : insets.bottom);
+  const tabBarHeight = 60 + (Platform.OS === "web" ? 34 : insets.bottom);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.background,
           borderTopColor: colors.border,
           borderTopWidth: 1,
           height: tabBarHeight,
           paddingBottom: Platform.OS === "web" ? 34 : insets.bottom,
-          paddingTop: 8,
-          shadowColor: "#000",
-          shadowOpacity: 0.2,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: -4 },
-          elevation: 12,
+          paddingTop: 6,
         },
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "700", marginTop: 2 },
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: "600",
+          marginTop: 2,
+          letterSpacing: -0.2,
+        },
       }}
     >
       <Tabs.Screen
@@ -45,9 +45,7 @@ export default function AppLayout() {
         options={{
           title: "الملفات",
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? [styles.activeTab, { backgroundColor: colors.primary + "18" }] : null}>
-              <Ionicons name={focused ? "briefcase" : "briefcase-outline"} size={22} color={color} />
-            </View>
+            <Ionicons name={focused ? "briefcase" : "briefcase-outline"} size={21} color={color} />
           ),
         }}
       />
@@ -56,9 +54,7 @@ export default function AppLayout() {
         options={{
           title: "الموكلون",
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? [styles.activeTab, { backgroundColor: colors.primary + "18" }] : null}>
-              <Ionicons name={focused ? "people" : "people-outline"} size={22} color={color} />
-            </View>
+            <Ionicons name={focused ? "people" : "people-outline"} size={21} color={color} />
           ),
         }}
       />
@@ -67,8 +63,8 @@ export default function AppLayout() {
         options={{
           title: "",
           tabBarIcon: () => (
-            <View style={[styles.fabIcon, { backgroundColor: colors.primary }]}>
-              <Ionicons name="camera" size={26} color="#fff" />
+            <View style={styles.fabIcon}>
+              <Ionicons name="scan" size={24} color="#000" />
             </View>
           ),
           tabBarLabel: () => null,
@@ -79,16 +75,14 @@ export default function AppLayout() {
         options={{
           title: "الحساب",
           tabBarIcon: ({ color, focused }) => (
-            <View style={focused ? [styles.activeTab, { backgroundColor: colors.primary + "18" }] : null}>
-              <Ionicons name={focused ? "person" : "person-outline"} size={22} color={color} />
-            </View>
+            <Ionicons name={focused ? "person" : "person-outline"} size={21} color={color} />
           ),
         }}
       />
-      {/* Hidden screens — accessible via router.push */}
       <Tabs.Screen name="review" options={{ href: null }} />
       <Tabs.Screen name="crop" options={{ href: null }} />
       <Tabs.Screen name="client-detail" options={{ href: null }} />
+      <Tabs.Screen name="case-detail" options={{ href: null }} />
       <Tabs.Screen name="add-case" options={{ href: null }} />
       <Tabs.Screen name="add-client" options={{ href: null }} />
     </Tabs>
@@ -96,26 +90,18 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
-  activeTab: {
-    width: 44,
-    height: 32,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   fabIcon: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#ffffff",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 26,
-    shadowColor: "#3b82f6",
-    shadowOpacity: 0.55,
+    marginBottom: 20,
+    shadowColor: "#fff",
+    shadowOpacity: 0.2,
     shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 10,
-    borderWidth: 3,
-    borderColor: "#1e293b",
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
   },
 });
