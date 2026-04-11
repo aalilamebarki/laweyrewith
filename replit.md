@@ -60,6 +60,12 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 - **Process Management**: PM2 for both Node.js and optional Python services.
 - **CI/CD**: GitHub Actions for automated deployments on push to main branch.
 
+## GitHub Push (Portable)
+- **Token**: Stored as `GITHUB_PAT` environment variable (Replit Secrets)
+- **Script**: `bash Laweyrewith/scripts/git-push.sh` — automatically uses the saved token
+- **Manual**: `git push https://x-access-token:$GITHUB_PAT@github.com/aalilamebarki/laweyrewith.git main`
+- **Migration**: When moving to a new Replit account, set the `GITHUB_PAT` secret with your token and pushes will work immediately
+
 ## External Dependencies
 
 - **Supabase**: PostgreSQL database, Authentication, Storage (for legal PDFs), Edge Functions, Realtime.

@@ -260,6 +260,189 @@ router.post(
 );
 
 // ─── Smart Document Processing (Edge detection + Auto-crop + Enhancement) ───
+
+async function detectAndCropDocument(sharp: any, inputBuf: Buffer): Promise<Buffer> {
+  const meta = await sharp(inputBuf).metadata();
+  const origW = meta.width || 2000;
+  const origH = meta.height || 2800;
+
+  const MAX_MEGAPIXELS = 20;
+  const megapixels = (origW * origH) / 1_000_000;
+  if (megapixels > MAX_MEGAPIXELS) {
+    const downscale = Math.sqrt(MAX_MEGAPIXELS / megapixels);
+    inputBuf = await sharp(inputBuf)
+      .resize(Math.round(origW * downscale), Math.round(origH * downscale))
+      .toBuffer();
+    const newMeta = await sharp(inputBuf).metadata();
+    return detectAndCropDocument(sharp, inputBuf);
+  }
+
+  const analysisW = 800;
+  const scale = origW / analysisW;
+  const analysisH = Math.round(origH / scale);
+
+  const greyBuf = await sharp(inputBuf)
+    .resize(analysisW, analysisH, { fit: "fill" })
+    .grayscale()
+    .normalize()
+    .raw()
+    .toBuffer();
+
+  const pixels = new Uint8Array(greyBuf);
+
+  const getPixel = (x: number, y: number) => {
+    if (x < 0 || x >= analysisW || y < 0 || y >= analysisH) return 0;
+    return pixels[y * analysisW + x];
+  };
+
+  const sobelBuf = new Uint8Array(analysisW * analysisH);
+  let edgeValues: number[] = [];
+  for (let y = 1; y < analysisH - 1; y++) {
+    for (let x = 1; x < analysisW - 1; x++) {
+      const gx = -getPixel(x-1,y-1) - 2*getPixel(x-1,y) - getPixel(x-1,y+1)
+                 + getPixel(x+1,y-1) + 2*getPixel(x+1,y) + getPixel(x+1,y+1);
+      const gy = -getPixel(x-1,y-1) - 2*getPixel(x,y-1) - getPixel(x+1,y-1)
+                 + getPixel(x-1,y+1) + 2*getPixel(x,y+1) + getPixel(x+1,y+1);
+      const mag = Math.min(255, Math.sqrt(gx*gx + gy*gy));
+      sobelBuf[y * analysisW + x] = mag;
+      if (mag > 10) edgeValues.push(mag);
+    }
+  }
+
+  edgeValues.sort((a, b) => a - b);
+  const edgeThreshold = edgeValues.length > 100
+    ? edgeValues[Math.floor(edgeValues.length * 0.7)]
+    : 40;
+
+  let topEdge = -1, bottomEdge = -1, leftEdge = -1, rightEdge = -1;
+
+  for (let y = 0; y < analysisH; y++) {
+    let edgeCount = 0;
+    for (let x = 0; x < analysisW; x++) {
+      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
+    }
+    if (edgeCount > analysisW * 0.08) { topEdge = y; break; }
+  }
+
+  for (let y = analysisH - 1; y >= 0; y--) {
+    let edgeCount = 0;
+    for (let x = 0; x < analysisW; x++) {
+      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
+    }
+    if (edgeCount > analysisW * 0.08) { bottomEdge = y; break; }
+  }
+
+  for (let x = 0; x < analysisW; x++) {
+    let edgeCount = 0;
+    for (let y = 0; y < analysisH; y++) {
+      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
+    }
+    if (edgeCount > analysisH * 0.06) { leftEdge = x; break; }
+  }
+
+  for (let x = analysisW - 1; x >= 0; x--) {
+    let edgeCount = 0;
+    for (let y = 0; y < analysisH; y++) {
+      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
+    }
+    if (edgeCount > analysisH * 0.06) { rightEdge = x; break; }
+  }
+
+  if (topEdge < 0 || bottomEdge < 0 || leftEdge < 0 || rightEdge < 0) {
+    return inputBuf;
+  }
+  if (topEdge >= bottomEdge || leftEdge >= rightEdge) {
+    return inputBuf;
+  }
+
+  const cropPad = Math.round(analysisW * 0.02);
+  topEdge = Math.max(0, topEdge - cropPad);
+  bottomEdge = Math.min(analysisH - 1, bottomEdge + cropPad);
+  leftEdge = Math.max(0, leftEdge - cropPad);
+  rightEdge = Math.min(analysisW - 1, rightEdge + cropPad);
+
+  const cropW = rightEdge - leftEdge + 1;
+  const cropH = bottomEdge - topEdge + 1;
+
+  if (cropW < analysisW * 0.3 || cropH < analysisH * 0.3) {
+    return inputBuf;
+  }
+
+  const realLeft = Math.round(leftEdge * scale);
+  const realTop = Math.round(topEdge * scale);
+  const realW = Math.min(origW - realLeft, Math.round(cropW * scale));
+  const realH = Math.min(origH - realTop, Math.round(cropH * scale));
+
+  if (realW < 200 || realH < 200) return inputBuf;
+
+  return sharp(inputBuf)
+    .extract({ left: realLeft, top: realTop, width: realW, height: realH })
+    .toBuffer();
+}
+
+async function enhanceDocumentImage(sharp: any, inputBuf: Buffer): Promise<Buffer> {
+  const meta = await sharp(inputBuf).metadata();
+  let w = meta.width || 2000;
+  let h = meta.height || 2800;
+
+  const MAX_PROCESS_W = 3200;
+  if (w > MAX_PROCESS_W) {
+    const ratio = MAX_PROCESS_W / w;
+    w = MAX_PROCESS_W;
+    h = Math.round(h * ratio);
+    inputBuf = await sharp(inputBuf).resize(w, h).toBuffer();
+  }
+
+  const targetW = 2480;
+
+  const blurW = Math.round(w / 4);
+  const blurredBuf = await sharp(inputBuf)
+    .grayscale()
+    .resize(blurW, null)
+    .blur(20)
+    .resize(w, h, { fit: "fill" })
+    .raw()
+    .toBuffer();
+
+  const rawOriginal = await sharp(inputBuf)
+    .grayscale()
+    .raw()
+    .toBuffer();
+
+  for (let i = 0; i < rawOriginal.length; i++) {
+    const orig = rawOriginal[i];
+    const bg = blurredBuf[i] || 128;
+
+    let normalized = ((orig - bg) / Math.max(bg, 1)) * 200 + 220;
+    normalized = Math.max(0, Math.min(255, normalized));
+
+    if (normalized > 200) {
+      normalized = 255;
+    } else if (normalized < 80) {
+      normalized = Math.max(0, normalized * 0.6);
+    } else {
+      const t = (normalized - 80) / 120;
+      normalized = 80 * 0.6 + t * (255 - 80 * 0.6);
+    }
+
+    rawOriginal[i] = Math.round(normalized);
+  }
+
+  let finalPipeline = sharp(rawOriginal, { raw: { width: w, height: h, channels: 1 } });
+
+  if (w < targetW) {
+    finalPipeline = finalPipeline.resize(targetW, null, {
+      kernel: sharp.kernel.lanczos3,
+      withoutEnlargement: false,
+    });
+  }
+
+  return finalPipeline
+    .sharpen({ sigma: 1.2, m1: 1.5, m2: 0.7 })
+    .jpeg({ quality: 95, mozjpeg: true })
+    .toBuffer();
+}
+
 router.post("/process-scan", requireAuth, upload.array("images", 50), async (req: Request, res: Response) => {
   try {
     const sharp = (await import("sharp")).default;
@@ -268,48 +451,53 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
       return res.status(400).json({ error: "لم يتم إرسال صور" });
     }
 
+    const mode = (req.body?.mode as string) || "document";
+
     const results: string[] = [];
 
     for (const file of files) {
       try {
-        let buf: Buffer;
-        try {
-          const trimResult = await sharp(file.path)
-            .trim({ threshold: 15 })
-            .toBuffer({ resolveWithObject: true });
-          buf = trimResult.data;
-        } catch {
-          buf = fs.readFileSync(file.path);
+        let buf = fs.readFileSync(file.path);
+
+        if (mode === "document") {
+          try {
+            buf = await detectAndCropDocument(sharp, buf);
+          } catch (cropErr: any) {
+            console.warn("[process-scan] crop fallback:", cropErr.message);
+          }
+
+          try {
+            buf = await enhanceDocumentImage(sharp, buf);
+          } catch (enhErr: any) {
+            console.warn("[process-scan] enhance fallback:", enhErr.message);
+            buf = await sharp(buf)
+              .grayscale()
+              .normalize()
+              .linear(1.6, -(128 * 0.6))
+              .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
+              .jpeg({ quality: 94, mozjpeg: true })
+              .toBuffer();
+          }
+        } else {
+          const meta = await sharp(buf).metadata();
+          const tw = meta.width || 2000;
+          const targetW = 2480;
+          let pipeline = sharp(buf);
+          if (tw < targetW) {
+            pipeline = pipeline.resize(targetW, null, { kernel: sharp.kernel.lanczos3, withoutEnlargement: false });
+          } else if (tw > 4000) {
+            pipeline = pipeline.resize(targetW, null, { kernel: sharp.kernel.lanczos3 });
+          }
+          buf = await pipeline
+            .normalize()
+            .sharpen({ sigma: 1.0 })
+            .jpeg({ quality: 94, mozjpeg: true })
+            .toBuffer();
         }
-
-        const meta = await sharp(buf).metadata();
-        const tw = meta.width || 2000;
-        const targetW = 2480;
-
-        let pipeline = sharp(buf);
-
-        if (tw < targetW) {
-          pipeline = pipeline.resize(targetW, null, {
-            kernel: sharp.kernel.lanczos3,
-            withoutEnlargement: false,
-          });
-        } else if (tw > 4000) {
-          pipeline = pipeline.resize(targetW, null, {
-            kernel: sharp.kernel.lanczos3,
-          });
-        }
-
-        pipeline = pipeline
-          .normalize()
-          .linear(1.5, -(128 * 0.5))
-          .modulate({ brightness: 0.97, saturation: 0.1 })
-          .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
-          .jpeg({ quality: 94, mozjpeg: true });
 
         const outputName = `processed_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
         const outputPath = path.join(UPLOADS_DIR, outputName);
-        await pipeline.toFile(outputPath);
-
+        fs.writeFileSync(outputPath, buf);
         results.push(outputName);
 
         fs.unlinkSync(file.path);

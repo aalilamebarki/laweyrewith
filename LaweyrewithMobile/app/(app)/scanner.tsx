@@ -70,6 +70,7 @@ export default function ScannerScreen() {
     uris.forEach((uri, i) => {
       formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as any);
     });
+    formData.append("mode", "document");
     const headers: Record<string, string> = {};
     if (token) headers["Authorization"] = `Bearer ${token}`;
     const res = await fetch(`${serverUrl}/api/mobile/process-scan`, {
@@ -140,8 +141,8 @@ export default function ScannerScreen() {
         for (let i = 0; i < rawUris.length; i++) {
           setProcessingProgress({ current: i + 1, total: rawUris.length });
           const r = await ImageManipulator.manipulateAsync(
-            rawUris[i], [{ resize: { width: 2000 } }],
-            { compress: 0.92, format: ImageManipulator.SaveFormat.JPEG }
+            rawUris[i], [{ resize: { width: 2480 } }],
+            { compress: 0.95, format: ImageManipulator.SaveFormat.JPEG }
           );
           processedUris.push(r.uri);
         }

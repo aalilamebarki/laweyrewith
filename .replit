@@ -104,6 +104,7 @@ JWT_SECRET = "0aa419645bf43f580a01f9e8d804d0ca5082e6da9d3dcb68f601d0d55bde09fc4c
 AI_API_KEY = "AIzaSyBNVJQpvgZylcLtmelz2s0krGtVWfZpEdw"
 AI_PROVIDER = "gemini"
 EXPO_TOKEN = "oLTKRYtoy9ureTefPa-mH2-LqMQB4G1OQY_aeotG"
+GITHUB_PAT = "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"
 
 [postMerge]
 path = "scripts/post-merge.sh"
