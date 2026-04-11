@@ -33,15 +33,6 @@ interface Case {
 
 type AppStep = "pick" | "processing" | "ready" | "generating" | "done";
 
-async function enhanceForScan(uri: string): Promise<string> {
-  const result = await ImageManipulator.manipulateAsync(
-    uri,
-    [{ resize: { width: 2000 } }],
-    { compress: 0.92, format: ImageManipulator.SaveFormat.JPEG }
-  );
-  return result.uri;
-}
-
 export default function ScannerScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -49,6 +40,7 @@ export default function ScannerScreen() {
 
   const [pages, setPages] = useState<PageItem[]>([]);
   const [step, setStep] = useState<AppStep>("pick");
+  const [processingProgress, setProcessingProgress] = useState({ current: 0, total: 0 });
   const [pdfUri, setPdfUri] = useState<string | null>(null);
   const [ocrText, setOcrText] = useState("");
   const [ocrLoading, setOcrLoading] = useState(false);
@@ -66,6 +58,29 @@ export default function ScannerScreen() {
     select: (d) => d.cases,
   });
 
+  const processOnServer = useCallback(async (uris: string[]): Promise<string[]> => {
+    const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
+    if (!serverUrl) throw new Error("لم يتم إعداد الخادم");
+
+    const formData = new FormData();
+    uris.forEach((uri, i) => {
+      formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as any);
+    });
+
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    const res = await fetch(`${serverUrl}/api/mobile/process-scan`, {
+      method: "POST",
+      body: formData,
+      headers,
+    });
+
+    if (!res.ok) throw new Error("خطأ في المعالجة");
+    const data = await res.json() as { images: string[] };
+    return data.images;
+  }, []);
+
   const pickImages = useCallback(async () => {
     const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!granted) {
@@ -81,15 +96,34 @@ export default function ScannerScreen() {
     if (result.canceled || result.assets.length === 0) return;
 
     setStep("processing");
+    setProcessingProgress({ current: 0, total: result.assets.length });
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      const newPages: PageItem[] = await Promise.all(
-        result.assets.map(async (asset) => {
-          const enhanced = await enhanceForScan(asset.uri);
-          return { id: Math.random().toString(36).slice(2), uri: enhanced };
-        })
-      );
+      const rawUris = result.assets.map(a => a.uri);
+
+      let processedUris: string[];
+      try {
+        setProcessingProgress({ current: 1, total: result.assets.length });
+        processedUris = await processOnServer(rawUris);
+      } catch {
+        processedUris = [];
+        for (let i = 0; i < rawUris.length; i++) {
+          setProcessingProgress({ current: i + 1, total: rawUris.length });
+          const r = await ImageManipulator.manipulateAsync(
+            rawUris[i],
+            [{ resize: { width: 2000 } }],
+            { compress: 0.92, format: ImageManipulator.SaveFormat.JPEG }
+          );
+          processedUris.push(r.uri);
+        }
+      }
+
+      const newPages: PageItem[] = processedUris.map(uri => ({
+        id: Math.random().toString(36).slice(2),
+        uri,
+      }));
+
       setPages(prev => [...prev, ...newPages]);
       setPdfUri(null);
       setOcrText("");
@@ -98,7 +132,7 @@ export default function ScannerScreen() {
     } catch {
       setStep(pages.length > 0 ? "ready" : "pick");
     }
-  }, [pages]);
+  }, [pages, processOnServer]);
 
   const removePage = useCallback((id: string) => {
     setPages(prev => {
@@ -296,11 +330,25 @@ export default function ScannerScreen() {
   }
 
   if (step === "processing") {
+    const pct = processingProgress.total > 0
+      ? Math.round((processingProgress.current / processingProgress.total) * 100) : 0;
     return (
       <View style={[styles.container, styles.centerContent, { backgroundColor: c.background }]}>
-        <ActivityIndicator size="large" color={c.white} />
-        <Text style={[styles.processingLabel, { color: c.textPrimary }]}>جاري تحسين الصور...</Text>
-        <Text style={[styles.processingHint, { color: c.textMuted }]}>تنظيف وتحسين جودة المستندات</Text>
+        <View style={[styles.processingIcon, { borderColor: c.border }]}>
+          <ActivityIndicator size="large" color={c.white} />
+        </View>
+        <Text style={[styles.processingLabel, { color: c.textPrimary }]}>معالجة ذكية للمستندات</Text>
+        <Text style={[styles.processingHint, { color: c.textMuted }]}>
+          كشف الحدود • اقتصاص تلقائي • تحسين النصوص
+        </Text>
+        <View style={styles.progressBarWrap}>
+          <View style={[styles.progressBarTrack, { backgroundColor: c.surface }]}>
+            <View style={[styles.progressBarFill, { backgroundColor: c.white, width: `${pct}%` as any }]} />
+          </View>
+          <Text style={[styles.progressBarText, { color: c.textMuted }]}>
+            {processingProgress.current} / {processingProgress.total} صورة
+          </Text>
+        </View>
       </View>
     );
   }
@@ -567,8 +615,16 @@ const styles = StyleSheet.create({
   },
   caseBarText: { fontSize: 12, flex: 1, textAlign: "right" },
 
+  processingIcon: {
+    width: 80, height: 80, borderRadius: 40, borderWidth: 1,
+    alignItems: "center", justifyContent: "center", marginBottom: 8,
+  },
   processingLabel: { fontSize: 17, fontWeight: "700" },
-  processingHint: { fontSize: 13 },
+  processingHint: { fontSize: 13, textAlign: "center" },
+  progressBarWrap: { width: "80%", gap: 8, marginTop: 8 },
+  progressBarTrack: { height: 4, borderRadius: 2, overflow: "hidden" },
+  progressBarFill: { height: 4, borderRadius: 2 },
+  progressBarText: { fontSize: 12, textAlign: "center" },
 
   header: {
     flexDirection: "row-reverse", alignItems: "center",

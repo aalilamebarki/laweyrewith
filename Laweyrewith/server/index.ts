@@ -219,6 +219,9 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   }
 });
 
+const uploadsPath = path.resolve(__dirname, "../uploads");
+app.use("/uploads", express.static(uploadsPath));
+
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
 app.get("/{*path}", (_req, res) => {

@@ -259,6 +259,75 @@ router.post(
   }
 );
 
+// ─── Smart Document Processing (Edge detection + Auto-crop + Enhancement) ───
+router.post("/process-scan", requireAuth, upload.array("images", 50), async (req: Request, res: Response) => {
+  try {
+    const sharp = (await import("sharp")).default;
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      return res.status(400).json({ error: "لم يتم إرسال صور" });
+    }
+
+    const results: string[] = [];
+
+    for (const file of files) {
+      try {
+        const img = sharp(file.path);
+        const metadata = await img.metadata();
+        const w = metadata.width || 2000;
+        const h = metadata.height || 2800;
+
+        const trimmed = await sharp(file.path)
+          .trim({ threshold: 30 })
+          .toBuffer({ resolveWithObject: true });
+
+        let pipeline = sharp(trimmed.data);
+
+        const tw = trimmed.info.width;
+        const th = trimmed.info.height;
+        const targetW = 2480;
+        if (tw < targetW) {
+          pipeline = pipeline.resize(targetW, null, {
+            kernel: sharp.kernel.lanczos3,
+            withoutEnlargement: false,
+          });
+        } else if (tw > 3500) {
+          pipeline = pipeline.resize(targetW, null, {
+            kernel: sharp.kernel.lanczos3,
+          });
+        }
+
+        pipeline = pipeline
+          .normalize()
+          .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
+          .modulate({ brightness: 1.05, saturation: 0.3 })
+          .linear(1.3, -(128 * 1.3 - 128))
+          .gamma(1.8)
+          .jpeg({ quality: 95, mozjpeg: true });
+
+        const outputName = `processed_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
+        const outputPath = path.join(UPLOADS_DIR, outputName);
+        await pipeline.toFile(outputPath);
+
+        const serverUrl = `${req.protocol}://${req.get("host")}`;
+        results.push(`${serverUrl}/uploads/mobile-scans/${outputName}`);
+
+        fs.unlinkSync(file.path);
+      } catch (imgErr: any) {
+        console.error("[process-scan] image error:", imgErr.message);
+        const serverUrl = `${req.protocol}://${req.get("host")}`;
+        const fallbackName = path.basename(file.path);
+        results.push(`${serverUrl}/uploads/mobile-scans/${fallbackName}`);
+      }
+    }
+
+    res.json({ images: results, count: results.length });
+  } catch (err: any) {
+    console.error("[process-scan]", err.message);
+    res.status(500).json({ error: "خطأ في معالجة الصور" });
+  }
+});
+
 // ─── OCR ─────────────────────────────────────────────────────────────────────
 router.post("/ocr", requireAuth, upload.single("image"), async (req: Request, res: Response) => {
   try {
