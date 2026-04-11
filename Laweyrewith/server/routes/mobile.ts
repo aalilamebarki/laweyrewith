@@ -272,38 +272,40 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
 
     for (const file of files) {
       try {
-        const img = sharp(file.path);
-        const metadata = await img.metadata();
-        const w = metadata.width || 2000;
-        const h = metadata.height || 2800;
+        let buf: Buffer;
+        try {
+          const trimResult = await sharp(file.path)
+            .trim({ threshold: 15 })
+            .toBuffer({ resolveWithObject: true });
+          buf = trimResult.data;
+        } catch {
+          buf = fs.readFileSync(file.path);
+        }
 
-        const trimmed = await sharp(file.path)
-          .trim({ threshold: 30 })
-          .toBuffer({ resolveWithObject: true });
-
-        let pipeline = sharp(trimmed.data);
-
-        const tw = trimmed.info.width;
-        const th = trimmed.info.height;
+        const meta = await sharp(buf).metadata();
+        const tw = meta.width || 2000;
         const targetW = 2480;
+
+        let pipeline = sharp(buf);
+
         if (tw < targetW) {
           pipeline = pipeline.resize(targetW, null, {
             kernel: sharp.kernel.lanczos3,
             withoutEnlargement: false,
           });
-        } else if (tw > 3500) {
+        } else if (tw > 4000) {
           pipeline = pipeline.resize(targetW, null, {
             kernel: sharp.kernel.lanczos3,
           });
         }
 
         pipeline = pipeline
-          .normalize()
-          .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
-          .modulate({ brightness: 1.05, saturation: 0.3 })
-          .linear(1.3, -(128 * 1.3 - 128))
-          .gamma(1.8)
-          .jpeg({ quality: 95, mozjpeg: true });
+          .normalize({ lower: 2, upper: 98 })
+          .gamma(0.85)
+          .linear(1.4, -(128 * 0.4))
+          .modulate({ brightness: 1.0, saturation: 0.15 })
+          .sharpen({ sigma: 1.2, m1: 0.8, m2: 0.4 })
+          .jpeg({ quality: 94, mozjpeg: true });
 
         const outputName = `processed_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
         const outputPath = path.join(UPLOADS_DIR, outputName);
