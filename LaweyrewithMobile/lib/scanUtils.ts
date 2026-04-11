@@ -1,4 +1,5 @@
 import * as Crypto from "expo-crypto";
+import * as FileSystem from "expo-file-system";
 
 export function generateDocumentId(): string {
   return Crypto.randomUUID().replace(/-/g, "").toUpperCase().slice(0, 24);
@@ -19,13 +20,37 @@ export async function generateQrSvg(data: string, size: number = 80): Promise<st
   }
 }
 
+export async function uriToBase64DataUri(uri: string): Promise<string> {
+  if (!uri || uri.startsWith("data:")) return uri;
+  try {
+    if (uri.startsWith("http://") || uri.startsWith("https://")) {
+      const fileName = "nibras_img_" + Date.now() + ".jpg";
+      const localUri = (FileSystem.cacheDirectory || "") + fileName;
+      const downloadResult = await FileSystem.downloadAsync(uri, localUri);
+      const base64 = await FileSystem.readAsStringAsync(downloadResult.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      return `data:image/jpeg;base64,${base64}`;
+    } else {
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      return `data:image/jpeg;base64,${base64}`;
+    }
+  } catch {
+    return uri;
+  }
+}
+
 export async function buildSecurePdfHtml(
   pages: string[],
   title: string,
   documentId: string,
   officeName: string,
 ): Promise<string> {
+  const base64Pages = await Promise.all(pages.map(uriToBase64DataUri));
   const qrSvg = await generateQrSvg(documentId, 76);
+
   const date = new Date().toLocaleDateString("ar-MA", {
     year: "numeric",
     month: "long",
@@ -48,15 +73,17 @@ export async function buildSecurePdfHtml(
     </div>
   `;
 
-  const imgTags = pages
+  const imgTags = base64Pages
     .map(
-      (uri, i) => `
+      (dataUri, i) => `
     <div class="page">
       <div class="page-header">
         <span class="page-num-label">الصفحة ${i + 1} / ${pages.length}</span>
         <span class="doc-title-label">${title}</span>
       </div>
-      <img src="${uri}" />
+      <div class="img-wrap">
+        <img src="${dataUri}" />
+      </div>
       ${footer}
     </div>
   `
@@ -88,7 +115,20 @@ export async function buildSecurePdfHtml(
     }
     .page-num-label { font-size: 10px; color: #777; }
     .doc-title-label { font-size: 10px; color: #333; font-weight: bold; }
-    img { width: 100%; display: block; flex: 1; object-fit: contain; }
+    .img-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      overflow: hidden;
+    }
+    img {
+      width: 100%;
+      display: block;
+      object-fit: contain;
+      max-height: 100%;
+    }
     .security-bar {
       display: flex;
       flex-direction: row-reverse;

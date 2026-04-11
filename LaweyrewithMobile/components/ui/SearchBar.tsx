@@ -2,6 +2,7 @@ import React from "react";
 import { View, TextInput, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 
 interface SearchBarProps {
   value: string;
@@ -13,13 +14,13 @@ export default function SearchBar({ value, onChangeText, placeholder }: SearchBa
   const c = useColors();
   return (
     <View style={[styles.container, { backgroundColor: c.surface, borderColor: c.border }]}>
-      <Ionicons name="search" size={16} color={c.textMuted} />
+      <Ionicons name="search" size={15} color={c.textMuted} />
       <TextInput
-        style={[styles.input, { color: c.textPrimary }]}
+        style={[styles.input, { color: c.textPrimary, fontFamily: fonts.regular }]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={c.textHint}
+        placeholderTextColor={c.textMuted}
         textAlign="right"
         returnKeyType="search"
       />
@@ -37,10 +38,10 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     marginHorizontal: 16,
-    marginVertical: 12,
+    marginVertical: 10,
     paddingHorizontal: 14,
-    height: 44,
-    borderRadius: 12,
+    height: 46,
+    borderRadius: 14,
     borderWidth: 1,
     gap: 10,
   },

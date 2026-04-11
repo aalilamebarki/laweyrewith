@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 
 interface EmptyStateProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -15,15 +16,18 @@ export default function EmptyState({ icon, title, description, actionLabel, onAc
   const c = useColors();
   return (
     <View style={styles.container}>
-      <View style={[styles.iconCircle, { backgroundColor: c.surfaceElevated }]}>
-        <Ionicons name={icon} size={36} color={c.textMuted} />
+      <View style={[styles.iconCircle, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <Ionicons name={icon} size={34} color={c.textMuted} />
       </View>
-      <Text style={[styles.title, { color: c.textPrimary }]}>{title}</Text>
-      {description && <Text style={[styles.desc, { color: c.textSecondary }]}>{description}</Text>}
+      <Text style={[styles.title, { color: c.textPrimary, fontFamily: fonts.bold }]}>{title}</Text>
+      {description && (
+        <Text style={[styles.desc, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+          {description}
+        </Text>
+      )}
       {actionLabel && onAction && (
-        <TouchableOpacity style={[styles.btn, { borderColor: c.borderLight }]} onPress={onAction} activeOpacity={0.7}>
-          <Ionicons name="add" size={16} color={c.textPrimary} />
-          <Text style={[styles.btnText, { color: c.textPrimary }]}>{actionLabel}</Text>
+        <TouchableOpacity style={[styles.btn, { backgroundColor: c.white }]} onPress={onAction} activeOpacity={0.8}>
+          <Text style={[styles.btnText, { color: c.black, fontFamily: fonts.bold }]}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -36,7 +40,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 60,
     paddingHorizontal: 32,
-    gap: 12,
+    gap: 14,
   },
   iconCircle: {
     width: 80,
@@ -44,30 +48,25 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 1,
     marginBottom: 4,
   },
   title: {
     fontSize: 18,
-    fontWeight: "700",
     textAlign: "center",
   },
   desc: {
     fontSize: 14,
     textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 22,
   },
   btn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 14,
     marginTop: 4,
   },
   btnText: {
     fontSize: 14,
-    fontWeight: "600",
   },
 });

@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 import CaseCard from "@/components/CaseCard";
 import SearchBar from "@/components/ui/SearchBar";
 import EmptyState from "@/components/ui/EmptyState";
@@ -48,20 +49,22 @@ export default function CasesScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
-      <View style={[styles.header, { paddingTop: topPad + 12 }]}>
+      <View style={[styles.header, { paddingTop: topPad + 16 }]}>
         <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.headerTitle, { color: c.textPrimary }]}>الملفات</Text>
-            <Text style={[styles.headerSub, { color: c.textMuted }]}>
+          <View style={styles.headerText}>
+            <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+              الملفات
+            </Text>
+            <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
               {totalCount > 0 ? `${totalCount} ملف • ${activeCount} نشط` : "لا توجد ملفات"}
             </Text>
           </View>
           <TouchableOpacity
-            style={styles.addBtn}
+            style={[styles.addBtn, { backgroundColor: c.white }]}
             onPress={() => router.push("/(app)/add-case")}
             activeOpacity={0.7}
           >
-            <Ionicons name="add" size={20} color="#000" />
+            <Ionicons name="add" size={22} color={c.black} />
           </TouchableOpacity>
         </View>
       </View>
@@ -89,7 +92,7 @@ export default function CasesScreen() {
           renderItem={({ item }) => <CaseCard item={item} onPress={onCasePress} />}
           contentContainerStyle={[
             styles.list,
-            { paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 90 },
+            { paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 },
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -126,23 +129,20 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
+  headerText: { gap: 3 },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: "900",
+    fontSize: 30,
     textAlign: "right",
     letterSpacing: -0.5,
   },
   headerSub: {
     fontSize: 13,
     textAlign: "right",
-    marginTop: 2,
-    fontWeight: "500",
   },
   addBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#ffffff",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,20 +1,20 @@
 export const colors = {
   background: "#000000",
-  surface: "#0f0f0f",
-  surfaceElevated: "#1a1a1a",
+  surface: "#0c0c0c",
+  surfaceElevated: "#181818",
   surfaceHover: "#222222",
-  border: "#1f1f1f",
+  border: "#1c1c1c",
   borderLight: "#2a2a2a",
   borderAccent: "#333333",
 
   primary: "#ffffff",
   primaryDark: "#e0e0e0",
   primaryLight: "#f5f5f5",
-  primaryMuted: "rgba(255,255,255,0.08)",
+  primaryMuted: "rgba(255,255,255,0.07)",
 
   accent: "#ffffff",
   accentLight: "#f0f0f0",
-  accentSoft: "rgba(255,255,255,0.06)",
+  accentSoft: "rgba(255,255,255,0.05)",
 
   success: "#00c853",
   successBg: "rgba(0,200,83,0.08)",
@@ -26,10 +26,10 @@ export const colors = {
   infoBg: "rgba(68,138,255,0.08)",
 
   textPrimary: "#ffffff",
-  textSecondary: "#999999",
-  textMuted: "#555555",
+  textSecondary: "#888888",
+  textMuted: "#444444",
   textInverse: "#000000",
-  textHint: "#444444",
+  textHint: "#333333",
 
   white: "#ffffff",
   black: "#000000",
@@ -49,3 +49,11 @@ export const colors = {
 };
 
 export type Colors = typeof colors;
+
+export const fonts = {
+  light: "ReadexPro_300Light",
+  regular: "ReadexPro_400Regular",
+  medium: "ReadexPro_500Medium",
+  semiBold: "ReadexPro_600SemiBold",
+  bold: "ReadexPro_700Bold",
+};

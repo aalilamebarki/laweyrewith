@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
 
 interface CaseDetail {
@@ -19,6 +20,7 @@ interface CaseDetail {
   case_type?: string;
   court?: string;
   client_name?: string;
+  description?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -36,10 +38,10 @@ function InfoItem({ icon, label, value }: { icon: string; label: string; value?:
   return (
     <View style={[styles.infoItem, { borderBottomColor: c.border }]}>
       <View style={styles.infoRight}>
-        <Ionicons name={icon as any} size={15} color={c.textMuted} />
-        <Text style={[styles.infoLabel, { color: c.textMuted }]}>{label}</Text>
+        <Ionicons name={icon as any} size={14} color={c.textMuted} />
+        <Text style={[styles.infoLabel, { color: c.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
       </View>
-      <Text style={[styles.infoValue, { color: c.textPrimary }]}>{value}</Text>
+      <Text style={[styles.infoValue, { color: c.textPrimary, fontFamily: fonts.regular }]}>{value}</Text>
     </View>
   );
 }
@@ -51,8 +53,12 @@ export default function CaseDetailScreen() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/cases", id],
-    queryFn: () => apiRequest<{ cases: CaseDetail[] }>(`/api/mobile/cases?search=`),
-    select: (d) => d.cases.find((c: any) => c.id === id),
+    queryFn: () => apiRequest<{ case: CaseDetail }>(`/api/mobile/cases/${id}`).catch(() =>
+      apiRequest<{ cases: CaseDetail[] }>(`/api/mobile/cases?search=`).then(d => ({
+        case: d.cases.find((c: any) => c.id === id) as CaseDetail,
+      }))
+    ),
+    select: (d) => d.case,
   });
 
   const status = STATUS_MAP[data?.status ?? ""] ?? { label: data?.status ?? "", color: "#888" };
@@ -75,9 +81,9 @@ export default function CaseDetailScreen() {
       ) : isError ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={48} color={c.textMuted} />
-          <Text style={[styles.emptyText, { color: c.textPrimary }]}>تعذّر التحميل</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()}>
-            <Text style={styles.retryText}>إعادة المحاولة</Text>
+          <Text style={[styles.emptyText, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذّر التحميل</Text>
+          <TouchableOpacity style={[styles.retryBtn, { backgroundColor: c.white }]} onPress={() => refetch()}>
+            <Text style={[styles.retryText, { fontFamily: fonts.bold }]}>إعادة المحاولة</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -86,22 +92,31 @@ export default function CaseDetailScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.titleCard, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <View style={styles.titleRow}>
-              <View style={[styles.statusDot, { backgroundColor: status.color }]} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.caseTitle, { color: c.textPrimary }]}>{data?.title}</Text>
-                {data?.case_number && (
-                  <Text style={[styles.caseNumber, { color: c.textMuted }]}>{data.case_number}</Text>
-                )}
+            <View style={[styles.statusBar, { backgroundColor: status.color }]} />
+            <View style={styles.titleContent}>
+              <View style={styles.titleTopRow}>
+                <Text style={[styles.caseTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                  {data?.title}
+                </Text>
+                <View style={[styles.statusBadge, { backgroundColor: status.color + "18" }]}>
+                  <View style={[styles.statusDot, { backgroundColor: status.color }]} />
+                  <Text style={[styles.statusText, { color: status.color, fontFamily: fonts.bold }]}>
+                    {status.label}
+                  </Text>
+                </View>
               </View>
-              <View style={[styles.statusBadge, { backgroundColor: status.color + "14" }]}>
-                <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
-              </View>
+              {data?.case_number && (
+                <Text style={[styles.caseNumber, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                  رقم الملف: {data.case_number}
+                </Text>
+              )}
             </View>
           </View>
 
           <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <Text style={[styles.sectionTitle, { color: c.textMuted }]}>معلومات الملف</Text>
+            <Text style={[styles.sectionTitle, { color: c.textMuted, fontFamily: fonts.bold }]}>
+              معلومات الملف
+            </Text>
             <InfoItem icon="business-outline" label="المحكمة" value={data?.court} />
             <InfoItem icon="folder-outline" label="نوع القضية" value={data?.case_type} />
             <InfoItem icon="person-outline" label="الموكل" value={data?.client_name} />
@@ -109,18 +124,50 @@ export default function CaseDetailScreen() {
             <InfoItem icon="time-outline" label="آخر تحديث" value={formatDate(data?.updated_at)} />
           </View>
 
+          {data?.description && (
+            <View style={[styles.descCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.sectionTitle, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                ملاحظات
+              </Text>
+              <Text style={[styles.descText, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+                {data.description}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.actions}>
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
-              onPress={() => router.push({ pathname: "/(app)/scanner", params: { case_id: id, case_title: data?.title } })}
+              onPress={() => router.push({
+                pathname: "/(app)/scanner",
+                params: { case_id: id, case_title: data?.title },
+              })}
               activeOpacity={0.7}
             >
               <View style={[styles.actionIcon, { backgroundColor: c.primaryMuted }]}>
                 <Ionicons name="scan-outline" size={18} color={c.textPrimary} />
               </View>
-              <Text style={[styles.actionText, { color: c.textPrimary }]}>مسح مستند</Text>
+              <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+                مسح مستند
+              </Text>
               <Ionicons name="chevron-back" size={14} color={c.textMuted} />
             </TouchableOpacity>
+
+            {data?.client_name && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+                onPress={() => router.push("/(app)/clients")}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.actionIcon, { backgroundColor: c.primaryMuted }]}>
+                  <Ionicons name="person-outline" size={18} color={c.textPrimary} />
+                </View>
+                <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+                  ملف الموكل
+                </Text>
+                <Ionicons name="chevron-back" size={14} color={c.textMuted} />
+              </TouchableOpacity>
+            )}
           </View>
         </ScrollView>
       )}
@@ -130,32 +177,51 @@ export default function CaseDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  emptyText: { fontSize: 16, fontWeight: "600" },
-  retryBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 10, backgroundColor: "#fff" },
-  retryText: { color: "#000", fontWeight: "600" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14 },
+  emptyText: { fontSize: 16 },
+  retryBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12 },
+  retryText: { color: "#000", fontSize: 14 },
   scroll: { padding: 16, gap: 12 },
-  titleCard: { borderRadius: 16, borderWidth: 1, padding: 16 },
-  titleRow: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 12 },
-  statusDot: { width: 4, height: 36, borderRadius: 2, marginTop: 2 },
-  caseTitle: { fontSize: 18, fontWeight: "800", textAlign: "right", lineHeight: 26 },
-  caseNumber: { fontSize: 13, textAlign: "right", marginTop: 4, fontWeight: "500" },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  statusText: { fontSize: 11, fontWeight: "700" },
+  titleCard: {
+    borderRadius: 16, borderWidth: 1,
+    overflow: "hidden",
+    flexDirection: "row-reverse",
+  },
+  statusBar: { width: 4 },
+  titleContent: { flex: 1, padding: 16, gap: 8 },
+  titleTopRow: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  caseTitle: { fontSize: 17, flex: 1, textAlign: "right", lineHeight: 26 },
+  caseNumber: { fontSize: 13, textAlign: "right" },
+  statusBadge: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 5,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20,
+  },
+  statusDot: { width: 5, height: 5, borderRadius: 3 },
+  statusText: { fontSize: 11 },
   section: { borderRadius: 16, borderWidth: 1, overflow: "hidden" },
-  sectionTitle: { fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, padding: 14, paddingBottom: 4 },
+  sectionTitle: {
+    fontSize: 10, textTransform: "uppercase", letterSpacing: 1,
+    textAlign: "right", padding: 14, paddingBottom: 8,
+  },
   infoItem: {
     flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1,
+    paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: 1,
   },
   infoRight: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   infoLabel: { fontSize: 13 },
-  infoValue: { fontSize: 14, fontWeight: "600", textAlign: "left", maxWidth: "55%" },
+  infoValue: { fontSize: 14, textAlign: "left", maxWidth: "55%" },
+  descCard: { borderRadius: 16, borderWidth: 1, padding: 16, gap: 8 },
+  descText: { fontSize: 14, lineHeight: 22, textAlign: "right" },
   actions: { gap: 8 },
   actionBtn: {
     flexDirection: "row-reverse", alignItems: "center", gap: 12,
     padding: 14, borderRadius: 16, borderWidth: 1,
   },
-  actionIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  actionText: { flex: 1, fontSize: 14, fontWeight: "600", textAlign: "right" },
+  actionIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  actionText: { flex: 1, fontSize: 14, textAlign: "right" },
 });

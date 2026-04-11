@@ -12,6 +12,7 @@ import * as Sharing from "expo-sharing";
 import QRCode from "react-native-qrcode-svg";
 import { getToken, getServerUrl } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 import { generateDocumentId, buildSecurePdfHtml } from "@/lib/scanUtils";
 import { getOfficeName } from "@/lib/officeStore";
 
@@ -24,12 +25,12 @@ const VAULT_CATEGORIES = [
 ];
 
 const STEP_LABELS: Record<UploadStep, string> = {
-  idle:   "",
-  pdf:    "إنشاء PDF مع شريط الأمان...",
-  ocr:    "استخراج النص بالذكاء الاصطناعي...",
+  idle: "",
+  pdf: "إنشاء PDF مع شريط الأمان...",
+  ocr: "استخراج النص بالذكاء الاصطناعي...",
   upload: "رفع المستند إلى الخادم...",
-  done:   "تم بنجاح!",
-  error:  "حدث خطأ",
+  done: "تم بنجاح!",
+  error: "حدث خطأ",
 };
 
 const STEP_PROGRESS: Record<UploadStep, number> = {
@@ -179,14 +180,17 @@ export default function ReviewScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
-      {/* Header */}
       <View style={[styles.header, { paddingTop: topPad + 8, backgroundColor: c.surface, borderBottomColor: c.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="arrow-forward" size={20} color={c.textSecondary} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: c.textPrimary }]}>مراجعة المستند</Text>
-          <Text style={[styles.headerSub, { color: c.textMuted }]}>{pages.length} صفحة • {officeName}</Text>
+          <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+            مراجعة المستند
+          </Text>
+          <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
+            {pages.length} صفحة • {officeName}
+          </Text>
         </View>
         <TouchableOpacity
           style={[styles.previewBtn, { borderColor: c.border, opacity: previewLoading || pages.length === 0 ? 0.4 : 1 }]}
@@ -198,7 +202,9 @@ export default function ReviewScreen() {
             : (
               <>
                 <Ionicons name="eye-outline" size={14} color={c.textSecondary} />
-                <Text style={[styles.previewBtnText, { color: c.textSecondary }]}>معاينة</Text>
+                <Text style={[styles.previewBtnText, { color: c.textSecondary, fontFamily: fonts.medium }]}>
+                  معاينة
+                </Text>
               </>
             )}
         </TouchableOpacity>
@@ -209,56 +215,62 @@ export default function ReviewScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Case tag */}
         {params.case_title ? (
           <View style={[styles.caseTag, { backgroundColor: c.surface, borderColor: c.border }]}>
             <Ionicons name="briefcase-outline" size={14} color={c.textMuted} />
-            <Text style={[styles.caseTagText, { color: c.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.caseTagText, { color: c.textSecondary, fontFamily: fonts.medium }]} numberOfLines={1}>
               {params.case_title}
             </Text>
           </View>
         ) : null}
 
-        {/* Security bar preview */}
         <View style={[styles.securityPreviewCard, { backgroundColor: c.surface, borderColor: c.border }]}>
           <View style={styles.securityPreviewRow}>
             <View style={[styles.securityPreviewQr, { backgroundColor: c.background }]}>
               <QRCode value={documentId.current} size={50} backgroundColor="transparent" color={c.white} />
             </View>
             <View style={styles.securityPreviewInfo}>
-              <Text style={[styles.securityPreviewTitle, { color: c.textPrimary }]}>شريط الأمان</Text>
-              <Text style={[styles.securityPreviewOffice, { color: c.textSecondary }]}>{officeName}</Text>
+              <Text style={[styles.securityPreviewTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                شريط الأمان
+              </Text>
+              <Text style={[styles.securityPreviewOffice, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+                {officeName}
+              </Text>
               <Text style={[styles.securityPreviewId, { color: c.textMuted }]}>
                 {documentId.current.slice(0, 8)}...
               </Text>
             </View>
             <View style={[styles.securityPreviewBadge, { backgroundColor: c.white }]}>
-              <Text style={[styles.securityPreviewBadgeText, { color: c.black }]}>مُضمَّن</Text>
+              <Text style={[styles.securityPreviewBadgeText, { color: c.black, fontFamily: fonts.bold }]}>
+                مُضمَّن
+              </Text>
             </View>
           </View>
-          <Text style={[styles.securityPreviewHint, { color: c.textMuted }]}>
+          <Text style={[styles.securityPreviewHint, { color: c.textMuted, fontFamily: fonts.regular }]}>
             يُضاف هذا الشريط تلقائياً في أسفل كل صفحة من الـ PDF
           </Text>
         </View>
 
-        {/* Pages */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.label, { color: c.textMuted }]}>الصفحات ({pages.length})</Text>
+          <Text style={[styles.label, { color: c.textMuted, fontFamily: fonts.bold }]}>
+            الصفحات ({pages.length})
+          </Text>
           <TouchableOpacity onPress={handlePreviewPdf} disabled={previewLoading || pages.length === 0}>
-            <Text style={[styles.previewLink, { color: c.primary }]}>معاينة PDF كاملة</Text>
+            <Text style={[styles.previewLink, { color: c.textSecondary, fontFamily: fonts.medium }]}>
+              معاينة PDF كاملة
+            </Text>
           </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pagesRow}>
           {pages.map((uri, idx) => (
             <View key={idx} style={styles.pageWrap}>
               <Image source={{ uri }} style={[styles.pageThumb, { borderColor: c.border }]} />
-              <Text style={[styles.pageNum, { color: c.textMuted }]}>{idx + 1}</Text>
+              <Text style={[styles.pageNum, { color: c.textMuted, fontFamily: fonts.medium }]}>{idx + 1}</Text>
             </View>
           ))}
         </ScrollView>
 
-        {/* Upload destination */}
-        <Text style={[styles.label, { color: c.textMuted }]}>وجهة الرفع</Text>
+        <Text style={[styles.label, { color: c.textMuted, fontFamily: fonts.bold }]}>وجهة الرفع</Text>
         <View style={[styles.toggleRow, { backgroundColor: c.surface, borderColor: c.border }]}>
           {(["vault", "documents"] as UploadDest[]).map((dest) => {
             const active = uploadDest === dest;
@@ -273,7 +285,7 @@ export default function ReviewScreen() {
                   size={15}
                   color={active ? c.black : c.textMuted}
                 />
-                <Text style={[styles.toggleText, { color: active ? c.black : c.textMuted }]}>
+                <Text style={[styles.toggleText, { color: active ? c.black : c.textMuted, fontFamily: fonts.semiBold }]}>
                   {dest === "vault" ? "المخزن الرقمي" : "وثائق القضية"}
                 </Text>
               </TouchableOpacity>
@@ -281,15 +293,16 @@ export default function ReviewScreen() {
           })}
         </View>
 
-        {/* Vault category */}
         {uploadDest === "vault" && (
           <>
-            <Text style={[styles.label, { color: c.textMuted }]}>التصنيف</Text>
+            <Text style={[styles.label, { color: c.textMuted, fontFamily: fonts.bold }]}>التصنيف</Text>
             <TouchableOpacity
               style={[styles.selectBtn, { backgroundColor: c.surface, borderColor: c.border }]}
               onPress={() => setShowCategories(!showCategories)}
             >
-              <Text style={[styles.selectBtnText, { color: c.textPrimary }]}>{vaultCategory}</Text>
+              <Text style={[styles.selectBtnText, { color: c.textPrimary, fontFamily: fonts.medium }]}>
+                {vaultCategory}
+              </Text>
               <Ionicons name={showCategories ? "chevron-up" : "chevron-down"} size={16} color={c.textMuted} />
             </TouchableOpacity>
             {showCategories && (
@@ -297,10 +310,19 @@ export default function ReviewScreen() {
                 {VAULT_CATEGORIES.map(cat => (
                   <TouchableOpacity
                     key={cat}
-                    style={[styles.categoryItem, { borderBottomColor: c.border }, cat === vaultCategory && { backgroundColor: c.white + "10" }]}
+                    style={[
+                      styles.categoryItem,
+                      { borderBottomColor: c.border },
+                      cat === vaultCategory && { backgroundColor: c.primaryMuted },
+                    ]}
                     onPress={() => { setVaultCategory(cat); setShowCategories(false); }}
                   >
-                    <Text style={[styles.categoryText, { color: cat === vaultCategory ? c.white : c.textSecondary }]}>{cat}</Text>
+                    <Text style={[styles.categoryText, {
+                      color: cat === vaultCategory ? c.white : c.textSecondary,
+                      fontFamily: fonts.medium,
+                    }]}>
+                      {cat}
+                    </Text>
                     {cat === vaultCategory && <Ionicons name="checkmark" size={14} color={c.white} />}
                   </TouchableOpacity>
                 ))}
@@ -309,11 +331,10 @@ export default function ReviewScreen() {
           </>
         )}
 
-        {/* Document title */}
-        <Text style={[styles.label, { color: c.textMuted }]}>عنوان الوثيقة</Text>
+        <Text style={[styles.label, { color: c.textMuted, fontFamily: fonts.bold }]}>عنوان الوثيقة</Text>
         <View style={[styles.inputWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
           <TextInput
-            style={[styles.titleInput, { color: c.textPrimary }]}
+            style={[styles.titleInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
             value={docTitle}
             onChangeText={setDocTitle}
             placeholder="عنوان الوثيقة..."
@@ -322,14 +343,15 @@ export default function ReviewScreen() {
           />
         </View>
 
-        {/* OCR */}
         <View style={styles.ocrHeader}>
-          <Text style={[styles.label, { color: c.textMuted, marginBottom: 0 }]}>النص المستخرج (OCR)</Text>
-          <Text style={[styles.ocrHint, { color: c.textMuted }]}>للبحث</Text>
+          <Text style={[styles.label, { color: c.textMuted, marginBottom: 0, fontFamily: fonts.bold }]}>
+            النص المستخرج (OCR)
+          </Text>
+          <Text style={[styles.ocrHint, { color: c.textMuted, fontFamily: fonts.regular }]}>للبحث</Text>
         </View>
         <View style={[styles.ocrWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
           <TextInput
-            style={[styles.ocrInput, { color: c.textPrimary }]}
+            style={[styles.ocrInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
             value={ocrText}
             onChangeText={setOcrText}
             multiline
@@ -340,67 +362,63 @@ export default function ReviewScreen() {
           />
         </View>
 
-        {/* Progress */}
         {isProcessing && (
           <View style={[styles.progressCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.progressRow}>
               <ActivityIndicator size="small" color={c.white} />
-              <Text style={[styles.progressText, { color: c.textSecondary }]}>{STEP_LABELS[step]}</Text>
+              <Text style={[styles.progressText, { color: c.textSecondary, fontFamily: fonts.medium }]}>
+                {STEP_LABELS[step]}
+              </Text>
             </View>
             <View style={[styles.progressTrack, { backgroundColor: c.border }]}>
               <View style={[styles.progressFill, { backgroundColor: c.white, width: `${progress}%` as any }]} />
             </View>
-            <Text style={[styles.progressSub, { color: c.textMuted }]}>
+            <Text style={[styles.progressSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
               شريط الأمان + QR Code مضمَّن تلقائياً في كل صفحة
             </Text>
           </View>
         )}
 
-        {/* Success */}
         {step === "done" && (
           <View style={[styles.successCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.successHeader}>
               <Ionicons name="checkmark-circle" size={22} color="#22c55e" />
-              <Text style={[styles.successTitle, { color: c.textPrimary }]}>
+              <Text style={[styles.successTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
                 {uploadDest === "vault" ? "تم الحفظ في المخزن الرقمي" : "تم رفع الوثيقة"}
               </Text>
             </View>
 
             <View style={[styles.qrCard, { backgroundColor: "#fff", borderColor: c.border }]}>
-              <Text style={styles.qrTitle}>رمز التحقق من الوثيقة</Text>
+              <Text style={[styles.qrTitle, { fontFamily: fonts.bold }]}>رمز التحقق من الوثيقة</Text>
               <View style={styles.qrBox}>
                 <QRCode value={displaySecId} size={150} backgroundColor="#ffffff" color="#0a0a0a" />
               </View>
-              <Text style={styles.qrSub}>امسح هذا الرمز للتحقق من موثوقية الوثيقة على الويب</Text>
-            </View>
-
-            <View style={[styles.secIdBox, { backgroundColor: c.background, borderColor: c.border }]}>
-              <Text style={[styles.secIdLabel, { color: c.textMuted }]}>الرمز الأمني للوثيقة</Text>
-              <Text style={[styles.secIdValue, { color: c.white }]}>{displaySecId}</Text>
-              <Text style={[styles.secIdNote, { color: c.textMuted }]}>
-                هذا الرمز مطابق لما هو مضمَّن في شريط أمان الـ PDF
+              <Text style={[styles.qrSub, { fontFamily: fonts.regular }]}>
+                امسح هذا الرمز للتحقق من موثوقية الوثيقة على الويب
               </Text>
             </View>
 
-            {uploadDest === "vault" && (
-              <View style={[styles.notifBadge, { backgroundColor: c.surfaceElevated, borderColor: c.border }]}>
-                <Ionicons name="notifications-outline" size={14} color={c.textMuted} />
-                <Text style={[styles.notifBadgeText, { color: c.textMuted }]}>
-                  تم إرسال إشعار للمتصلين بالويب
-                </Text>
-              </View>
-            )}
+            <View style={[styles.secIdBox, { backgroundColor: c.background, borderColor: c.border }]}>
+              <Text style={[styles.secIdLabel, { color: c.textMuted, fontFamily: fonts.medium }]}>
+                الرمز الأمني للوثيقة
+              </Text>
+              <Text style={[styles.secIdValue, { color: c.white }]}>{displaySecId}</Text>
+              <Text style={[styles.secIdNote, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                هذا الرمز مطابق لما هو مضمَّن في شريط أمان الـ PDF
+              </Text>
+            </View>
 
             <TouchableOpacity
               style={[styles.doneBtn, { borderColor: c.border }]}
               onPress={() => router.replace("/(app)")}
             >
-              <Text style={[styles.doneBtnText, { color: c.textSecondary }]}>العودة للرئيسية</Text>
+              <Text style={[styles.doneBtnText, { color: c.textSecondary, fontFamily: fonts.semiBold }]}>
+                العودة للرئيسية
+              </Text>
             </TouchableOpacity>
           </View>
         )}
 
-        {/* Upload button */}
         {step !== "done" && (
           <>
             {pages.length > 0 && !isProcessing && (
@@ -414,14 +432,19 @@ export default function ReviewScreen() {
                 ) : (
                   <>
                     <Ionicons name="eye-outline" size={18} color={c.textSecondary} />
-                    <Text style={[styles.previewFullBtnText, { color: c.textSecondary }]}>معاينة PDF مع شريط الأمان</Text>
+                    <Text style={[styles.previewFullBtnText, { color: c.textSecondary, fontFamily: fonts.medium }]}>
+                      معاينة PDF مع شريط الأمان
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
-              style={[styles.uploadBtn, { backgroundColor: isProcessing ? c.surfaceElevated : c.white, opacity: isProcessing ? 0.6 : 1 }]}
+              style={[styles.uploadBtn, {
+                backgroundColor: isProcessing ? c.surfaceElevated : c.white,
+                opacity: isProcessing ? 0.6 : 1,
+              }]}
               onPress={handleUpload}
               disabled={isProcessing}
               activeOpacity={0.85}
@@ -430,8 +453,12 @@ export default function ReviewScreen() {
                 <ActivityIndicator color={c.white} />
               ) : (
                 <>
-                  <Ionicons name={uploadDest === "vault" ? "lock-closed" : "cloud-upload-outline"} size={20} color={c.black} />
-                  <Text style={[styles.uploadBtnText, { color: c.black }]}>
+                  <Ionicons
+                    name={uploadDest === "vault" ? "lock-closed" : "cloud-upload-outline"}
+                    size={20}
+                    color={c.black}
+                  />
+                  <Text style={[styles.uploadBtnText, { color: c.black, fontFamily: fonts.bold }]}>
                     {uploadDest === "vault" ? "حفظ في المخزن الرقمي" : "رفع الوثيقة"}
                   </Text>
                 </>
@@ -452,126 +479,98 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   headerCenter: { flex: 1, alignItems: "center" },
-  headerTitle: { fontSize: 16, fontWeight: "700" },
+  headerTitle: { fontSize: 16 },
   headerSub: { fontSize: 11, marginTop: 1 },
   previewBtn: {
     flexDirection: "row-reverse", alignItems: "center", gap: 4,
     borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, minWidth: 60,
   },
-  previewBtnText: { fontSize: 11, fontWeight: "600" },
-
-  scroll: { padding: 16, gap: 10 },
-
+  previewBtnText: { fontSize: 11 },
+  scroll: { padding: 16, gap: 12 },
   caseTag: {
     flexDirection: "row-reverse", alignItems: "center",
-    padding: 10, borderRadius: 8, borderWidth: 1, gap: 8,
+    padding: 12, borderRadius: 12, borderWidth: 1, gap: 8,
   },
   caseTagText: { fontSize: 13, flex: 1, textAlign: "right" },
-
-  securityPreviewCard: {
-    borderRadius: 10, borderWidth: 1, padding: 12, gap: 8,
-  },
-  securityPreviewRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
+  securityPreviewCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 8 },
+  securityPreviewRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   securityPreviewQr: {
-    width: 58, height: 58, borderRadius: 8, alignItems: "center", justifyContent: "center",
+    width: 62, height: 62, borderRadius: 10, alignItems: "center", justifyContent: "center",
   },
   securityPreviewInfo: { flex: 1 },
-  securityPreviewTitle: { fontSize: 12, fontWeight: "700", textAlign: "right" },
+  securityPreviewTitle: { fontSize: 13, textAlign: "right" },
   securityPreviewOffice: { fontSize: 11, textAlign: "right", marginTop: 2 },
   securityPreviewId: { fontSize: 9, fontFamily: "Courier New", textAlign: "right", marginTop: 2 },
-  securityPreviewBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  securityPreviewBadgeText: { fontSize: 10, fontWeight: "800" },
-  securityPreviewHint: { fontSize: 10, textAlign: "right" },
-
+  securityPreviewBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  securityPreviewBadgeText: { fontSize: 11 },
+  securityPreviewHint: { fontSize: 11, textAlign: "right" },
   sectionHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
   label: {
-    fontSize: 10, fontWeight: "700", textTransform: "uppercase",
-    letterSpacing: 0.5, textAlign: "right",
+    fontSize: 10, textTransform: "uppercase",
+    letterSpacing: 0.8, textAlign: "right", marginBottom: 4,
   },
-  previewLink: { fontSize: 12, fontWeight: "600" },
-
+  previewLink: { fontSize: 12 },
   pagesRow: { gap: 10, paddingVertical: 8 },
   pageWrap: { alignItems: "center", gap: 4 },
-  pageThumb: { width: 72, height: 95, borderRadius: 8, borderWidth: 1 },
+  pageThumb: { width: 72, height: 96, borderRadius: 8, borderWidth: 1 },
   pageNum: { fontSize: 10 },
-
   toggleRow: {
-    flexDirection: "row-reverse", borderRadius: 10, borderWidth: 1, padding: 3,
+    flexDirection: "row-reverse", borderRadius: 12, borderWidth: 1, padding: 3,
   },
   toggleOption: {
     flex: 1, flexDirection: "row-reverse", alignItems: "center",
-    justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 8,
+    justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 10,
   },
-  toggleText: { fontSize: 13, fontWeight: "600" },
-
+  toggleText: { fontSize: 13 },
   selectBtn: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
-    borderRadius: 10, borderWidth: 1, padding: 14,
+    borderRadius: 12, borderWidth: 1, padding: 14,
   },
   selectBtnText: { fontSize: 14 },
-  categoryList: { borderRadius: 10, borderWidth: 1, overflow: "hidden" },
+  categoryList: { borderRadius: 12, borderWidth: 1, overflow: "hidden" },
   categoryItem: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1,
+    paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: 1,
   },
   categoryText: { fontSize: 14 },
-
-  inputWrap: { borderRadius: 10, borderWidth: 1, padding: 14 },
+  inputWrap: { borderRadius: 12, borderWidth: 1, padding: 14 },
   titleInput: { fontSize: 15, minHeight: 36 },
-
   ocrHeader: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
   ocrHint: { fontSize: 11 },
-  ocrWrap: { borderRadius: 10, borderWidth: 1, padding: 14 },
+  ocrWrap: { borderRadius: 12, borderWidth: 1, padding: 14 },
   ocrInput: { fontSize: 13, lineHeight: 21, minHeight: 90 },
-
-  progressCard: { borderRadius: 12, borderWidth: 1, padding: 16, gap: 10 },
+  progressCard: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 10 },
   progressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
-  progressText: { fontSize: 13, fontWeight: "600", flex: 1, textAlign: "right" },
-  progressTrack: { height: 5, borderRadius: 3, overflow: "hidden" },
-  progressFill: { height: 5, borderRadius: 3 },
-  progressSub: { fontSize: 10, textAlign: "right" },
-
-  successCard: { borderRadius: 12, borderWidth: 1, padding: 16, gap: 14 },
+  progressText: { fontSize: 13, flex: 1, textAlign: "right" },
+  progressTrack: { height: 4, borderRadius: 2, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 2 },
+  progressSub: { fontSize: 11, textAlign: "right" },
+  successCard: { borderRadius: 16, borderWidth: 1, padding: 20, gap: 16 },
   successHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
-  successTitle: { fontSize: 15, fontWeight: "700" },
-
-  qrCard: {
-    borderRadius: 12, borderWidth: 1, padding: 16, alignItems: "center", gap: 10,
-  },
-  qrTitle: { fontSize: 13, fontWeight: "700", color: "#111" },
-  qrBox: {
-    padding: 12, borderRadius: 10, backgroundColor: "#fff",
-    shadowColor: "#000", shadowOpacity: 0.1, shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 }, elevation: 4,
-  },
-  qrSub: { fontSize: 11, textAlign: "center", color: "#555" },
-
-  secIdBox: { borderRadius: 8, borderWidth: 1, padding: 14, gap: 6 },
-  secIdLabel: { fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, textAlign: "right" },
-  secIdValue: {
-    fontSize: 13, fontWeight: "800", letterSpacing: 1.5,
-    textAlign: "center", fontVariant: ["tabular-nums"],
-  },
-  secIdNote: { fontSize: 10, textAlign: "center" },
-
+  successTitle: { fontSize: 16, flex: 1, textAlign: "right" },
+  qrCard: { borderRadius: 14, borderWidth: 1, padding: 20, alignItems: "center", gap: 12 },
+  qrTitle: { fontSize: 14, color: "#333" },
+  qrBox: { padding: 12 },
+  qrSub: { fontSize: 11, color: "#666", textAlign: "center" },
+  secIdBox: { borderRadius: 12, borderWidth: 1, padding: 14, gap: 6 },
+  secIdLabel: { fontSize: 10, textTransform: "uppercase", letterSpacing: 0.5, textAlign: "right" },
+  secIdValue: { fontSize: 12, fontFamily: "Courier New", textAlign: "center", letterSpacing: 1 },
+  secIdNote: { fontSize: 10, textAlign: "right" },
   notifBadge: {
-    flexDirection: "row-reverse", alignItems: "center", gap: 6,
-    borderRadius: 8, borderWidth: 1, padding: 10,
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    padding: 10, borderRadius: 10, borderWidth: 1,
   },
   notifBadgeText: { fontSize: 12, flex: 1, textAlign: "right" },
-
-  doneBtn: { borderRadius: 10, borderWidth: 1, paddingVertical: 12, alignItems: "center" },
-  doneBtnText: { fontSize: 14, fontWeight: "600" },
-
+  doneBtn: { borderRadius: 12, borderWidth: 1, padding: 14, alignItems: "center" },
+  doneBtnText: { fontSize: 15 },
   previewFullBtn: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
-    gap: 8, borderRadius: 12, borderWidth: 1, height: 46,
+    gap: 8, padding: 14, borderRadius: 14, borderWidth: 1,
   },
-  previewFullBtnText: { fontSize: 14, fontWeight: "600" },
-
+  previewFullBtnText: { fontSize: 14 },
   uploadBtn: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
-    borderRadius: 12, height: 56, gap: 10,
+    gap: 10, paddingVertical: 18, borderRadius: 16, marginTop: 4,
   },
-  uploadBtnText: { fontSize: 16, fontWeight: "700" },
+  uploadBtnText: { fontSize: 16 },
 });

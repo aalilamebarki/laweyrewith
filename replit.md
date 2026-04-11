@@ -132,15 +132,27 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 
 ### Tech Stack
 - **Framework**: Expo SDK 52 with Expo Router v4 (file-based routing)
-- **Design**: Minimalist Black & White theme (`#0a0a0a` background, pure white accents)
-- **Language**: Full Arabic RTL support
+- **Design**: Netflix-style luxury Black & White (`#000000` background, white CTAs, Readex Pro font)
+- **Font**: `@expo-google-fonts/readex-pro` — 5 weights: Light/Regular/Medium/SemiBold/Bold. Always use `fonts.bold` etc. from `@/constants/colors`
+- **Language**: Full Arabic RTL support, French LTR support where needed
+
+### Design System
+- Background: `#000000`, Surface: `#0c0c0c`, SurfaceElevated: `#181818`
+- Primary CTA: white button (`backgroundColor: c.white`) with black text (`color: c.black`)
+- Status colors: active=#00c853, pending=#448aff, suspended=#ffab00, closed=#555555
+- **Never use `fontWeight`** — always use `fontFamily: fonts.bold` (etc.) from `constants/colors`
 
 ### Key Screens
-- `app/(app)/scanner.tsx` — Camera scanner with document frame overlay, 5 image filters (original/magic/bw/grayscale/shadow), multi-page capture, gallery import, direct PDF upload
-- `app/(app)/crop.tsx` — Perspective correction screen: 4 draggable corner handles using PanResponder, crops image to selected region using expo-image-manipulator, then applies filter
-- `app/(app)/review.tsx` — Document review: upload destination (Digital Vault / Case Documents), category selection, OCR text, PDF preview via expo-sharing, QR Code display after vault upload
-- `app/(app)/index.tsx` — Case list with search, status filters, pull-to-refresh
-- `app/(app)/clients.tsx` — Client management
+- `app/(app)/scanner.tsx` — Multi-page document scanner; gallery import; server-side enhancement; PDF generation with Base64 images (critical: use `uriToBase64DataUri()`); OCR extraction; case linking; actions bottom sheet
+- `app/(app)/review.tsx` — Document review: vault vs documents upload, category picker, OCR field, security strip preview, QR code on success
+- `app/(app)/index.tsx` — Case list with large 30px header, search, pull-to-refresh, colored status strips
+- `app/(app)/clients.tsx` — Client list with avatar initials, phone/CIN metadata
+- `app/(app)/add-case.tsx` — New case: title, case number, court picker, type picker, status toggle, description
+- `app/(app)/add-client.tsx` — New client: individual/company toggle, Arabic+French name, 2 phones, email, CIN, address, notes
+- `app/(app)/case-detail.tsx` — Case details with status strip card, info rows, scan button
+- `app/(app)/client-detail.tsx` — Client profile with avatar, French name, notes, phone2, linked cases
+- `app/(app)/settings.tsx` — Account, license status, office name editor, app info, logout with confirmation
+- `app/login.tsx` — Login with server URL modal, connection indicator
 
 ### Data Flow (Scanner → Crop → Review)
 1. Scanner captures photo → navigates to `crop.tsx` with URI, filter, and image dimensions

@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
 import Toast, { useToast } from "@/components/ui/Toast";
 
@@ -28,13 +29,25 @@ const COURTS = [
   "محكمة الاستئناف بالدار البيضاء",
   "المحكمة التجارية بالرباط",
   "المحكمة الإدارية بالرباط",
+  "المحكمة الابتدائية بفاس",
+  "المحكمة الابتدائية بمراكش",
+  "المحكمة الابتدائية بأكادير",
+  "المحكمة الابتدائية بطنجة",
+  "المحكمة الابتدائية بمكناس",
+];
+
+const CASE_STATUSES = [
+  { value: "active", label: "نشط", color: "#00c853" },
+  { value: "pending", label: "معلق", color: "#448aff" },
+  { value: "suspended", label: "موقوف", color: "#ffab00" },
+  { value: "closed", label: "مغلق", color: "#555555" },
 ];
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   const c = useColors();
   return (
     <View style={styles.field}>
-      <Text style={[styles.fieldLabel, { color: c.textSecondary }]}>
+      <Text style={[styles.fieldLabel, { color: c.textSecondary, fontFamily: fonts.semiBold }]}>
         {label} {required && <Text style={{ color: "#ff1744" }}>*</Text>}
       </Text>
       {children}
@@ -50,27 +63,33 @@ function PickerSheet({ options, selected, onSelect, placeholder }: {
   return (
     <>
       <TouchableOpacity
-        style={[styles.picker, { backgroundColor: c.surface, borderColor: c.border }]}
+        style={[styles.picker, { backgroundColor: c.surface, borderColor: open ? c.borderAccent : c.border }]}
         onPress={() => setOpen(!open)}
       >
         <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={c.textMuted} />
-        <Text style={[styles.pickerText, { color: selected ? c.textPrimary : c.textHint }]} numberOfLines={1}>
+        <Text style={[
+          styles.pickerText,
+          { color: selected ? c.textPrimary : c.textMuted, fontFamily: fonts.regular },
+        ]} numberOfLines={1}>
           {selected || placeholder}
         </Text>
       </TouchableOpacity>
       {open && (
         <View style={[styles.dropDown, { backgroundColor: c.surface, borderColor: c.border }]}>
-          <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled>
+          <ScrollView style={{ maxHeight: 220 }} nestedScrollEnabled>
             {options.map((opt) => (
               <TouchableOpacity
                 key={opt}
-                style={[styles.dropItem, selected === opt && { backgroundColor: c.primaryMuted }]}
+                style={[styles.dropItem, { borderBottomColor: c.border }, selected === opt && { backgroundColor: c.primaryMuted }]}
                 onPress={() => { onSelect(opt); setOpen(false); }}
               >
-                <Text style={[styles.dropItemText, { color: selected === opt ? c.textPrimary : c.textSecondary }]}>
+                <Text style={[styles.dropItemText, {
+                  color: selected === opt ? c.textPrimary : c.textSecondary,
+                  fontFamily: selected === opt ? fonts.semiBold : fonts.regular,
+                }]}>
                   {opt}
                 </Text>
-                {selected === opt && <Ionicons name="checkmark" size={14} color={c.textPrimary} />}
+                {selected === opt && <Ionicons name="checkmark" size={14} color={c.white} />}
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -91,6 +110,8 @@ export default function AddCaseScreen() {
   const [caseNumber, setCaseNumber] = useState("");
   const [court, setCourt] = useState("");
   const [caseType, setCaseType] = useState("");
+  const [status, setStatus] = useState("active");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
@@ -107,6 +128,8 @@ export default function AddCaseScreen() {
           case_number: caseNumber.trim() || undefined,
           court: court || undefined,
           case_type: caseType || undefined,
+          status: status,
+          description: description.trim() || undefined,
           client_id: params.client_id || undefined,
         }),
       });
@@ -124,7 +147,10 @@ export default function AddCaseScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: c.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
       <Header title="ملف قضائي جديد" showBack />
 
@@ -134,31 +160,35 @@ export default function AddCaseScreen() {
       >
         {params.client_name && (
           <View style={[styles.clientBadge, { backgroundColor: c.primaryMuted, borderColor: c.borderLight }]}>
-            <Ionicons name="person-outline" size={14} color={c.textPrimary} />
-            <Text style={[styles.clientBadgeText, { color: c.textPrimary }]}>{params.client_name}</Text>
+            <Ionicons name="person-outline" size={14} color={c.textSecondary} />
+            <Text style={[styles.clientBadgeText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+              {params.client_name}
+            </Text>
           </View>
         )}
 
         <FormField label="عنوان الملف" required>
           <TextInput
-            style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary }]}
+            style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary, fontFamily: fonts.regular }]}
             value={title}
             onChangeText={setTitle}
             placeholder="مثال: ملف نفقة - عائشة بنعلي"
-            placeholderTextColor={c.textHint}
+            placeholderTextColor={c.textMuted}
             textAlign="right"
             multiline
+            autoFocus
           />
         </FormField>
 
         <FormField label="رقم الملف">
           <TextInput
-            style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary }]}
+            style={[styles.input, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary, fontFamily: fonts.regular }]}
             value={caseNumber}
             onChangeText={setCaseNumber}
             placeholder="مثال: 192/1645/2026"
-            placeholderTextColor={c.textHint}
+            placeholderTextColor={c.textMuted}
             textAlign="right"
+            keyboardType="numbers-and-punctuation"
           />
         </FormField>
 
@@ -170,8 +200,45 @@ export default function AddCaseScreen() {
           <PickerSheet options={CASE_TYPES} selected={caseType} onSelect={setCaseType} placeholder="اختر نوع القضية..." />
         </FormField>
 
+        <FormField label="الحالة">
+          <View style={styles.statusRow}>
+            {CASE_STATUSES.map(s => (
+              <TouchableOpacity
+                key={s.value}
+                style={[
+                  styles.statusBtn,
+                  { borderColor: s.color + "40" },
+                  status === s.value && { backgroundColor: s.color + "18", borderColor: s.color },
+                ]}
+                onPress={() => setStatus(s.value)}
+              >
+                <View style={[styles.statusDot, { backgroundColor: s.color }]} />
+                <Text style={[
+                  styles.statusBtnText,
+                  { color: status === s.value ? s.color : c.textMuted, fontFamily: fonts.semiBold },
+                ]}>
+                  {s.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </FormField>
+
+        <FormField label="ملاحظات (اختياري)">
+          <TextInput
+            style={[styles.input, styles.multiInput, { backgroundColor: c.surface, borderColor: c.border, color: c.textPrimary, fontFamily: fonts.regular }]}
+            value={description}
+            onChangeText={setDescription}
+            placeholder="أي معلومات إضافية حول الملف..."
+            placeholderTextColor={c.textMuted}
+            textAlign="right"
+            multiline
+            numberOfLines={3}
+          />
+        </FormField>
+
         <TouchableOpacity
-          style={[styles.submitBtn, loading && { opacity: 0.6 }]}
+          style={[styles.submitBtn, { backgroundColor: c.white }, loading && { opacity: 0.6 }]}
           onPress={handleSubmit}
           disabled={loading}
         >
@@ -180,7 +247,7 @@ export default function AddCaseScreen() {
           ) : (
             <>
               <Ionicons name="checkmark-circle-outline" size={18} color="#000" />
-              <Text style={styles.submitText}>حفظ الملف</Text>
+              <Text style={[styles.submitText, { fontFamily: fonts.bold }]}>حفظ الملف</Text>
             </>
           )}
         </TouchableOpacity>
@@ -193,32 +260,40 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   form: { padding: 16, gap: 16 },
   clientBadge: {
-    flexDirection: "row-reverse", alignItems: "center", gap: 6,
-    padding: 12, borderRadius: 12, borderWidth: 1,
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    padding: 12, borderRadius: 14, borderWidth: 1,
   },
-  clientBadgeText: { fontSize: 14, fontWeight: "600" },
-  field: { gap: 6 },
-  fieldLabel: { fontSize: 13, fontWeight: "600", textAlign: "right" },
+  clientBadgeText: { fontSize: 14 },
+  field: { gap: 8 },
+  fieldLabel: { fontSize: 12, textAlign: "right", textTransform: "uppercase", letterSpacing: 0.5 },
   input: {
-    borderWidth: 1, borderRadius: 12, paddingHorizontal: 14,
-    paddingVertical: 12, fontSize: 14, minHeight: 48,
+    borderWidth: 1, borderRadius: 14, paddingHorizontal: 14,
+    paddingVertical: 13, fontSize: 14, minHeight: 48,
   },
+  multiInput: { minHeight: 90, textAlignVertical: "top", paddingTop: 12 },
   picker: {
-    borderWidth: 1, borderRadius: 12, paddingHorizontal: 14,
+    borderWidth: 1, borderRadius: 14, paddingHorizontal: 14,
     paddingVertical: 14, flexDirection: "row-reverse",
     alignItems: "center", justifyContent: "space-between",
   },
-  pickerText: { fontSize: 14, flex: 1, textAlign: "right" },
-  dropDown: { borderWidth: 1, borderRadius: 12, marginTop: 2, overflow: "hidden" },
+  pickerText: { fontSize: 14, flex: 1, textAlign: "right", marginRight: 8 },
+  dropDown: { borderWidth: 1, borderRadius: 14, marginTop: 4, overflow: "hidden" },
   dropItem: {
     flexDirection: "row-reverse", alignItems: "center",
-    justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 12,
+    justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 14,
+    borderBottomWidth: 1,
   },
   dropItemText: { fontSize: 14 },
+  statusRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
+  statusBtn: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 6,
+    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1,
+  },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusBtnText: { fontSize: 13 },
   submitBtn: {
     flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
-    gap: 8, paddingVertical: 16, borderRadius: 14, marginTop: 8,
-    backgroundColor: "#ffffff",
+    gap: 8, paddingVertical: 17, borderRadius: 16, marginTop: 8,
   },
-  submitText: { color: "#000", fontSize: 16, fontWeight: "700" },
+  submitText: { color: "#000", fontSize: 16 },
 });

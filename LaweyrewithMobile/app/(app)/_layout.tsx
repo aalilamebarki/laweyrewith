@@ -2,7 +2,7 @@ import { Tabs, router } from "expo-router";
 import { Platform, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "@/constants/colors";
+import { colors, fonts } from "@/constants/colors";
 import { useAuth } from "@/context/AuthContext";
 import { useEffect } from "react";
 
@@ -16,27 +16,27 @@ export default function AppLayout() {
     }
   }, [isLoading, isAuthenticated]);
 
-  const tabBarHeight = 60 + (Platform.OS === "web" ? 34 : insets.bottom);
+  const tabBarHeight = 62 + (Platform.OS === "web" ? 34 : insets.bottom);
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.background,
+          backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
           height: tabBarHeight,
           paddingBottom: Platform.OS === "web" ? 34 : insets.bottom,
-          paddingTop: 6,
+          paddingTop: 8,
         },
         tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelStyle: {
           fontSize: 10,
-          fontWeight: "600",
+          fontFamily: fonts.semiBold,
           marginTop: 2,
-          letterSpacing: -0.2,
+          letterSpacing: 0.2,
         },
       }}
     >
@@ -75,7 +75,7 @@ export default function AppLayout() {
         options={{
           title: "الحساب",
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? "person" : "person-outline"} size={21} color={color} />
+            <Ionicons name={focused ? "person-circle" : "person-circle-outline"} size={21} color={color} />
           ),
         }}
       />
@@ -91,16 +91,16 @@ export default function AppLayout() {
 
 const styles = StyleSheet.create({
   fabIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     backgroundColor: "#ffffff",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 20,
+    marginBottom: 22,
     shadowColor: "#fff",
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
+    shadowOpacity: 0.15,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 0 },
     elevation: 8,
   },

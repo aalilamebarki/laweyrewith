@@ -9,16 +9,21 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
+import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
 import CaseCard from "@/components/CaseCard";
 
 interface Client {
   id: string;
   full_name: string;
+  full_name_fr?: string;
   phone?: string;
+  phone2?: string;
   email?: string;
   cin?: string;
   address?: string;
+  notes?: string;
+  client_type?: string;
 }
 
 interface Case {
@@ -31,16 +36,24 @@ interface Case {
   updated_at?: string;
 }
 
-function InfoRow({ icon, label, value }: { icon: string; label: string; value?: string }) {
+function InfoRow({ icon, label, value, dir }: {
+  icon: string; label: string; value?: string; dir?: "ltr";
+}) {
   const c = useColors();
   if (!value) return null;
   return (
     <View style={[styles.infoRow, { borderBottomColor: c.border }]}>
       <View style={styles.infoRight}>
-        <Ionicons name={icon as any} size={15} color={c.textMuted} />
-        <Text style={[styles.infoLabel, { color: c.textMuted }]}>{label}</Text>
+        <Ionicons name={icon as any} size={14} color={c.textMuted} />
+        <Text style={[styles.infoLabel, { color: c.textMuted, fontFamily: fonts.medium }]}>{label}</Text>
       </View>
-      <Text style={[styles.infoValue, { color: c.textPrimary }]}>{value}</Text>
+      <Text style={[
+        styles.infoValue,
+        { color: c.textPrimary, fontFamily: fonts.regular },
+        dir === "ltr" && { textAlign: "left", writingDirection: "ltr" },
+      ]}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -57,7 +70,9 @@ export default function ClientDetailScreen() {
 
   const client = data?.client;
   const cases = data?.cases ?? [];
-  const initials = (client?.full_name || "؟").trim().split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+
+  const words = (client?.full_name || "؟").trim().split(" ");
+  const initials = words.slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -70,9 +85,9 @@ export default function ClientDetailScreen() {
       ) : isError ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={48} color={c.textMuted} />
-          <Text style={[styles.emptyTitle, { color: c.textPrimary }]}>تعذّر التحميل</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => refetch()}>
-            <Text style={styles.retryText}>إعادة المحاولة</Text>
+          <Text style={[styles.emptyTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذّر التحميل</Text>
+          <TouchableOpacity style={[styles.retryBtn, { backgroundColor: c.white }]} onPress={() => refetch()}>
+            <Text style={[styles.retryText, { fontFamily: fonts.bold }]}>إعادة المحاولة</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -80,24 +95,53 @@ export default function ClientDetailScreen() {
           contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 30 }}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.avatarSection}>
+          <View style={[styles.profileCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={[styles.bigAvatar, { borderColor: c.borderLight }]}>
-              <Text style={[styles.bigAvatarText, { color: c.textPrimary }]}>{initials}</Text>
+              <Text style={[styles.bigAvatarText, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                {initials}
+              </Text>
             </View>
-            <Text style={[styles.bigName, { color: c.textPrimary }]}>{client?.full_name}</Text>
+            <View style={styles.profileInfo}>
+              <Text style={[styles.bigName, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                {client?.full_name}
+              </Text>
+              {client?.full_name_fr && (
+                <Text style={[styles.nameFr, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+                  {client.full_name_fr}
+                </Text>
+              )}
+              {client?.client_type === "company" && (
+                <View style={[styles.typeBadge, { backgroundColor: c.primaryMuted }]}>
+                  <Ionicons name="business-outline" size={11} color={c.textSecondary} />
+                  <Text style={[styles.typeBadgeText, { color: c.textSecondary, fontFamily: fonts.medium }]}>
+                    شركة
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
 
           <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <Text style={[styles.sectionTitle, { color: c.textMuted }]}>معلومات الموكل</Text>
+            <Text style={[styles.sectionTitle, { color: c.textMuted, fontFamily: fonts.bold }]}>معلومات الموكل</Text>
             <InfoRow icon="call-outline" label="الهاتف" value={client?.phone} />
-            <InfoRow icon="mail-outline" label="البريد" value={client?.email} />
-            <InfoRow icon="card-outline" label="رقم البطاقة" value={client?.cin} />
+            <InfoRow icon="call-outline" label="هاتف 2" value={client?.phone2} />
+            <InfoRow icon="mail-outline" label="البريد" value={client?.email} dir="ltr" />
+            <InfoRow icon="card-outline" label="رقم البطاقة (CIN)" value={client?.cin} />
             <InfoRow icon="location-outline" label="العنوان" value={client?.address} />
           </View>
 
+          {client?.notes && (
+            <View style={[styles.notesCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.sectionTitle, { color: c.textMuted, fontFamily: fonts.bold }]}>ملاحظات</Text>
+              <Text style={[styles.notesText, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+                {client.notes}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.casesSection}>
             <View style={styles.casesTitleRow}>
-              <Text style={[styles.sectionTitle, { color: c.textMuted, padding: 0 }]}>
+              <Text style={[styles.sectionTitle, { color: c.textMuted, padding: 0, fontFamily: fonts.bold }]}>
                 الملفات القضائية ({cases.length})
               </Text>
               <TouchableOpacity
@@ -105,17 +149,19 @@ export default function ClientDetailScreen() {
                   pathname: "/(app)/add-case",
                   params: { client_id: client?.id, client_name: client?.full_name },
                 })}
-                style={[styles.addCaseBtn, { borderColor: c.borderLight }]}
+                style={[styles.addCaseBtn, { backgroundColor: c.white }]}
               >
-                <Ionicons name="add" size={13} color={c.textPrimary} />
-                <Text style={[styles.addCaseText, { color: c.textPrimary }]}>إضافة</Text>
+                <Ionicons name="add" size={14} color={c.black} />
+                <Text style={[styles.addCaseText, { color: c.black, fontFamily: fonts.bold }]}>إضافة</Text>
               </TouchableOpacity>
             </View>
 
             {cases.length === 0 ? (
               <View style={[styles.emptyCase, { backgroundColor: c.surface, borderColor: c.border }]}>
                 <Ionicons name="briefcase-outline" size={28} color={c.textMuted} />
-                <Text style={[styles.emptyTitle, { color: c.textSecondary, fontSize: 13 }]}>لا توجد ملفات لهذا الموكل</Text>
+                <Text style={[styles.emptyTitle, { color: c.textSecondary, fontSize: 14, fontFamily: fonts.medium }]}>
+                  لا توجد ملفات لهذا الموكل
+                </Text>
               </View>
             ) : (
               <View style={{ paddingHorizontal: 16, gap: 8 }}>
@@ -137,37 +183,55 @@ export default function ClientDetailScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: "600", textAlign: "center" },
-  retryBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 10, backgroundColor: "#fff" },
-  retryText: { color: "#000", fontWeight: "600" },
-  avatarSection: { alignItems: "center", paddingVertical: 28, gap: 12 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 14 },
+  emptyTitle: { fontSize: 16, textAlign: "center" },
+  retryBtn: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 12 },
+  retryText: { color: "#000", fontSize: 14 },
+  profileCard: {
+    margin: 16, borderRadius: 20, borderWidth: 1, padding: 20,
+    flexDirection: "row-reverse", alignItems: "center", gap: 16,
+  },
   bigAvatar: {
-    width: 72, height: 72, borderRadius: 36, borderWidth: 1,
+    width: 70, height: 70, borderRadius: 35, borderWidth: 1,
     alignItems: "center", justifyContent: "center",
   },
-  bigAvatarText: { fontSize: 26, fontWeight: "800" },
-  bigName: { fontSize: 20, fontWeight: "800" },
-  section: { marginHorizontal: 16, borderRadius: 16, borderWidth: 1, overflow: "hidden" },
-  sectionTitle: { fontSize: 11, fontWeight: "700", textTransform: "uppercase", letterSpacing: 1, padding: 14, paddingBottom: 4 },
+  bigAvatarText: { fontSize: 24 },
+  profileInfo: { flex: 1, gap: 4, alignItems: "flex-end" },
+  bigName: { fontSize: 20, textAlign: "right" },
+  nameFr: { fontSize: 13, textAlign: "right" },
+  typeBadge: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 4,
+    paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20,
+    marginTop: 4,
+  },
+  typeBadgeText: { fontSize: 11 },
+  section: { marginHorizontal: 16, borderRadius: 16, borderWidth: 1, overflow: "hidden", marginBottom: 12 },
+  sectionTitle: {
+    fontSize: 10, textTransform: "uppercase", letterSpacing: 1,
+    textAlign: "right", padding: 14, paddingBottom: 8,
+  },
   infoRow: {
     flexDirection: "row-reverse", alignItems: "center",
     justifyContent: "space-between", paddingHorizontal: 14,
-    paddingVertical: 12, borderBottomWidth: 1,
+    paddingVertical: 13, borderBottomWidth: 1,
   },
   infoRight: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
   infoLabel: { fontSize: 13 },
-  infoValue: { fontSize: 14, fontWeight: "600" },
-  casesSection: { marginTop: 16, gap: 10 },
+  infoValue: { fontSize: 14 },
+  notesCard: {
+    marginHorizontal: 16, borderRadius: 16, borderWidth: 1, padding: 16, gap: 8, marginBottom: 12,
+  },
+  notesText: { fontSize: 14, lineHeight: 22, textAlign: "right" },
+  casesSection: { marginTop: 4, gap: 10 },
   casesTitleRow: {
     flexDirection: "row-reverse", justifyContent: "space-between",
     alignItems: "center", paddingHorizontal: 16, marginBottom: 6,
   },
   addCaseBtn: {
     flexDirection: "row-reverse", alignItems: "center", gap: 4,
-    borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5,
+    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6,
   },
-  addCaseText: { fontSize: 12, fontWeight: "600" },
+  addCaseText: { fontSize: 12 },
   emptyCase: {
     marginHorizontal: 16, padding: 24, borderRadius: 16,
     borderWidth: 1, alignItems: "center", gap: 8,
