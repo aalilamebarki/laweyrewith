@@ -300,30 +300,26 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
         }
 
         pipeline = pipeline
-          .normalize({ lower: 2, upper: 98 })
-          .gamma(0.85)
-          .linear(1.4, -(128 * 0.4))
-          .modulate({ brightness: 1.0, saturation: 0.15 })
-          .sharpen({ sigma: 1.2, m1: 0.8, m2: 0.4 })
+          .normalize()
+          .linear(1.5, -(128 * 0.5))
+          .modulate({ brightness: 0.97, saturation: 0.1 })
+          .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
           .jpeg({ quality: 94, mozjpeg: true });
 
         const outputName = `processed_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
         const outputPath = path.join(UPLOADS_DIR, outputName);
         await pipeline.toFile(outputPath);
 
-        const serverUrl = `${req.protocol}://${req.get("host")}`;
-        results.push(`${serverUrl}/uploads/mobile-scans/${outputName}`);
+        results.push(outputName);
 
         fs.unlinkSync(file.path);
       } catch (imgErr: any) {
         console.error("[process-scan] image error:", imgErr.message);
-        const serverUrl = `${req.protocol}://${req.get("host")}`;
-        const fallbackName = path.basename(file.path);
-        results.push(`${serverUrl}/uploads/mobile-scans/${fallbackName}`);
+        results.push(path.basename(file.path));
       }
     }
 
-    res.json({ images: results, count: results.length });
+    res.json({ filenames: results, count: results.length });
   } catch (err: any) {
     console.error("[process-scan]", err.message);
     res.status(500).json({ error: "خطأ في معالجة الصور" });

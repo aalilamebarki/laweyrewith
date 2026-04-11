@@ -79,8 +79,8 @@ export default function ScannerScreen() {
       method: "POST", body: formData, headers,
     });
     if (!res.ok) throw new Error("fail");
-    const data = await res.json() as { images: string[] };
-    return data.images;
+    const data = await res.json() as { filenames: string[] };
+    return data.filenames.map(f => `${serverUrl}/uploads/mobile-scans/${f}`);
   }, []);
 
   const buildPdfHtml = useCallback(async (items: PageItem[]) => {
