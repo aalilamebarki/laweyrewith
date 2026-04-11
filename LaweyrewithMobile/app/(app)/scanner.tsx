@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, Platform,
   Alert, Image, ScrollView, ActivityIndicator, Modal, FlatList,
+  Linking,
 } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -275,6 +276,14 @@ export default function ScannerScreen() {
   }
 
   if (!permission.granted) {
+    const handlePermission = async () => {
+      if (permission.canAskAgain) {
+        await requestPermission();
+      } else {
+        Linking.openSettings();
+      }
+    };
+
     return (
       <View style={[styles.center, { backgroundColor: c.background, padding: 32 }]}>
         <View style={[styles.iconCircle, { borderColor: c.border }]}>
@@ -284,9 +293,17 @@ export default function ScannerScreen() {
         <Text style={[styles.permDesc, { color: c.textSecondary }]}>
           لمسح المستندات القانونية ضوئياً يجب منح إذن الكاميرا
         </Text>
-        <TouchableOpacity style={[styles.permBtn, { backgroundColor: c.white }]} onPress={requestPermission}>
-          <Text style={[styles.permBtnText, { color: c.black }]}>منح الإذن</Text>
+        <TouchableOpacity style={[styles.permBtn, { backgroundColor: c.white }]} onPress={handlePermission}>
+          <Ionicons name={permission.canAskAgain ? "camera" : "settings-outline"} size={18} color="#000" />
+          <Text style={[styles.permBtnText, { color: c.black }]}>
+            {permission.canAskAgain ? "منح الإذن" : "فتح الإعدادات"}
+          </Text>
         </TouchableOpacity>
+        {!permission.canAskAgain && (
+          <Text style={[styles.permHint, { color: c.textMuted }]}>
+            فعّل إذن الكاميرا من إعدادات التطبيق
+          </Text>
+        )}
       </View>
     );
   }
@@ -565,8 +582,9 @@ const styles = StyleSheet.create({
   iconCircle: { width: 80, height: 80, borderRadius: 40, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   permTitle: { fontSize: 20, fontWeight: "700", textAlign: "center" },
   permDesc: { fontSize: 14, textAlign: "center", lineHeight: 22, maxWidth: 280 },
-  permBtn: { paddingHorizontal: 36, paddingVertical: 14, borderRadius: 12, marginTop: 8 },
+  permBtn: { flexDirection: "row-reverse", alignItems: "center", gap: 8, paddingHorizontal: 36, paddingVertical: 14, borderRadius: 12, marginTop: 8 },
   permBtnText: { fontSize: 15, fontWeight: "700" },
+  permHint: { fontSize: 12, textAlign: "center", marginTop: -8 },
 
   cameraWrap: { flex: 1, position: "relative" },
 
