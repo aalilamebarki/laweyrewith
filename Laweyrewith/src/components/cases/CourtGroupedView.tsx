@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Building2, ChevronDown, ChevronUp, Calendar, Scale,
-  Link2, ArrowUpDown, SortAsc, AlertCircle,
+  Link2, ArrowUpDown, SortAsc, AlertCircle, RotateCcw,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCasesByCourt, useCasesPaginated } from '@/hooks/useCases';
@@ -24,7 +24,7 @@ interface CourtGroupedViewProps {
 
 export default function CourtGroupedView({ onCourtFilter }: CourtGroupedViewProps) {
   const { t } = useLanguage();
-  const { data: courtSummaries = [], isLoading: summaryLoading, isError } = useCasesByCourt();
+  const { data: courtSummaries = [], isLoading: summaryLoading, isError, refetch } = useCasesByCourt();
   const [expandedCourts, setExpandedCourts] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<CourtSort>('count');
 
@@ -74,6 +74,10 @@ export default function CourtGroupedView({ onCourtFilter }: CourtGroupedViewProp
       <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
         <AlertCircle className="h-8 w-8 text-destructive/60" />
         <p className="text-sm text-muted-foreground">{t('خطأ في تحميل البيانات', 'Erreur de chargement des données')}</p>
+        <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-2 gap-1.5">
+          <RotateCcw className="h-3.5 w-3.5" />
+          {t('إعادة المحاولة', 'Réessayer')}
+        </Button>
       </div>
     );
   }

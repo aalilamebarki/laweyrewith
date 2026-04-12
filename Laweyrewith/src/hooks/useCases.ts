@@ -194,6 +194,8 @@ export const useCasesByCourt = () => {
     },
     enabled: !!userId,
     staleTime: 30_000,
+    retry: 2,
+    retryDelay: 1000,
   });
 };
 
