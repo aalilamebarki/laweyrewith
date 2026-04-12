@@ -23,11 +23,6 @@ import { getOfficeName } from "@/lib/officeStore";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-/**
- * React Native FormData expects a specific object shape for file uploads
- * that differs from the browser FormData API. This type encodes that shape.
- */
-type RNFileAttachment = { uri: string; type: string; name: string };
 
 interface PageItem {
   id: string;
@@ -49,7 +44,11 @@ type AppStep = "pick" | "processing" | "preview";
 
 export type ScanFilter = "magic" | "bw" | "color" | "original";
 
-const FILTERS: { id: ScanFilter; label: string; icon: string; color: string }[] = [
+type IoniconsName = React.ComponentProps<typeof Ionicons>["name"];
+
+interface FilterItem { id: ScanFilter; label: string; icon: IoniconsName; color: string }
+
+const FILTERS: FilterItem[] = [
   { id: "magic",    label: "سحري",     icon: "sparkles-outline",      color: "#a78bfa" },
   { id: "bw",       label: "أبيض/أسود", icon: "contrast-outline",     color: "#94a3b8" },
   { id: "color",    label: "ملون",     icon: "color-palette-outline",  color: "#34d399" },
@@ -113,7 +112,7 @@ export default function ScannerScreen() {
     if (!serverUrl) throw new Error("no server");
     const formData = new FormData();
     uris.forEach((uri, i) => {
-      formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
+      formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` });
     });
     formData.append("filter", filter);
     formData.append("auto_correct", "true");
@@ -336,7 +335,7 @@ export default function ScannerScreen() {
       // Try batch endpoint first (efficient)
       const formData = new FormData();
       pages.forEach((page, i) => {
-        formData.append("images", { uri: page.uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
+        formData.append("images", { uri: page.uri, type: "image/jpeg", name: `page_${i}.jpg` });
       });
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -354,7 +353,7 @@ export default function ScannerScreen() {
         let allText = "";
         for (let i = 0; i < pages.length; i++) {
           const fd = new FormData();
-          fd.append("image", { uri: pages[i].uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
+          fd.append("image", { uri: pages[i].uri, type: "image/jpeg", name: `page_${i}.jpg` });
           const r = await fetch(`${serverUrl}/api/mobile/ocr`, { method: "POST", body: fd, headers });
           if (r.ok) {
             const d = await r.json();
@@ -392,7 +391,7 @@ export default function ScannerScreen() {
       const caseLabel = selectedCase.case_number || selectedCase.title;
       const docTitle = `مسح ضوئي — ${caseLabel} — ${date}`;
       const formData = new FormData();
-      formData.append("file", { uri: pdfUri, type: "application/pdf", name: "scan.pdf" } as unknown as RNFileAttachment);
+      formData.append("file", { uri: pdfUri, type: "application/pdf", name: "scan.pdf" });
       formData.append("case_id", selectedCase.id);
       formData.append("title", docTitle);
       if (ocrText) formData.append("extracted_text", ocrText);
@@ -442,7 +441,7 @@ export default function ScannerScreen() {
                 onPress={() => setSelectedFilter(f.id)}
                 activeOpacity={0.75}
               >
-                <Ionicons name={f.icon as any} size={16} color={active ? f.color : c.textMuted} />
+                <Ionicons name={f.icon} size={16} color={active ? f.color : c.textMuted} />
                 <Text style={[styles.filterBtnPickText, { color: active ? f.color : c.textMuted, fontFamily: active ? fonts.bold : fonts.regular }]}>
                   {f.label}
                 </Text>
@@ -538,7 +537,7 @@ export default function ScannerScreen() {
             معالجة ذكية
           </Text>
           <View style={[styles.processingFilterBadge, { backgroundColor: c.surfaceElevated }]}>
-            <Ionicons name={filterInfo.icon as any} size={14} color={filterInfo.color} />
+            <Ionicons name={filterInfo.icon} size={14} color={filterInfo.color} />
             <Text style={[styles.processingFilterText, { color: filterInfo.color, fontFamily: fonts.medium }]}>
               فلتر {filterInfo.label}
             </Text>
@@ -548,7 +547,7 @@ export default function ScannerScreen() {
           </Text>
           <View style={styles.progressBarWrap}>
             <View style={[styles.progressBarTrack, { backgroundColor: c.border }]}>
-              <View style={[styles.progressBarFill, { backgroundColor: filterInfo.color, width: `${pct}%` as any }]} />
+              <View style={[styles.progressBarFill, { backgroundColor: filterInfo.color, width: `${pct}%` as `${number}%` }]} />
             </View>
             <Text style={[styles.progressBarText, { color: c.textMuted, fontFamily: fonts.medium }]}>
               {processingProgress.current} / {processingProgress.total}
@@ -765,7 +764,7 @@ export default function ScannerScreen() {
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name={f.icon as any} size={15} color={active ? f.color : c.textMuted} />
+              <Ionicons name={f.icon} size={15} color={active ? f.color : c.textMuted} />
               <Text style={[styles.filterStripText, { color: active ? f.color : c.textMuted, fontFamily: active ? fonts.bold : fonts.regular }]}>
                 {f.label}
               </Text>
