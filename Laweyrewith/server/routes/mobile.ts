@@ -385,60 +385,68 @@ async function enhanceDocumentImage(sharp: any, inputBuf: Buffer): Promise<Buffe
   let w = meta.width || 2000;
   let h = meta.height || 2800;
 
-  const MAX_PROCESS_W = 3200;
-  if (w > MAX_PROCESS_W) {
-    const ratio = MAX_PROCESS_W / w;
-    w = MAX_PROCESS_W;
+  const PROCESS_W = 2480;
+  if (w !== PROCESS_W) {
+    const ratio = PROCESS_W / w;
     h = Math.round(h * ratio);
-    inputBuf = await sharp(inputBuf).resize(w, h).toBuffer();
+    w = PROCESS_W;
+    inputBuf = await sharp(inputBuf).resize(w, h, { kernel: sharp.kernel.lanczos3 }).toBuffer();
   }
 
-  const targetW = 2480;
-
-  const blurW = Math.round(w / 4);
-  const blurredBuf = await sharp(inputBuf)
+  const smallW = Math.max(100, Math.round(w / 8));
+  const smallH = Math.max(100, Math.round(h / 8));
+  const bgSmall = await sharp(inputBuf)
     .grayscale()
-    .resize(blurW, null)
-    .blur(20)
-    .resize(w, h, { fit: "fill" })
+    .resize(smallW, smallH, { fit: "fill" })
+    .median(5)
+    .blur(10)
     .raw()
     .toBuffer();
 
-  const rawOriginal = await sharp(inputBuf)
+  const bgFull = await sharp(Buffer.from(bgSmall), { raw: { width: smallW, height: smallH, channels: 1 } })
+    .resize(w, h, { fit: "fill", kernel: sharp.kernel.cubic })
+    .raw()
+    .toBuffer();
+
+  const greyBuf = await sharp(inputBuf)
     .grayscale()
     .raw()
     .toBuffer();
 
-  for (let i = 0; i < rawOriginal.length; i++) {
-    const orig = rawOriginal[i];
-    const bg = blurredBuf[i] || 128;
+  const outBuf = Buffer.alloc(w * h);
 
-    let normalized = ((orig - bg) / Math.max(bg, 1)) * 200 + 220;
-    normalized = Math.max(0, Math.min(255, normalized));
+  let sumDiff = 0;
+  let countDiff = 0;
+  for (let i = 0; i < greyBuf.length; i += 37) {
+    const diff = greyBuf[i] - bgFull[i];
+    sumDiff += diff;
+    countDiff++;
+  }
+  const avgDiff = sumDiff / Math.max(countDiff, 1);
 
-    if (normalized > 200) {
-      normalized = 255;
-    } else if (normalized < 80) {
-      normalized = Math.max(0, normalized * 0.6);
-    } else {
-      const t = (normalized - 80) / 120;
-      normalized = 80 * 0.6 + t * (255 - 80 * 0.6);
+  for (let i = 0; i < greyBuf.length; i++) {
+    const pixel = greyBuf[i];
+    const bg = bgFull[i] || 200;
+
+    let ratio = (pixel - bg + 10) / Math.max(bg, 30);
+    let val = ratio * 380 + 240;
+    val = Math.max(0, Math.min(255, val));
+
+    if (val > 180) {
+      val = 255;
+    } else if (val > 140) {
+      val = 180 + (val - 140) * (75 / 40);
+    } else if (val < 60) {
+      val = val * 0.4;
+    } else if (val < 100) {
+      val = 24 + (val - 60) * (116 / 40);
     }
 
-    rawOriginal[i] = Math.round(normalized);
+    outBuf[i] = Math.round(Math.max(0, Math.min(255, val)));
   }
 
-  let finalPipeline = sharp(rawOriginal, { raw: { width: w, height: h, channels: 1 } });
-
-  if (w < targetW) {
-    finalPipeline = finalPipeline.resize(targetW, null, {
-      kernel: sharp.kernel.lanczos3,
-      withoutEnlargement: false,
-    });
-  }
-
-  return finalPipeline
-    .sharpen({ sigma: 1.2, m1: 1.5, m2: 0.7 })
+  return sharp(outBuf, { raw: { width: w, height: h, channels: 1 } })
+    .sharpen({ sigma: 0.8, m1: 2.0, m2: 0.8 })
     .jpeg({ quality: 95, mozjpeg: true })
     .toBuffer();
 }
@@ -458,16 +466,23 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
     for (const file of files) {
       try {
         let buf = fs.readFileSync(file.path);
+        const origMeta = await sharp(buf).metadata();
+        console.log(`[process-scan] Processing image: ${origMeta.width}x${origMeta.height} (${Math.round(buf.length/1024)}KB) mode=${mode}`);
 
         if (mode === "document") {
           try {
+            const beforeSize = buf.length;
             buf = await detectAndCropDocument(sharp, buf);
+            const cropMeta = await sharp(buf).metadata();
+            console.log(`[process-scan] Crop: ${origMeta.width}x${origMeta.height} → ${cropMeta.width}x${cropMeta.height}`);
           } catch (cropErr: any) {
             console.warn("[process-scan] crop fallback:", cropErr.message);
           }
 
           try {
             buf = await enhanceDocumentImage(sharp, buf);
+            const enhMeta = await sharp(buf).metadata();
+            console.log(`[process-scan] Enhanced: ${enhMeta.width}x${enhMeta.height} (${Math.round(buf.length/1024)}KB)`);
           } catch (enhErr: any) {
             console.warn("[process-scan] enhance fallback:", enhErr.message);
             buf = await sharp(buf)
