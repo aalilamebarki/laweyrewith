@@ -37,6 +37,7 @@ import mobileRouter from "./routes/mobile.js";
 import customTemplatesRouter from "./routes/customTemplates.js";
 import vaultRouter from "./routes/vault.js";
 import archiveRouter, { ensureArchiveSchema } from "./routes/archive.js";
+import updatesRouter from "./routes/updates.js";
 import { runSessionReminders, runFridaySessionAudit } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
 import { runTaskReminders } from "./lib/taskReminders.js";
@@ -195,6 +196,7 @@ app.use("/api/mobile", mobileRouter);
 app.use("/api/custom-templates", requireAuth, customTemplatesRouter);
 app.use("/api/archive", requireAuth, archiveRouter);
 app.use("/api", vaultRouter);
+app.use("/api/updates", updatesRouter);
 
 app.use("/", sitemapRouter);
 

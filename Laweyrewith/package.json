@@ -18,7 +18,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "setup": "bash scripts/setup.sh"
+    "setup": "bash scripts/setup.sh",
+    "build:protected": "bash scripts/build-protected.sh",
+    "update": "bash scripts/auto-update.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
