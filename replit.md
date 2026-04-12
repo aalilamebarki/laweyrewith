@@ -60,6 +60,13 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 - **Process Management**: PM2 for both Node.js and optional Python services.
 - **CI/CD**: GitHub Actions for automated deployments on push to main branch.
 
+## Court-Based Case Management
+- **Endpoint**: `GET /api/crud/cases/by-court` — returns only courts with at least 1 active case (`status = 'active'`).
+- **Type Breakdown**: When total active cases > 100, the API returns `type_breakdown` per court (e.g., حوادث السير, مدني, etc.) and `show_types: true`.
+- **Frontend**: `CourtGroupedView` shows courts sorted by count/name/next session. When `showTypes` is true, expanding a court shows sub-groups by case type with collapsible sections.
+- **Null Court**: Cases without a court use `court_is_null=true` query param for correct filtering.
+- **Files**: `crudCases.ts` (backend), `useCases.ts` (hook + CourtSummary/CourtByCourtResult types), `CourtGroupedView.tsx` (UI).
+
 ## GitHub Push (Portable)
 - **Token**: Stored as `GITHUB_PAT` environment variable (Replit Secrets)
 - **Script**: `bash Laweyrewith/scripts/git-push.sh` — automatically uses the saved token

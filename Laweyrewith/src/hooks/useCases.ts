@@ -75,6 +75,7 @@ export interface UseCasesPaginatedOptions {
   clientId?: string;
   caseType?: string;
   court?: string;
+  courtIsNull?: boolean;
   category?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -97,14 +98,14 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
 
   const {
     page, pageSize, search = '', statusFilter = '', clientId = '',
-    caseType = '', court = '', category = '',
+    caseType = '', court = '', courtIsNull = false, category = '',
     dateFrom = '', dateTo = '', sortBy = 'created_at', sortOrder = 'desc',
     assignedLawyerId = '',
   } = options;
 
   const queryKey = [
     'cases_paginated', userId, page, pageSize, search, statusFilter, clientId,
-    caseType, court, category, dateFrom, dateTo, sortBy, sortOrder, assignedLawyerId,
+    caseType, court, courtIsNull, category, dateFrom, dateTo, sortBy, sortOrder, assignedLawyerId,
   ] as const;
 
   const { data, isLoading: loading, refetch } = useQuery({
@@ -120,7 +121,8 @@ export const useCasesPaginated = (options: UseCasesPaginatedOptions): CasesPagin
       if (statusFilter) params.set('status', statusFilter);
       if (clientId) params.set('client_id', clientId);
       if (caseType) params.set('case_type', caseType);
-      if (court) params.set('court', court);
+      if (courtIsNull) params.set('court_is_null', 'true');
+      else if (court) params.set('court', court);
       if (category) params.set('category', category);
       if (dateFrom) params.set('date_from', dateFrom);
       if (dateTo) params.set('date_to', dateTo);
@@ -175,22 +177,38 @@ export const useCasesStats = () => {
   });
 };
 
+export interface CourtTypeBreakdown {
+  case_type: string;
+  count: number;
+}
+
 export interface CourtSummary {
   court: string | null;
   case_count: number;
   next_session_date: string | null;
+  type_breakdown: CourtTypeBreakdown[];
+}
+
+export interface CourtByCourtResult {
+  courts: CourtSummary[];
+  totalActive: number;
+  showTypes: boolean;
 }
 
 export const useCasesByCourt = () => {
   const { user } = useAuth();
   const userId = user?.id;
 
-  return useQuery<CourtSummary[]>({
+  return useQuery<CourtByCourtResult>({
     queryKey: ['cases_by_court', userId],
     queryFn: async () => {
-      if (!userId) return [];
-      const res = await apiGet<{ data: CourtSummary[] }>('/api/crud/cases/by-court');
-      return res.data || [];
+      if (!userId) return { courts: [], totalActive: 0, showTypes: false };
+      const res = await apiGet<{ data: CourtSummary[]; total_active: number; show_types: boolean }>('/api/crud/cases/by-court');
+      return {
+        courts: res.data || [],
+        totalActive: res.total_active || 0,
+        showTypes: res.show_types || false,
+      };
     },
     enabled: !!userId,
     staleTime: 30_000,

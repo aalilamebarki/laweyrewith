@@ -88,7 +88,7 @@ router.get("/cases", async (req, res) => {
     const userId = req.user!.userId;
     const {
       status, client_id, search, page, pageSize, count,
-      case_type, court, assigned_lawyer_id, category,
+      case_type, court, court_is_null, assigned_lawyer_id, category,
       date_from, date_to, sort_by, sort_order,
     } = req.query;
     const conditions: string[] = [];
@@ -99,7 +99,8 @@ router.get("/cases", async (req, res) => {
     if (status) { conditions.push(`c.status = $${idx++}`); params.push(status); }
     if (client_id) { conditions.push(`c.client_id = $${idx++}`); params.push(client_id); }
     if (case_type) { conditions.push(`c.case_type = $${idx++}`); params.push(case_type); }
-    if (court) { conditions.push(`c.court = $${idx++}`); params.push(court); }
+    if (court_is_null === 'true') { conditions.push(`c.court IS NULL`); }
+    else if (court) { conditions.push(`c.court = $${idx++}`); params.push(court); }
     if (assigned_lawyer_id) { conditions.push(`c.assigned_to = $${idx++}`); params.push(assigned_lawyer_id); }
     if (category) { conditions.push(`c.case_category = $${idx++}`); params.push(category); }
     if (date_from) { conditions.push(`c.created_at >= $${idx++}`); params.push(date_from); }
@@ -873,6 +874,13 @@ router.put("/case-procedures/:id", async (req, res) => {
 router.get("/cases/by-court", async (req, res) => {
   try {
     const userId = req.user!.userId;
+
+    const { rows: totalRow } = await dbQuery(
+      `SELECT COUNT(*)::int AS total FROM cases WHERE assigned_to = $1 AND status = 'active' AND (is_archived IS NOT TRUE)`,
+      [userId]
+    );
+    const totalActive = totalRow[0]?.total || 0;
+
     const { rows } = await dbQuery(
       `SELECT
          c.court,
@@ -886,19 +894,42 @@ router.get("/cases/by-court", async (req, res) => {
          ORDER BY cs.session_date ASC
          LIMIT 1
        ) ns ON true
-       WHERE c.assigned_to = $1 AND (c.is_archived IS NOT TRUE)
+       WHERE c.assigned_to = $1 AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
        GROUP BY c.court
+       HAVING COUNT(*) >= 1
        ORDER BY case_count DESC`,
       [userId]
     );
+
+    let typeBreakdown: Record<string, { case_type: string; count: number }[]> = {};
+
+    if (totalActive > 100) {
+      const { rows: typeRows } = await dbQuery(
+        `SELECT
+           c.court,
+           COALESCE(c.case_type, 'أخرى') AS case_type,
+           COUNT(*)::int AS type_count
+         FROM cases c
+         WHERE c.assigned_to = $1 AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
+         GROUP BY c.court, c.case_type
+         ORDER BY c.court, type_count DESC`,
+        [userId]
+      );
+      for (const r of typeRows as any[]) {
+        const courtKey = r.court || '__none__';
+        if (!typeBreakdown[courtKey]) typeBreakdown[courtKey] = [];
+        typeBreakdown[courtKey].push({ case_type: r.case_type, count: r.type_count });
+      }
+    }
 
     const courtSummaries = rows.map((r: any) => ({
       court: r.court || null,
       case_count: r.case_count,
       next_session_date: r.next_session_date || null,
+      type_breakdown: typeBreakdown[r.court || '__none__'] || [],
     }));
 
-    res.json({ data: courtSummaries });
+    res.json({ data: courtSummaries, total_active: totalActive, show_types: totalActive > 100 });
   } catch (err: any) {
     console.error("[crud/cases/by-court]", err.message);
     res.status(500).json({ error: "Internal error" });
