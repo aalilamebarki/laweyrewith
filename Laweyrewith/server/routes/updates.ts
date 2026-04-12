@@ -17,6 +17,19 @@ import { exec } from "child_process";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = Router();
 
+// إنشاء جدول سجل التحديثات إن لم يكن موجوداً
+dbQuery(`
+  CREATE TABLE IF NOT EXISTS update_log (
+    id         SERIAL PRIMARY KEY,
+    version    VARCHAR(20) NOT NULL,
+    status     VARCHAR(20) NOT NULL DEFAULT 'pending',
+    output     TEXT,
+    applied_by UUID,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE INDEX IF NOT EXISTS idx_update_log_applied_at ON update_log(applied_at DESC);
+`).catch(() => {});
+
 // ─── المتغيرات ──────────────────────────────────────────────────────────────
 
 /** عنوان سيرفر التحديثات المركزي (سيرفرك أنت) */

@@ -5,6 +5,7 @@ import {
   CheckCircle2, Clock, AlertCircle, Loader2, Key, Users, Calendar,
   Download, Eye, EyeOff
 } from 'lucide-react';
+import UpdateChecker from '@/components/UpdateChecker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -218,6 +219,9 @@ export default function LicenseManager() {
           </div>
         ))}
       </div>
+
+      {/* Update Checker */}
+      <UpdateChecker />
 
       {/* Generate Form */}
       {showGenerate && (
