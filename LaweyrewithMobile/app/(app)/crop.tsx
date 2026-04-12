@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { setCropResult } from "@/lib/cropStore";
+import { scaleServerCorners, type Point4 } from "@/lib/scanUtils";
 import type { FilterMode } from "@/components/FilterBar";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
@@ -48,6 +49,10 @@ export default function CropScreen() {
     filter: string;
     imgW: string;
     imgH: string;
+    /** JSON string of Point4 in original image coords — from server auto-detection */
+    detectedCorners?: string;
+    /** Confidence score 0-1 for the auto-detected corners */
+    cornerConfidence?: string;
   }>();
 
   const filter = (params.filter || "magic") as FilterMode;
@@ -64,10 +69,23 @@ export default function CropScreen() {
   const displayW = SCREEN_W;
   const displayH = Math.min(availH, (imgH / imgW) * SCREEN_W);
 
+  // Initialize corners: prefer server auto-detected, fall back to default
+  const initialCorners = useMemo<[Point, Point, Point, Point]>(() => {
+    if (params.detectedCorners) {
+      try {
+        const serverCorners = JSON.parse(params.detectedCorners) as Point4;
+        const confidence = parseFloat(params.cornerConfidence || "0");
+        if (confidence >= 0.4 && serverCorners.length === 4) {
+          return scaleServerCorners(serverCorners, imgW, imgH, displayW, displayH);
+        }
+      } catch {}
+    }
+    return defaultCorners(displayW, displayH);
+  }, [params.detectedCorners, params.cornerConfidence, imgW, imgH, displayW, displayH]);
+
   const [processing, setProcessing] = useState(false);
-  const [corners, setCorners] = useState<[Point, Point, Point, Point]>(() =>
-    defaultCorners(displayW, displayH)
-  );
+  const [corners, setCorners] = useState<[Point, Point, Point, Point]>(initialCorners);
+  const [activeHandle, setActiveHandle] = useState<number | null>(null);
   const cornersRef = useRef(corners);
   cornersRef.current = corners;
 
@@ -76,6 +94,9 @@ export default function CropScreen() {
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: () => setActiveHandle(idx),
+        onPanResponderRelease: () => setActiveHandle(null),
+        onPanResponderTerminate: () => setActiveHandle(null),
         onPanResponderMove: (_, gs) => {
           setCorners(prev => {
             const next = [...prev] as [Point, Point, Point, Point];
@@ -139,7 +160,12 @@ export default function CropScreen() {
         { compress: 0.96, format: ImageManipulator.SaveFormat.JPEG }
       );
 
-      setCropResult({ uri: enhanced.uri, originalUri: params.originalUri, filter });
+      setCropResult({
+        uri: enhanced.uri,
+        originalUri: params.originalUri,
+        filter,
+        detectedCorners: null, // corners already applied
+      });
       router.back();
     } catch (err: any) {
       Alert.alert("خطأ", "فشل الاقتصاص: " + err.message);
@@ -149,7 +175,7 @@ export default function CropScreen() {
   }, [params.originalUri, filter, imgW, imgH, displayW, displayH]);
 
   const handleSkip = useCallback(() => {
-    setCropResult({ uri: params.uri, originalUri: params.originalUri, filter });
+    setCropResult({ uri: params.uri, originalUri: params.originalUri, filter, detectedCorners: null });
     router.back();
   }, [params.uri, params.originalUri, filter]);
 
@@ -181,8 +207,38 @@ export default function CropScreen() {
           resizeMode="stretch"
         />
 
-        {/* Overlay */}
+        {/* Dark overlay OUTSIDE the crop quad */}
         <View style={StyleSheet.absoluteFillObject} pointerEvents="box-none">
+          {/* Grid lines inside the crop region */}
+          {[0.33, 0.67].map(frac => {
+            const [tl, tr, br, bl] = corners;
+            // Vertical grid line
+            const x1v = tl.x + (tr.x - tl.x) * frac;
+            const y1v = tl.y + (tr.y - tl.y) * frac;
+            const x2v = bl.x + (br.x - bl.x) * frac;
+            const y2v = bl.y + (br.y - bl.y) * frac;
+            const dxv = x2v - x1v, dyv = y2v - y1v;
+            const lenV = Math.sqrt(dxv * dxv + dyv * dyv);
+            const angV = Math.atan2(dyv, dxv) * (180 / Math.PI);
+
+            // Horizontal grid line
+            const x1h = tl.x + (bl.x - tl.x) * frac;
+            const y1h = tl.y + (bl.y - tl.y) * frac;
+            const x2h = tr.x + (br.x - tr.x) * frac;
+            const y2h = tr.y + (br.y - tr.y) * frac;
+            const dxh = x2h - x1h, dyh = y2h - y1h;
+            const lenH = Math.sqrt(dxh * dxh + dyh * dyh);
+            const angH = Math.atan2(dyh, dxh) * (180 / Math.PI);
+
+            return (
+              <>
+                <View key={`v${frac}`} pointerEvents="none" style={[styles.gridLine, { width: lenV, left: x1v, top: y1v, transform: [{ rotate: `${angV}deg` }] }]} />
+                <View key={`h${frac}`} pointerEvents="none" style={[styles.gridLine, { width: lenH, left: x1h, top: y1h, transform: [{ rotate: `${angH}deg` }] }]} />
+              </>
+            );
+          })}
+
+          {/* Border lines */}
           {lines.map((ln, i) => {
             const dx = ln.x2 - ln.x1;
             const dy = ln.y2 - ln.y1;
@@ -202,12 +258,13 @@ export default function CropScreen() {
             );
           })}
 
-          {/* Fill polygon tint */}
+          {/* Semi-transparent overlay outside crop zone */}
           <View
             pointerEvents="none"
             style={[StyleSheet.absoluteFillObject, styles.polygonTint]}
           />
 
+          {/* Corner handles */}
           {corners.map((pt, idx) => (
             <View
               key={idx}
@@ -215,14 +272,34 @@ export default function CropScreen() {
               style={[styles.handle, {
                 left: pt.x - HALF,
                 top: pt.y - HALF,
-                backgroundColor: c.white,
-                borderColor: c.black,
-                shadowColor: "#000",
+                backgroundColor: activeHandle === idx ? "rgba(255,255,255,0.95)" : c.white,
+                borderColor: activeHandle === idx ? "#00d4ff" : c.black,
+                shadowColor: activeHandle === idx ? "#00d4ff" : "#000",
+                transform: [{ scale: activeHandle === idx ? 1.3 : 1 }],
               }]}
             >
-              <View style={[styles.handleDot, { backgroundColor: c.black }]} />
+              <View style={[styles.handleDot, { backgroundColor: activeHandle === idx ? "#00d4ff" : c.black }]} />
             </View>
           ))}
+
+          {/* Active handle magnifier label */}
+          {activeHandle !== null && (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.magnifierLabel,
+                {
+                  left: corners[activeHandle].x - 30,
+                  top: Math.max(0, corners[activeHandle].y - 48),
+                  backgroundColor: "rgba(0,212,255,0.92)",
+                },
+              ]}
+            >
+              <Text style={styles.magnifierText}>
+                {["↖ أعلى يسار", "↗ أعلى يمين", "↘ أسفل يمين", "↙ أسفل يسار"][activeHandle]}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -309,6 +386,27 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+
+  gridLine: {
+    position: "absolute",
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.3)",
+    transformOrigin: "left center",
+  },
+
+  magnifierLabel: {
+    position: "absolute",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    minWidth: 60,
+  },
+  magnifierText: {
+    fontSize: 11,
+    color: "#fff",
+    fontWeight: "700",
+    textAlign: "center",
   },
 
   hintBar: {

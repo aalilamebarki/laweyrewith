@@ -1,8 +1,40 @@
 import * as Crypto from "expo-crypto";
 import * as FileSystem from "expo-file-system";
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type Point4 = [Point, Point, Point, Point];
+
 export function generateDocumentId(): string {
   return Crypto.randomUUID().replace(/-/g, "").toUpperCase().slice(0, 24);
+}
+
+/**
+ * Scales server-detected corner points (in original image coordinate space)
+ * to screen display coordinates for use in the crop UI.
+ *
+ * @param serverCorners  corners returned by /api/mobile/process-scan (in original image px)
+ * @param origW          original image width in px
+ * @param origH          original image height in px
+ * @param displayW       display area width in screen points
+ * @param displayH       display area height in screen points
+ */
+export function scaleServerCorners(
+  serverCorners: Point4,
+  origW: number,
+  origH: number,
+  displayW: number,
+  displayH: number
+): Point4 {
+  const scaleX = displayW / origW;
+  const scaleY = displayH / origH;
+  return serverCorners.map(({ x, y }) => ({
+    x: Math.round(x * scaleX),
+    y: Math.round(y * scaleY),
+  })) as Point4;
 }
 
 export async function generateQrSvg(data: string, size: number = 80): Promise<string> {
