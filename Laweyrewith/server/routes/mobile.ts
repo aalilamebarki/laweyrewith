@@ -19,6 +19,29 @@ import {
   type ScanFilter,
 } from "../lib/imageProcessing.js";
 
+/** نوع الاستجابة من Google Vision API */
+interface GoogleVisionResponse {
+  responses: Array<{
+    fullTextAnnotation?: { text: string };
+    error?: { message: string; code: number };
+  }>;
+}
+
+/** نوع بيانات محكمة من Mahakim API */
+interface MahakimCourt {
+  nomJuridiction?: string;
+  idJuridiction?: string | number;
+  [key: string]: unknown;
+}
+
+/** نوع طرف في الدعوى من Mahakim API */
+interface MahakimParty {
+  nom?: string;
+  prenom?: string;
+  qualite?: string;
+  [key: string]: unknown;
+}
+
 function parseMobileCaseNumber(caseNumber: string) {
   const parts = caseNumber.trim().split("/");
   if (parts.length === 3) {
@@ -27,14 +50,14 @@ function parseMobileCaseNumber(caseNumber: string) {
   return null;
 }
 
-function findMobileCourtByName(courts: any[], name: string): any {
+function findMobileCourtByName(courts: MahakimCourt[], name: string): MahakimCourt | null {
   if (!courts?.length) return null;
-  if (!name) return courts[0];
-  const exact = courts.find(c => (c.nomJuridiction || "").includes(name) || name.includes(c.nomJuridiction || ""));
+  if (!name) return courts[0] ?? null;
+  const exact = courts.find(c => (c.nomJuridiction ?? "").includes(name) || name.includes(c.nomJuridiction ?? ""));
   if (exact) return exact;
   const normalize = (s: string) => s.replace(/محكمة|الاستئناف|استئناف|الابتدائية|ابتدائية|ب /g, "").trim();
   const ni = normalize(name);
-  return courts.find(c => { const nc = normalize(c.nomJuridiction || ""); return nc.includes(ni) || ni.includes(nc); }) || null;
+  return courts.find(c => { const nc = normalize(c.nomJuridiction ?? ""); return nc.includes(ni) || ni.includes(nc); }) ?? null;
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,8 +88,8 @@ async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
           }),
         }
       );
-      const visionData = await visionRes.json() as any;
-      text = visionData?.responses?.[0]?.fullTextAnnotation?.text || "";
+      const visionData = (await visionRes.json()) as GoogleVisionResponse;
+      text = visionData?.responses?.[0]?.fullTextAnnotation?.text ?? "";
     } catch (visionErr: any) {
       console.warn("[ocrBuffer] Google Vision failed:", visionErr.message);
     }
@@ -424,7 +447,7 @@ router.post("/process-scan", requireAuth, upload.array("images", 10), async (req
 
         // Step 4: Final resize to A4 width
         const finalBuf = await sharp(filteredBuf)
-          .resize(2480, null, { kernel: "lanczos3" as any, withoutEnlargement: true })
+          .resize(2480, null, { kernel: "lanczos3", withoutEnlargement: true })
           .jpeg({ quality: 93, mozjpeg: true })
           .toBuffer();
 
@@ -706,13 +729,13 @@ router.post("/mahakim/import", requireAuth, async (req: Request, res: Response) 
       );
       resultCaseId = case_id;
     } else {
-      const plaintiff = parties.find((p: any) => ["D", "DR", "DEM"].includes(p.qualite));
-      const defendant = parties.find((p: any) => ["P", "DEF"].includes(p.qualite));
+      const plaintiff = (parties as MahakimParty[]).find((p) => ["D", "DR", "DEM"].includes(p.qualite ?? ""));
+      const defendant = (parties as MahakimParty[]).find((p) => ["P", "DEF"].includes(p.qualite ?? ""));
       const title = plaintiff?.nom
         ? `${plaintiff.nom} ضد ${defendant?.nom || "—"}`
         : `ملف ${case_number}`;
 
-      const newCase = await dbInsert("cases", {
+      const newCase = await dbInsert<{ id: string }>("cases", {
         title,
         case_number,
         court: resolvedCourtName,
@@ -725,7 +748,8 @@ router.post("/mahakim/import", requireAuth, async (req: Request, res: Response) 
         created_at: now,
         updated_at: now,
       });
-      resultCaseId = (newCase as any).id;
+      if (!newCase?.id) throw new Error("فشل في إنشاء الملف");
+      resultCaseId = newCase.id;
 
       for (const p of parties.slice(0, 20)) {
         try {
@@ -815,7 +839,7 @@ router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: R
             body: JSON.stringify({ requests }),
           }
         );
-        const visionData = await visionRes.json() as any;
+        const visionData = (await visionRes.json()) as GoogleVisionResponse;
         const responses = visionData?.responses ?? [];
 
         for (let i = 0; i < files.length; i++) {

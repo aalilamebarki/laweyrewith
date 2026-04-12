@@ -68,20 +68,31 @@ echo "✅ تم تثبيت الحزم" | tee -a "$LOG_FILE"
 # ── 5. تطبيق Migrations (إن وجدت) ───────────────────────────────────
 if [ -d "migrations" ]; then
   echo "🗄️ تطبيق migrations..." | tee -a "$LOG_FILE"
+  MIGRATION_FAILED=0
   for migration in migrations/*.sql; do
     if [ -f "$migration" ]; then
-      echo "  → $(basename $migration)" | tee -a "$LOG_FILE"
-      # تطبيق migration عبر psql أو عبر node
+      echo "  → $(basename "$migration")" | tee -a "$LOG_FILE"
+      # تطبيق migration — نخرج بـ exit code 1 عند الفشل
       node -e "
         const fs = require('fs');
         const { Pool } = require('pg');
         const pool = new Pool({ connectionString: process.env.DATABASE_URL });
         const sql = fs.readFileSync('$migration', 'utf8');
-        pool.query(sql).then(() => { pool.end(); }).catch(e => { console.error(e.message); pool.end(); });
-      " 2>>"$LOG_FILE" || true
+        pool.query(sql)
+          .then(() => { console.log('OK'); pool.end(); })
+          .catch(e => { console.error('FAIL:', e.message); pool.end(); process.exit(1); });
+      " 2>>"$LOG_FILE" || {
+        echo "  ⚠️  فشل تطبيق $(basename "$migration")" | tee -a "$LOG_FILE"
+        MIGRATION_FAILED=1
+      }
     fi
   done
-  echo "✅ تم تطبيق migrations" | tee -a "$LOG_FILE"
+  if [ "$MIGRATION_FAILED" -eq 0 ]; then
+    echo "✅ تم تطبيق migrations" | tee -a "$LOG_FILE"
+  else
+    echo "❌ بعض migrations فشلت — يرجى مراجعة السجل" | tee -a "$LOG_FILE"
+    exit 1
+  fi
 fi
 
 # ── 6. بناء الواجهة الأمامية ─────────────────────────────────────────

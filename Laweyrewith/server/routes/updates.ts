@@ -18,6 +18,9 @@ import { exec } from "child_process";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const router = Router();
 
+/** منع التحديثات المتزامنة */
+let updateInProgress = false;
+
 // إنشاء جدول سجل التحديثات إن لم يكن موجوداً
 dbQuery(`
   CREATE TABLE IF NOT EXISTS update_log (
@@ -173,10 +176,17 @@ router.post("/apply", requireAuth, async (req: Request, res: Response) => {
     return res.status(403).json({ error: "يجب أن تكون مدير النظام لتطبيق التحديثات" });
   }
 
+  // منع تشغيل تحديثين في نفس الوقت
+  if (updateInProgress) {
+    return res.status(409).json({ error: "تحديث قيد التنفيذ بالفعل. يرجى الانتظار." });
+  }
+
   // التحقق من وجود السكريبت في المسار المحدد فقط
   if (!fs.existsSync(ALLOWED_SCRIPT)) {
     return res.status(404).json({ error: "سكريبت التحديث غير موجود" });
   }
+
+  updateInProgress = true;
 
   // تشغيل السكريبت المسموح به فقط (لا متغيرات من المستخدم)
   const child = exec(`bash "${ALLOWED_SCRIPT}"`, {
@@ -190,8 +200,10 @@ router.post("/apply", requireAuth, async (req: Request, res: Response) => {
   child.stderr?.on("data", (chunk: string) => { output += chunk; });
 
   child.on("close", (code) => {
+    updateInProgress = false;
     const status = code === 0 ? "success" : "failed";
     const version = readLocalVersion().version;
+    console.info(`[updates/apply] Script exited with code ${code} (${status})`);
     dbQuery(
       `INSERT INTO update_log (version, status, output, applied_by) VALUES ($1, $2, $3, $4)`,
       [version, status, output.substring(0, 5000), userId]
@@ -210,10 +222,19 @@ router.post("/apply", requireAuth, async (req: Request, res: Response) => {
 
 // ─── سجل التحديثات ──────────────────────────────────────────────────────────
 
-router.get("/log", requireAuth, async (_req: Request, res: Response) => {
+router.get("/log", requireAuth, async (req: Request, res: Response) => {
+  // سجل التحديثات متاح للمدير فقط (يحتوي على مخرجات الأوامر)
+  const userId = req.user?.userId;
+  const userRow = await dbQuery(`SELECT role FROM users WHERE id = $1`, [userId]).catch(
+    () => null
+  );
+  if (userRow?.rows[0]?.role !== "admin") {
+    return res.status(403).json({ error: "الوصول للمدير فقط" });
+  }
+
   try {
     const result = await dbQuery(
-      `SELECT * FROM update_log ORDER BY applied_at DESC LIMIT 20`
+      `SELECT id, version, status, applied_by, applied_at FROM update_log ORDER BY applied_at DESC LIMIT 20`
     );
     res.json({ logs: result.rows });
   } catch {

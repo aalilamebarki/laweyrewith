@@ -23,6 +23,12 @@ import { getOfficeName } from "@/lib/officeStore";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+/**
+ * React Native FormData expects a specific object shape for file uploads
+ * that differs from the browser FormData API. This type encodes that shape.
+ */
+type RNFileAttachment = { uri: string; type: string; name: string };
+
 interface PageItem {
   id: string;
   uri: string;
@@ -107,7 +113,7 @@ export default function ScannerScreen() {
     if (!serverUrl) throw new Error("no server");
     const formData = new FormData();
     uris.forEach((uri, i) => {
-      formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as any);
+      formData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
     });
     formData.append("filter", filter);
     formData.append("auto_correct", "true");
@@ -330,7 +336,7 @@ export default function ScannerScreen() {
       // Try batch endpoint first (efficient)
       const formData = new FormData();
       pages.forEach((page, i) => {
-        formData.append("images", { uri: page.uri, type: "image/jpeg", name: `page_${i}.jpg` } as any);
+        formData.append("images", { uri: page.uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
       });
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -348,7 +354,7 @@ export default function ScannerScreen() {
         let allText = "";
         for (let i = 0; i < pages.length; i++) {
           const fd = new FormData();
-          fd.append("image", { uri: pages[i].uri, type: "image/jpeg", name: `page_${i}.jpg` } as any);
+          fd.append("image", { uri: pages[i].uri, type: "image/jpeg", name: `page_${i}.jpg` } as unknown as RNFileAttachment);
           const r = await fetch(`${serverUrl}/api/mobile/ocr`, { method: "POST", body: fd, headers });
           if (r.ok) {
             const d = await r.json();
@@ -369,7 +375,7 @@ export default function ScannerScreen() {
     if (!ocrText) return;
     try {
       const fileUri = (FileSystem.cacheDirectory ?? "") + "extracted_text.txt";
-      await FileSystem.writeAsStringAsync(fileUri, ocrText, { encoding: "utf8" as any });
+      await FileSystem.writeAsStringAsync(fileUri, ocrText, { encoding: FileSystem.EncodingType.UTF8 });
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(fileUri, { mimeType: "text/plain", dialogTitle: "تصدير النص" });
       }
@@ -386,7 +392,7 @@ export default function ScannerScreen() {
       const caseLabel = selectedCase.case_number || selectedCase.title;
       const docTitle = `مسح ضوئي — ${caseLabel} — ${date}`;
       const formData = new FormData();
-      formData.append("file", { uri: pdfUri, type: "application/pdf", name: "scan.pdf" } as any);
+      formData.append("file", { uri: pdfUri, type: "application/pdf", name: "scan.pdf" } as unknown as RNFileAttachment);
       formData.append("case_id", selectedCase.id);
       formData.append("title", docTitle);
       if (ocrText) formData.append("extracted_text", ocrText);
@@ -495,7 +501,7 @@ export default function ScannerScreen() {
         <Modal visible={showCamera} animationType="slide" onRequestClose={() => setShowCamera(false)}>
           <View style={{ flex: 1, backgroundColor: "#000" }}>
             {cameraPermission && (
-              <Camera ref={cameraRef} style={{ flex: 1 }} type={"back" as any}>
+              <Camera ref={cameraRef} style={{ flex: 1 }} facing="back">
                 <View style={styles.cameraOverlay}>
                   {/* Document frame guide */}
                   <View style={styles.cameraFrame} />
