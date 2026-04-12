@@ -315,7 +315,7 @@ router.post(
 );
 
 // ─── Smart Document Processing (Edge detection + Perspective + Scan Filters) ──
-router.post("/process-scan", requireAuth, upload.array("images", 50), async (req: Request, res: Response) => {
+router.post("/process-scan", requireAuth, upload.array("images", 10), async (req: Request, res: Response) => {
   try {
     const sharp = (await import("sharp")).default;
     const files = req.files as Express.Multer.File[];
@@ -329,14 +329,12 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
     const results: string[] = [];
     const allEdges: Array<{ corners: any; confidence: number; bounds: any }> = [];
 
-    for (const file of files) {
+    for (let fi = 0; fi < files.length; fi++) {
+      const file = files[fi];
       try {
-        // Step 1: Load original image
-        const meta = await sharp(file.path).metadata();
-        const origW = meta.width ?? 2000;
-        const origH = meta.height ?? 2828;
+        console.log(`[process-scan] Processing image ${fi + 1}/${files.length}: ${file.originalname}`);
 
-        // Step 2: Detect document edges (smart Sobel-based detection)
+        // Step 1: Detect document edges on original file
         const edgeResult = await detectDocumentEdges(file.path);
         allEdges.push({
           corners: edgeResult.corners,
@@ -346,12 +344,13 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
 
         let processedBuf: Buffer;
 
-        // Step 3a: Perspective correction if high-confidence corners detected
+        // Step 2a: Perspective correction if high-confidence corners
         if (autoCorrect && edgeResult.corners && edgeResult.confidence >= 0.5) {
           const { width: outW, height: outH } = computeOutputDimensions(
             edgeResult.corners,
             2480
           );
+          // FIX: rotate() first (auto-orient from EXIF) then flatten
           const rawBuf = await sharp(file.path)
             .rotate()
             .flatten({ background: "#fff" })
@@ -359,22 +358,38 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
             .toBuffer();
 
           processedBuf = await perspectiveCorrect(rawBuf, edgeResult.corners, outW, outH);
+
         } else if (edgeResult.bounds) {
-          // Step 3b: Bounding box crop when corners are uncertain
-          const b = edgeResult.bounds;
-          processedBuf = await sharp(file.path)
+          // Step 2b: Bounding box crop
+          // FIX Bug #2/#12: rotate() FIRST, then get NEW metadata, then extract()
+          const rotatedBuf = await sharp(file.path)
             .rotate()
-            .extract({
-              left: Math.max(0, b.left),
-              top: Math.max(0, b.top),
-              width: Math.min(b.width, origW - b.left),
-              height: Math.min(b.height, origH - b.top),
-            })
             .flatten({ background: "#fff" })
             .jpeg({ quality: 97 })
             .toBuffer();
+
+          const rotatedMeta = await sharp(rotatedBuf).metadata();
+          const rW = rotatedMeta.width ?? 2000;
+          const rH = rotatedMeta.height ?? 2800;
+
+          const b = edgeResult.bounds;
+          const safeLeft = Math.max(0, Math.min(b.left, rW - 1));
+          const safeTop = Math.max(0, Math.min(b.top, rH - 1));
+          const safeWidth = Math.min(b.width, rW - safeLeft);
+          const safeHeight = Math.min(b.height, rH - safeTop);
+
+          if (safeWidth > 100 && safeHeight > 100) {
+            processedBuf = await sharp(rotatedBuf)
+              .extract({ left: safeLeft, top: safeTop, width: safeWidth, height: safeHeight })
+              .jpeg({ quality: 97 })
+              .toBuffer();
+          } else {
+            // Bounds too small — use full rotated image
+            processedBuf = rotatedBuf;
+          }
+
         } else {
-          // Step 3c: No detection — use full image with rotation fix
+          // Step 2c: No detection — use full image
           processedBuf = await sharp(file.path)
             .rotate()
             .flatten({ background: "#fff" })
@@ -382,10 +397,10 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
             .toBuffer();
         }
 
-        // Step 4: Apply scan filter (magic/bw/color/original)
+        // Step 3: Apply scan filter
         const filteredBuf = await applyScanFilter(processedBuf, filter);
 
-        // Step 5: Final resize to A4-equivalent resolution (2480px wide)
+        // Step 4: Final resize to A4 width
         const finalBuf = await sharp(filteredBuf)
           .resize(2480, null, { kernel: "lanczos3" as any, withoutEnlargement: true })
           .jpeg({ quality: 93, mozjpeg: true })
@@ -396,11 +411,12 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
         await sharp(finalBuf).toFile(outputPath);
         results.push(outputName);
 
+        console.log(`[process-scan] ✓ Image ${fi + 1} done: ${outputName} (${Math.round(finalBuf.length / 1024)}KB)`);
+
         // Cleanup upload
         try { fs.unlinkSync(file.path); } catch {}
       } catch (imgErr: any) {
-        console.error("[process-scan] image error:", imgErr.message);
-        // Fallback: keep original file
+        console.error(`[process-scan] ✗ Image ${fi + 1} error: ${imgErr.message}`);
         results.push(path.basename(file.path));
         allEdges.push({ corners: null, confidence: 0, bounds: null });
       }

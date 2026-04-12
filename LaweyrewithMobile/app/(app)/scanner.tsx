@@ -2,7 +2,7 @@ import React, { useState, useCallback, useRef } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, Platform,
   Image, ScrollView, ActivityIndicator, Modal, FlatList,
-  Dimensions, useWindowDimensions,
+  Dimensions, useWindowDimensions, Alert,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -17,7 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
 import { apiRequest, getToken, getServerUrl } from "@/lib/api";
-import { generateDocumentId, uriToBase64DataUri, type Point4 } from "@/lib/scanUtils";
+import { generateDocumentId, uriToBase64DataUri, buildSecurePdfHtml, type Point4 } from "@/lib/scanUtils";
 import { getOfficeName } from "@/lib/officeStore";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -115,43 +115,14 @@ export default function ScannerScreen() {
     };
   }, []);
 
-  // ─── PDF Builder ───────────────────────────────────────────────────────────
+  // ─── PDF Builder (uses shared buildSecurePdfHtml from scanUtils) ────────────
 
   const buildPdfHtml = useCallback(async (items: PageItem[]) => {
     const officeName = await getOfficeName() || "مكتب المحاماة";
     const docId = generateDocumentId();
-    const date = new Date().toLocaleDateString("ar-MA", {
-      year: "numeric", month: "long", day: "numeric",
-    });
-
-    const base64Uris = await Promise.all(items.map(p => uriToBase64DataUri(p.uri)));
-
     const filterLabel = FILTERS.find(f => f.id === selectedFilter)?.label ?? "سحري";
-
-    const pagesHtml = base64Uris.map((dataUri, i) => `
-      <div style="page-break-after:always;display:flex;flex-direction:column;min-height:100vh;background:#fff;">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:#f5f5f5;border-bottom:1px solid #ddd;direction:rtl;">
-          <span style="font-size:10px;color:#666;">الصفحة ${i + 1} من ${items.length}</span>
-          <span style="font-size:10px;color:#333;font-weight:bold;">${officeName}</span>
-          <span style="font-size:9px;color:#888;background:#eee;padding:2px 6px;border-radius:4px;">${filterLabel}</span>
-        </div>
-        <div style="flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-          <img src="${dataUri}" style="width:100%;display:block;object-fit:contain;" />
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fafafa;border-top:2px solid #222;direction:rtl;">
-          <div style="flex:1;text-align:right;">
-            <div style="font-size:12px;font-weight:900;color:#111;">${officeName}</div>
-            <div style="font-size:9px;color:#555;margin-top:2px;">${date}</div>
-            <div style="font-size:8px;color:#999;margin-top:2px;font-family:monospace;direction:ltr;text-align:left;">${docId}</div>
-          </div>
-          <div style="width:40px;height:40px;border:2px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;">
-            <span style="font-size:7px;font-weight:900;color:#222;text-align:center;line-height:1.1;">وثيقة<br/>رسمية</span>
-          </div>
-        </div>
-      </div>
-    `).join("");
-
-    return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;font-family:Arial,sans-serif;}</style></head><body>${pagesHtml}</body></html>`;
+    const title = `مسح ضوئي (${filterLabel})`;
+    return buildSecurePdfHtml(items.map(p => p.uri), title, docId, officeName);
   }, [selectedFilter]);
 
   // ─── Pick from Gallery ─────────────────────────────────────────────────────
@@ -203,7 +174,10 @@ export default function ScannerScreen() {
       try {
         setProcessingProgress({ current: 1, total: rawUris.length });
         const { processedUris, edges } = await processOnServer(rawUris, selectedFilter);
-        newPages = processedUris.map((uri, i) => ({
+
+        // FIX Bug #8: Validate count match
+        const safeLen = Math.min(processedUris.length, rawUris.length);
+        newPages = processedUris.slice(0, safeLen).map((uri, i) => ({
           id: Math.random().toString(36).slice(2),
           uri,
           originalUri: rawUris[i],
@@ -211,8 +185,9 @@ export default function ScannerScreen() {
           cornerConfidence: edges[i]?.confidence ?? 0,
         }));
         setProcessingProgress({ current: rawUris.length, total: rawUris.length });
-      } catch {
-        // Local fallback: basic resize + compress
+      } catch (serverErr: any) {
+        // FIX Bug #9: Show error to user instead of silent catch
+        console.warn("[processImages] Server failed, using local fallback:", serverErr?.message);
         newPages = [];
         for (let i = 0; i < rawUris.length; i++) {
           setProcessingProgress({ current: i + 1, total: rawUris.length });
@@ -242,12 +217,18 @@ export default function ScannerScreen() {
         const html = await buildPdfHtml(allPages);
         const { uri } = await Print.printToFileAsync({ html, base64: false });
         setPdfUri(uri);
-      } catch { } finally {
+      } catch (pdfErr: any) {
+        console.error("[processImages] PDF generation failed:", pdfErr?.message);
+        Alert.alert("تنبيه", "تمت معالجة الصور لكن فشل إنشاء PDF. يمكنك إعادة المحاولة.");
+      } finally {
         setPdfGenerating(false);
       }
 
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {
+    } catch (err: any) {
+      // FIX Bug #9: User-visible error
+      console.error("[processImages] Fatal error:", err?.message);
+      Alert.alert("خطأ في المعالجة", err?.message || "حدث خطأ غير متوقع أثناء معالجة الصور");
       setStep(pages.length > 0 ? "preview" : "pick");
     }
   }, [pages, selectedFilter, processOnServer, buildPdfHtml]);

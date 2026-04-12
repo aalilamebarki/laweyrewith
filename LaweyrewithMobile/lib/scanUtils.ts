@@ -56,12 +56,36 @@ export async function uriToBase64DataUri(uri: string): Promise<string> {
   if (!uri || uri.startsWith("data:")) return uri;
   try {
     if (uri.startsWith("http://") || uri.startsWith("https://")) {
-      const fileName = "nibras_img_" + Date.now() + ".jpg";
+      // FIX: Add retry + better error handling for remote URLs
+      const fileName = "nibras_img_" + Date.now() + "_" + Math.random().toString(36).slice(2) + ".jpg";
       const localUri = (FileSystem.cacheDirectory || "") + fileName;
-      const downloadResult = await FileSystem.downloadAsync(uri, localUri);
+
+      let downloadResult;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          downloadResult = await FileSystem.downloadAsync(uri, localUri);
+          if (downloadResult?.uri) break;
+        } catch (dlErr) {
+          console.warn(`[uriToBase64] download attempt ${attempt + 1} failed for ${uri}:`, dlErr);
+          if (attempt === 2) throw dlErr;
+          await new Promise(r => setTimeout(r, 500 * (attempt + 1)));
+        }
+      }
+
+      if (!downloadResult?.uri) {
+        console.error(`[uriToBase64] All download attempts failed for: ${uri}`);
+        return uri; // Return raw URI as fallback
+      }
+
       const base64 = await FileSystem.readAsStringAsync(downloadResult.uri, {
         encoding: FileSystem.EncodingType.Base64,
       });
+
+      if (!base64 || base64.length < 100) {
+        console.warn(`[uriToBase64] Suspiciously small base64 for: ${uri} (${base64?.length ?? 0} chars)`);
+        return uri;
+      }
+
       return `data:image/jpeg;base64,${base64}`;
     } else {
       const base64 = await FileSystem.readAsStringAsync(uri, {
@@ -69,8 +93,9 @@ export async function uriToBase64DataUri(uri: string): Promise<string> {
       });
       return `data:image/jpeg;base64,${base64}`;
     }
-  } catch {
-    return uri;
+  } catch (err) {
+    console.error(`[uriToBase64] Failed to convert: ${uri}`, err);
+    return uri; // Return raw URI so expo-print can try fetching it directly
   }
 }
 
@@ -134,7 +159,7 @@ export async function buildSecurePdfHtml(
       page-break-after: always;
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
+      height: auto;
     }
     .page-header {
       display: flex;
