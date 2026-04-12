@@ -216,7 +216,7 @@ export default function ScannerScreen() {
 
   // ─── Core Processing ───────────────────────────────────────────────────────
 
-  const processImages = useCallback(async (rawUris: string[]) => {
+  const processImages = useCallback(async (rawUris: string[], replace: boolean = false) => {
     setStep("processing");
     setProcessingProgress({ current: 0, total: rawUris.length });
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -258,9 +258,9 @@ export default function ScannerScreen() {
         }
       }
 
-      const allPages = [...pages, ...newPages];
+      const allPages = replace ? newPages : [...pages, ...newPages];
       setPages(allPages);
-      setCurrentPage(pages.length);
+      setCurrentPage(replace ? 0 : pages.length);
       setPdfUri(null);
       setOcrText("");
       setStep("preview");
@@ -753,10 +753,8 @@ export default function ScannerScreen() {
               onPress={() => {
                 setSelectedFilter(f.id);
                 if (pages.length > 0) {
-                  setPdfUri(null);
-                  // Re-process with new filter when changing it
                   const rawUris = pages.map(p => p.originalUri ?? p.uri);
-                  processImages(rawUris);
+                  processImages(rawUris, true);
                 }
               }}
               activeOpacity={0.7}
@@ -804,7 +802,7 @@ export default function ScannerScreen() {
                 )}
               </View>
               <Image
-                source={{ uri: pages[currentPage]?.uri }}
+                source={{ uri: page.uri }}
                 style={[styles.pagePreview, { width: pageW, height: pageH, borderColor: c.border }]}
                 resizeMode="contain"
               />
@@ -983,7 +981,6 @@ const styles = StyleSheet.create({
   },
   modalClose: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   modalTitle: { fontSize: 16 },
-  modalClose: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   caseItem: {
     flexDirection: "row-reverse", alignItems: "center",
     paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, gap: 10,
@@ -998,14 +995,6 @@ const styles = StyleSheet.create({
     gap: 8, padding: 12, borderRadius: 12, borderWidth: 1,
   },
   caseTagText: { fontSize: 13, textAlign: "right" },
-  actionsGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
-  actionBtn: {
-    width: "30%", flexGrow: 1,
-    alignItems: "center", gap: 6,
-    padding: 14, borderRadius: 14,
-  },
-  actionBtnIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  actionBtnText: { fontSize: 12, textAlign: "center" },
   linkCaseBtn: {
     flexDirection: "row-reverse", alignItems: "center",
     justifyContent: "center", gap: 8, padding: 14, borderRadius: 14,
