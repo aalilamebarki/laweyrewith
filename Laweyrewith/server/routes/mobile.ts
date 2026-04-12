@@ -10,6 +10,14 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
+import {
+  detectDocumentEdges,
+  perspectiveCorrect,
+  applyScanFilter,
+  preprocessForOcr,
+  computeOutputDimensions,
+  type ScanFilter,
+} from "../lib/imageProcessing.js";
 
 function parseMobileCaseNumber(caseNumber: string) {
   const parts = caseNumber.trim().split("/");
@@ -32,6 +40,53 @@ function findMobileCourtByName(courts: any[], name: string): any {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.resolve(__dirname, "../../uploads/mobile-scans");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+
+/** OCR via Google Vision (with Tesseract fallback) on a preprocessed buffer */
+async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
+  const apiKey = process.env.GOOGLE_VISION_API_KEY;
+  let text = "";
+
+  if (apiKey) {
+    try {
+      const base64 = imageBuffer.toString("base64");
+      const visionRes = await fetch(
+        `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            requests: [
+              {
+                image: { content: base64 },
+                features: [{ type: "DOCUMENT_TEXT_DETECTION", maxResults: 1 }],
+                imageContext: { languageHints: ["ar", "fr", "ar-MA"] },
+              },
+            ],
+          }),
+        }
+      );
+      const visionData = await visionRes.json() as any;
+      text = visionData?.responses?.[0]?.fullTextAnnotation?.text || "";
+    } catch (visionErr: any) {
+      console.warn("[ocrBuffer] Google Vision failed:", visionErr.message);
+    }
+  }
+
+  // Tesseract fallback (Arabic + French)
+  if (!text || text.trim().length < 5) {
+    try {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("ara+fra");
+      const { data } = await worker.recognize(imageBuffer);
+      await worker.terminate();
+      text = (data?.text || "").trim();
+    } catch (tErr: any) {
+      console.warn("[ocrBuffer] Tesseract fallback failed:", tErr.message);
+    }
+  }
+
+  return text;
+}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOADS_DIR),
@@ -281,199 +336,8 @@ router.post(
   }
 );
 
-// ─── Smart Document Processing (Edge detection + Auto-crop + Enhancement) ───
-
-async function detectAndCropDocument(sharp: any, inputBuf: Buffer): Promise<Buffer> {
-  const meta = await sharp(inputBuf).metadata();
-  const origW = meta.width || 2000;
-  const origH = meta.height || 2800;
-
-  const MAX_MEGAPIXELS = 20;
-  const megapixels = (origW * origH) / 1_000_000;
-  if (megapixels > MAX_MEGAPIXELS) {
-    const downscale = Math.sqrt(MAX_MEGAPIXELS / megapixels);
-    inputBuf = await sharp(inputBuf)
-      .resize(Math.round(origW * downscale), Math.round(origH * downscale))
-      .toBuffer();
-    const newMeta = await sharp(inputBuf).metadata();
-    return detectAndCropDocument(sharp, inputBuf);
-  }
-
-  const analysisW = 800;
-  const scale = origW / analysisW;
-  const analysisH = Math.round(origH / scale);
-
-  const greyBuf = await sharp(inputBuf)
-    .resize(analysisW, analysisH, { fit: "fill" })
-    .grayscale()
-    .normalize()
-    .raw()
-    .toBuffer();
-
-  const pixels = new Uint8Array(greyBuf);
-
-  const getPixel = (x: number, y: number) => {
-    if (x < 0 || x >= analysisW || y < 0 || y >= analysisH) return 0;
-    return pixels[y * analysisW + x];
-  };
-
-  const sobelBuf = new Uint8Array(analysisW * analysisH);
-  let edgeValues: number[] = [];
-  for (let y = 1; y < analysisH - 1; y++) {
-    for (let x = 1; x < analysisW - 1; x++) {
-      const gx = -getPixel(x-1,y-1) - 2*getPixel(x-1,y) - getPixel(x-1,y+1)
-                 + getPixel(x+1,y-1) + 2*getPixel(x+1,y) + getPixel(x+1,y+1);
-      const gy = -getPixel(x-1,y-1) - 2*getPixel(x,y-1) - getPixel(x+1,y-1)
-                 + getPixel(x-1,y+1) + 2*getPixel(x,y+1) + getPixel(x+1,y+1);
-      const mag = Math.min(255, Math.sqrt(gx*gx + gy*gy));
-      sobelBuf[y * analysisW + x] = mag;
-      if (mag > 10) edgeValues.push(mag);
-    }
-  }
-
-  edgeValues.sort((a, b) => a - b);
-  const edgeThreshold = edgeValues.length > 100
-    ? edgeValues[Math.floor(edgeValues.length * 0.7)]
-    : 40;
-
-  let topEdge = -1, bottomEdge = -1, leftEdge = -1, rightEdge = -1;
-
-  for (let y = 0; y < analysisH; y++) {
-    let edgeCount = 0;
-    for (let x = 0; x < analysisW; x++) {
-      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
-    }
-    if (edgeCount > analysisW * 0.08) { topEdge = y; break; }
-  }
-
-  for (let y = analysisH - 1; y >= 0; y--) {
-    let edgeCount = 0;
-    for (let x = 0; x < analysisW; x++) {
-      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
-    }
-    if (edgeCount > analysisW * 0.08) { bottomEdge = y; break; }
-  }
-
-  for (let x = 0; x < analysisW; x++) {
-    let edgeCount = 0;
-    for (let y = 0; y < analysisH; y++) {
-      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
-    }
-    if (edgeCount > analysisH * 0.06) { leftEdge = x; break; }
-  }
-
-  for (let x = analysisW - 1; x >= 0; x--) {
-    let edgeCount = 0;
-    for (let y = 0; y < analysisH; y++) {
-      if (sobelBuf[y * analysisW + x] > edgeThreshold) edgeCount++;
-    }
-    if (edgeCount > analysisH * 0.06) { rightEdge = x; break; }
-  }
-
-  if (topEdge < 0 || bottomEdge < 0 || leftEdge < 0 || rightEdge < 0) {
-    return inputBuf;
-  }
-  if (topEdge >= bottomEdge || leftEdge >= rightEdge) {
-    return inputBuf;
-  }
-
-  const cropPad = Math.round(analysisW * 0.02);
-  topEdge = Math.max(0, topEdge - cropPad);
-  bottomEdge = Math.min(analysisH - 1, bottomEdge + cropPad);
-  leftEdge = Math.max(0, leftEdge - cropPad);
-  rightEdge = Math.min(analysisW - 1, rightEdge + cropPad);
-
-  const cropW = rightEdge - leftEdge + 1;
-  const cropH = bottomEdge - topEdge + 1;
-
-  if (cropW < analysisW * 0.3 || cropH < analysisH * 0.3) {
-    return inputBuf;
-  }
-
-  const realLeft = Math.round(leftEdge * scale);
-  const realTop = Math.round(topEdge * scale);
-  const realW = Math.min(origW - realLeft, Math.round(cropW * scale));
-  const realH = Math.min(origH - realTop, Math.round(cropH * scale));
-
-  if (realW < 200 || realH < 200) return inputBuf;
-
-  return sharp(inputBuf)
-    .extract({ left: realLeft, top: realTop, width: realW, height: realH })
-    .toBuffer();
-}
-
-async function enhanceDocumentImage(sharp: any, inputBuf: Buffer): Promise<Buffer> {
-  const meta = await sharp(inputBuf).metadata();
-  let w = meta.width || 2000;
-  let h = meta.height || 2800;
-
-  const PROCESS_W = 2480;
-  if (w !== PROCESS_W) {
-    const ratio = PROCESS_W / w;
-    h = Math.round(h * ratio);
-    w = PROCESS_W;
-    inputBuf = await sharp(inputBuf).resize(w, h, { kernel: sharp.kernel.lanczos3 }).toBuffer();
-  }
-
-  const smallW = Math.max(100, Math.round(w / 8));
-  const smallH = Math.max(100, Math.round(h / 8));
-  const bgSmall = await sharp(inputBuf)
-    .grayscale()
-    .resize(smallW, smallH, { fit: "fill" })
-    .median(5)
-    .blur(10)
-    .raw()
-    .toBuffer();
-
-  const bgFull = await sharp(Buffer.from(bgSmall), { raw: { width: smallW, height: smallH, channels: 1 } })
-    .resize(w, h, { fit: "fill", kernel: sharp.kernel.cubic })
-    .raw()
-    .toBuffer();
-
-  const greyBuf = await sharp(inputBuf)
-    .grayscale()
-    .raw()
-    .toBuffer();
-
-  const outBuf = Buffer.alloc(w * h);
-
-  let sumDiff = 0;
-  let countDiff = 0;
-  for (let i = 0; i < greyBuf.length; i += 37) {
-    const diff = greyBuf[i] - bgFull[i];
-    sumDiff += diff;
-    countDiff++;
-  }
-  const avgDiff = sumDiff / Math.max(countDiff, 1);
-
-  for (let i = 0; i < greyBuf.length; i++) {
-    const pixel = greyBuf[i];
-    const bg = bgFull[i] || 200;
-
-    let ratio = (pixel - bg + 10) / Math.max(bg, 30);
-    let val = ratio * 380 + 240;
-    val = Math.max(0, Math.min(255, val));
-
-    if (val > 180) {
-      val = 255;
-    } else if (val > 140) {
-      val = 180 + (val - 140) * (75 / 40);
-    } else if (val < 60) {
-      val = val * 0.4;
-    } else if (val < 100) {
-      val = 24 + (val - 60) * (116 / 40);
-    }
-
-    outBuf[i] = Math.round(Math.max(0, Math.min(255, val)));
-  }
-
-  return sharp(outBuf, { raw: { width: w, height: h, channels: 1 } })
-    .sharpen({ sigma: 0.8, m1: 2.0, m2: 0.8 })
-    .jpeg({ quality: 95, mozjpeg: true })
-    .toBuffer();
-}
-
-router.post("/process-scan", requireAuth, upload.array("images", 50), async (req: Request, res: Response) => {
+// ─── Smart Document Processing (Edge detection + Perspective + Scan Filters) ──
+router.post("/process-scan", requireAuth, upload.array("images", 10), async (req: Request, res: Response) => {
   try {
     const sharp = (await import("sharp")).default;
     const files = req.files as Express.Multer.File[];
@@ -481,70 +345,111 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
       return res.status(400).json({ error: "لم يتم إرسال صور" });
     }
 
-    const mode = (req.body?.mode as string) || "document";
+    const filter = ((req.body.filter as string) || "magic") as ScanFilter;
+    const autoCorrect = req.body.auto_correct !== "false";
 
     const results: string[] = [];
+    const allEdges: Array<{ corners: any; confidence: number; bounds: any }> = [];
 
-    for (const file of files) {
+    for (let fi = 0; fi < files.length; fi++) {
+      const file = files[fi];
       try {
-        let buf = fs.readFileSync(file.path);
-        const origMeta = await sharp(buf).metadata();
-        console.log(`[process-scan] Processing image: ${origMeta.width}x${origMeta.height} (${Math.round(buf.length/1024)}KB) mode=${mode}`);
+        console.log(`[process-scan] Processing image ${fi + 1}/${files.length}: ${file.originalname}`);
 
-        if (mode === "document") {
-          try {
-            const beforeSize = buf.length;
-            buf = await detectAndCropDocument(sharp, buf);
-            const cropMeta = await sharp(buf).metadata();
-            console.log(`[process-scan] Crop: ${origMeta.width}x${origMeta.height} → ${cropMeta.width}x${cropMeta.height}`);
-          } catch (cropErr: any) {
-            console.warn("[process-scan] crop fallback:", cropErr.message);
-          }
+        // Step 1: Detect document edges on original file
+        const edgeResult = await detectDocumentEdges(file.path);
+        allEdges.push({
+          corners: edgeResult.corners,
+          confidence: edgeResult.confidence,
+          bounds: edgeResult.bounds,
+        });
 
-          try {
-            buf = await enhanceDocumentImage(sharp, buf);
-            const enhMeta = await sharp(buf).metadata();
-            console.log(`[process-scan] Enhanced: ${enhMeta.width}x${enhMeta.height} (${Math.round(buf.length/1024)}KB)`);
-          } catch (enhErr: any) {
-            console.warn("[process-scan] enhance fallback:", enhErr.message);
-            buf = await sharp(buf)
-              .grayscale()
-              .normalize()
-              .linear(1.6, -(128 * 0.6))
-              .sharpen({ sigma: 1.5, m1: 1.0, m2: 0.5 })
-              .jpeg({ quality: 94, mozjpeg: true })
+        let processedBuf: Buffer;
+
+        // Step 2a: Perspective correction if high-confidence corners
+        if (autoCorrect && edgeResult.corners && edgeResult.confidence >= 0.5) {
+          const { width: outW, height: outH } = computeOutputDimensions(
+            edgeResult.corners,
+            2480
+          );
+          // FIX: rotate() first (auto-orient from EXIF) then flatten
+          const rawBuf = await sharp(file.path)
+            .rotate()
+            .flatten({ background: "#fff" })
+            .jpeg({ quality: 97 })
+            .toBuffer();
+
+          processedBuf = await perspectiveCorrect(rawBuf, edgeResult.corners, outW, outH);
+
+        } else if (edgeResult.bounds) {
+          // Step 2b: Bounding box crop
+          // FIX Bug #2/#12: rotate() FIRST, then get NEW metadata, then extract()
+          const rotatedBuf = await sharp(file.path)
+            .rotate()
+            .flatten({ background: "#fff" })
+            .jpeg({ quality: 97 })
+            .toBuffer();
+
+          const rotatedMeta = await sharp(rotatedBuf).metadata();
+          const rW = rotatedMeta.width ?? 2000;
+          const rH = rotatedMeta.height ?? 2800;
+
+          const b = edgeResult.bounds;
+          const safeLeft = Math.max(0, Math.min(b.left, rW - 1));
+          const safeTop = Math.max(0, Math.min(b.top, rH - 1));
+          const safeWidth = Math.min(b.width, rW - safeLeft);
+          const safeHeight = Math.min(b.height, rH - safeTop);
+
+          if (safeWidth > 100 && safeHeight > 100) {
+            processedBuf = await sharp(rotatedBuf)
+              .extract({ left: safeLeft, top: safeTop, width: safeWidth, height: safeHeight })
+              .jpeg({ quality: 97 })
               .toBuffer();
+          } else {
+            // Bounds too small — use full rotated image
+            processedBuf = rotatedBuf;
           }
+
         } else {
-          const meta = await sharp(buf).metadata();
-          const tw = meta.width || 2000;
-          const targetW = 2480;
-          let pipeline = sharp(buf);
-          if (tw < targetW) {
-            pipeline = pipeline.resize(targetW, null, { kernel: sharp.kernel.lanczos3, withoutEnlargement: false });
-          } else if (tw > 4000) {
-            pipeline = pipeline.resize(targetW, null, { kernel: sharp.kernel.lanczos3 });
-          }
-          buf = await pipeline
-            .normalize()
-            .sharpen({ sigma: 1.0 })
-            .jpeg({ quality: 94, mozjpeg: true })
+          // Step 2c: No detection — use full image
+          processedBuf = await sharp(file.path)
+            .rotate()
+            .flatten({ background: "#fff" })
+            .jpeg({ quality: 97 })
             .toBuffer();
         }
 
+        // Step 3: Apply scan filter
+        const filteredBuf = await applyScanFilter(processedBuf, filter);
+
+        // Step 4: Final resize to A4 width
+        const finalBuf = await sharp(filteredBuf)
+          .resize(2480, null, { kernel: "lanczos3" as any, withoutEnlargement: true })
+          .jpeg({ quality: 93, mozjpeg: true })
+          .toBuffer();
+
         const outputName = `processed_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
         const outputPath = path.join(UPLOADS_DIR, outputName);
-        fs.writeFileSync(outputPath, buf);
+        await sharp(finalBuf).toFile(outputPath);
         results.push(outputName);
 
-        fs.unlinkSync(file.path);
+        console.log(`[process-scan] ✓ Image ${fi + 1} done: ${outputName} (${Math.round(finalBuf.length / 1024)}KB)`);
+
+        // Cleanup upload
+        try { fs.unlinkSync(file.path); } catch {}
       } catch (imgErr: any) {
-        console.error("[process-scan] image error:", imgErr.message);
+        console.error(`[process-scan] ✗ Image ${fi + 1} error: ${imgErr.message}`);
         results.push(path.basename(file.path));
+        allEdges.push({ corners: null, confidence: 0, bounds: null });
       }
     }
 
-    res.json({ filenames: results, count: results.length });
+    res.json({
+      filenames: results,
+      count: results.length,
+      edges: allEdges,
+      filter,
+    });
   } catch (err: any) {
     console.error("[process-scan]", err.message);
     res.status(500).json({ error: "خطأ في معالجة الصور" });
@@ -591,57 +496,28 @@ router.get("/cases/:id/documents", requireAuth, async (req: Request, res: Respon
   }
 });
 
-// ─── OCR ─────────────────────────────────────────────────────────────────────
+// ─── OCR (single image with smart preprocessing) ─────────────────────────────
 router.post("/ocr", requireAuth, upload.single("image"), async (req: Request, res: Response) => {
   try {
     if (!req.file) return res.status(400).json({ error: "لم يتم إرسال صورة" });
 
-    const imageBuffer = fs.readFileSync(req.file.path);
-    let text = "";
-    let source = "";
-
-    const apiKey = process.env.GOOGLE_VISION_API_KEY;
-    if (apiKey) {
-      try {
-        const base64 = imageBuffer.toString("base64");
-        const visionRes = await fetch(
-          `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              requests: [{
-                image: { content: base64 },
-                features: [{ type: "DOCUMENT_TEXT_DETECTION", maxResults: 1 }],
-                imageContext: { languageHints: ["ar", "fr"] },
-              }],
-            }),
-          }
-        );
-        const visionData = await visionRes.json() as any;
-        text = visionData?.responses?.[0]?.fullTextAnnotation?.text || "";
-        if (text) source = "google_vision";
-      } catch (visionErr: any) {
-        console.warn("[mobile/ocr] Google Vision failed:", visionErr.message);
-      }
-    }
-
-    if (!text) {
-      try {
-        const Tesseract = await import("tesseract.js");
-        const result = await Tesseract.default.recognize(imageBuffer, "ara+fra", {
-          logger: () => {},
-        } as any);
-        text = result.data.text?.trim() || "";
-        if (text) source = "tesseract";
-      } catch (tessErr: any) {
-        console.warn("[mobile/ocr] Tesseract failed:", tessErr.message);
-      }
-    }
-
+    const rawBuffer = fs.readFileSync(req.file.path);
     try { fs.unlinkSync(req.file.path); } catch {}
 
-    res.json({ text, confidence: text.length > 0 ? 0.85 : 0, source });
+    let ocrInput: Buffer;
+    try {
+      ocrInput = await preprocessForOcr(rawBuffer);
+    } catch {
+      ocrInput = rawBuffer;
+    }
+
+    const text = await ocrBuffer(ocrInput);
+
+    res.json({
+      text,
+      confidence: text.length > 5 ? 0.92 : 0,
+      chars: text.length,
+    });
   } catch (err: any) {
     console.error("[mobile/ocr]", err.message);
     res.status(500).json({ error: "خطأ في استخراج النص" });
@@ -894,6 +770,103 @@ router.post("/mahakim/import", requireAuth, async (req: Request, res: Response) 
   } catch (err: any) {
     console.error("[mobile/mahakim/import]", err.message);
     res.status(500).json({ error: "خطأ في استيراد الملف: " + err.message });
+  }
+});
+
+// ─── Batch OCR (multiple pages at once) ──────────────────────────────────────
+router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: Request, res: Response) => {
+  try {
+    const files = req.files as Express.Multer.File[];
+    if (!files || files.length === 0) {
+      return res.status(400).json({ error: "لم يتم إرسال صور" });
+    }
+
+    const apiKey = process.env.GOOGLE_VISION_API_KEY;
+    const texts: string[] = [];
+
+    if (apiKey && files.length > 0) {
+      // Use Google Vision batch request for efficiency
+      try {
+        const requests: any[] = [];
+        const buffers: Buffer[] = [];
+
+        for (const file of files) {
+          const rawBuf = fs.readFileSync(file.path);
+          let ocrInput: Buffer;
+          try {
+            ocrInput = await preprocessForOcr(rawBuf);
+          } catch {
+            ocrInput = rawBuf;
+          }
+          buffers.push(ocrInput);
+
+          requests.push({
+            image: { content: ocrInput.toString("base64") },
+            features: [{ type: "DOCUMENT_TEXT_DETECTION", maxResults: 1 }],
+            imageContext: { languageHints: ["ar", "fr", "ar-MA"] },
+          });
+        }
+
+        const visionRes = await fetch(
+          `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ requests }),
+          }
+        );
+        const visionData = await visionRes.json() as any;
+        const responses = visionData?.responses ?? [];
+
+        for (let i = 0; i < files.length; i++) {
+          const t = responses[i]?.fullTextAnnotation?.text || "";
+          // Tesseract fallback per-page only if Vision returned nothing
+          if (!t || t.trim().length < 5) {
+            const fallback = await ocrBuffer(buffers[i]);
+            texts.push(fallback);
+          } else {
+            texts.push(t);
+          }
+        }
+      } catch (batchErr: any) {
+        console.warn("[ocr-batch] batch failed, falling back per-image:", batchErr.message);
+        // Per-image fallback
+        for (const file of files) {
+          const rawBuf = fs.readFileSync(file.path);
+          let ocrInput: Buffer;
+          try { ocrInput = await preprocessForOcr(rawBuf); } catch { ocrInput = rawBuf; }
+          texts.push(await ocrBuffer(ocrInput));
+        }
+      }
+    } else {
+      // No API key — Tesseract per image
+      for (const file of files) {
+        const rawBuf = fs.readFileSync(file.path);
+        let ocrInput: Buffer;
+        try { ocrInput = await preprocessForOcr(rawBuf); } catch { ocrInput = rawBuf; }
+        texts.push(await ocrBuffer(ocrInput));
+      }
+    }
+
+    // Cleanup
+    for (const file of files) {
+      try { fs.unlinkSync(file.path); } catch {}
+    }
+
+    const combinedText = texts
+      .map((t, i) => (t ? `--- الصفحة ${i + 1} ---\n${t}` : ""))
+      .filter(Boolean)
+      .join("\n\n");
+
+    res.json({
+      texts,
+      combinedText,
+      pages: texts.length,
+      confidence: texts.some((t) => t.length > 5) ? 0.92 : 0,
+    });
+  } catch (err: any) {
+    console.error("[mobile/ocr-batch]", err.message);
+    res.status(500).json({ error: "خطأ في استخراج النصوص" });
   }
 });
 

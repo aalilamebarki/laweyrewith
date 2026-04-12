@@ -27,7 +27,7 @@ const VAULT_CATEGORIES = [
 const STEP_LABELS: Record<UploadStep, string> = {
   idle: "",
   pdf: "إنشاء PDF مع شريط الأمان...",
-  ocr: "استخراج النص بالذكاء الاصطناعي...",
+  ocr: "استخراج النصوص بالذكاء الاصطناعي (جميع الصفحات)...",
   upload: "رفع المستند إلى الخادم...",
   done: "تم بنجاح!",
   error: "حدث خطأ",
@@ -113,10 +113,35 @@ export default function ReviewScreen() {
     }
   }, [buildPdf, pages]);
 
-  const runOcr = useCallback(async (imageUri: string): Promise<string> => {
+  const runOcr = useCallback(async (imageUris: string[]): Promise<string> => {
     try {
-      const data = await multipartPost("/api/mobile/ocr", {}, "image", imageUri, "image/jpeg", "scan.jpg") as { text?: string };
-      return data?.text || "";
+      const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
+      if (!serverUrl) return "";
+
+      // Try batch endpoint first (all pages in one request)
+      const batchFormData = new FormData();
+      imageUris.forEach((uri, i) =>
+        batchFormData.append("images", { uri, type: "image/jpeg", name: `page_${i}.jpg` } as any)
+      );
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const batchRes = await fetch(`${serverUrl}/api/mobile/ocr-batch`, {
+        method: "POST", body: batchFormData, headers,
+      });
+
+      if (batchRes.ok) {
+        const batchData = await batchRes.json() as { combinedText?: string; texts?: string[] };
+        return (batchData.combinedText || batchData.texts?.join("\n\n") || "").trim();
+      }
+
+      // Per-page fallback
+      const parts: string[] = [];
+      for (let i = 0; i < imageUris.length; i++) {
+        const data = await multipartPost("/api/mobile/ocr", {}, "image", imageUris[i], "image/jpeg", "scan.jpg") as { text?: string };
+        if (data?.text) parts.push(`--- الصفحة ${i + 1} ---\n${data.text}`);
+      }
+      return parts.join("\n\n");
     } catch {
       return "";
     }
@@ -133,7 +158,7 @@ export default function ReviewScreen() {
       setStep("ocr");
       let text = ocrText;
       if (!text && pages.length > 0) {
-        text = await runOcr(pages[0]);
+        text = await runOcr(pages);
         if (text) setOcrText(text);
       }
 
