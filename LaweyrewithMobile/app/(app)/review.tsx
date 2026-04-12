@@ -40,10 +40,14 @@ const STEP_PROGRESS: Record<UploadStep, number> = {
 export default function ReviewScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ case_id?: string; case_title?: string; pages?: string }>();
+  const params = useLocalSearchParams<{ case_id?: string; case_title?: string; case_number?: string; pages?: string }>();
   const pages: string[] = params.pages ? JSON.parse(params.pages) : [];
 
-  const [docTitle, setDocTitle] = useState(`مسح ضوئي — ${new Date().toLocaleDateString("ar-MA")}`);
+  const _caseLabel = params.case_number || params.case_title || "";
+  const _smartTitle = _caseLabel
+    ? `مسح ضوئي — ملف ${_caseLabel} — ${new Date().toLocaleDateString("ar-MA")}`
+    : `مسح ضوئي — ${new Date().toLocaleDateString("ar-MA")}`;
+  const [docTitle, setDocTitle] = useState(_smartTitle);
   const [ocrText, setOcrText] = useState("");
   const [step, setStep] = useState<UploadStep>("idle");
   const [uploadDest, setUploadDest] = useState<UploadDest>("vault");

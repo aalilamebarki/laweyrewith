@@ -1,13 +1,14 @@
-import React from "react";
+import React, { useState, useCallback } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  Platform, ActivityIndicator,
+  Platform, ActivityIndicator, Modal, TextInput, Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { apiRequest } from "@/lib/api";
+import * as Haptics from "expo-haptics";
+import { apiRequest, getToken, getServerUrl } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
@@ -23,6 +24,14 @@ interface CaseDetail {
   description?: string;
   created_at?: string;
   updated_at?: string;
+}
+
+interface CaseDocument {
+  id: string;
+  title: string;
+  doc_type: string;
+  file_path: string;
+  created_at: string;
 }
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
@@ -46,19 +55,252 @@ function InfoItem({ icon, label, value }: { icon: string; label: string; value?:
   );
 }
 
+function MahakimImportModal({
+  visible, onClose, caseId, caseNumber, court, onSuccess,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  caseId: string;
+  caseNumber?: string;
+  court?: string;
+  onSuccess: (data: any) => void;
+}) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const [inputCaseNumber, setInputCaseNumber] = useState(caseNumber || "");
+  const [inputCourt, setInputCourt] = useState(court || "");
+  const [inputPrimaryCourt, setInputPrimaryCourt] = useState("");
+  const [previewData, setPreviewData] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState("");
+
+  const handlePreview = useCallback(async () => {
+    if (!inputCaseNumber.trim() || !inputCourt.trim()) {
+      setError("يرجى إدخال رقم الملف واسم المحكمة");
+      return;
+    }
+    setError("");
+    setPreviewData(null);
+    setLoading(true);
+    try {
+      const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
+      if (!serverUrl) throw new Error("لم يتم إعداد عنوان الخادم");
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`${serverUrl}/api/mobile/mahakim/preview`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          case_number: inputCaseNumber.trim(),
+          court: inputCourt.trim(),
+          primary_court: inputPrimaryCourt.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "خطأ في المعاينة");
+      setPreviewData(data);
+      if (!data.found) setError(data.message || "لم يتم العثور على الملف");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [inputCaseNumber, inputCourt, inputPrimaryCourt]);
+
+  const handleImport = useCallback(async () => {
+    setImporting(true);
+    try {
+      const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
+      if (!serverUrl) throw new Error("لم يتم إعداد عنوان الخادم");
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      const res = await fetch(`${serverUrl}/api/mobile/mahakim/import`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          case_number: inputCaseNumber.trim(),
+          court: inputCourt.trim(),
+          primary_court: inputPrimaryCourt.trim() || undefined,
+          case_id: caseId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "خطأ في الاستيراد");
+      if (data.imported) {
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        onSuccess(data);
+        onClose();
+      } else {
+        setError(data.message || "لم يتم الاستيراد");
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setImporting(false);
+    }
+  }, [inputCaseNumber, inputCourt, inputPrimaryCourt, caseId, onSuccess, onClose]);
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <View style={[styles.importSheet, { backgroundColor: c.surface, paddingBottom: insets.bottom + 20 }]}>
+          <View style={[styles.modalHandle, { backgroundColor: c.border }]} />
+
+          <View style={[styles.importHeader, { borderBottomColor: c.border }]}>
+            <TouchableOpacity onPress={onClose}>
+              <Ionicons name="close" size={22} color={c.textSecondary} />
+            </TouchableOpacity>
+            <Text style={[styles.importTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+              استيراد من بوابة محاكم
+            </Text>
+            <View style={{ width: 22 }} />
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 12 }}>
+            <View style={[styles.importField, { backgroundColor: c.background, borderColor: c.border }]}>
+              <Text style={[styles.importFieldLabel, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                رقم الملف *
+              </Text>
+              <TextInput
+                style={[styles.importInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
+                value={inputCaseNumber}
+                onChangeText={setInputCaseNumber}
+                placeholder="مثال: 123/1101/2024"
+                placeholderTextColor={c.textMuted}
+                textAlign="right"
+                autoCorrect={false}
+              />
+              <Text style={[styles.importHint, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                الصيغة: رقم/رمز/سنة
+              </Text>
+            </View>
+
+            <View style={[styles.importField, { backgroundColor: c.background, borderColor: c.border }]}>
+              <Text style={[styles.importFieldLabel, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                محكمة الاستئناف *
+              </Text>
+              <TextInput
+                style={[styles.importInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
+                value={inputCourt}
+                onChangeText={setInputCourt}
+                placeholder="مثال: محكمة الاستئناف بالرباط"
+                placeholderTextColor={c.textMuted}
+                textAlign="right"
+              />
+            </View>
+
+            <View style={[styles.importField, { backgroundColor: c.background, borderColor: c.border }]}>
+              <Text style={[styles.importFieldLabel, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                المحكمة الابتدائية (اختياري)
+              </Text>
+              <TextInput
+                style={[styles.importInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
+                value={inputPrimaryCourt}
+                onChangeText={setInputPrimaryCourt}
+                placeholder="مثال: المحكمة الابتدائية بالرباط"
+                placeholderTextColor={c.textMuted}
+                textAlign="right"
+              />
+            </View>
+
+            {error ? (
+              <View style={[styles.errorBox, { backgroundColor: "rgba(239,68,68,0.08)", borderColor: "rgba(239,68,68,0.2)" }]}>
+                <Ionicons name="alert-circle-outline" size={16} color="#ef4444" />
+                <Text style={[styles.errorText, { color: "#ef4444", fontFamily: fonts.regular }]}>{error}</Text>
+              </View>
+            ) : null}
+
+            {previewData?.found && (
+              <View style={[styles.previewCard, { backgroundColor: c.background, borderColor: c.border }]}>
+                <Text style={[styles.previewCardTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                  ✓ تم العثور على الملف
+                </Text>
+                {previewData.case_type && (
+                  <Text style={[{ fontSize: 12, color: c.textSecondary, textAlign: "right", fontFamily: fonts.regular }]}>
+                    النوع: {previewData.case_type}
+                  </Text>
+                )}
+                {previewData.status && (
+                  <Text style={[{ fontSize: 12, color: c.textSecondary, textAlign: "right", fontFamily: fonts.regular }]}>
+                    الحالة: {previewData.status}
+                  </Text>
+                )}
+                {previewData.next_session_date && (
+                  <Text style={[{ fontSize: 12, color: "#00c853", textAlign: "right", fontFamily: fonts.medium }]}>
+                    أقرب جلسة: {previewData.next_session_date}
+                  </Text>
+                )}
+                {previewData.plaintiff && (
+                  <Text style={[{ fontSize: 12, color: c.textSecondary, textAlign: "right", fontFamily: fonts.regular }]}>
+                    المدعي: {previewData.plaintiff}
+                  </Text>
+                )}
+                {previewData.defendant && (
+                  <Text style={[{ fontSize: 12, color: c.textSecondary, textAlign: "right", fontFamily: fonts.regular }]}>
+                    المدعى عليه: {previewData.defendant}
+                  </Text>
+                )}
+                <Text style={[{ fontSize: 11, color: c.textMuted, textAlign: "right", fontFamily: fonts.regular }]}>
+                  {previewData.parties_count} طرف • {previewData.decisions_count} إجراء
+                </Text>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={[styles.previewBtn, { backgroundColor: c.surface, borderColor: c.border }, loading && { opacity: 0.6 }]}
+              onPress={handlePreview}
+              disabled={loading || importing}
+            >
+              {loading
+                ? <ActivityIndicator size="small" color={c.textSecondary} />
+                : <Ionicons name="search-outline" size={18} color={c.textSecondary} />
+              }
+              <Text style={[{ fontSize: 14, fontFamily: fonts.semiBold, color: c.textPrimary }]}>
+                معاينة من البوابة
+              </Text>
+            </TouchableOpacity>
+
+            {previewData?.found && (
+              <TouchableOpacity
+                style={[styles.importBtn, { backgroundColor: c.white }, importing && { opacity: 0.6 }]}
+                onPress={handleImport}
+                disabled={importing}
+              >
+                {importing
+                  ? <ActivityIndicator size="small" color={c.black} />
+                  : <Ionicons name="cloud-download-outline" size={18} color={c.black} />
+                }
+                <Text style={[{ fontSize: 14, fontFamily: fonts.bold, color: c.black }]}>
+                  استيراد وتحديث الملف
+                </Text>
+              </TouchableOpacity>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export default function CaseDetailScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { id, title } = useLocalSearchParams<{ id: string; title?: string }>();
+  const qc = useQueryClient();
+  const [showImport, setShowImport] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/cases", id],
-    queryFn: () => apiRequest<{ case: CaseDetail }>(`/api/mobile/cases/${id}`).catch(() =>
-      apiRequest<{ cases: CaseDetail[] }>(`/api/mobile/cases?search=`).then(d => ({
-        case: d.cases.find((c: any) => c.id === id) as CaseDetail,
-      }))
-    ),
+    queryFn: () => apiRequest<{ case: CaseDetail }>(`/api/mobile/cases/${id}`),
     select: (d) => d.case,
+  });
+
+  const { data: documents, isLoading: docsLoading } = useQuery({
+    queryKey: ["/api/mobile/cases", id, "documents"],
+    queryFn: () => apiRequest<{ documents: CaseDocument[] }>(`/api/mobile/cases/${id}/documents`),
+    select: (d) => d.documents,
+    enabled: !!id,
   });
 
   const status = STATUS_MAP[data?.status ?? ""] ?? { label: data?.status ?? "", color: "#888" };
@@ -69,6 +311,11 @@ export default function CaseDetailScreen() {
       return new Date(iso).toLocaleDateString("ar-MA", { year: "numeric", month: "long", day: "numeric" });
     } catch { return ""; }
   };
+
+  const handleImportSuccess = useCallback((importData: any) => {
+    qc.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
+    Alert.alert("تم الاستيراد", `تم تحديث الملف بنجاح${importData.next_session_date ? `\nأقرب جلسة: ${importData.next_session_date}` : ""}`);
+  }, [id, qc]);
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -140,7 +387,7 @@ export default function CaseDetailScreen() {
               style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
               onPress={() => router.push({
                 pathname: "/(app)/scanner",
-                params: { case_id: id, case_title: data?.title },
+                params: { case_id: id, case_title: data?.title, case_number: data?.case_number },
               })}
               activeOpacity={0.7}
             >
@@ -149,6 +396,20 @@ export default function CaseDetailScreen() {
               </View>
               <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
                 مسح مستند
+              </Text>
+              <Ionicons name="chevron-back" size={14} color={c.textMuted} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+              onPress={() => setShowImport(true)}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: "rgba(59,130,246,0.12)" }]}>
+                <Ionicons name="cloud-download-outline" size={18} color="#3b82f6" />
+              </View>
+              <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+                استيراد من بوابة المحكمة
               </Text>
               <Ionicons name="chevron-back" size={14} color={c.textMuted} />
             </TouchableOpacity>
@@ -169,8 +430,55 @@ export default function CaseDetailScreen() {
               </TouchableOpacity>
             )}
           </View>
+
+          {documents && documents.length > 0 && (
+            <View style={[styles.docsSection, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Text style={[styles.sectionTitle, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                الوثائق المرفوعة ({documents.length})
+              </Text>
+              {documents.map(doc => (
+                <View key={doc.id} style={[styles.docItem, { borderBottomColor: c.border }]}>
+                  <View style={[styles.docIcon, { backgroundColor: c.surfaceElevated }]}>
+                    <Ionicons
+                      name={doc.doc_type === "mobile_scan" ? "scan-outline" : "document-outline"}
+                      size={14}
+                      color={c.textSecondary}
+                    />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.docTitle, { color: c.textPrimary, fontFamily: fonts.medium }]} numberOfLines={1}>
+                      {doc.title}
+                    </Text>
+                    <Text style={[styles.docDate, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                      {formatDate(doc.created_at)}
+                    </Text>
+                  </View>
+                  <View style={[styles.docTypeBadge, { backgroundColor: c.border }]}>
+                    <Text style={[{ fontSize: 9, color: c.textMuted, fontFamily: fonts.medium }]}>
+                      {doc.doc_type === "mobile_scan" ? "مسح" : "وثيقة"}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {docsLoading && (
+            <View style={{ alignItems: "center", paddingVertical: 12 }}>
+              <ActivityIndicator size="small" color={c.textMuted} />
+            </View>
+          )}
         </ScrollView>
       )}
+
+      <MahakimImportModal
+        visible={showImport}
+        onClose={() => setShowImport(false)}
+        caseId={id}
+        caseNumber={data?.case_number}
+        court={data?.court}
+        onSuccess={handleImportSuccess}
+      />
     </View>
   );
 }
@@ -224,4 +532,42 @@ const styles = StyleSheet.create({
   },
   actionIcon: { width: 38, height: 38, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   actionText: { flex: 1, fontSize: 14, textAlign: "right" },
+  docsSection: { borderRadius: 16, borderWidth: 1, overflow: "hidden" },
+  docItem: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 10,
+    paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1,
+  },
+  docIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  docTitle: { fontSize: 13, textAlign: "right" },
+  docDate: { fontSize: 11 },
+  docTypeBadge: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 6 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  importSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: "90%", paddingTop: 8 },
+  modalHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 8 },
+  importHeader: {
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1,
+  },
+  importTitle: { fontSize: 16 },
+  importField: { borderRadius: 12, borderWidth: 1, padding: 12, gap: 4 },
+  importFieldLabel: { fontSize: 10, textTransform: "uppercase", letterSpacing: 0.8 },
+  importInput: { fontSize: 14, paddingVertical: 4 },
+  importHint: { fontSize: 10 },
+  errorBox: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    padding: 10, borderRadius: 10, borderWidth: 1,
+  },
+  errorText: { fontSize: 13, flex: 1, textAlign: "right" },
+  previewCard: {
+    borderRadius: 12, borderWidth: 1, padding: 14, gap: 6,
+  },
+  previewCardTitle: { fontSize: 14, textAlign: "right" },
+  previewBtn: {
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
+    gap: 8, padding: 14, borderRadius: 14, borderWidth: 1,
+  },
+  importBtn: {
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
+    gap: 8, padding: 14, borderRadius: 14,
+  },
 });

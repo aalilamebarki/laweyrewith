@@ -1,7 +1,7 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
   View, Text, FlatList, TouchableOpacity,
-  StyleSheet, RefreshControl, ActivityIndicator, Platform,
+  StyleSheet, RefreshControl, ActivityIndicator, Platform, ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -25,10 +25,21 @@ interface Case {
   updated_at?: string;
 }
 
+type StatusFilter = "all" | "active" | "pending" | "suspended" | "closed";
+
+const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: "all", label: "الكل" },
+  { key: "active", label: "نشطة" },
+  { key: "pending", label: "معلقة" },
+  { key: "suspended", label: "موقوفة" },
+  { key: "closed", label: "مغلقة" },
+];
+
 export default function CasesScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -44,8 +55,22 @@ export default function CasesScreen() {
     router.push({ pathname: "/(app)/case-detail", params: { id: item.id, title: item.title } });
   }, []);
 
-  const activeCount = data?.filter(c => c.status === "active").length ?? 0;
-  const totalCount = data?.length ?? 0;
+  const filteredData = useMemo(() => {
+    if (!data) return [];
+    if (statusFilter === "all") return data;
+    return data.filter(c => c.status === statusFilter);
+  }, [data, statusFilter]);
+
+  const counts = useMemo(() => {
+    const all = data ?? [];
+    return {
+      all: all.length,
+      active: all.filter(c => c.status === "active").length,
+      pending: all.filter(c => c.status === "pending").length,
+      suspended: all.filter(c => c.status === "suspended").length,
+      closed: all.filter(c => c.status === "closed").length,
+    };
+  }, [data]);
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -56,7 +81,7 @@ export default function CasesScreen() {
               الملفات
             </Text>
             <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
-              {totalCount > 0 ? `${totalCount} ملف • ${activeCount} نشط` : "لا توجد ملفات"}
+              {counts.all > 0 ? `${counts.all} ملف • ${counts.active} نشط` : "لا توجد ملفات"}
             </Text>
           </View>
           <TouchableOpacity
@@ -70,6 +95,43 @@ export default function CasesScreen() {
       </View>
 
       <SearchBar value={search} onChangeText={setSearch} placeholder="ابحث بالاسم أو الرقم..." />
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.filterBar, { paddingHorizontal: 16 }]}
+        style={{ flexGrow: 0 }}
+      >
+        {STATUS_FILTERS.map(f => {
+          const active = statusFilter === f.key;
+          const count = counts[f.key];
+          return (
+            <TouchableOpacity
+              key={f.key}
+              style={[
+                styles.filterTab,
+                { borderColor: c.border, backgroundColor: active ? c.white : c.surface },
+                active && styles.filterTabActive,
+              ]}
+              onPress={() => setStatusFilter(f.key)}
+            >
+              <Text style={[
+                styles.filterTabText,
+                { color: active ? c.black : c.textMuted, fontFamily: active ? fonts.bold : fonts.regular },
+              ]}>
+                {f.label}
+              </Text>
+              {count > 0 && (
+                <View style={[styles.filterCount, { backgroundColor: active ? c.black : c.border }]}>
+                  <Text style={[styles.filterCountText, { color: active ? c.white : c.textMuted }]}>
+                    {count}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       {isLoading ? (
         <View style={styles.center}>
@@ -87,7 +149,7 @@ export default function CasesScreen() {
         </View>
       ) : (
         <FlatList
-          data={data ?? []}
+          data={filteredData}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <CaseCard item={item} onPress={onCasePress} />}
           contentContainerStyle={[
@@ -106,10 +168,10 @@ export default function CasesScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="briefcase-outline"
-              title={search ? "لا توجد نتائج" : "لا توجد ملفات"}
+              title={search ? "لا توجد نتائج" : statusFilter !== "all" ? "لا توجد ملفات في هذه الحالة" : "لا توجد ملفات"}
               description={search ? "جرّب كلمات بحث مختلفة" : "ابدأ بإضافة ملف قضائي جديد"}
-              actionLabel={search ? undefined : "إضافة ملف"}
-              onAction={search ? undefined : () => router.push("/(app)/add-case")}
+              actionLabel={search || statusFilter !== "all" ? undefined : "إضافة ملف"}
+              onAction={search || statusFilter !== "all" ? undefined : () => router.push("/(app)/add-case")}
             />
           }
         />
@@ -145,6 +207,37 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
+  },
+  filterBar: {
+    gap: 8,
+    paddingVertical: 10,
+  },
+  filterTab: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  filterTabActive: {
+    borderWidth: 0,
+  },
+  filterTabText: {
+    fontSize: 12,
+  },
+  filterCount: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  filterCountText: {
+    fontSize: 10,
+    fontFamily: "monospace",
   },
   list: {
     paddingHorizontal: 16,

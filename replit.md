@@ -158,11 +158,11 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 ### Key Screens
 - `app/(app)/scanner.tsx` — Multi-page document scanner; gallery import; server-side enhancement; PDF generation with Base64 images (critical: use `uriToBase64DataUri()`); OCR extraction; case linking; actions bottom sheet
 - `app/(app)/review.tsx` — Document review: vault vs documents upload, category picker, OCR field, security strip preview, QR code on success
-- `app/(app)/index.tsx` — Case list with large 30px header, search, pull-to-refresh, colored status strips
+- `app/(app)/index.tsx` — Case list with filter tabs (الكل/نشطة/معلقة/موقوفة/مغلقة), counts, search, pull-to-refresh
 - `app/(app)/clients.tsx` — Client list with avatar initials, phone/CIN metadata
 - `app/(app)/add-case.tsx` — New case: title, case number, court picker, type picker, status toggle, description
 - `app/(app)/add-client.tsx` — New client: individual/company toggle, Arabic+French name, 2 phones, email, CIN, address, notes
-- `app/(app)/case-detail.tsx` — Case details with status strip card, info rows, scan button
+- `app/(app)/case-detail.tsx` — Case details: status card, info rows, documents list, "استيراد من بوابة المحكمة" modal (preview + import), scan button
 - `app/(app)/client-detail.tsx` — Client profile with avatar, French name, notes, phone2, linked cases
 - `app/(app)/settings.tsx` — Account, license status, office name editor, app info, logout with confirmation
 - `app/login.tsx` — Login with server URL modal, connection indicator
@@ -187,6 +187,14 @@ See `ARCHITECTURE.md` for full usage examples and guidelines.
 ### Backend Integration
 - Auth: Bearer token stored in `expo-secure-store`
 - Cases: `GET /api/mobile/cases` — list with search/filter
+- Case detail: `GET /api/mobile/cases/:id` — single case with client_name
+- Case documents: `GET /api/mobile/cases/:id/documents` — scanned docs list (last 30)
 - Upload to vault: `POST /api/cases/:caseId/vault` (multipart)
-- Upload to documents: `POST /api/mobile/upload-document` (multipart)
-- OCR: `POST /api/mobile/ocr` (multipart image)
+- Upload to documents: `POST /api/mobile/upload-document` (multipart, title includes case_number)
+- OCR: `POST /api/mobile/ocr` (multipart image — Google Vision first, Tesseract.js fallback)
+- Mahakim preview: `POST /api/mobile/mahakim/preview` — search court portal, return parties/session/status
+- Mahakim import: `POST /api/mobile/mahakim/import` — import/update case from court portal, create court_sessions
+
+### Scanner Navigation Params
+When navigating to scanner from case-detail, pass: `{ case_id, case_title, case_number }` — scanner auto-selects the case and uses case_number in document title.
+When navigating to review from scanner, pass: `{ case_id, case_title, case_number, pages }` — review generates smart title: `مسح ضوئي — ملف ${case_number} — ${date}`.

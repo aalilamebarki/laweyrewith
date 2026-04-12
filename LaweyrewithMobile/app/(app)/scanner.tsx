@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   View, Text, TouchableOpacity, StyleSheet, Platform,
   Image, ScrollView, ActivityIndicator, Modal, FlatList,
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useQuery } from "@tanstack/react-query";
+import { useLocalSearchParams } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
 import { apiRequest, getToken, getServerUrl } from "@/lib/api";
@@ -38,6 +39,7 @@ export default function ScannerScreen() {
   const insets = useSafeAreaInsets();
   const { width: screenW } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
+  const params = useLocalSearchParams<{ case_id?: string; case_title?: string; case_number?: string }>();
 
   const [pages, setPages] = useState<PageItem[]>([]);
   const [step, setStep] = useState<AppStep>("pick");
@@ -50,12 +52,22 @@ export default function ScannerScreen() {
   const [showActions, setShowActions] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
-  const [selectedCase, setSelectedCase] = useState<{ id: string; title: string } | null>(null);
+  const [selectedCase, setSelectedCase] = useState<{ id: string; title: string; case_number?: string } | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
   const pageW = screenW - 32;
   const pageH = pageW * 1.414;
+
+  useEffect(() => {
+    if (params.case_id && params.case_title) {
+      setSelectedCase({
+        id: params.case_id,
+        title: params.case_title,
+        case_number: params.case_number,
+      });
+    }
+  }, [params.case_id, params.case_title, params.case_number]);
 
   const { data: casesData } = useQuery({
     queryKey: ["/api/mobile/cases"],
@@ -87,6 +99,10 @@ export default function ScannerScreen() {
     const date = new Date().toLocaleDateString("ar-MA", {
       year: "numeric", month: "long", day: "numeric",
     });
+    const caseLabel = selectedCase?.case_number || selectedCase?.title || "";
+    const docTitle = caseLabel
+      ? `مسح ضوئي — ${caseLabel} — ${date}`
+      : `مسح ضوئي — ${date}`;
 
     const base64Uris = await Promise.all(items.map(p => uriToBase64DataUri(p.uri)));
 
@@ -102,7 +118,8 @@ export default function ScannerScreen() {
         <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fafafa;border-top:2px solid #222;direction:rtl;">
           <div style="flex:1;text-align:right;">
             <div style="font-size:12px;font-weight:900;color:#111;">${officeName}</div>
-            <div style="font-size:9px;color:#555;margin-top:2px;">${date}</div>
+            <div style="font-size:9px;color:#555;margin-top:2px;">${docTitle}</div>
+            <div style="font-size:9px;color:#777;margin-top:2px;">${date}</div>
             <div style="font-size:8px;color:#999;margin-top:2px;font-family:monospace;direction:ltr;text-align:left;">${docId}</div>
           </div>
           <div style="width:40px;height:40px;border:2px solid #222;border-radius:50%;display:flex;align-items:center;justify-content:center;">
@@ -113,17 +130,29 @@ export default function ScannerScreen() {
     `).join("");
 
     return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#fff;font-family:Arial,sans-serif;}</style></head><body>${pagesHtml}</body></html>`;
-  }, []);
+  }, [selectedCase]);
 
-  const pickImages = useCallback(async () => {
-    const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!granted) { return; }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      quality: 0.95,
-      orderedSelection: true,
-    });
+  const pickImages = useCallback(async (source: "library" | "camera" = "library") => {
+    let result: ImagePicker.ImagePickerResult;
+
+    if (source === "camera") {
+      const { granted } = await ImagePicker.requestCameraPermissionsAsync();
+      if (!granted) return;
+      result = await ImagePicker.launchCameraAsync({
+        quality: 0.95,
+        allowsEditing: false,
+      });
+    } else {
+      const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!granted) return;
+      result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: true,
+        quality: 0.95,
+        orderedSelection: true,
+      });
+    }
+
     if (result.canceled || result.assets.length === 0) return;
 
     setStep("processing");
@@ -254,10 +283,13 @@ export default function ScannerScreen() {
     try {
       const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
       if (!serverUrl) throw new Error("no server");
+      const date = new Date().toLocaleDateString("ar-MA", { year: "numeric", month: "long", day: "numeric" });
+      const caseLabel = selectedCase.case_number || selectedCase.title;
+      const docTitle = `مسح ضوئي — ${caseLabel} — ${date}`;
       const formData = new FormData();
       formData.append("file", { uri: pdfUri, type: "application/pdf", name: "scan.pdf" } as any);
       formData.append("case_id", selectedCase.id);
-      formData.append("title", `مسح ضوئي — ${new Date().toLocaleDateString("ar-MA")}`);
+      formData.append("title", docTitle);
       if (ocrText) formData.append("extracted_text", ocrText);
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -283,6 +315,14 @@ export default function ScannerScreen() {
       <View style={[styles.container, { backgroundColor: c.background }]}>
         <View style={[styles.emptyHeader, { paddingTop: topPad + 20 }]}>
           <Text style={[styles.emptyTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>الماسح الضوئي</Text>
+          {selectedCase && (
+            <View style={[styles.caseTagHeader, { backgroundColor: c.surface, borderColor: c.border }]}>
+              <Ionicons name="briefcase-outline" size={13} color={c.textMuted} />
+              <Text style={[styles.caseTagHeaderText, { color: c.textSecondary, fontFamily: fonts.medium }]} numberOfLines={1}>
+                {selectedCase.case_number ? `${selectedCase.case_number} — ` : ""}{selectedCase.title}
+              </Text>
+            </View>
+          )}
           <Text style={[styles.emptySubtitle, { color: c.textMuted, fontFamily: fonts.regular }]}>
             حوّل صورك إلى مستندات PDF احترافية مؤمَّنة
           </Text>
@@ -293,16 +333,29 @@ export default function ScannerScreen() {
             <Ionicons name="scan" size={44} color={c.textSecondary} />
           </View>
 
-          <TouchableOpacity
-            style={[styles.mainPickBtn, { backgroundColor: c.white }]}
-            onPress={pickImages}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="images" size={20} color={c.black} />
-            <Text style={[styles.mainPickBtnText, { color: c.black, fontFamily: fonts.bold }]}>
-              اختر الصور من المعرض
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.pickBtnsRow}>
+            <TouchableOpacity
+              style={[styles.mainPickBtn, { backgroundColor: c.white, flex: 1 }]}
+              onPress={() => pickImages("library")}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="images" size={20} color={c.black} />
+              <Text style={[styles.mainPickBtnText, { color: c.black, fontFamily: fonts.bold }]}>
+                المعرض
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.mainPickBtn, { backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, flex: 1 }]}
+              onPress={() => pickImages("camera")}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="camera" size={20} color={c.textPrimary} />
+              <Text style={[styles.mainPickBtnText, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                الكاميرا
+              </Text>
+            </TouchableOpacity>
+          </View>
 
           <View style={[styles.featureGrid]}>
             {[
@@ -376,7 +429,7 @@ export default function ScannerScreen() {
                 return (
                   <TouchableOpacity
                     style={[styles.caseItem, { borderBottomColor: c.border }, sel && { backgroundColor: c.primaryMuted }]}
-                    onPress={() => { setSelectedCase({ id: item.id, title: item.title }); setShowCasePicker(false); }}
+                    onPress={() => { setSelectedCase({ id: item.id, title: item.title, case_number: item.case_number }); setShowCasePicker(false); }}
                   >
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={[styles.caseItemTitle, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
@@ -416,9 +469,16 @@ export default function ScannerScreen() {
                 onPress={() => { setShowActions(false); setTimeout(() => setShowCasePicker(true), 300); }}
               >
                 <Ionicons name="briefcase-outline" size={14} color={c.textMuted} />
-                <Text style={[styles.caseTagText, { color: c.textSecondary, fontFamily: fonts.medium }]} numberOfLines={1}>
-                  {selectedCase.title}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.caseTagText, { color: c.textSecondary, fontFamily: fonts.medium }]} numberOfLines={1}>
+                    {selectedCase.title}
+                  </Text>
+                  {selectedCase.case_number && (
+                    <Text style={[{ fontSize: 10, color: c.textMuted, textAlign: "right", fontFamily: fonts.regular }]}>
+                      {selectedCase.case_number}
+                    </Text>
+                  )}
+                </View>
                 <Ionicons name="chevron-down" size={12} color={c.textMuted} />
               </TouchableOpacity>
             )}
@@ -463,7 +523,10 @@ export default function ScannerScreen() {
                 disabled={ocrLoading}
               >
                 <View style={[styles.actionBtnIcon, { backgroundColor: "rgba(245,158,11,0.15)" }]}>
-                  <Ionicons name="text-outline" size={20} color="#f59e0b" />
+                  {ocrLoading
+                    ? <ActivityIndicator size="small" color="#f59e0b" />
+                    : <Ionicons name="text-outline" size={20} color="#f59e0b" />
+                  }
                 </View>
                 <Text style={[styles.actionBtnText, { color: c.textPrimary, fontFamily: fonts.medium }]}>
                   استخراج النصوص
@@ -472,13 +535,37 @@ export default function ScannerScreen() {
 
               <TouchableOpacity
                 style={[styles.actionBtn, { backgroundColor: c.surfaceElevated }]}
-                onPress={() => { setShowActions(false); pickImages(); }}
+                onPress={() => { setShowActions(false); pickImages("library"); }}
               >
                 <View style={[styles.actionBtnIcon, { backgroundColor: "rgba(34,197,94,0.15)" }]}>
-                  <Ionicons name="add-circle-outline" size={20} color="#22c55e" />
+                  <Ionicons name="images-outline" size={20} color="#22c55e" />
                 </View>
                 <Text style={[styles.actionBtnText, { color: c.textPrimary, fontFamily: fonts.medium }]}>
-                  إضافة صور
+                  إضافة من المعرض
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: c.surfaceElevated }]}
+                onPress={() => { setShowActions(false); pickImages("camera"); }}
+              >
+                <View style={[styles.actionBtnIcon, { backgroundColor: "rgba(6,182,212,0.15)" }]}>
+                  <Ionicons name="camera-outline" size={20} color="#06b6d4" />
+                </View>
+                <Text style={[styles.actionBtnText, { color: c.textPrimary, fontFamily: fonts.medium }]}>
+                  التقاط صورة
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: c.surfaceElevated }]}
+                onPress={() => { setShowActions(false); resetAll(); }}
+              >
+                <View style={[styles.actionBtnIcon, { backgroundColor: "rgba(239,68,68,0.15)" }]}>
+                  <Ionicons name="trash-outline" size={20} color="#ef4444" />
+                </View>
+                <Text style={[styles.actionBtnText, { color: c.textPrimary, fontFamily: fonts.medium }]}>
+                  بدء من جديد
                 </Text>
               </TouchableOpacity>
             </View>
@@ -510,6 +597,11 @@ export default function ScannerScreen() {
           <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
             {pdfGenerating ? "جاري إنشاء PDF..." : pdfUri ? "✓ PDF جاهز" : `${pages.length} صفحة`}
           </Text>
+          {selectedCase && (
+            <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]} numberOfLines={1}>
+              {selectedCase.case_number ? `${selectedCase.case_number} — ` : ""}{selectedCase.title}
+            </Text>
+          )}
           {pdfGenerating && <ActivityIndicator size="small" color={c.textMuted} style={{ marginRight: 6 }} />}
         </View>
         <TouchableOpacity onPress={() => setShowActions(true)} style={styles.headerBtn} hitSlop={8}>
@@ -519,100 +611,110 @@ export default function ScannerScreen() {
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.docScroll, { paddingBottom: bottomPad + 120 }]}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: bottomPad + 80 }}
         showsVerticalScrollIndicator={false}
-        onScroll={(e) => {
-          const y = e.nativeEvent.contentOffset.y;
-          const idx = Math.round(y / (pageH + 16));
-          if (idx !== currentPage && idx >= 0 && idx < pages.length) setCurrentPage(idx);
-        }}
-        scrollEventThrottle={100}
       >
-        {pages.map((page, idx) => (
-          <View key={page.id} style={[styles.docPage, { width: pageW }]}>
-            <View style={[styles.docPageInner, { borderColor: c.border }]}>
-              <View style={[styles.docPageHeader, { backgroundColor: c.surface, borderBottomColor: c.border }]}>
-                <Text style={[styles.docPageNum, { color: c.textMuted, fontFamily: fonts.medium }]}>
-                  {idx + 1} / {pages.length}
-                </Text>
-                {idx === currentPage && (
-                  <View style={[styles.currentBadge, { backgroundColor: c.primaryMuted }]}>
-                    <Text style={[{ fontSize: 9, color: c.white, fontFamily: fonts.medium }]}>الحالية</Text>
-                  </View>
-                )}
-              </View>
+        {pages.length > 0 && (
+          <View style={{ padding: 16, gap: 12 }}>
+            <View style={{ position: "relative", width: pageW, alignSelf: "center" }}>
               <Image
-                source={{ uri: page.uri }}
-                style={[styles.docPageImage, { width: pageW - 2, height: pageH - 40 }]}
+                source={{ uri: pages[currentPage]?.uri }}
+                style={[styles.pagePreview, { width: pageW, height: pageH, borderColor: c.border }]}
                 resizeMode="contain"
               />
+              {pages.length > 1 && (
+                <View style={[styles.pageCounter, { backgroundColor: "rgba(0,0,0,0.6)" }]}>
+                  <Text style={{ color: "#fff", fontSize: 12, fontFamily: fonts.medium }}>
+                    {currentPage + 1} / {pages.length}
+                  </Text>
+                </View>
+              )}
             </View>
-            <TouchableOpacity
-              style={[styles.removePageFloat]}
-              onPress={() => removePage(page.id)}
-            >
-              <Ionicons name="trash-outline" size={14} color="#fff" />
-            </TouchableOpacity>
+
+            {pages.length > 1 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {pages.map((p, i) => (
+                  <TouchableOpacity key={p.id} onPress={() => setCurrentPage(i)} style={{ gap: 4 }}>
+                    <Image
+                      source={{ uri: p.uri }}
+                      style={[
+                        styles.thumbImg,
+                        { borderColor: currentPage === i ? c.white : c.border },
+                      ]}
+                    />
+                    <TouchableOpacity
+                      onPress={() => removePage(p.id)}
+                      style={[styles.thumbRemove, { backgroundColor: "rgba(0,0,0,0.5)" }]}
+                    >
+                      <Ionicons name="close" size={10} color="#fff" />
+                    </TouchableOpacity>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            )}
+
+            {ocrText ? (
+              <View style={[styles.ocrBox, { backgroundColor: c.surface, borderColor: c.border }]}>
+                <View style={styles.ocrHeader}>
+                  <Text style={[styles.ocrLabel, { color: c.textMuted, fontFamily: fonts.bold }]}>
+                    النص المستخرج (OCR)
+                  </Text>
+                  <TouchableOpacity onPress={shareText}>
+                    <Ionicons name="share-outline" size={16} color={c.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={[styles.ocrText, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+                  {ocrText}
+                </Text>
+              </View>
+            ) : null}
           </View>
-        ))}
+        )}
       </ScrollView>
 
-      {(ocrLoading || ocrText) && (
-        <View style={[styles.ocrOverlay, { backgroundColor: c.surface, borderTopColor: c.border }]}>
-          <View style={styles.ocrOverlayHeader}>
-            <View style={styles.ocrTitleRow}>
-              <Ionicons name="text-outline" size={15} color={c.textSecondary} />
-              <Text style={[styles.ocrOverlayTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
-                {ocrLoading ? "جاري الاستخراج..." : "النصوص المستخرجة"}
-              </Text>
-            </View>
-            <View style={styles.ocrOverlayBtns}>
-              {ocrText && !ocrLoading && (
-                <TouchableOpacity
-                  onPress={shareText}
-                  style={[styles.ocrExportBtn, { borderColor: c.border }]}
-                >
-                  <Ionicons name="download-outline" size={14} color={c.textSecondary} />
-                  <Text style={[{ fontSize: 12, color: c.textSecondary, fontFamily: fonts.medium }]}>تصدير</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity onPress={() => setOcrText("")}>
-                <Ionicons name="close" size={18} color={c.textMuted} />
-              </TouchableOpacity>
-            </View>
-          </View>
-          {ocrLoading ? (
-            <ActivityIndicator color={c.white} style={{ paddingVertical: 20 }} />
-          ) : (
-            <ScrollView style={{ maxHeight: 150 }}>
-              <Text style={[styles.ocrText, { color: c.textSecondary, fontFamily: fonts.regular }]}>
-                {ocrText}
-              </Text>
-            </ScrollView>
-          )}
-        </View>
-      )}
+      <View style={[styles.bottomBar, {
+        backgroundColor: c.surface,
+        borderTopColor: c.border,
+        paddingBottom: bottomPad + 8,
+      }]}>
+        <View style={styles.bottomBtns}>
+          <TouchableOpacity
+            style={[styles.bottomBtn, { backgroundColor: c.surfaceElevated, flex: 1 }]}
+            onPress={() => pickImages("camera")}
+          >
+            <Ionicons name="camera" size={18} color={c.textSecondary} />
+            <Text style={[styles.bottomBtnText, { color: c.textSecondary, fontFamily: fonts.medium }]}>كاميرا</Text>
+          </TouchableOpacity>
 
-      <View style={[styles.bottomBar, { backgroundColor: c.surface, borderTopColor: c.border, paddingBottom: bottomPad + 10 }]}>
-        <View style={styles.bottomPageIndicator}>
-          {pages.map((_, i) => (
-            <View
-              key={i}
-              style={[
-                styles.pageIndicatorDot,
-                { backgroundColor: i === currentPage ? c.white : c.border },
-              ]}
-            />
-          ))}
+          <TouchableOpacity
+            style={[styles.bottomBtn, { backgroundColor: c.surfaceElevated, flex: 1 }]}
+            onPress={() => pickImages("library")}
+          >
+            <Ionicons name="images" size={18} color={c.textSecondary} />
+            <Text style={[styles.bottomBtnText, { color: c.textSecondary, fontFamily: fonts.medium }]}>معرض</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.bottomBtn, { backgroundColor: c.surfaceElevated, flex: 1 }]}
+            onPress={runOcr}
+            disabled={ocrLoading || pages.length === 0}
+          >
+            {ocrLoading
+              ? <ActivityIndicator size="small" color={c.textSecondary} />
+              : <Ionicons name="text-outline" size={18} color={c.textSecondary} />
+            }
+            <Text style={[styles.bottomBtnText, { color: c.textSecondary, fontFamily: fonts.medium }]}>OCR</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.bottomBtnPrimary, { backgroundColor: c.white }]}
+            onPress={() => setShowActions(true)}
+          >
+            <Ionicons name="ellipsis-horizontal" size={18} color={c.black} />
+            <Text style={[styles.bottomBtnText, { color: c.black, fontFamily: fonts.bold }]}>خيارات</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          style={[styles.actionsBtn, { backgroundColor: c.white }]}
-          onPress={() => setShowActions(true)}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="share-social-outline" size={18} color={c.black} />
-          <Text style={[styles.actionsBtnText, { color: c.black, fontFamily: fonts.bold }]}>الإجراءات</Text>
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -621,287 +723,108 @@ export default function ScannerScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   centerContent: { alignItems: "center", justifyContent: "center" },
-  emptyHeader: {
-    paddingHorizontal: 24,
-    paddingBottom: 8,
-    gap: 6,
-    alignItems: "center",
+  emptyHeader: { alignItems: "center", paddingHorizontal: 24, gap: 8 },
+  emptyTitle: { fontSize: 28, letterSpacing: -0.5 },
+  emptySubtitle: { fontSize: 13, textAlign: "center", lineHeight: 20 },
+  caseTagHeader: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 6,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1,
+    maxWidth: "90%",
   },
-  emptyTitle: {
-    fontSize: 28,
-    letterSpacing: -0.5,
-    textAlign: "center",
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 22,
-  },
-  emptyCenter: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-    gap: 24,
-  },
+  caseTagHeaderText: { fontSize: 12 },
+  emptyCenter: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, gap: 20 },
   bigIconWrap: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    width: 100, height: 100, borderRadius: 28, borderWidth: 1,
+    alignItems: "center", justifyContent: "center",
   },
+  pickBtnsRow: { flexDirection: "row-reverse", gap: 10, width: "100%" },
   mainPickBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 16,
-    paddingHorizontal: 28,
-    borderRadius: 16,
-    width: "100%",
-    justifyContent: "center",
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
+    gap: 8, paddingVertical: 14, borderRadius: 14,
   },
-  mainPickBtnText: { fontSize: 16 },
-  featureGrid: {
-    width: "100%",
-    gap: 10,
-  },
+  mainPickBtnText: { fontSize: 14 },
+  featureGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, justifyContent: "center", width: "100%" },
   featureItem: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1,
+    width: "47%",
   },
-  featureIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  featureText: { fontSize: 13, flex: 1, textAlign: "right" },
+  featureIconBox: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  featureText: { fontSize: 11, flex: 1, textAlign: "right", lineHeight: 16 },
   processingCard: {
-    alignItems: "center",
-    padding: 32,
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 16,
-    marginHorizontal: 24,
+    width: 260, borderRadius: 20, borderWidth: 1, padding: 28,
+    alignItems: "center", gap: 14,
   },
-  processingLabel: { fontSize: 20, letterSpacing: -0.3 },
-  processingHint: { fontSize: 13, textAlign: "center" },
-  progressBarWrap: { width: "100%", gap: 8 },
+  processingLabel: { fontSize: 17 },
+  processingHint: { fontSize: 12, textAlign: "center" },
+  progressBarWrap: { width: "100%", gap: 6 },
   progressBarTrack: { height: 4, borderRadius: 2, overflow: "hidden" },
-  progressBarFill: { height: "100%", borderRadius: 2 },
+  progressBarFill: { height: 4, borderRadius: 2 },
   progressBarText: { fontSize: 11, textAlign: "center" },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.75)",
-    justifyContent: "flex-end",
+  header: {
+    flexDirection: "row-reverse", alignItems: "center",
+    paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, gap: 10,
   },
-  modalSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 12,
-    maxHeight: "80%",
+  headerBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  headerCenter: { flex: 1, alignItems: "center" },
+  headerTitle: { fontSize: 15 },
+  headerSub: { fontSize: 11, marginTop: 1 },
+  pagePreview: { borderRadius: 10, borderWidth: 1 },
+  pageCounter: {
+    position: "absolute", bottom: 8, left: 8,
+    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
   },
-  actionsSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 12,
-    paddingHorizontal: 16,
-    gap: 12,
+  thumbImg: { width: 56, height: 76, borderRadius: 8, borderWidth: 2 },
+  thumbRemove: {
+    position: "absolute", top: -4, right: -4,
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: "center", justifyContent: "center",
   },
-  modalHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginBottom: 8,
+  ocrBox: { borderRadius: 12, borderWidth: 1, padding: 12, gap: 8 },
+  ocrHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
+  ocrLabel: { fontSize: 10, textTransform: "uppercase", letterSpacing: 0.8 },
+  ocrText: { fontSize: 13, lineHeight: 22, textAlign: "right" },
+  bottomBar: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 10 },
+  bottomBtns: { flexDirection: "row-reverse", gap: 8 },
+  bottomBtn: {
+    flexDirection: "column", alignItems: "center", justifyContent: "center",
+    gap: 4, paddingVertical: 10, borderRadius: 12,
   },
+  bottomBtnPrimary: {
+    flexDirection: "column", alignItems: "center", justifyContent: "center",
+    gap: 4, paddingVertical: 10, borderRadius: 12, paddingHorizontal: 16,
+  },
+  bottomBtnText: { fontSize: 10 },
+  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: "80%", paddingTop: 8 },
+  modalHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 8 },
   modalHeader: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1,
   },
+  modalClose: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   modalTitle: { fontSize: 16 },
-  modalClose: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   caseItem: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    gap: 10,
+    flexDirection: "row-reverse", alignItems: "center", gap: 12,
+    paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1,
   },
   caseItemTitle: { fontSize: 14, textAlign: "right" },
-  actionsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-  actionBtn: {
-    flex: 1,
-    minWidth: "45%",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 16,
-    borderRadius: 16,
-  },
-  actionBtnIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionBtnText: { fontSize: 13 },
+  actionsSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 8, paddingHorizontal: 16, gap: 12 },
   caseTagInSheet: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    padding: 12, borderRadius: 12, borderWidth: 1,
   },
-  caseTagText: { fontSize: 13, flex: 1, textAlign: "right" },
+  caseTagText: { fontSize: 13, textAlign: "right" },
+  actionsGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 10 },
+  actionBtn: {
+    width: "30%", flexGrow: 1,
+    alignItems: "center", gap: 6,
+    padding: 14, borderRadius: 14,
+  },
+  actionBtnIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  actionBtnText: { fontSize: 12, textAlign: "center" },
   linkCaseBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 14,
-    borderRadius: 14,
+    flexDirection: "row-reverse", alignItems: "center", justifyContent: "center",
+    gap: 8, padding: 14, borderRadius: 14,
   },
-  header: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  headerTitle: { fontSize: 16 },
-  docScroll: {
-    alignItems: "center",
-    paddingTop: 16,
-    gap: 16,
-  },
-  docPage: {
-    position: "relative",
-    alignItems: "center",
-  },
-  docPageInner: {
-    borderRadius: 12,
-    borderWidth: 1,
-    overflow: "hidden",
-    backgroundColor: "#fff",
-  },
-  docPageHeader: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-  },
-  docPageNum: { fontSize: 11 },
-  currentBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  docPageImage: { backgroundColor: "#ffffff" },
-  removePageFloat: {
-    position: "absolute",
-    top: 8,
-    left: 8,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#ef4444",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ocrOverlay: {
-    borderTopWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  ocrOverlayHeader: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  ocrTitleRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
-  ocrOverlayTitle: { fontSize: 14 },
-  ocrOverlayBtns: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
-  ocrExportBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  ocrText: {
-    fontSize: 13,
-    lineHeight: 21,
-    textAlign: "right",
-  },
-  bottomBar: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    gap: 12,
-  },
-  bottomPageIndicator: {
-    flexDirection: "row-reverse",
-    gap: 4,
-    flex: 1,
-    alignItems: "center",
-  },
-  pageIndicatorDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  actionsBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-  },
-  actionsBtnText: { fontSize: 14 },
 });

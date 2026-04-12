@@ -2,10 +2,32 @@ import { Router, Request, Response } from "express";
 import { requireAuth } from "../middleware/auth.js";
 import { dbQuery, dbInsert, dbSelect, dbSelectOne } from "../lib/neonDb.js";
 import { sendPushToAllUsers } from "../lib/pushService.js";
+import {
+  getAppealCourts, getFirstInstanceCourts,
+  searchCase, getCaseParties, getCaseDecisions,
+} from "../lib/mahakim.js";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
+
+function parseMobileCaseNumber(caseNumber: string) {
+  const parts = caseNumber.trim().split("/");
+  if (parts.length === 3) {
+    return { numero: parts[0].trim(), code: parts[1].trim(), annee: parts[2].trim() };
+  }
+  return null;
+}
+
+function findMobileCourtByName(courts: any[], name: string): any {
+  if (!courts?.length) return null;
+  if (!name) return courts[0];
+  const exact = courts.find(c => (c.nomJuridiction || "").includes(name) || name.includes(c.nomJuridiction || ""));
+  if (exact) return exact;
+  const normalize = (s: string) => s.replace(/محكمة|الاستئناف|استئناف|الابتدائية|ابتدائية|ب /g, "").trim();
+  const ni = normalize(name);
+  return courts.find(c => { const nc = normalize(c.nomJuridiction || ""); return nc.includes(ni) || ni.includes(nc); }) || null;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.resolve(__dirname, "../../uploads/mobile-scans");
@@ -529,50 +551,349 @@ router.post("/process-scan", requireAuth, upload.array("images", 50), async (req
   }
 });
 
+// ─── Single Case ─────────────────────────────────────────────────────────────
+router.get("/cases/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const caseRow = await dbSelectOne(
+      `SELECT c.id, c.title, c.case_number, c.status, c.case_type, c.court,
+              c.description, c.created_at, c.updated_at,
+              cl.full_name as client_name
+       FROM cases c
+       LEFT JOIN clients cl ON cl.id = c.client_id
+       WHERE c.id = $1 AND c.assigned_to = $2`,
+      [req.params.id, userId]
+    );
+    if (!caseRow) return res.status(404).json({ error: "الملف غير موجود" });
+    res.json({ case: caseRow });
+  } catch (err: any) {
+    console.error("[mobile/cases/:id]", err.message);
+    res.status(500).json({ error: "خطأ في جلب الملف" });
+  }
+});
+
+// ─── Case Documents ───────────────────────────────────────────────────────────
+router.get("/cases/:id/documents", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const { rows } = await dbQuery(
+      `SELECT id, title, doc_type, file_path, created_at
+       FROM generated_documents
+       WHERE case_id = $1 AND user_id = $2
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [req.params.id, userId]
+    );
+    res.json({ documents: rows });
+  } catch (err: any) {
+    console.error("[mobile/cases/:id/documents]", err.message);
+    res.status(500).json({ error: "خطأ في جلب الوثائق" });
+  }
+});
+
 // ─── OCR ─────────────────────────────────────────────────────────────────────
 router.post("/ocr", requireAuth, upload.single("image"), async (req: Request, res: Response) => {
   try {
     if (!req.file) return res.status(400).json({ error: "لم يتم إرسال صورة" });
 
+    const imageBuffer = fs.readFileSync(req.file.path);
+    let text = "";
+    let source = "";
+
     const apiKey = process.env.GOOGLE_VISION_API_KEY;
-    if (!apiKey) {
-      return res.json({
-        text: "",
-        warning: "مفتاح Google Vision غير مُعدَّ. يمكنك إدخال النص يدوياً.",
-      });
+    if (apiKey) {
+      try {
+        const base64 = imageBuffer.toString("base64");
+        const visionRes = await fetch(
+          `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              requests: [{
+                image: { content: base64 },
+                features: [{ type: "DOCUMENT_TEXT_DETECTION", maxResults: 1 }],
+                imageContext: { languageHints: ["ar", "fr"] },
+              }],
+            }),
+          }
+        );
+        const visionData = await visionRes.json() as any;
+        text = visionData?.responses?.[0]?.fullTextAnnotation?.text || "";
+        if (text) source = "google_vision";
+      } catch (visionErr: any) {
+        console.warn("[mobile/ocr] Google Vision failed:", visionErr.message);
+      }
     }
 
-    const imageBuffer = fs.readFileSync(req.file.path);
-    const base64 = imageBuffer.toString("base64");
-    const mimeType = req.file.mimetype || "image/jpeg";
-
-    const visionRes = await fetch(
-      `https://vision.googleapis.com/v1/images:annotate?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          requests: [
-            {
-              image: { content: base64 },
-              features: [{ type: "DOCUMENT_TEXT_DETECTION", maxResults: 1 }],
-              imageContext: { languageHints: ["ar", "fr"] },
-            },
-          ],
-        }),
+    if (!text) {
+      try {
+        const Tesseract = await import("tesseract.js");
+        const result = await Tesseract.default.recognize(imageBuffer, "ara+fra", {
+          logger: () => {},
+        } as any);
+        text = result.data.text?.trim() || "";
+        if (text) source = "tesseract";
+      } catch (tessErr: any) {
+        console.warn("[mobile/ocr] Tesseract failed:", tessErr.message);
       }
-    );
+    }
 
-    const visionData = await visionRes.json() as any;
-    const text: string =
-      visionData?.responses?.[0]?.fullTextAnnotation?.text || "";
+    try { fs.unlinkSync(req.file.path); } catch {}
 
-    fs.unlinkSync(req.file.path);
-
-    res.json({ text, confidence: text.length > 0 ? 0.9 : 0 });
+    res.json({ text, confidence: text.length > 0 ? 0.85 : 0, source });
   } catch (err: any) {
     console.error("[mobile/ocr]", err.message);
     res.status(500).json({ error: "خطأ في استخراج النص" });
+  }
+});
+
+// ─── Mahakim Mobile Preview ───────────────────────────────────────────────────
+router.post("/mahakim/preview", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { case_number, court, primary_court } = req.body;
+    if (!case_number || !court) {
+      return res.status(400).json({ error: "رقم الملف واسم المحكمة مطلوبان" });
+    }
+
+    const parsed = parseMobileCaseNumber(case_number);
+    if (!parsed) {
+      return res.status(400).json({ error: "صيغة رقم الملف غير صحيحة — المطلوب: رقم/رمز/سنة (مثال: 123/1101/2024)" });
+    }
+
+    const { numero, code, annee } = parsed;
+
+    let appealCourts: any[] = await getAppealCourts(code).catch(() => []);
+    if (!appealCourts.length) {
+      appealCourts = await getAppealCourts("1101").catch(() => []);
+    }
+    if (!appealCourts.length) {
+      return res.status(503).json({ error: "تعذّر الاتصال ببوابة محاكم" });
+    }
+
+    let courtId: string;
+    const appealCourt = findMobileCourtByName(appealCourts, court);
+    if (!appealCourt) {
+      return res.status(404).json({ error: `لم يتم العثور على المحكمة: "${court}"` });
+    }
+
+    if (primary_court) {
+      const firstInstances: any[] = await getFirstInstanceCourts(code, String(appealCourt.idJuridiction)).catch(() => []);
+      const primaryCourtObj = findMobileCourtByName(firstInstances, primary_court);
+      courtId = primaryCourtObj ? String(primaryCourtObj.idJuridiction) : String(appealCourt.idJuridiction);
+    } else {
+      courtId = String(appealCourt.idJuridiction);
+    }
+
+    const card = await searchCase(code, annee, numero, courtId);
+    const rawDossierId = card?.idDossierCivil ?? card?.id ?? null;
+    if (!card || !rawDossierId) {
+      return res.json({ found: false, message: "لم يتم العثور على الملف في بوابة محاكم" });
+    }
+
+    const dossierId = String(rawDossierId);
+    const affaire = card.affaire || card.typeAffaire || "DC";
+
+    const [partiesRaw, decisionsRaw] = await Promise.all([
+      getCaseParties(dossierId, affaire).catch(() => []),
+      getCaseDecisions(dossierId, affaire).catch(() => []),
+    ]);
+
+    const parties = Array.isArray(partiesRaw) ? partiesRaw : [];
+    const decisions = Array.isArray(decisionsRaw) ? decisionsRaw : [];
+
+    const today = new Date().toISOString().split("T")[0];
+    let nextSessionDate: string | null = null;
+    for (const d of decisions) {
+      const rawDate = d.dateTimeNextAudience || d.dateProchaineAudienceString || null;
+      if (rawDate) {
+        try {
+          const dt = new Date(rawDate);
+          const ds = dt.toISOString().split("T")[0];
+          if (ds >= today && (!nextSessionDate || ds < nextSessionDate)) {
+            nextSessionDate = ds;
+          }
+        } catch {}
+      }
+    }
+
+    const plaintiff = parties.find((p: any) => ["D", "DR", "DEM"].includes(p.qualite));
+    const defendant = parties.find((p: any) => ["P", "DEF"].includes(p.qualite));
+
+    res.json({
+      found: true,
+      dossier_id: dossierId,
+      case_number,
+      case_type: card.typeAffaire || card.libelleTypeAffaire || null,
+      court_name: primary_court || court,
+      status: card.etatDossier || null,
+      next_session_date: nextSessionDate,
+      plaintiff: plaintiff?.nom || null,
+      defendant: defendant?.nom || null,
+      parties_count: parties.length,
+      decisions_count: decisions.length,
+      raw_card: card,
+    });
+  } catch (err: any) {
+    console.error("[mobile/mahakim/preview]", err.message);
+    res.status(500).json({ error: "خطأ في جلب بيانات المحكمة: " + err.message });
+  }
+});
+
+// ─── Mahakim Mobile Import ────────────────────────────────────────────────────
+router.post("/mahakim/import", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const { case_number, court, primary_court, case_id } = req.body;
+
+    if (!case_number || !court) {
+      return res.status(400).json({ error: "رقم الملف واسم المحكمة مطلوبان" });
+    }
+
+    const parsed = parseMobileCaseNumber(case_number);
+    if (!parsed) {
+      return res.status(400).json({ error: "صيغة رقم الملف غير صحيحة" });
+    }
+
+    const { numero, code, annee } = parsed;
+
+    let appealCourts: any[] = await getAppealCourts(code).catch(() => []);
+    if (!appealCourts.length) appealCourts = await getAppealCourts("1101").catch(() => []);
+    if (!appealCourts.length) return res.status(503).json({ error: "تعذّر الاتصال ببوابة محاكم" });
+
+    const appealCourt = findMobileCourtByName(appealCourts, court);
+    if (!appealCourt) return res.status(404).json({ error: `لم يتم العثور على المحكمة: "${court}"` });
+
+    let courtId: string = String(appealCourt.idJuridiction);
+    let resolvedCourtName: string = primary_court || court;
+    if (primary_court) {
+      const fi: any[] = await getFirstInstanceCourts(code, courtId).catch(() => []);
+      const pc = findMobileCourtByName(fi, primary_court);
+      if (pc) {
+        courtId = String(pc.idJuridiction);
+        resolvedCourtName = pc.nomJuridiction || primary_court;
+      }
+    }
+
+    const card = await searchCase(code, annee, numero, courtId);
+    const rawDossierId = card?.idDossierCivil ?? card?.id ?? null;
+    if (!card || !rawDossierId) {
+      return res.json({ imported: false, message: "لم يتم العثور على الملف في بوابة محاكم" });
+    }
+
+    const dossierId = String(rawDossierId);
+    const affaire = card.affaire || card.typeAffaire || "DC";
+    const [partiesRaw, decisionsRaw] = await Promise.all([
+      getCaseParties(dossierId, affaire).catch(() => []),
+      getCaseDecisions(dossierId, affaire).catch(() => []),
+    ]);
+    const parties = Array.isArray(partiesRaw) ? partiesRaw : [];
+    const decisions = Array.isArray(decisionsRaw) ? decisionsRaw : [];
+
+    const today = new Date().toISOString().split("T")[0];
+    let nextSessionDate: string | null = null;
+    let nextSessionTime: string | null = null;
+    for (const d of decisions) {
+      const rawDate = d.dateTimeNextAudience || d.dateProchaineAudienceString || null;
+      if (rawDate) {
+        try {
+          const dt = new Date(rawDate);
+          const ds = dt.toISOString().split("T")[0];
+          if (ds >= today && (!nextSessionDate || ds < nextSessionDate)) {
+            nextSessionDate = ds;
+            nextSessionTime = d.heureProchaineAudience || null;
+          }
+        } catch {}
+      }
+    }
+
+    const now = new Date().toISOString();
+    let resultCaseId: string;
+
+    if (case_id) {
+      const existing = await dbSelectOne(
+        `SELECT id FROM cases WHERE id=$1 AND assigned_to=$2`, [case_id, userId]
+      );
+      if (!existing) return res.status(403).json({ error: "الملف غير موجود أو لا تملك صلاحية الوصول إليه" });
+
+      await dbQuery(
+        `UPDATE cases SET case_number=$1, court=$2, case_type=$3, mahakim_status=$4,
+         last_synced_at=$5, last_sync_result=$6, updated_at=$7
+         WHERE id=$8 AND assigned_to=$9`,
+        [
+          case_number, resolvedCourtName,
+          card.typeAffaire || card.libelleTypeAffaire || null,
+          card.etatDossier || null,
+          now, JSON.stringify({ dossierId, parties: parties.length, decisions: decisions.length }),
+          now, case_id, userId,
+        ]
+      );
+      resultCaseId = case_id;
+    } else {
+      const plaintiff = parties.find((p: any) => ["D", "DR", "DEM"].includes(p.qualite));
+      const defendant = parties.find((p: any) => ["P", "DEF"].includes(p.qualite));
+      const title = plaintiff?.nom
+        ? `${plaintiff.nom} ضد ${defendant?.nom || "—"}`
+        : `ملف ${case_number}`;
+
+      const newCase = await dbInsert("cases", {
+        title,
+        case_number,
+        court: resolvedCourtName,
+        case_type: card.typeAffaire || card.libelleTypeAffaire || null,
+        mahakim_status: card.etatDossier || null,
+        status: "active",
+        assigned_to: userId,
+        last_synced_at: now,
+        last_sync_result: JSON.stringify({ dossierId, source: "mobile_import" }),
+        created_at: now,
+        updated_at: now,
+      });
+      resultCaseId = (newCase as any).id;
+
+      for (const p of parties.slice(0, 20)) {
+        try {
+          await dbInsert("case_parties", {
+            case_id: resultCaseId,
+            name: p.nom || p.prenom || "—",
+            role: p.qualite || "طرف",
+            created_at: now,
+          });
+        } catch {}
+      }
+    }
+
+    if (nextSessionDate) {
+      try {
+        const existingSess = await dbSelectOne(
+          `SELECT id FROM court_sessions WHERE case_id=$1 AND session_date=$2`,
+          [resultCaseId, nextSessionDate]
+        );
+        if (!existingSess) {
+          await dbInsert("court_sessions", {
+            case_id: resultCaseId,
+            user_id: userId,
+            session_date: nextSessionDate,
+            session_time: nextSessionTime || null,
+            status: "scheduled",
+            created_at: now,
+            updated_at: now,
+          });
+        }
+      } catch {}
+    }
+
+    res.json({
+      imported: true,
+      case_id: resultCaseId,
+      case_number,
+      court: resolvedCourtName,
+      next_session_date: nextSessionDate,
+      parties_count: parties.length,
+    });
+  } catch (err: any) {
+    console.error("[mobile/mahakim/import]", err.message);
+    res.status(500).json({ error: "خطأ في استيراد الملف: " + err.message });
   }
 });
 
