@@ -18,7 +18,7 @@ export interface AIProviderConfig {
 const PROVIDER_DEFAULTS: Record<AIProviderType, Omit<AIProviderConfig, "apiKey">> = {
   gemini: {
     provider: "gemini",
-    chatModel: "gemini-2.5-pro",
+    chatModel: "gemini-2.5-flash",
     embeddingModel: "text-embedding-004",
     baseUrl: "https://generativelanguage.googleapis.com",
   },
