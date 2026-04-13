@@ -573,6 +573,16 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   // normalize مبسّطة للتوافق مع الاستدعاءات الأخرى
   function normalize(s: string): string { return normalizeAr(s); }
 
+  /**
+   * يبني عنوان الملف من اسم الموكل الرئيسي.
+   * "ومن معه/ها" تُضاف فقط إذا كان عدد موكلي الطرف أكثر من واحد.
+   */
+  function buildClientTitle(primaryClientName: string, totalClientCount: number): string {
+    if (!primaryClientName.trim()) return '';
+    if (totalClientCount <= 1) return primaryClientName.trim();
+    return `${primaryClientName.trim()} ${arabicAndThoseWith(primaryClientName.trim())}`;
+  }
+
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
     // الصفة القانونية للموكل المعيَّن
     const clientParty = allParties.find(p => clientIds.has(p.id));
@@ -594,9 +604,11 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
       const { client, party } = suggestedMatch;
       const newIds = new Set([...clientPartyIds, party.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
+      const caseTitle = buildClientTitle(client.full_name, newIds.size);
       await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: client.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+        ...(caseTitle ? { title: caseTitle } : {}),
       });
       toast.success(`تم تعيين "${client.full_name}" كموكل للملف`);
       setSuggestedMatch(null);
@@ -749,9 +761,11 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     try {
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
+      const caseTitle = buildClientTitle(matchedClient.full_name, newIds.size);
       await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: matchedClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+        ...(caseTitle ? { title: caseTitle } : {}),
       });
       // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && matchedClient.phone || !selectedPartyForClient.address && matchedClient.address) {
@@ -775,9 +789,11 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
     try {
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
+      const caseTitle = buildClientTitle(client.full_name, newIds.size);
       await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: client.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+        ...(caseTitle ? { title: caseTitle } : {}),
       });
       // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if ((!selectedPartyForClient.phone && client.phone) || (!selectedPartyForClient.address && client.address)) {
@@ -822,9 +838,11 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
       });
       const newIds = new Set([...clientPartyIds, selectedPartyForClient.id]);
       const opposingLabel = buildOpposingLabel(parties, newIds);
+      const caseTitle = buildClientTitle(clientFormName.trim(), newIds.size);
       await apiPut(`/api/crud/cases/${caseId}`, {
         client_id: newClient.id,
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
+        ...(caseTitle ? { title: caseTitle } : {}),
       });
       // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && clientFormPhone.trim() || !selectedPartyForClient.address && clientFormAddress.trim()) {
