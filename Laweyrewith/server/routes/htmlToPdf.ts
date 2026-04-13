@@ -108,7 +108,8 @@ router.post('/', async (req: express.Request, res: express.Response) => {
     // Set viewport to A4 width in pixels (794px ≈ 210mm at 96dpi)
     await page.setViewportSize({ width: 794, height: 1123 });
 
-    const injectedHtml = injectLocalFonts(html);
+    const strippedHtml = html.replace(/\u0640/g, '');
+    const injectedHtml = injectLocalFonts(strippedHtml);
 
     const pdfReadyHtml = injectedHtml.replace(
       '</head>',

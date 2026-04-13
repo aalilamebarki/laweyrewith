@@ -535,6 +535,10 @@ export function CaseRequestsTab({ caseId }: Props) {
   }
 
   // ── تحميل PDF ──────────────────────────────────────────────────────────────
+  function stripTatweel(html: string): string {
+    return html.replace(/\u0640/g, '');
+  }
+
   async function handleDownloadPdf() {
     if (!dialogCard) return;
     if (!letterheadId) {
@@ -546,7 +550,8 @@ export function CaseRequestsTab({ caseId }: Props) {
     try {
       const token = localStorage.getItem("auth_token") || "";
 
-      const html = await generateRequestHtml(buildHtmlData());
+      const rawHtml = await generateRequestHtml(buildHtmlData());
+      const html = stripTatweel(rawHtml);
 
       const pdfRes = await fetch("/api/html-to-pdf", {
         method: "POST",

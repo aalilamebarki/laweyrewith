@@ -376,7 +376,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   <style>
     @page { size:A4 portrait; }
     * { box-sizing:border-box; margin:0; padding:0;
-        letter-spacing:0 !important; word-spacing:0 !important; }
+        letter-spacing:0 !important; word-spacing:0 !important;${wordMode ? '' : ' text-justify:inter-word !important;'} }
     body {
       font-family:'Cairo','Noto Kufi Arabic',Arial,sans-serif; font-size:12px;
       color:${DARK}; direction:rtl; background:${WHITE};
