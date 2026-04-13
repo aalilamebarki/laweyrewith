@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { displayCaseNumber, formatDateShort, formatDateFull, arabicAndThoseWith } from '@/lib/formatters';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -382,6 +382,27 @@ const CaseDetail = () => {
       );
     }
   }, [caseData?.id]);
+
+  // إعادة محاولة تلقائية عند فشل COURT — مرة واحدة فقط لكل ملف
+  const courtRetryDoneForCase = useRef<string | null>(null);
+  useEffect(() => {
+    if (!caseData?.case_number || syncing) return;
+    if (latestJob?.status !== 'failed' || latestJob?.error_type !== 'COURT') return;
+    if (courtRetryDoneForCase.current === caseData.id) return;
+
+    const computed = resolvePortalCourts(
+      caseData.court,
+      parseCaseNumber(caseData.case_number).code
+    );
+    if (!computed.appealPortalLabel) return;
+
+    courtRetryDoneForCase.current = caseData.id;
+    startSync(
+      caseData.case_number,
+      computed.appealPortalLabel,
+      computed.primaryPortalLabel || undefined
+    );
+  }, [caseData?.id, latestJob?.status, latestJob?.error_type, syncing]);
 
   useEffect(() => {
     if (!loading && caseData && (location.state as unknown)?.openAddSession) {
