@@ -823,7 +823,7 @@ export default function ScannerScreen() {
               <Ionicons name="trash-outline" size={14} color="#fff" />
             </TouchableOpacity>
           </View>
-        )}
+        ))}
       </ScrollView>
 
       {/* OCR Overlay */}
