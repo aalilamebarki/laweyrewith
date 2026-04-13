@@ -818,12 +818,25 @@ export function detectCourtsFromName(courtName: string | null | undefined): {
 
   for (let i = 0; i < COURT_HIERARCHY.length; i++) {
     const ac = COURT_HIERARCHY[i];
-    if (name.includes(ac.label) || name.includes(ac.portalLabel)) {
+    if (name.includes(ac.label)) {
       return { appealIdx: i, primaryIdx: -1 };
     }
     for (let j = 0; j < ac.primaryCourts.length; j++) {
       const pc = ac.primaryCourts[j];
-      if (name.includes(pc.label) || name.includes(pc.portalLabel)) {
+      if (name.includes(pc.label)) {
+        return { appealIdx: i, primaryIdx: j };
+      }
+    }
+  }
+
+  for (let i = 0; i < COURT_HIERARCHY.length; i++) {
+    const ac = COURT_HIERARCHY[i];
+    if (name.includes(ac.portalLabel)) {
+      return { appealIdx: i, primaryIdx: -1 };
+    }
+    for (let j = 0; j < ac.primaryCourts.length; j++) {
+      const pc = ac.primaryCourts[j];
+      if (name.includes(pc.portalLabel)) {
         return { appealIdx: i, primaryIdx: j };
       }
     }
