@@ -1122,10 +1122,24 @@ router.post("/preview", async (req: Request, res: Response) => {
 router.get("/case/:caseId/latest-job", async (req: Request, res: Response) => {
   try {
     const jobs = await dbSelect(
-      "SELECT * FROM mahakim_sync_jobs WHERE case_id=$1 ORDER BY created_at DESC LIMIT 1",
+      "SELECT * FROM mahakim_sync_jobs WHERE case_id=$1 ORDER BY created_at DESC LIMIT 5",
       [req.params.caseId]
     );
-    return res.json(jobs[0] || null);
+    if (jobs.length === 0) return res.json(null);
+
+    const latest = jobs[0];
+    if (latest.status === 'failed') {
+      const latestSuccess = jobs.find((j: any) => j.status === 'completed');
+      if (latestSuccess) {
+        await dbQuery(
+          "DELETE FROM mahakim_sync_jobs WHERE case_id=$1 AND status='failed'",
+          [req.params.caseId]
+        ).catch(() => {});
+        return res.json(latestSuccess);
+      }
+    }
+
+    return res.json(latest);
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
   }
@@ -1209,6 +1223,24 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       }
     }
 
+    if (!payload && caseRow) {
+      const parsed = parseCaseNumber(effectiveCaseNumber);
+      if (parsed) {
+        const category = getCategoryFromCode(parsed.code);
+        const serverResolved = resolveAppealCourtFromName(caseRow.court, category);
+        if (serverResolved) {
+          const courtNameIsAppellate = isAppellateCourtByName(caseRow.court);
+          payload = {
+            ...parsed,
+            court: serverResolved,
+            search_primary: !courtNameIsAppellate,
+            primary_court: !courtNameIsAppellate ? (caseRow.court || "") : "",
+            category,
+          };
+        }
+      }
+    }
+
     if (!payload) {
       return res.status(400).json({
         error: "لم يتم التعرف على محكمة الاستئناف — تحقق من اسم المحكمة ونوعها في بيانات الملف",
@@ -1261,6 +1293,11 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
           updated_at: now(),
           error_type: null,
         });
+
+        await dbQuery(
+          "DELETE FROM mahakim_sync_jobs WHERE case_id=$1 AND id != $2 AND status='failed'",
+          [caseId, job.id]
+        ).catch(() => {});
       } catch (err: any) {
         const errType = classifyError(err.message);
         console.error("[sync]", err.message);
