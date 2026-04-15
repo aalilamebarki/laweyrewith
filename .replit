@@ -48,7 +48,8 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd Laweyrewith && ./node_modules/.bin/tsx --env-file=.env server/index.ts"
+args = "cd Laweyrewith && ./node_modules/.bin/tsx server/index.ts"
+waitForPort = 3001
 
 [[workflows.workflow]]
 name = "Expo Mobile"
@@ -65,10 +66,6 @@ waitForPort = 8080
 [[ports]]
 localPort = 3001
 externalPort = 3001
-
-[[ports]]
-localPort = 5000
-externalPort = 80
 
 [[ports]]
 localPort = 5001
