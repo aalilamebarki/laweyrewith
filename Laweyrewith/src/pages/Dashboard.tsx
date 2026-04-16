@@ -13,6 +13,7 @@ import { useSyncQueue } from '@/hooks/useSyncQueue';
 import SetupWizard, { isWizardDone } from '@/components/SetupWizard';
 import { SetupWizardProvider, useSetupWizard } from '@/context/SetupWizardContext';
 import { useLastRoute } from '@/hooks/useLastRoute';
+import { PageTitleProvider, usePageTitle } from '@/context/PageTitleContext';
 
 const PageLoader = () => {
   const { t } = useLanguage();
@@ -31,6 +32,7 @@ const DashboardInner = () => {
   const { t } = useLanguage();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
+  const { pageTitle } = usePageTitle();
 
   useLastRoute();
 
@@ -63,7 +65,7 @@ const DashboardInner = () => {
           <UpdateNotifier />
 
           <div className="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6 max-w-screen-xl mx-auto w-full">
-            <AutoBreadcrumb />
+            <AutoBreadcrumb overrideLastLabel={pageTitle} />
             <SyncFailureNotifier state={syncState} />
             <Suspense fallback={<PageLoader />}>
               <Outlet />
@@ -83,7 +85,9 @@ const DashboardInner = () => {
 
 const Dashboard = () => (
   <SetupWizardProvider>
-    <DashboardInner />
+    <PageTitleProvider>
+      <DashboardInner />
+    </PageTitleProvider>
   </SetupWizardProvider>
 );
 

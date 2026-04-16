@@ -36,6 +36,7 @@ import { resolvePortalCourts, parseCaseNumber, CASE_CODE_MAP, isNotificationCode
 import { useLanguage } from '@/context/LanguageContext';
 import { useJoinedCases } from '@/hooks/useJoinedCases';
 import { CaseStatusBadge } from '@/components/shared';
+import { usePageTitle } from '@/context/PageTitleContext';
 
 const getSessionStatus = (dateStr: string, t: (ar: string, fr: string) => string, lang: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -70,6 +71,7 @@ const CaseDetail = () => {
   const location = useLocation();
   const { user } = useAuth();
   const { t, lang } = useLanguage();
+  const { setPageTitle } = usePageTitle();
 
   const [caseData, setCaseData] = useState<unknown>(null);
   const [documents, setDocuments] = useState<unknown[]>([]);
@@ -337,6 +339,14 @@ const CaseDetail = () => {
   };
 
   useEffect(() => { fetchData(); }, [id, navigate]);
+
+  useEffect(() => {
+    if (!caseData) return;
+    const cd = caseData as any;
+    const label = cd.case_number || cd.title || id || '';
+    setPageTitle(label);
+    return () => { setPageTitle(undefined); };
+  }, [caseData, id, setPageTitle]);
 
   // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
   const { latestJob, syncing, outsideHours, scheduledAfter, startSync, forceRetry, openPortal } = useMahakimSync(id, fetchData);

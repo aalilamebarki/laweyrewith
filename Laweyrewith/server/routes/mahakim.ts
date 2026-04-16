@@ -553,6 +553,13 @@ export async function saveScraperResult(
   const procedures: any[] = Array.isArray(scraperResult.procedures) ? scraperResult.procedures : [];
   const partiesRaw: string[] = Array.isArray(scraperResult.parties) ? scraperResult.parties : [];
 
+  // fallback: استرجاع userId من الملف نفسه إذا لم يُمرَّر
+  if (!userId) {
+    const caseRow = await dbSelect("SELECT assigned_to FROM cases WHERE id=$1 LIMIT 1", [caseId])
+      .then((r: any[]) => r[0] || null);
+    if (caseRow?.assigned_to) userId = caseRow.assigned_to;
+  }
+
   const todayStr = new Date().toISOString().split("T")[0];
   let nextSessionDate: string | null = scraperResult.next_session_date || null;
   if (!nextSessionDate) {
