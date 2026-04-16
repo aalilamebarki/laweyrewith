@@ -987,6 +987,7 @@ const CaseDetail = () => {
           <CaseParties
             caseId={id!}
             caseNumber={caseData.case_number || undefined}
+            caseType={caseData.case_type || undefined}
             parties={opponents}
             onRefresh={fetchData}
             clientName={clientName}

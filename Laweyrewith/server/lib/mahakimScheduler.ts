@@ -208,7 +208,7 @@ async function processSingleCase(c: any): Promise<"success" | "failed" | "skippe
     const result = await callMahakimAPI(payload);
 
     if (result.status === "success") {
-      const saved = await saveScraperResult(c.id, result);
+      const saved = await saveScraperResult(c.id, result, c.assigned_to || undefined);
       await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
         status: "completed",
         result_data: JSON.stringify(saved),
@@ -300,7 +300,7 @@ export async function processQueue(): Promise<{
 
   const ids = pendingCaseIds.map((r: any) => r.case_id);
   const cases = await dbSelect(
-    `SELECT id, case_number, court, court_level, mahakim_appellate_court
+    `SELECT id, case_number, court, court_level, mahakim_appellate_court, assigned_to
      FROM cases
      WHERE id = ANY($1::uuid[])
        AND status = 'active'

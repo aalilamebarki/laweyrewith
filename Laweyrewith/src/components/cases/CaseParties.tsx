@@ -19,7 +19,7 @@ export type Party = {
   id: string;
   case_id: string;
   name: string;
-  party_type: 'plaintiff' | 'defendant' | 'lawyer' | 'intervener' | 'joined_party' | 'other';
+  party_type: 'plaintiff' | 'defendant' | 'lawyer' | 'intervener' | 'joined_party' | 'other' | 'accused' | 'civil_party' | 'accused_civil_party';
   role_label?: string | null;
   phone?: string | null;
   address?: string | null;
@@ -45,6 +45,7 @@ type Preset = {
 interface Props {
   caseId: string;
   caseNumber?: string;
+  caseType?: string;
   parties: Party[];
   onRefresh: () => void;
   clientName?: string;
@@ -54,16 +55,44 @@ interface Props {
 }
 
 // ═══════════════════════════════════════════════════════
-// صفات الأطراف
+// صفات الأطراف — المدنية
 // ═══════════════════════════════════════════════════════
 export const PARTY_TYPES = [
-  { value: 'plaintiff',    label: 'مدعٍ / طالب',               icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
-  { value: 'defendant',   label: 'مدعى عليه / مستأنف عليه',   icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
-  { value: 'joined_party',label: 'مدخَل في الدعوى',            icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
-  { value: 'intervener',  label: 'متدخل اختياري',              icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
-  { value: 'lawyer',      label: 'محامي الطرف الآخر',          icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
-  { value: 'other',       label: 'طرف آخر',                    icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
+  { value: 'plaintiff',          label: 'مدعٍ / طالب',               icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
+  { value: 'defendant',          label: 'مدعى عليه / مستأنف عليه',   icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
+  { value: 'joined_party',       label: 'مدخَل في الدعوى',            icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
+  { value: 'intervener',         label: 'متدخل اختياري',              icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
+  { value: 'lawyer',             label: 'محامي الطرف الآخر',          icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
+  { value: 'other',              label: 'طرف آخر',                    icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
 ];
+
+// ═══════════════════════════════════════════════════════
+// صفات الأطراف — الجنائية والجنحية
+// ═══════════════════════════════════════════════════════
+export const CRIMINAL_PARTY_TYPES = [
+  { value: 'accused',            label: 'متهم',                        icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
+  { value: 'civil_party',        label: 'مطالب بالحق المدني',           icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
+  { value: 'accused_civil_party',label: 'متهم ومطالب بالحق المدني',     icon: '🟣', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
+  { value: 'joined_party',       label: 'مدخَل في الدعوى',              icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
+  { value: 'intervener',         label: 'متدخل اختياري',                icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
+  { value: 'lawyer',             label: 'محامي الطرف الآخر',            icon: '⚖️', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
+  { value: 'other',              label: 'طرف آخر',                      icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
+];
+
+// كل أنواع الأطراف (للعرض)
+const ALL_PARTY_TYPES = [...PARTY_TYPES, ...CRIMINAL_PARTY_TYPES.filter(t => !PARTY_TYPES.find(p => p.value === t.value))];
+
+// هل الملف جنائي أو جنحي؟
+function isCriminalCase(caseType?: string): boolean {
+  if (!caseType) return false;
+  const t = caseType.trim();
+  return t.includes('جنائي') || t.includes('جنح') || t.includes('pénal') || t.toLowerCase().includes('penal');
+}
+
+// قائمة الصفات المناسبة حسب نوع الملف
+function getActivePartyTypes(caseType?: string): typeof PARTY_TYPES {
+  return isCriminalCase(caseType) ? CRIMINAL_PARTY_TYPES : PARTY_TYPES;
+}
 
 // تسميات خاصة بأنواع الملفات (رمز الملف → صفة الطرف → تسمية مخصصة)
 const CODE_PARTY_LABELS: Record<string, Partial<Record<string, string>>> = {
@@ -83,10 +112,10 @@ function getPartyTypeLabel(type: string, caseCode?: string): string {
   if (caseCode && CODE_PARTY_LABELS[caseCode]?.[type]) {
     return CODE_PARTY_LABELS[caseCode][type]!;
   }
-  return PARTY_TYPES.find(t => t.value === type)?.label || type;
+  return ALL_PARTY_TYPES.find(t => t.value === type)?.label || type;
 }
 
-const getPartyType = (type: string) => PARTY_TYPES.find(t => t.value === type) || PARTY_TYPES[5];
+const getPartyType = (type: string) => ALL_PARTY_TYPES.find(t => t.value === type) || ALL_PARTY_TYPES.find(t => t.value === 'other')!;
 
 // ═══════════════════════════════════════════════════════
 // قائمة الأطراف المؤسسية الشائعة في المحاكم المغربية
@@ -226,8 +255,10 @@ const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة ع�
 // ═══════════════════════════════════════════════════════
 // مكوّن CaseParties
 // ═══════════════════════════════════════════════════════
-const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clientRole, currentClientId, onClientPartyIdsChange }: Props) => {
+const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientName, clientRole, currentClientId, onClientPartyIdsChange }: Props) => {
   const caseCode = extractCode(caseNumber);
+  const criminal = isCriminalCase(caseType);
+  const activePartyTypes = getActivePartyTypes(caseType);
   const { user } = useAuth();
 
   const [userClients, setUserClients] = useState<Client[]>([]);
@@ -245,7 +276,12 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   // البحث في القوائم المحددة مسبقاً
   const [presetSearch, setPresetSearch] = useState('');
   const [presetCategory, setPresetCategory] = useState('الكل');
-  const [showPresets, setShowPresets] = useState(true);
+  const [showPresets, setShowPresets] = useState(false);
+
+  // قائمة الأطراف المؤقتة (الإضافة المتعددة)
+  type PendingParty = { name: string; type: string; phone: string; address: string };
+  const [pendingParties, setPendingParties] = useState<PendingParty[]>([]);
+  const [batchSavingPending, setBatchSavingPending] = useState(false);
 
   // حوار الموكل
   const [clientDialogOpen, setClientDialogOpen] = useState(false);
@@ -409,12 +445,13 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
   const openAdd = () => {
     setEditingParty(null);
     setFormName('');
-    setFormType('defendant');
+    setFormType(criminal ? 'accused' : 'defendant');
     setFormPhone('');
     setFormAddress('');
     setPresetSearch('');
     setPresetCategory('الكل');
-    setShowPresets(true);
+    setShowPresets(false);
+    setPendingParties([]);
     setDialogOpen(true);
   };
 
@@ -444,18 +481,50 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
           phone: formPhone.trim() || null, address: formAddress.trim() || null,
         });
         toast.success('تم تعديل بيانات الطرف');
-      } else {
-        await apiPost('/api/crud/case-opponents', {
-          case_id: caseId, name: formName.trim(), party_type: formType,
-          phone: formPhone.trim() || null, address: formAddress.trim() || null,
-          sort_order: parties.length,
-        });
-        toast.success('تم إضافة الطرف بنجاح');
+        setDialogOpen(false);
+        onRefresh();
       }
+    } catch (err: unknown) { toast.error((err as any).message || 'خطأ في الحفظ'); }
+    setSaving(false);
+  };
+
+  // ── إضافة الطرف إلى القائمة المؤقتة ──
+  const addToPending = () => {
+    if (!formName.trim()) { toast.error('اسم الطرف مطلوب'); return; }
+    setPendingParties(prev => [...prev, {
+      name: formName.trim(), type: formType,
+      phone: formPhone.trim(), address: formAddress.trim(),
+    }]);
+    setFormName('');
+    setFormPhone('');
+    setFormAddress('');
+    setFormType(criminal ? 'accused' : 'defendant');
+    toast.success('أُضيف الطرف إلى القائمة المؤقتة');
+  };
+
+  // ── حذف طرف من القائمة المؤقتة ──
+  const removeFromPending = (idx: number) => {
+    setPendingParties(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  // ── حفظ جميع الأطراف المؤقتة ──
+  const saveAllPending = async () => {
+    if (pendingParties.length === 0) { toast.error('القائمة فارغة'); return; }
+    setBatchSavingPending(true);
+    try {
+      await Promise.all(pendingParties.map((p, i) =>
+        apiPost('/api/crud/case-opponents', {
+          case_id: caseId, name: p.name, party_type: p.type,
+          phone: p.phone || null, address: p.address || null,
+          sort_order: parties.length + i,
+        })
+      ));
+      toast.success(`تم إضافة ${pendingParties.length} طرف بنجاح`);
+      setPendingParties([]);
       setDialogOpen(false);
       onRefresh();
-    } catch (err: unknown) { toast.error(err.message || 'خطأ في الحفظ'); }
-    setSaving(false);
+    } catch (err: unknown) { toast.error((err as any).message || 'خطأ في الحفظ'); }
+    setBatchSavingPending(false);
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -1291,6 +1360,32 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
             </div>
           )}
 
+          {/* ── القائمة المؤقتة (الأطراف المنتظرة للحفظ) ── */}
+          {!editingParty && pendingParties.length > 0 && (
+            <div className="border rounded-lg p-3 space-y-2 bg-muted/20">
+              <p className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5" />
+                قائمة الأطراف المؤقتة ({pendingParties.length})
+              </p>
+              <div className="space-y-1.5">
+                {pendingParties.map((p, i) => {
+                  const pt = getPartyType(p.type);
+                  return (
+                    <div key={i} className="flex items-center justify-between gap-2 bg-background rounded-md border px-2 py-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Badge variant="outline" className={cn('text-[10px] px-1.5 shrink-0', pt.color)}>{pt.label}</Badge>
+                        <span className="text-sm truncate">{p.name}</span>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0 text-destructive hover:text-destructive" onClick={() => removeFromPending(i)}>
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* ── نموذج الإدخال ── */}
           <div className="space-y-4">
             <div className="space-y-2">
@@ -1298,7 +1393,7 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
               <Select value={formType} onValueChange={setFormType}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {PARTY_TYPES.map(t => (
+                  {activePartyTypes.map(t => (
                     <SelectItem key={t.value} value={t.value}>{t.icon} {getPartyTypeLabel(t.value, caseCode)}</SelectItem>
                   ))}
                 </SelectContent>
@@ -1323,12 +1418,35 @@ const CaseParties = ({ caseId, caseNumber, parties, onRefresh, clientName, clien
             </div>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
-            <Button onClick={handleSave} disabled={saving || !formName.trim()}>
-              {saving ? 'جاري الحفظ...' : editingParty ? 'تعديل' : 'إضافة'}
-            </Button>
-          </DialogFooter>
+          {editingParty ? (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>إلغاء</Button>
+              <Button onClick={handleSave} disabled={saving || !formName.trim()}>
+                {saving ? 'جاري الحفظ...' : 'تعديل'}
+              </Button>
+            </DialogFooter>
+          ) : (
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button variant="outline" className="sm:ml-auto" onClick={() => { setPendingParties([]); setDialogOpen(false); }}>إلغاء</Button>
+              <Button
+                variant="outline"
+                onClick={addToPending}
+                disabled={!formName.trim()}
+                className="gap-1.5"
+              >
+                <Plus className="h-4 w-4" />
+                إضافة إلى القائمة
+              </Button>
+              <Button
+                onClick={saveAllPending}
+                disabled={batchSavingPending || pendingParties.length === 0}
+                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+              >
+                <CheckCheck className="h-4 w-4" />
+                {batchSavingPending ? 'جاري الحفظ...' : pendingParties.length > 0 ? `حفظ الجميع (${pendingParties.length})` : 'حفظ الجميع'}
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
 
