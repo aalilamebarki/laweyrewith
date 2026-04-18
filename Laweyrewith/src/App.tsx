@@ -69,9 +69,8 @@ const LicenseManager = lazy(() => import("./pages/LicenseManager"));
 const AuditLog = lazy(() => import("./pages/dashboard/AuditLog"));
 const ClientDashboard = lazy(() => import("./pages/dashboard/ClientDashboard"));
 const KnowledgeBase = lazy(() => import("./pages/dashboard/KnowledgeBase"));
-const DocumentGenerator = lazy(() => import("./pages/dashboard/DocumentGenerator"));
+const Documents = lazy(() => import("./pages/dashboard/Documents"));
 const Letterheads = lazy(() => import("./pages/dashboard/Letterheads"));
-const DocumentTemplates = lazy(() => import("./pages/dashboard/DocumentTemplates"));
 
 const Billing = lazy(() => import("./pages/dashboard/Billing"));
 const CassationManager = lazy(() => import("./pages/dashboard/CassationManager"));
@@ -177,9 +176,10 @@ const AnimatedRoutes = () => {
             <Route path="audit-log" element={<AuditLog />} />
             <Route path="client-dashboard" element={<ClientDashboard />} />
             <Route path="knowledge-base" element={<KnowledgeBase />} />
-            <Route path="document-generator" element={<DocumentGenerator />} />
+            <Route path="documents" element={<Documents />} />
+            <Route path="document-generator" element={<Documents />} />
+            <Route path="document-templates" element={<Documents />} />
             <Route path="letterheads" element={<Letterheads />} />
-            <Route path="document-templates" element={<DocumentTemplates />} />
             
             <Route path="billing" element={<Billing />} />
             <Route path="cassation" element={<CassationManager />} />
