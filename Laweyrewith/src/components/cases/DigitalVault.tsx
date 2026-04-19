@@ -144,6 +144,11 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     const f = e.target.files?.[0];
     if (!f) return;
 
+    // Reset OCR metadata for the previously selected file
+    setOcrText('');
+    setOcrConfidence(null);
+    setOcrEngine(null);
+
     const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
     if (!allowed.includes(f.type)) {
       toast.error(lang === 'ar' ? 'نوع الملف غير مدعوم. المقبول: PDF, JPG, PNG' : 'Type de fichier non supporté. Acceptés : PDF, JPG, PNG');

@@ -68,9 +68,13 @@ router.post(
       title, category, ocr_text, client_security_id, office_name,
       ocr_confidence, ocr_engine, ocr_lang, scanner_source,
     } = req.body;
-    const confNum = ocr_confidence !== undefined && ocr_confidence !== ""
-      ? Math.max(0, Math.min(1, Number(ocr_confidence)))
-      : null;
+    let confNum: number | null = null;
+    if (ocr_confidence !== undefined && ocr_confidence !== "" && ocr_confidence !== null) {
+      const parsed = Number(ocr_confidence);
+      if (!isNaN(parsed) && isFinite(parsed)) {
+        confNum = Math.max(0, Math.min(1, parsed));
+      }
+    }
     const userId = req.user!.userId;
     const officeId = req.user!.officeId;
 
