@@ -16,13 +16,17 @@ import {
 } from 'lucide-react';
 import {
   fetchAiDraft,
+  fetchCaseAwareDraft,
   generateLegalDocx,
+  CASE_AWARE_DOC_TYPES,
   type BuildDocInput,
+  type DocType,
   type WizardClient,
   type WizardCase,
   type WizardCourt,
   type WizardParty,
   type WizardLetterheadInfo,
+  type CaseAwareContextSummary,
   DOC_TYPE_LABEL_AR,
 } from '@/lib/legal-doc-builder';
 import type { Letterhead } from '@shared/schema';
@@ -30,6 +34,7 @@ import type { Letterhead } from '@shared/schema';
 // ── Types ─────────────────────────────────────────────────────────
 
 export interface PrefillData {
+  caseId?: string;          // when set, the case-aware backend is used
   client?: Partial<WizardClient>;
   case?: Partial<WizardCase>;
   parties?: WizardParty[];
@@ -44,9 +49,43 @@ interface DocumentWizardProps {
 const CASE_TYPES = ['مدنية', 'تجارية', 'عقارية', 'أسرية', 'شغلية', 'إدارية', 'جنحية', 'جنائية'] as const;
 const COURT_LEVELS = ['ابتدائية', 'استئنافية', 'تجارية', 'إدارية', 'محكمة النقض'] as const;
 
-const DOC_TYPES: { value: BuildDocInput['doc_type']; label: string }[] = [
-  { value: 'opening_article', label: DOC_TYPE_LABEL_AR.opening_article },
-  // Future: response_memo, complaint, formal_notice
+interface DocTypeOption {
+  value: DocType;
+  label: string;
+  description: string;
+  caseRequired?: boolean;
+}
+
+const DOC_TYPES: DocTypeOption[] = [
+  {
+    value: 'opening_article',
+    label: 'مقال افتتاحي',
+    description: 'فتح دعوى جديدة أمام المحكمة',
+  },
+  {
+    value: 'response_memo',
+    label: 'مذكرة جوابية',
+    description: 'الرد على مذكرة الخصم — مقيّدة بنطاقها فقط',
+    caseRequired: true,
+  },
+  {
+    value: 'civil_claim_memo',
+    label: 'مذكرة المطالب المدنية',
+    description: 'تقرأ المحضر، تحلل وسائل الإثبات والضرر، تؤسس على المتابعة',
+    caseRequired: true,
+  },
+  {
+    value: 'criminal_defense_memo',
+    label: 'مذكرة دفاع عن متهم',
+    description: 'تقرأ المحضر وتستعمل وسائل الإثبات النافية',
+    caseRequired: true,
+  },
+  {
+    value: 'free_instruction',
+    label: 'تعليمة حرة',
+    description: 'اكتب ما تريد وسأنفّذه من معطيات الملف',
+    caseRequired: true,
+  },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────
@@ -72,8 +111,13 @@ function emptyParty(role: 'against' | 'present' = 'against'): WizardParty {
 export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps) {
   const { toast } = useToast();
 
+  const caseId = prefill?.caseId;
+  const isCaseAware = !!caseId; // existing-case mode
+
   const [step, setStep] = useState(1);
-  const [docType, setDocType] = useState<BuildDocInput['doc_type']>('opening_article');
+  const [docType, setDocType] = useState<DocType>('opening_article');
+  const [userInstruction, setUserInstruction] = useState<string>('');
+  const [opponentMemo, setOpponentMemo] = useState<string>('');
 
   const [client, setClient] = useState<WizardClient>(() => ({
     ...emptyClient(),
@@ -96,6 +140,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
   const [letterheads, setLetterheads] = useState<Letterhead[]>([]);
   const [selectedLetterheadId, setSelectedLetterheadId] = useState<string>('');
   const [generating, setGenerating] = useState(false);
+  const [lastContextSummary, setLastContextSummary] = useState<CaseAwareContextSummary | null>(null);
 
   // Load letterheads on mount
   useEffect(() => {
@@ -127,12 +172,23 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
     }
     if (s === 2) {
       if (!caseInfo.subject.trim()) return 'موضوع الدعوى مطلوب';
-      if (!caseInfo.facts.trim() || caseInfo.facts.trim().length < 30)
+      // For case-aware mode, AI reads vault docs → facts may be empty.
+      // For pre-filing mode, facts are required.
+      if (!isCaseAware && (!caseInfo.facts.trim() || caseInfo.facts.trim().length < 30)) {
         return 'الوقائع مطلوبة (30 حرفاً على الأقل) — اشرح ما حدث بكلامك';
+      }
+      // Free-instruction mode REQUIRES the instruction (it's the brief)
+      if (docType === 'free_instruction' && (!userInstruction.trim() || userInstruction.trim().length < 15)) {
+        return 'تعليمة المحامي مطلوبة (15 حرفاً على الأقل) — اشرح ما تريد أن يكتب الذكاء الاصطناعي';
+      }
     }
     if (s === 3) {
-      const against = parties.filter((p) => p.role === 'against');
-      if (against.length === 0) return 'يجب إضافة طرف واحد على الأقل بصفة "ضد"';
+      // In case-aware mode the opponents come from the case file (case_opponents);
+      // empty is OK because the backend already loaded them. Only validate names typed in.
+      if (!isCaseAware) {
+        const against = parties.filter((p) => p.role === 'against');
+        if (against.length === 0) return 'يجب إضافة طرف واحد على الأقل بصفة "ضد"';
+      }
       for (const p of parties) {
         if (!p.name.trim()) return 'كل طرف يجب أن يحمل اسماً';
       }
@@ -199,15 +255,41 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
         case: caseInfo,
         court,
         letterhead: letterheadInfo,
+        case_id: caseId,
+        user_instruction: userInstruction || undefined,
+        opponent_memo: opponentMemo || undefined,
+        save_to_case: true,
       };
 
-      toast({ title: 'جاري الصياغة بالذكاء الاصطناعي...', description: 'قد يستغرق الأمر 20-40 ثانية' });
-      const draft = await fetchAiDraft(input);
+      const useCaseAware = isCaseAware && CASE_AWARE_DOC_TYPES.includes(docType);
+
+      toast({
+        title: useCaseAware
+          ? 'جاري قراءة الملف وصياغة المسودة...'
+          : 'جاري الصياغة بالذكاء الاصطناعي...',
+        description: useCaseAware
+          ? 'الذكاء الاصطناعي يقرأ الوثائق الممسوحة والمذكرات السابقة (30-60 ثانية)'
+          : 'قد يستغرق الأمر 20-40 ثانية',
+      });
+
+      let draft;
+      let summary: CaseAwareContextSummary | null = null;
+      if (useCaseAware) {
+        const result = await fetchCaseAwareDraft(input);
+        draft = result;
+        summary = result.contextSummary || null;
+        setLastContextSummary(summary);
+      } else {
+        draft = await fetchAiDraft(input);
+      }
 
       toast({ title: 'جاري توليد ملف Word...' });
       await generateLegalDocx(input, draft);
 
-      toast({ title: '✓ تم التوليد بنجاح', description: 'تم تنزيل الملف على جهازك' });
+      const summaryDesc = summary
+        ? `استُعملت ${summary.vault_docs_used} وثيقة و${summary.prev_memos_used} مذكرة سابقة من الملف${summary.rulings_attached ? ' + قرارات نقض ذات صلة' : ''}`
+        : 'تم تنزيل الملف على جهازك';
+      toast({ title: '✓ تم التوليد بنجاح', description: summaryDesc });
       onClose();
     } catch (err: any) {
       toast({
@@ -222,8 +304,53 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
 
   // ── Render ──────────────────────────────────────────────────────
 
+  // Available doc types — case-required ones are disabled in pre-filing mode
+  const visibleDocTypes = DOC_TYPES.filter((d) => isCaseAware || !d.caseRequired);
+
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-4">
+      {/* Case-aware banner */}
+      {isCaseAware && (
+        <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-3 text-sm flex items-start gap-2">
+          <Sparkles className="h-4 w-4 text-emerald-700 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="font-medium text-emerald-900 dark:text-emerald-200">
+              وضع الذكاء الواعي بالملف مفعّل
+            </p>
+            <p className="text-emerald-800 dark:text-emerald-300 text-xs">
+              الذكاء الاصطناعي سيقرأ تلقائياً الوثائق الممسوحة والمذكرات السابقة والإجراءات المسجلة في هذا الملف.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Doc-type chooser */}
+      <Card>
+        <CardContent className="p-3">
+          <Label className="text-xs text-muted-foreground mb-2 block">نوع الوثيقة المطلوب توليدها</Label>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+            {visibleDocTypes.map((d) => (
+              <button
+                key={d.value}
+                type="button"
+                onClick={() => setDocType(d.value)}
+                className={`text-right p-2 rounded-md border transition-colors text-xs ${
+                  docType === d.value
+                    ? 'bg-primary text-primary-foreground border-primary'
+                    : 'bg-background hover:bg-muted border-border'
+                }`}
+                data-testid={`doc-type-${d.value}`}
+              >
+                <div className="font-medium">{d.label}</div>
+                <div className={`text-[10px] mt-0.5 leading-tight ${docType === d.value ? 'opacity-90' : 'text-muted-foreground'}`}>
+                  {d.description}
+                </div>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Stepper */}
       <div className="flex items-center justify-between gap-2 mb-4 overflow-x-auto pb-2">
         {[
@@ -351,18 +478,71 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               />
             </div>
             <div>
-              <Label>الوقائع — اشرح ما حدث بكلامك العادي *</Label>
+              <Label>
+                الوقائع — اشرح ما حدث بكلامك العادي
+                {!isCaseAware && ' *'}
+                {isCaseAware && (
+                  <span className="text-xs font-normal text-muted-foreground mr-2">
+                    (اختياري — الذكاء الاصطناعي سيقرأ وثائق الملف تلقائياً)
+                  </span>
+                )}
+              </Label>
               <Textarea
                 value={caseInfo.facts}
                 onChange={(e) => setCaseInfo({ ...caseInfo, facts: e.target.value })}
-                placeholder={`اكتب الوقائع بأسلوبك العادي. الذكاء الاصطناعي سيُحوّلها إلى صياغة قانونية رسمية.\n\nمثال: في يوم 10/03/2026 على الساعة العاشرة صباحاً، كان الموكّل يقود سيارته في الطريق الوطنية رقم 1، وفجأة اصطدمت به سيارة أخرى من الخلف كانت يقودها السيد X بسرعة مفرطة...`}
-                rows={8}
+                placeholder={
+                  isCaseAware
+                    ? 'يمكنك إضافة وقائع إضافية لم تُذكر في الوثائق الممسوحة، أو تركه فارغاً ليعتمد الذكاء الاصطناعي على الوثائق فقط.'
+                    : `اكتب الوقائع بأسلوبك العادي. الذكاء الاصطناعي سيُحوّلها إلى صياغة قانونية رسمية.\n\nمثال: في يوم 10/03/2026 على الساعة العاشرة صباحاً، كان الموكّل يقود سيارته في الطريق الوطنية رقم 1، وفجأة اصطدمت به سيارة أخرى من الخلف كانت يقودها السيد X بسرعة مفرطة...`
+                }
+                rows={isCaseAware ? 4 : 8}
                 data-testid="input-case-facts"
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                {caseInfo.facts.length} حرف — كلما كانت التفاصيل أدق، كانت الصياغة أفضل
-              </p>
+              {!isCaseAware && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {caseInfo.facts.length} حرف — كلما كانت التفاصيل أدق، كانت الصياغة أفضل
+                </p>
+              )}
             </div>
+
+            {/* Free instruction box — required for free_instruction, optional otherwise */}
+            <div>
+              <Label>
+                تعليمة المحامي
+                {docType === 'free_instruction' ? ' *' : ' (اختياري — توجيهات إضافية)'}
+              </Label>
+              <Textarea
+                value={userInstruction}
+                onChange={(e) => setUserInstruction(e.target.value)}
+                placeholder={
+                  docType === 'free_instruction'
+                    ? 'اكتب بالضبط ما تريد توليده. مثال:\n— "اكتب لي طلب رد القاضي بسبب صلة قرابة بأحد الأطراف"\n— "اكتب طعناً بالاستئناف ضد الحكم الابتدائي مع التركيز على خرق حقوق الدفاع"\n— "اكتب طلب إجراء خبرة هندسية لتقييم الأضرار"'
+                    : 'وجّه الذكاء الاصطناعي بأي تعليمات خاصة (نبرة، تركيز، استثناءات...).'
+                }
+                rows={docType === 'free_instruction' ? 6 : 3}
+                data-testid="input-user-instruction"
+              />
+            </div>
+
+            {/* Opponent memo — only for response_memo */}
+            {docType === 'response_memo' && (
+              <div>
+                <Label>
+                  مذكرة الخصم (اختياري — أو ارفعها في الخزانة الرقمية للملف)
+                </Label>
+                <Textarea
+                  value={opponentMemo}
+                  onChange={(e) => setOpponentMemo(e.target.value)}
+                  placeholder="الصق هنا نص مذكرة الخصم. الذكاء الاصطناعي سيرد عليها نقطة بنقطة دون فتح نقاش جديد."
+                  rows={6}
+                  data-testid="input-opponent-memo"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  ⚠️ المذكرة الجوابية ستلتزم حصراً بنطاق ما أثاره الخصم.
+                </p>
+              </div>
+            )}
+
             <div>
               <Label>الطلبات (اختياري) — ما الذي يطلبه الموكّل؟</Label>
               <Textarea
@@ -563,23 +743,8 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label>نوع المستند</Label>
-              <Select value={docType} onValueChange={(v) => setDocType(v as any)}>
-                <SelectTrigger data-testid="select-doc-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {DOC_TYPES.map((d) => (
-                    <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <Separator />
-
             <div className="space-y-3 text-sm">
+              <SummaryRow label="نوع الوثيقة" value={DOC_TYPE_LABEL_AR[docType]} />
               <SummaryRow label="الموكّل" value={`${client.full_name} — ${client.phone}`} />
               <SummaryRow label="العنوان" value={client.address} />
               <SummaryRow label="موضوع الدعوى" value={caseInfo.subject} />

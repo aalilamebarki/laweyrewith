@@ -87,6 +87,7 @@ export default function Documents() {
             : []);
 
       const data: PrefillData = {
+        caseId: c.id,
         client: client
           ? {
               full_name: (client as any).full_name || '',

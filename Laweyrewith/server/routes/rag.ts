@@ -572,6 +572,373 @@ function chunkText(
   return chunks;
 }
 
+/* ──────────────────────────────────────────────────────────────────
+ *  POST /api/rag/case-aware-doc
+ *  Generate a legal document USING the full context of a specific case:
+ *    • case + client + opponents
+ *    • all vault documents (with OCR text)
+ *    • all previously generated memos for the case
+ *    • case procedures (محاضر / إجراءات)
+ *
+ *  doc_type drives the system-prompt scope-rules so the AI stays
+ *  strictly within the appropriate boundaries (response memo only
+ *  responds to the opponent; civil-claim memo analyses the محضر; etc.).
+ *
+ *  Body: { case_id, doc_type, user_instruction?, client?, parties?, court?,
+ *          opponent_memo?, save_to_case? }
+ *  Returns: { document, contextSummary, saved_id?, generated_documents? }
+ * ────────────────────────────────────────────────────────────────── */
+
+const CASE_AWARE_DOC_TYPES = [
+  'opening_article',
+  'response_memo',
+  'civil_claim_memo',
+  'criminal_defense_memo',
+  'free_instruction',
+] as const;
+type CaseAwareDocType = typeof CASE_AWARE_DOC_TYPES[number];
+
+const CASE_AWARE_LABELS: Record<CaseAwareDocType, string> = {
+  opening_article: 'مقال افتتاحي',
+  response_memo: 'مذكرة جوابية',
+  civil_claim_memo: 'مذكرة المطالب المدنية',
+  criminal_defense_memo: 'مذكرة دفاع عن متهم',
+  free_instruction: 'وثيقة قانونية',
+};
+
+function scopeRulesFor(docType: CaseAwareDocType, userInstruction?: string): string {
+  const base = `أنت محامٍ مغربي متمرس تكتب بالعربية الفصحى القانونية الرصينة.
+سترى أدناه: 1) معطيات الملف، 2) نصوص الوثائق الممسوحة، 3) المذكرات السابقة في نفس الملف،
+4) تعليمات صارمة بحسب نوع الوثيقة المطلوبة. التزم بها حرفياً.`;
+
+  const rules: Record<CaseAwareDocType, string> = {
+    opening_article: `
+## نوع الوثيقة: مقال افتتاحي
+- استخرج الوقائع من معطيات الملف ومن الوثائق الممسوحة فقط — لا تخترع وقائع.
+- صغ الطلبات المنسجمة مع موضوع الدعوى.
+- استشهد بالفصول القانونية المغربية ذات الصلة (ق ل ع، ق م م، ق م، ق ج، ق م ج...) مع رقم الفصل.`,
+
+    response_memo: `
+## نوع الوثيقة: مذكرة جوابية على مذكرة الخصم
+- ⚠️ القاعدة الأهم: تَقيّد حصراً بنطاق ما أثاره الخصم في مذكرته. لا تفتح نقاشاً جديداً.
+- اقرأ مذكرة الخصم (إن وُجدت في الوثائق المرفقة أو في حقل "مذكرة الخصم") وحدّد كل دفع/سبب أثاره.
+- ردّ على كل دفع من دفوعه نقطة بنقطة بالترتيب نفسه.
+- استعمل وسائل الإثبات الموجودة في وثائق الملف لدحض ادعاءاته.
+- لا تكرر ما قُلتَ في مذكراتك السابقة (الموجودة في "المذكرات السابقة")، بل اِبنِ عليها وأَحِل إليها.`,
+
+    civil_claim_memo: `
+## نوع الوثيقة: مذكرة المطالب المدنية
+- اقرأ المحضر بعناية (الموجود في الوثائق الممسوحة — ابحث عن كلمات مثل "محضر"، "ضابطة قضائية"، "بحث").
+- ناقش وسائل الإثبات الواردة فيه (تصريحات، معاينات، شهادات، تقارير...).
+- حلّل الضرر القائم والحاصل (مادي، جسدي، معنوي) مع تكييفه قانونياً.
+- ناقش المتابعة وكيف أن أركان الجريمة ثابتة في حق المتهم.
+- أَسِّس طلب التعويض على الفصول 77، 78، 88 وما يليها من ق ل ع، ومتى أمكن على الفصول الجنائية المعنية.
+- اطلب تعويضات محددة منسجمة مع الضرر الموثّق.`,
+
+    criminal_defense_memo: `
+## نوع الوثيقة: مذكرة دفاع عن متهم
+- اقرأ المحضر بدقة (في الوثائق الممسوحة).
+- ابحث عن وسائل إثبات نافية للجريمة: تناقضات في الشهادات، انعدام دليل مادي، عدم اكتمال الأركان، شبهات إجرائية.
+- اِطعن في صحة المسطرة عند وجود خرق (تفتيش بدون إذن، اعتراف منزوع تحت الإكراه، تجاوز آجال الاحتجاز...).
+- استند إلى مبدأ الشك يفسّر لصالح المتهم، وقرينة البراءة (الفصل 1 من ق م ج).
+- اطلب البراءة أو، احتياطياً، التخفيف بالظروف المخففة (الفصول 146-148 من ق ج).`,
+
+    free_instruction: `
+## نوع الوثيقة: حسب تعليمات المحامي أدناه
+${userInstruction ? `\nتعليمات المحامي:\n"""${userInstruction}"""\n` : ''}
+- نفّذ تعليمات المحامي بدقة باستخدام معطيات الملف والوثائق المرفقة.
+- إن طلب نوعاً محدداً (إنذار، شكاية، طعن، طلب رد، طلب إذن...) فاكتبه بالشكل المغربي المعتمد.
+- لا تخترع وقائع — استخرجها من السياق المتاح.`,
+  };
+
+  return `${base}\n${rules[docType]}\n\n## قواعد الإخراج العامة:
+- النص العربي فقط (لا فرنسية إلا للأسماء الأجنبية الضرورية).
+- لا تذكر اسم المحامي ولا ترويسته (تُضاف تلقائياً).
+- لا تكرر بيانات الأطراف في النص (موجودة في الترويسة).
+- استعمل صيغة الغائب للموكّل ("الموكّل"، "العارض"، "الطالب").
+
+## صيغة الإجابة المطلوبة (JSON صارم بدون أي شرح خارجه):
+{
+  "facts": "نص الوقائع المُصاغ قانونياً، مرقّم (أولاً، ثانياً، ثالثاً...)",
+  "legal_basis": "الأساس القانوني مع أرقام الفصول والقوانين، مرقّم",
+  "prayer": "الطلبات تبدأ بـ 'حيث إن...' وتنتهي بـ 'لهذه الأسباب يلتمس الموكّل من سيادتكم التفضل بـ:' ثم قائمة مرقّمة"
+}`;
+}
+
+function truncate(s: string, max: number): string {
+  if (!s) return '';
+  if (s.length <= max) return s;
+  return s.slice(0, max) + `\n... [اقتُصر النص؛ الطول الأصلي ${s.length} حرف]`;
+}
+
+router.post(
+  "/case-aware-doc",
+  requireRagAccess,
+  async (req: Request, res: Response) => {
+    try {
+      const userId = req.user!.userId;
+      const officeId = req.user!.officeId || null;
+      const {
+        case_id,
+        doc_type,
+        user_instruction,
+        opponent_memo,
+        court: courtOverride,
+        save_to_case,
+      } = req.body || {};
+
+      if (!case_id) return res.status(400).json({ error: "case_id required" });
+      if (!doc_type || !CASE_AWARE_DOC_TYPES.includes(doc_type as CaseAwareDocType)) {
+        return res.status(400).json({
+          error: `doc_type required, one of: ${CASE_AWARE_DOC_TYPES.join(", ")}`,
+        });
+      }
+      const docType = doc_type as CaseAwareDocType;
+
+      // 1. Load case
+      const caseRow: any = await dbSelectOne(
+        `SELECT * FROM cases WHERE id = $1 AND assigned_to = $2`,
+        [case_id, userId]
+      );
+      if (!caseRow) return res.status(404).json({ error: "الملف غير موجود أو ليس لديك صلاحية الوصول إليه" });
+
+      // 2. Load related data in parallel
+      const [client, opponents, vaultDocs, prevMemos, procedures] = await Promise.all([
+        caseRow.client_id
+          ? dbSelectOne(`SELECT * FROM clients WHERE id = $1`, [caseRow.client_id])
+          : Promise.resolve(null),
+        dbSelect(
+          `SELECT * FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`,
+          [case_id]
+        ),
+        dbSelect(
+          `SELECT id, title, category, file_name, ocr_text, created_at
+           FROM vault_documents WHERE case_id = $1 ORDER BY created_at DESC LIMIT 30`,
+          [case_id]
+        ),
+        dbSelect(
+          `SELECT id, title, doc_type, content, created_at
+           FROM generated_documents WHERE case_id = $1 AND user_id = $2
+           ORDER BY created_at DESC LIMIT 10`,
+          [case_id, userId]
+        ),
+        dbSelect(
+          `SELECT action_type, action_date, decision, source
+           FROM case_procedures WHERE case_id = $1 ORDER BY action_date DESC NULLS LAST LIMIT 20`,
+          [case_id]
+        ),
+      ]);
+
+      // 3. Build context bundle (size-budgeted)
+      const PER_DOC_BUDGET = 3500;   // chars per vault doc
+      const PER_MEMO_BUDGET = 2500;  // chars per previous memo
+      const TOTAL_BUDGET = 60000;    // total context characters
+
+      const headerLines: string[] = [];
+      headerLines.push(`# معطيات الملف`);
+      headerLines.push(`- العنوان: ${caseRow.title || '—'}`);
+      headerLines.push(`- رقم الملف: ${caseRow.case_number || caseRow.mahakim_national_number || '—'}`);
+      headerLines.push(`- النوع: ${caseRow.case_type || caseRow.mahakim_case_type || '—'}`);
+      headerLines.push(`- المحكمة: ${caseRow.court || courtOverride?.name || '—'}`);
+      if (caseRow.description) headerLines.push(`- الوصف: ${caseRow.description}`);
+
+      if (client) {
+        headerLines.push(`\n## الموكّل`);
+        headerLines.push(`- الاسم: ${(client as any).full_name || '—'}`);
+        if ((client as any).address) headerLines.push(`- العنوان: ${(client as any).address}`);
+        if ((client as any).cin) headerLines.push(`- البطاقة: ${(client as any).cin}`);
+      }
+
+      if (Array.isArray(opponents) && opponents.length > 0) {
+        headerLines.push(`\n## الأطراف الأخرى`);
+        opponents.forEach((o: any, i: number) => {
+          headerLines.push(`${i + 1}. ${o.name}${o.party_type ? ` (${o.party_type})` : ''}${o.address ? ' — ' + o.address : ''}`);
+        });
+      }
+
+      if (Array.isArray(procedures) && procedures.length > 0) {
+        headerLines.push(`\n## الإجراءات السابقة`);
+        procedures.slice(0, 15).forEach((p: any) => {
+          const d = p.action_date ? String(p.action_date).slice(0, 10) : '';
+          headerLines.push(`- ${d ? d + ': ' : ''}${p.action_type}${p.decision ? ' — ' + p.decision : ''}`);
+        });
+      }
+
+      let usedChars = headerLines.join('\n').length;
+      const remaining = () => Math.max(0, TOTAL_BUDGET - usedChars);
+
+      // Reserve budget for the opponent memo block FIRST so it cannot be starved
+      let opponentMemoBlock = '';
+      const hasOpponentMemoText =
+        typeof opponent_memo === 'string' && opponent_memo.trim().length > 20;
+      if (hasOpponentMemoText) {
+        const reservedForOpponent = Math.min(8000, remaining());
+        opponentMemoBlock = `\n# ⚠️ مذكرة الخصم (نطاق الرد محصور فيها)\n${truncate(opponent_memo!, reservedForOpponent)}\n`;
+        usedChars += opponentMemoBlock.length;
+      }
+
+      const docsSections: string[] = [];
+      let vaultDocsUsed = 0;
+      // Heuristic: detect whether any vault doc looks like the opponent's memo
+      const looksLikeOpponentMemo = (v: any): boolean => {
+        const haystack = `${v.title || ''} ${v.file_name || ''} ${v.category || ''}`.toLowerCase();
+        return /مذكرة|خصم|جواب|دفع|تعقيب|memo|opp/i.test(haystack);
+      };
+      let opponentMemoFoundInVault = false;
+
+      if (Array.isArray(vaultDocs) && vaultDocs.length > 0) {
+        const headerBlock = `\n# الوثائق الممسوحة في الملف (${vaultDocs.length})`;
+        if (remaining() >= headerBlock.length) {
+          docsSections.push(headerBlock);
+          usedChars += headerBlock.length;
+        }
+        for (const v of vaultDocs as any[]) {
+          if (!v.ocr_text || v.ocr_text.trim().length < 20) continue;
+          const cap = Math.min(PER_DOC_BUDGET, remaining());
+          if (cap < 200) break;
+          const block = `\n## وثيقة: ${v.title || v.file_name}${v.category ? ` [${v.category}]` : ''}\n${truncate(v.ocr_text, cap)}\n`;
+          if (block.length > remaining()) break;
+          docsSections.push(block);
+          usedChars += block.length;
+          vaultDocsUsed += 1;
+          if (looksLikeOpponentMemo(v)) opponentMemoFoundInVault = true;
+        }
+      }
+
+      const memosSections: string[] = [];
+      let prevMemosUsed = 0;
+      if (Array.isArray(prevMemos) && prevMemos.length > 0) {
+        const headerBlock = `\n# المذكرات السابقة في نفس الملف (${prevMemos.length})`;
+        if (remaining() >= headerBlock.length) {
+          memosSections.push(headerBlock);
+          usedChars += headerBlock.length;
+        }
+        for (const m of prevMemos as any[]) {
+          if (!m.content || m.content.trim().length < 20) continue;
+          const cap = Math.min(PER_MEMO_BUDGET, remaining());
+          if (cap < 200) break;
+          const block = `\n## ${m.doc_type || 'مذكرة'}: ${m.title || ''}\n${truncate(m.content, cap)}\n`;
+          if (block.length > remaining()) break;
+          memosSections.push(block);
+          usedChars += block.length;
+          prevMemosUsed += 1;
+        }
+      }
+
+      // ── Server-side scope guard for response_memo ─────────────
+      if (docType === 'response_memo' && !hasOpponentMemoText && !opponentMemoFoundInVault) {
+        return res.status(400).json({
+          error:
+            'لا يمكن توليد مذكرة جوابية بدون نص مذكرة الخصم. الصق مذكرة الخصم في الحقل المخصص أو ارفعها إلى الخزانة الرقمية للملف ثم أعد المحاولة.',
+          code: 'RESPONSE_MEMO_REQUIRES_OPPONENT_MEMO',
+        });
+      }
+
+      const fullContext = [
+        ...headerLines,
+        ...docsSections,
+        ...memosSections,
+        opponentMemoBlock,
+      ].join('\n');
+
+      // 4. Build user message + system prompt
+      const systemPrompt = scopeRulesFor(docType, user_instruction);
+      const userMessage = `${fullContext}\n\n## المطلوب الآن
+نوع الوثيقة: ${CASE_AWARE_LABELS[docType]}
+${user_instruction ? `\nتعليمة المحامي:\n${user_instruction}\n` : ''}
+أعد الإجابة بصيغة JSON الموصوفة أعلاه فقط.`;
+
+      // 5. Optionally fetch related rulings via semantic search (best-effort)
+      let rulingsContext = '';
+      try {
+        const seedQuery = [
+          caseRow.title,
+          caseRow.case_type || caseRow.mahakim_case_type,
+          user_instruction || '',
+          CASE_AWARE_LABELS[docType],
+        ].filter(Boolean).join(' ');
+        const emb = await generateEmbedding(seedQuery);
+        const results = await semanticSearchDB(emb, { limit: 3, threshold: 0.4 });
+        if (results.length > 0) {
+          rulingsContext = `قرارات محكمة النقض ذات الصلة:\n` + results.map((r: any, i: number) =>
+            `[قرار ${i + 1}] ${r.summary || r.content?.slice(0, 400) || ''}`).join('\n\n');
+        }
+      } catch (err) {
+        console.warn('[rag/case-aware] rulings search failed:', err);
+      }
+
+      // 6. Call AI
+      const aiResponse = await generateAIResponse(systemPrompt, userMessage, rulingsContext);
+
+      const contextSummary = {
+        vault_docs_count: Array.isArray(vaultDocs) ? vaultDocs.length : 0,
+        vault_docs_used: vaultDocsUsed,
+        prev_memos_count: Array.isArray(prevMemos) ? prevMemos.length : 0,
+        prev_memos_used: prevMemosUsed,
+        procedures_count: Array.isArray(procedures) ? procedures.length : 0,
+        opponents_count: Array.isArray(opponents) ? opponents.length : 0,
+        rulings_attached: rulingsContext ? true : false,
+        context_chars: usedChars,
+        budget_chars: TOTAL_BUDGET,
+        opponent_memo_source: hasOpponentMemoText
+          ? 'pasted'
+          : opponentMemoFoundInVault
+          ? 'vault'
+          : 'none',
+      };
+
+      // 7. Optionally save to generated_documents
+      let saved_id: string | null = null;
+      if (save_to_case) {
+        try {
+          const saved: any = await dbInsert("generated_documents", {
+            user_id: userId,
+            office_id: officeId,
+            case_id,
+            client_id: caseRow.client_id || null,
+            client_name: client ? (client as any).full_name : null,
+            case_number: caseRow.case_number || null,
+            court: caseRow.court || null,
+            opposing_party: caseRow.opposing_party || null,
+            title: `${CASE_AWARE_LABELS[docType]} — ${caseRow.title || ''}`.slice(0, 250),
+            doc_type: docType,
+            content: aiResponse,
+            status: 'draft',
+            opponent_memo: opponent_memo || null,
+            metadata: {
+              generated_by: 'wizard',
+              doc_type_label_ar: CASE_AWARE_LABELS[docType],
+              context_summary: contextSummary,
+            },
+          });
+          saved_id = saved?.id || null;
+        } catch (err: any) {
+          console.error('[rag/case-aware] save failed:', err.message);
+        }
+      }
+
+      res.json({
+        document: aiResponse,
+        contextSummary,
+        saved_id,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[rag/case-aware] error:", msg);
+      if (msg.includes("not configured") || msg.includes("API_KEY") || /API key/i.test(msg)) {
+        return res.status(503).json({
+          error: "خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى التحقق من إعدادات مفتاح API.",
+          code: "AI_UNAVAILABLE",
+        });
+      }
+      res.status(500).json({
+        error: "تعذّر توليد الوثيقة. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.",
+        code: "CASE_AWARE_DOC_FAILED",
+      });
+    }
+  }
+);
+
 // POST /api/rag/functions/:name — stub for edge-function compatibility
 router.post("/functions/:name", async (req: Request, res: Response) => {
   const { name } = req.params;

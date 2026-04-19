@@ -70,13 +70,33 @@ export interface WizardLetterheadInfo {
   letterhead_structure?: LetterheadStructure | null;
 }
 
+export type DocType =
+  | 'opening_article'
+  | 'response_memo'
+  | 'civil_claim_memo'
+  | 'criminal_defense_memo'
+  | 'free_instruction'
+  | 'complaint'
+  | 'formal_notice';
+
 export interface BuildDocInput {
-  doc_type: 'opening_article' | 'response_memo' | 'complaint' | 'formal_notice';
+  doc_type: DocType;
   client: WizardClient;
   parties: WizardParty[];
   case: WizardCase;
   court: WizardCourt;
   letterhead: WizardLetterheadInfo;
+  /** When set, the wizard will use the case-aware endpoint that reads
+   *  vault docs / previous memos / procedures from the DB. */
+  case_id?: string;
+  /** Free-form instruction from the lawyer (for free_instruction mode,
+   *  or appended for any other mode as extra guidance). */
+  user_instruction?: string;
+  /** Opponent's memo text (pasted) — used to scope response_memo. */
+  opponent_memo?: string;
+  /** When true, the backend stores the generated draft in
+   *  generated_documents linked to case_id. */
+  save_to_case?: boolean;
 }
 
 export interface AiDraftedSections {
@@ -87,12 +107,24 @@ export interface AiDraftedSections {
 
 // ── Doc-type labels (Arabic) ────────────────────────────────────────
 
-export const DOC_TYPE_LABEL_AR: Record<BuildDocInput['doc_type'], string> = {
+export const DOC_TYPE_LABEL_AR: Record<DocType, string> = {
   opening_article: 'مقال افتتاحي',
   response_memo: 'مذكرة جوابية',
+  civil_claim_memo: 'مذكرة المطالب المدنية',
+  criminal_defense_memo: 'مذكرة دفاع عن متهم',
+  free_instruction: 'وثيقة قانونية (تعليمة حرة)',
   complaint: 'شكاية',
   formal_notice: 'إنذار',
 };
+
+/** Doc types that use the case-aware backend endpoint when a case_id is set. */
+export const CASE_AWARE_DOC_TYPES: DocType[] = [
+  'opening_article',
+  'response_memo',
+  'civil_claim_memo',
+  'criminal_defense_memo',
+  'free_instruction',
+];
 
 // ── AI prompt builder ───────────────────────────────────────────────
 
@@ -254,6 +286,70 @@ export async function fetchAiDraft(input: BuildDocInput): Promise<AiDraftedSecti
     facts: raw.trim(),
     legal_basis: '',
     prayer: '',
+  };
+}
+
+// ── Case-aware draft fetcher ───────────────────────────────────────
+
+export interface CaseAwareContextSummary {
+  vault_docs_count: number;
+  vault_docs_used: number;
+  prev_memos_count: number;
+  prev_memos_used: number;
+  procedures_count: number;
+  opponents_count: number;
+  rulings_attached: boolean;
+  context_chars: number;
+}
+
+interface CaseAwareResponse {
+  document?: string;
+  contextSummary?: CaseAwareContextSummary;
+  saved_id?: string | null;
+}
+
+export interface CaseAwareDraftResult extends AiDraftedSections {
+  contextSummary?: CaseAwareContextSummary;
+  saved_id?: string | null;
+  rawContent: string;
+}
+
+/**
+ * Call the case-aware endpoint that loads vault OCR + previous memos +
+ * procedures from the DB and uses doc-type-specific scope rules.
+ * Returns parsed JSON sections plus the context summary the backend used.
+ */
+export async function fetchCaseAwareDraft(input: BuildDocInput): Promise<CaseAwareDraftResult> {
+  if (!input.case_id) {
+    throw new Error('case_id مطلوب لاستعمال الذكاء الواعي بالملف');
+  }
+
+  const resp = await apiPost<CaseAwareResponse>('/api/rag/case-aware-doc', {
+    case_id: input.case_id,
+    doc_type: input.doc_type,
+    user_instruction: input.user_instruction || '',
+    opponent_memo: input.opponent_memo || '',
+    court: { name: input.court.name, level: input.court.level },
+    save_to_case: input.save_to_case ?? true,
+  });
+
+  const raw = resp?.document || '';
+  if (!raw) throw new Error('لم يتم استلام رد من الذكاء الاصطناعي');
+
+  const parsed = extractJsonSections(raw);
+  const sections: AiDraftedSections = parsed
+    ? {
+        facts: (parsed.facts || '').trim(),
+        legal_basis: (parsed.legal_basis || '').trim(),
+        prayer: (parsed.prayer || '').trim(),
+      }
+    : { facts: raw.trim(), legal_basis: '', prayer: '' };
+
+  return {
+    ...sections,
+    contextSummary: resp?.contextSummary,
+    saved_id: resp?.saved_id ?? null,
+    rawContent: raw,
   };
 }
 
