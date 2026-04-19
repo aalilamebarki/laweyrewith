@@ -614,6 +614,10 @@ export interface VaultDocument {
   file_type: string;
   file_size: number | null;
   ocr_text: string | null;
+  ocr_confidence: number | null;
+  ocr_engine: string | null;
+  ocr_lang: string | null;
+  scanner_source: string | null;
   security_id: string;
   created_at: string | null;
 }

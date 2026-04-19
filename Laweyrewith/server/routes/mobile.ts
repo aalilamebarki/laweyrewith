@@ -22,9 +22,41 @@ import {
 /** نوع الاستجابة من Google Vision API */
 interface GoogleVisionResponse {
   responses: Array<{
-    fullTextAnnotation?: { text: string };
+    fullTextAnnotation?: {
+      text: string;
+      pages?: Array<{
+        confidence?: number;
+        blocks?: Array<{
+          confidence?: number;
+          paragraphs?: Array<{
+            confidence?: number;
+            words?: Array<{ confidence?: number }>;
+          }>;
+        }>;
+      }>;
+    };
     error?: { message: string; code: number };
   }>;
+}
+
+export interface OcrResult {
+  text: string;
+  confidence: number;        // 0..1
+  engine: "google_vision" | "tesseract" | "none";
+  lang?: string;
+}
+
+/** Average per-page confidence from a Google Vision fullTextAnnotation */
+function visionAverageConfidence(annotation: any): number {
+  if (!annotation?.pages?.length) return 0;
+  let sum = 0;
+  let n = 0;
+  for (const p of annotation.pages) {
+    if (typeof p.confidence === "number") {
+      sum += p.confidence; n++;
+    }
+  }
+  return n ? sum / n : 0;
 }
 
 /** نوع بيانات محكمة من Mahakim API */
@@ -64,10 +96,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.resolve(__dirname, "../../uploads/mobile-scans");
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-/** OCR via Google Vision (with Tesseract fallback) on a preprocessed buffer */
-async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
+/** OCR via Google Vision (with Tesseract fallback) — returns text + confidence + engine */
+export async function ocrBufferDetailed(imageBuffer: Buffer): Promise<OcrResult> {
   const apiKey = process.env.GOOGLE_VISION_API_KEY;
   let text = "";
+  let confidence = 0;
+  let engine: OcrResult["engine"] = "none";
 
   if (apiKey) {
     try {
@@ -89,7 +123,13 @@ async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
         }
       );
       const visionData = (await visionRes.json()) as GoogleVisionResponse;
-      text = visionData?.responses?.[0]?.fullTextAnnotation?.text ?? "";
+      const ann = visionData?.responses?.[0]?.fullTextAnnotation;
+      text = ann?.text ?? "";
+      if (text && text.trim().length >= 5) {
+        confidence = visionAverageConfidence(ann);
+        if (!confidence) confidence = 0.9; // Vision returned text but no per-page conf
+        engine = "google_vision";
+      }
     } catch (visionErr: any) {
       console.warn("[ocrBuffer] Google Vision failed:", visionErr.message);
     }
@@ -103,12 +143,26 @@ async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
       const { data } = await worker.recognize(imageBuffer);
       await worker.terminate();
       text = (data?.text || "").trim();
+      // Tesseract reports 0..100; normalise (guard NaN/undefined)
+      const rawConf = typeof data?.confidence === "number" && !isNaN(data.confidence)
+        ? data.confidence / 100
+        : 0;
+      if (text.length >= 5) {
+        confidence = Math.max(0, Math.min(1, rawConf));
+        engine = "tesseract";
+      }
     } catch (tErr: any) {
       console.warn("[ocrBuffer] Tesseract fallback failed:", tErr.message);
     }
   }
 
-  return text;
+  return { text: text || "", confidence, engine, lang: "ar+fr" };
+}
+
+/** Backwards-compatible string-only helper */
+async function ocrBuffer(imageBuffer: Buffer): Promise<string> {
+  const r = await ocrBufferDetailed(imageBuffer);
+  return r.text;
 }
 
 const storage = multer.diskStorage({
@@ -527,19 +581,21 @@ router.post("/ocr", requireAuth, upload.single("image"), async (req: Request, re
     const rawBuffer = fs.readFileSync(req.file.path);
     try { fs.unlinkSync(req.file.path); } catch {}
 
-    let ocrInput: Buffer;
-    try {
-      ocrInput = await preprocessForOcr(rawBuffer);
-    } catch {
-      ocrInput = rawBuffer;
+    // Skip preprocessing when source is the system scanner (already binarised)
+    const fromSystemScanner = (req.body?.source || "") === "system_scanner";
+    let ocrInput: Buffer = rawBuffer;
+    if (!fromSystemScanner) {
+      try { ocrInput = await preprocessForOcr(rawBuffer); } catch { ocrInput = rawBuffer; }
     }
 
-    const text = await ocrBuffer(ocrInput);
+    const result = await ocrBufferDetailed(ocrInput);
 
     res.json({
-      text,
-      confidence: text.length > 5 ? 0.92 : 0,
-      chars: text.length,
+      text: result.text,
+      confidence: result.confidence,
+      engine: result.engine,
+      lang: result.lang,
+      chars: result.text.length,
     });
   } catch (err: any) {
     console.error("[mobile/ocr]", err.message);
@@ -807,6 +863,8 @@ router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: R
 
     const apiKey = process.env.GOOGLE_VISION_API_KEY;
     const texts: string[] = [];
+    const confidences: number[] = [];
+    const engines: string[] = [];
 
     if (apiKey && files.length > 0) {
       // Use Google Vision batch request for efficiency
@@ -843,23 +901,29 @@ router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: R
         const responses = visionData?.responses ?? [];
 
         for (let i = 0; i < files.length; i++) {
-          const t = responses[i]?.fullTextAnnotation?.text || "";
+          const ann = responses[i]?.fullTextAnnotation;
+          const t = ann?.text || "";
           // Tesseract fallback per-page only if Vision returned nothing
           if (!t || t.trim().length < 5) {
-            const fallback = await ocrBuffer(buffers[i]);
-            texts.push(fallback);
+            const fallback = await ocrBufferDetailed(buffers[i]);
+            texts.push(fallback.text);
+            confidences.push(fallback.confidence);
+            engines.push(fallback.engine);
           } else {
             texts.push(t);
+            const c = visionAverageConfidence(ann);
+            confidences.push(c || 0.9);
+            engines.push("google_vision");
           }
         }
       } catch (batchErr: any) {
         console.warn("[ocr-batch] batch failed, falling back per-image:", batchErr.message);
-        // Per-image fallback
         for (const file of files) {
           const rawBuf = fs.readFileSync(file.path);
           let ocrInput: Buffer;
           try { ocrInput = await preprocessForOcr(rawBuf); } catch { ocrInput = rawBuf; }
-          texts.push(await ocrBuffer(ocrInput));
+          const r = await ocrBufferDetailed(ocrInput);
+          texts.push(r.text); confidences.push(r.confidence); engines.push(r.engine);
         }
       }
     } else {
@@ -868,7 +932,8 @@ router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: R
         const rawBuf = fs.readFileSync(file.path);
         let ocrInput: Buffer;
         try { ocrInput = await preprocessForOcr(rawBuf); } catch { ocrInput = rawBuf; }
-        texts.push(await ocrBuffer(ocrInput));
+        const r = await ocrBufferDetailed(ocrInput);
+        texts.push(r.text); confidences.push(r.confidence); engines.push(r.engine);
       }
     }
 
@@ -882,11 +947,22 @@ router.post("/ocr-batch", requireAuth, upload.array("images", 20), async (req: R
       .filter(Boolean)
       .join("\n\n");
 
+    const validConfs = confidences.filter(c => c > 0);
+    const avgConfidence = validConfs.length
+      ? validConfs.reduce((a, b) => a + b, 0) / validConfs.length
+      : 0;
+    const dominantEngine = engines.find(e => e === "google_vision")
+      ? "google_vision"
+      : (engines.find(e => e === "tesseract") ? "tesseract" : "none");
+
     res.json({
       texts,
       combinedText,
       pages: texts.length,
-      confidence: texts.some((t) => t.length > 5) ? 0.92 : 0,
+      confidence: avgConfidence,
+      confidences,
+      engine: dominantEngine,
+      engines,
     });
   } catch (err: any) {
     console.error("[mobile/ocr-batch]", err.message);

@@ -49,6 +49,8 @@ export default function ReviewScreen() {
     : `مسح ضوئي — ${new Date().toLocaleDateString("ar-MA")}`;
   const [docTitle, setDocTitle] = useState(_smartTitle);
   const [ocrText, setOcrText] = useState("");
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [ocrEngine, setOcrEngine] = useState<string | null>(null);
   const [step, setStep] = useState<UploadStep>("idle");
   const [uploadDest, setUploadDest] = useState<UploadDest>("vault");
   const [vaultCategory, setVaultCategory] = useState("عام");
@@ -113,10 +115,10 @@ export default function ReviewScreen() {
     }
   }, [buildPdf, pages]);
 
-  const runOcr = useCallback(async (imageUris: string[]): Promise<string> => {
+  const runOcr = useCallback(async (imageUris: string[]): Promise<{ text: string; confidence: number | null; engine: string | null }> => {
     try {
       const [token, serverUrl] = await Promise.all([getToken(), getServerUrl()]);
-      if (!serverUrl) return "";
+      if (!serverUrl) return { text: "", confidence: null, engine: null };
 
       // Try batch endpoint first (all pages in one request)
       const batchFormData = new FormData();
@@ -131,19 +133,34 @@ export default function ReviewScreen() {
       });
 
       if (batchRes.ok) {
-        const batchData = await batchRes.json() as { combinedText?: string; texts?: string[] };
-        return (batchData.combinedText || batchData.texts?.join("\n\n") || "").trim();
+        const batchData = await batchRes.json() as {
+          combinedText?: string; texts?: string[];
+          confidence?: number; engine?: string;
+        };
+        return {
+          text: (batchData.combinedText || batchData.texts?.join("\n\n") || "").trim(),
+          confidence: typeof batchData.confidence === "number" ? batchData.confidence : null,
+          engine: batchData.engine || null,
+        };
       }
 
       // Per-page fallback
       const parts: string[] = [];
+      let confSum = 0, confCount = 0;
+      let engine: string | null = null;
       for (let i = 0; i < imageUris.length; i++) {
-        const data = await multipartPost("/api/mobile/ocr", {}, "image", imageUris[i], "image/jpeg", "scan.jpg") as { text?: string };
+        const data = await multipartPost("/api/mobile/ocr", {}, "image", imageUris[i], "image/jpeg", "scan.jpg") as { text?: string; confidence?: number; engine?: string };
         if (data?.text) parts.push(`--- الصفحة ${i + 1} ---\n${data.text}`);
+        if (typeof data?.confidence === "number" && data.confidence > 0) { confSum += data.confidence; confCount++; }
+        if (data?.engine && !engine) engine = data.engine;
       }
-      return parts.join("\n\n");
+      return {
+        text: parts.join("\n\n"),
+        confidence: confCount ? confSum / confCount : null,
+        engine,
+      };
     } catch {
-      return "";
+      return { text: "", confidence: null, engine: null };
     }
   }, [multipartPost]);
 
@@ -157,24 +174,39 @@ export default function ReviewScreen() {
 
       setStep("ocr");
       let text = ocrText;
+      let conf = ocrConfidence;
+      let eng = ocrEngine;
       if (!text && pages.length > 0) {
-        text = await runOcr(pages);
-        if (text) setOcrText(text);
+        const r = await runOcr(pages);
+        text = r.text;
+        conf = r.confidence;
+        eng = r.engine;
+        if (text) {
+          setOcrText(text);
+          setOcrConfidence(conf);
+          setOcrEngine(eng);
+        }
       }
 
       setStep("upload");
       const docId = documentId.current;
 
       if (uploadDest === "vault") {
+        const fields: Record<string, string> = {
+          title: docTitle,
+          category: vaultCategory,
+          ocr_text: text || "",
+          client_security_id: docId,
+          office_name: officeName,
+          ocr_lang: "ar+fr",
+          scanner_source: "mobile_pipeline",
+        };
+        if (conf !== null && conf !== undefined) fields.ocr_confidence = String(conf);
+        if (eng) fields.ocr_engine = eng;
+
         const result = await multipartPost(
           `/api/cases/${params.case_id}/vault`,
-          {
-            title: docTitle,
-            category: vaultCategory,
-            ocr_text: text || "",
-            client_security_id: docId,
-            office_name: officeName,
-          },
+          fields,
           "file", pdfUri, "application/pdf", "scan.pdf",
         ) as { data?: { security_id?: string } };
         setSecurityId(result?.data?.security_id || docId);
@@ -203,7 +235,7 @@ export default function ReviewScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("فشل الرفع", err.message || "تحقق من الاتصال وأعد المحاولة");
     }
-  }, [pages, docTitle, ocrText, params.case_id, buildPdf, runOcr, uploadDest, vaultCategory, officeName, multipartPost]);
+  }, [pages, docTitle, ocrText, ocrConfidence, ocrEngine, params.case_id, buildPdf, runOcr, uploadDest, vaultCategory, officeName, multipartPost]);
 
   const displaySecId = securityId || documentId.current;
 

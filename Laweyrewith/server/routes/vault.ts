@@ -7,6 +7,8 @@ import crypto from "crypto";
 import { requireAuth } from "../middleware/auth.js";
 import { dbQuery, dbSelectOne } from "../lib/neonDb.js";
 import { sendPushToAllUsers } from "../lib/pushService.js";
+import { ocrBufferDetailed } from "./mobile.js";
+import { preprocessForOcr } from "../lib/imageProcessing.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VAULT_ROOT = path.resolve(__dirname, "../../uploads/vault");
@@ -61,7 +63,13 @@ router.post(
     }
 
     const { caseId } = req.params;
-    const { title, category, ocr_text, client_security_id, office_name } = req.body;
+    const {
+      title, category, ocr_text, client_security_id, office_name,
+      ocr_confidence, ocr_engine, ocr_lang, scanner_source,
+    } = req.body;
+    const confNum = ocr_confidence !== undefined && ocr_confidence !== ""
+      ? Math.max(0, Math.min(1, Number(ocr_confidence)))
+      : null;
     const userId = req.user!.userId;
     const officeId = req.user!.officeId;
 
@@ -78,8 +86,9 @@ router.post(
     try {
       const { rows } = await dbQuery(
         `INSERT INTO vault_documents
-           (case_id, office_id, uploaded_by, title, category, file_name, file_path, file_type, file_size, ocr_text, security_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           (case_id, office_id, uploaded_by, title, category, file_name, file_path, file_type, file_size,
+            ocr_text, security_id, ocr_confidence, ocr_engine, ocr_lang, scanner_source)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
          RETURNING *`,
         [
           caseId,
@@ -93,6 +102,10 @@ router.post(
           file.size,
           ocr_text?.trim() || null,
           securityId,
+          confNum,
+          (ocr_engine || null),
+          (ocr_lang || null),
+          (scanner_source || null),
         ]
       );
 
@@ -201,6 +214,68 @@ router.delete(
     } catch (err: any) {
       console.error("[vault] delete error:", err.message);
       res.status(500).json({ error: "خطأ في حذف الوثيقة" });
+    }
+  }
+);
+
+// ─── Re-run OCR on an existing vault document ─────────────────────────────────
+router.post(
+  "/vault/:id/reocr",
+  requireAuth,
+  requireVaultAccess,
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const officeId = req.user!.officeId;
+
+    try {
+      const doc = await dbSelectOne<any>(
+        `SELECT * FROM vault_documents WHERE id=$1 AND ($2::uuid IS NULL OR office_id=$2)`,
+        [id, officeId]
+      );
+      if (!doc) return res.status(404).json({ error: "الوثيقة غير موجودة" });
+
+      const filePath = path.resolve(VAULT_ROOT, path.basename(doc.file_path));
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: "الملف غير موجود على القرص" });
+      }
+
+      // Only images can be re-OCR'd directly here.
+      // PDFs would need page rasterisation — out of scope for now.
+      if (!String(doc.file_type || "").startsWith("image/")) {
+        return res.status(400).json({
+          error: "إعادة استخراج النص مدعومة فقط للصور حالياً (وليس PDF)",
+        });
+      }
+
+      const raw = fs.readFileSync(filePath);
+      let ocrInput: Buffer = raw;
+      try { ocrInput = await preprocessForOcr(raw); } catch {}
+
+      const result = await ocrBufferDetailed(ocrInput);
+
+      await dbQuery(
+        `UPDATE vault_documents
+           SET ocr_text=$1, ocr_confidence=$2, ocr_engine=$3, ocr_lang=$4
+         WHERE id=$5`,
+        [
+          result.text || null,
+          result.confidence || null,
+          result.engine || null,
+          result.lang || null,
+          id,
+        ]
+      );
+
+      res.json({
+        success: true,
+        text: result.text,
+        confidence: result.confidence,
+        engine: result.engine,
+        chars: result.text.length,
+      });
+    } catch (err: any) {
+      console.error("[vault] reocr error:", err.message);
+      res.status(500).json({ error: "خطأ في إعادة استخراج النص" });
     }
   }
 );

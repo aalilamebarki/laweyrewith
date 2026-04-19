@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import {
   Upload, FileText, Image, Eye, Trash2, Shield, Loader2,
-  QrCode, Lock, FolderOpen,
+  QrCode, Lock, FolderOpen, RefreshCw, AlertCircle, CheckCircle2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -78,9 +78,12 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(lang === 'ar' ? 'عام' : 'Général');
   const [ocrText, setOcrText] = useState('');
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
+  const [ocrEngine, setOcrEngine] = useState<string | null>(null);
   const [ocrRunning, setOcrRunning] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [reocrId, setReocrId] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -105,14 +108,27 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const runOCR = async (selectedFile: File) => {
     if (!selectedFile.type.startsWith('image/')) return;
     setOcrRunning(true);
+    setOcrConfidence(null);
+    setOcrEngine(null);
     try {
-      const { createWorker } = await import('tesseract.js');
-      const worker = await createWorker(['ara', 'fra', 'eng']);
-      const { data: { text } } = await worker.recognize(selectedFile);
-      await worker.terminate();
-      setOcrText(text.trim());
-      if (text.trim()) {
-        toast.success(lang === 'ar' ? 'تم استخراج النص من الصورة بنجاح' : 'Texte extrait de l\'image avec succès');
+      const fd = new FormData();
+      fd.append('image', selectedFile);
+      const res = await authFetch('/api/mobile/ocr', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error('ocr failed');
+      const data = await res.json() as { text?: string; confidence?: number; engine?: string };
+      const text = (data.text || '').trim();
+      setOcrText(text);
+      setOcrConfidence(typeof data.confidence === 'number' ? data.confidence : null);
+      setOcrEngine(data.engine || null);
+      if (text) {
+        const pct = Math.round((data.confidence ?? 0) * 100);
+        toast.success(
+          lang === 'ar'
+            ? `تم استخراج النص (دقة ~${pct}%)`
+            : `Texte extrait (précision ~${pct}%)`
+        );
+      } else {
+        toast.warning(lang === 'ar' ? 'لم يتم العثور على نص في الصورة' : 'Aucun texte détecté dans l\'image');
       }
     } catch {
       toast.error(lang === 'ar' ? 'تعذر استخراج النص من الصورة' : 'Impossible d\'extraire le texte de l\'image');
@@ -157,6 +173,10 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       formData.append('title', title.trim());
       formData.append('category', category);
       formData.append('ocr_text', ocrText);
+      if (ocrConfidence !== null) formData.append('ocr_confidence', String(ocrConfidence));
+      if (ocrEngine) formData.append('ocr_engine', ocrEngine);
+      formData.append('ocr_lang', 'ar+fr');
+      formData.append('scanner_source', 'web_upload');
 
       const res = await authFetch(`/api/cases/${caseId}/vault`, {
         method: 'POST',
@@ -184,7 +204,43 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     setTitle('');
     setCategory(lang === 'ar' ? 'عام' : 'Général');
     setOcrText('');
+    setOcrConfidence(null);
+    setOcrEngine(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleReOcr = async (doc: VaultDocument) => {
+    if (reocrId) return;
+    setReocrId(doc.id);
+    try {
+      const res = await authFetch(`/api/vault/${doc.id}/reocr`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || (lang === 'ar' ? 'فشل إعادة الاستخراج' : 'Échec de la ré-extraction'));
+      const pct = Math.round(((data.confidence as number) ?? 0) * 100);
+      toast.success(lang === 'ar' ? `تم إعادة الاستخراج (دقة ~${pct}%)` : `Ré-extraction terminée (précision ~${pct}%)`);
+      fetchDocuments();
+    } catch (err: any) {
+      toast.error(err.message || (lang === 'ar' ? 'خطأ' : 'Erreur'));
+    } finally {
+      setReocrId(null);
+    }
+  };
+
+  const confidenceBadge = (doc: VaultDocument) => {
+    if (doc.ocr_confidence === null || doc.ocr_confidence === undefined) return null;
+    const pct = Math.round(Number(doc.ocr_confidence) * 100);
+    const color = pct >= 85
+      ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
+      : pct >= 60
+      ? 'bg-amber-500/10 text-amber-700 border-amber-500/20'
+      : 'bg-red-500/10 text-red-700 border-red-500/20';
+    const Icon = pct >= 85 ? CheckCircle2 : AlertCircle;
+    return (
+      <Badge variant="outline" className={`text-[10px] py-0 px-1.5 shrink-0 gap-0.5 ${color}`} title={doc.ocr_engine || ''}>
+        <Icon className="h-2.5 w-2.5" />
+        {pct}%
+      </Badge>
+    );
   };
 
   const handlePreview = async (doc: VaultDocument) => {
@@ -282,6 +338,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                         {t('قابل للبحث', 'Recherchable')}
                       </Badge>
                     )}
+                    {confidenceBadge(doc)}
                   </div>
                   <div className="flex items-center gap-3 mt-0.5">
                     <span className="text-[11px] text-muted-foreground font-mono">{doc.security_id}</span>
@@ -295,6 +352,20 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  {isImage(doc) && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      title={t('إعادة استخراج النص', 'Ré-extraire le texte')}
+                      onClick={() => handleReOcr(doc)}
+                      disabled={reocrId === doc.id}
+                    >
+                      {reocrId === doc.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <RefreshCw className="h-3.5 w-3.5" />}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
