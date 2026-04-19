@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -84,6 +85,8 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reocrId, setReocrId] = useState<string | null>(null);
+  const [editedOcr, setEditedOcr] = useState('');
+  const [savingOcr, setSavingOcr] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -113,7 +116,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
     try {
       const fd = new FormData();
       fd.append('image', selectedFile);
-      const res = await authFetch('/api/mobile/ocr', { method: 'POST', body: fd });
+      const res = await authFetch('/api/ocr/recognize', { method: 'POST', body: fd });
       if (!res.ok) throw new Error('ocr failed');
       const data = await res.json() as { text?: string; confidence?: number; engine?: string };
       const text = (data.text || '').trim();
@@ -225,6 +228,30 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       setReocrId(null);
     }
   };
+
+  const handleSaveOcr = async () => {
+    if (!detailDoc) return;
+    setSavingOcr(true);
+    try {
+      const res = await authFetch(`/api/vault/${detailDoc.id}/ocr`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ocr_text: editedOcr }),
+      });
+      if (!res.ok) throw new Error('save failed');
+      toast.success(t('تم حفظ النص', 'Texte enregistré'));
+      fetchDocuments();
+      setDetailDoc({ ...detailDoc, ocr_text: editedOcr, ocr_engine: 'manual', ocr_confidence: 1 });
+    } catch {
+      toast.error(t('تعذّر حفظ النص', 'Impossible d\'enregistrer le texte'));
+    } finally {
+      setSavingOcr(false);
+    }
+  };
+
+  useEffect(() => {
+    setEditedOcr(detailDoc?.ocr_text || '');
+  }, [detailDoc]);
 
   const confidenceBadge = (doc: VaultDocument) => {
     if (doc.ocr_confidence === null || doc.ocr_confidence === undefined) return null;
@@ -352,7 +379,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
-                  {isImage(doc) && (
+                  {(isImage(doc) || doc.file_type === 'application/pdf') && (
                     <Button
                       variant="ghost"
                       size="icon"
@@ -479,15 +506,57 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               </Select>
             </div>
 
+            {ocrText && ocrConfidence !== null && ocrConfidence < 0.6 && (
+              <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3 flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-red-700 mb-1">
+                    {t('جودة OCR منخفضة — أعد المسح', 'Qualité OCR faible — refaites le scan')}
+                  </p>
+                  <p className="text-[11px] text-red-600/80 mb-2">
+                    {t(
+                      `الدقة المقدّرة ${Math.round((ocrConfidence ?? 0) * 100)}٪. ننصح بإعادة التقاط الصورة بإضاءة أفضل أو تحرير النص يدوياً قبل الحفظ.`,
+                      `Précision estimée ${Math.round((ocrConfidence ?? 0) * 100)}%. Réessayez avec un meilleur éclairage ou modifiez le texte manuellement avant d'enregistrer.`,
+                    )}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button" variant="outline" size="sm"
+                      className="h-7 text-[11px] border-red-500/40 text-red-700 hover:bg-red-500/10"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {t('إعادة المسح', 'Refaire le scan')}
+                    </Button>
+                    <Button
+                      type="button" variant="outline" size="sm"
+                      className="h-7 text-[11px]"
+                      onClick={() => {
+                        const ta = document.getElementById('vault-ocr-textarea');
+                        ta?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        (ta as HTMLTextAreaElement | null)?.focus();
+                      }}
+                    >
+                      {t('تحرير النص يدوياً', 'Modifier le texte')}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {ocrText && (
               <div className="rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs font-medium text-foreground mb-1.5 flex items-center gap-1.5">
                   <Eye className="h-3.5 w-3.5" />
-                  {t('النص المستخرج (يُستخدم للبحث)', 'Texte extrait (utilisé pour la recherche)')}
+                  {t('النص المستخرج (قابل للتعديل قبل الحفظ)', 'Texte extrait (modifiable avant l\'enregistrement)')}
                 </p>
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-4 font-mono whitespace-pre-wrap">
-                  {ocrText}
-                </p>
+                <Textarea
+                  id="vault-ocr-textarea"
+                  value={ocrText}
+                  onChange={(e) => setOcrText(e.target.value)}
+                  rows={6}
+                  className="text-xs font-mono leading-relaxed bg-background"
+                  dir="auto"
+                />
               </div>
             )}
 
@@ -579,15 +648,55 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                   </div>
                 </div>
 
-                {detailDoc.ocr_text && (
-                  <div className="rounded-lg border border-border p-3 bg-muted/30">
-                    <p className="text-xs font-medium mb-1.5 flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5" />
-                      {t('النص المستخرج', 'Texte extrait')}
-                    </p>
-                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-6 whitespace-pre-wrap font-mono">
-                      {detailDoc.ocr_text}
-                    </p>
+                {(detailDoc.ocr_text || editedOcr) && (
+                  <div className="rounded-lg border border-border p-3 bg-muted/30 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium flex items-center gap-1">
+                        <Eye className="h-3.5 w-3.5" />
+                        {t('النص المستخرج (قابل للتعديل)', 'Texte extrait (modifiable)')}
+                      </p>
+                      {confidenceBadge(detailDoc)}
+                    </div>
+                    {detailDoc.ocr_confidence !== null && Number(detailDoc.ocr_confidence) < 0.6 && (
+                      <div className="flex items-start gap-2 rounded border border-red-500/30 bg-red-500/5 p-2">
+                        <AlertCircle className="h-3.5 w-3.5 text-red-600 shrink-0 mt-0.5" />
+                        <div className="flex-1 text-[11px] text-red-700">
+                          <p className="font-medium mb-1">{t('جودة OCR منخفضة — أعد المسح', 'Qualité OCR faible — refaites le scan')}</p>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button" variant="outline" size="sm"
+                              className="h-6 text-[10px] border-red-500/40 text-red-700 hover:bg-red-500/10"
+                              onClick={() => handleReOcr(detailDoc)}
+                              disabled={reocrId === detailDoc.id}
+                            >
+                              {reocrId === detailDoc.id
+                                ? <Loader2 className="h-3 w-3 animate-spin" />
+                                : <RefreshCw className="h-3 w-3" />}
+                              {t('إعادة الاستخراج', 'Ré-extraire')}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <Textarea
+                      value={editedOcr}
+                      onChange={(e) => setEditedOcr(e.target.value)}
+                      rows={6}
+                      className="text-xs font-mono leading-relaxed bg-background"
+                      dir="auto"
+                    />
+                    <div className="flex justify-end">
+                      <Button
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={handleSaveOcr}
+                        disabled={savingOcr || editedOcr === (detailDoc.ocr_text || '')}
+                      >
+                        {savingOcr
+                          ? <Loader2 className="h-3 w-3 animate-spin" />
+                          : t('حفظ النص', 'Enregistrer le texte')}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>

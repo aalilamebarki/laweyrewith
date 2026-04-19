@@ -9,6 +9,7 @@ import { dbQuery, dbSelectOne } from "../lib/neonDb.js";
 import { sendPushToAllUsers } from "../lib/pushService.js";
 import { ocrBufferDetailed } from "./mobile.js";
 import { preprocessForOcr } from "../lib/imageProcessing.js";
+import { rasterizePdfToPngBuffers } from "../lib/pdfRasterize.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VAULT_ROOT = path.resolve(__dirname, "../../uploads/vault");
@@ -239,43 +240,113 @@ router.post(
         return res.status(404).json({ error: "الملف غير موجود على القرص" });
       }
 
-      // Only images can be re-OCR'd directly here.
-      // PDFs would need page rasterisation — out of scope for now.
-      if (!String(doc.file_type || "").startsWith("image/")) {
+      const fileType = String(doc.file_type || "");
+      let combinedText = "";
+      let avgConfidence = 0;
+      let dominantEngine: string = "none";
+
+      if (fileType.startsWith("image/")) {
+        const raw = fs.readFileSync(filePath);
+        let buf: Buffer = raw;
+        try { buf = await preprocessForOcr(raw); } catch {}
+        const r = await ocrBufferDetailed(buf);
+        combinedText = r.text;
+        avgConfidence = r.confidence;
+        dominantEngine = r.engine;
+      } else if (fileType === "application/pdf") {
+        // Rasterise every page and OCR them in sequence
+        let pageBuffers: Buffer[] = [];
+        try {
+          pageBuffers = await rasterizePdfToPngBuffers(filePath, { dpi: 200, maxPages: 50 });
+        } catch (rasterErr: any) {
+          console.error("[vault/reocr] pdf rasterisation failed:", rasterErr.message);
+          return res.status(500).json({
+            error: "تعذّر تحويل صفحات PDF إلى صور لإعادة الاستخراج",
+          });
+        }
+        if (pageBuffers.length === 0) {
+          return res.status(400).json({ error: "لم يتم العثور على صفحات قابلة للقراءة في الـ PDF" });
+        }
+        const parts: string[] = [];
+        const confs: number[] = [];
+        const engines: string[] = [];
+        for (let i = 0; i < pageBuffers.length; i++) {
+          let buf = pageBuffers[i];
+          try { buf = await preprocessForOcr(buf); } catch {}
+          const r = await ocrBufferDetailed(buf);
+          if (r.text) parts.push(`--- الصفحة ${i + 1} ---\n${r.text}`);
+          if (r.confidence > 0) confs.push(r.confidence);
+          engines.push(r.engine);
+        }
+        combinedText = parts.join("\n\n");
+        avgConfidence = confs.length ? confs.reduce((a, b) => a + b, 0) / confs.length : 0;
+        dominantEngine = engines.includes("google_vision")
+          ? "google_vision"
+          : engines.includes("tesseract") ? "tesseract" : "none";
+      } else {
         return res.status(400).json({
-          error: "إعادة استخراج النص مدعومة فقط للصور حالياً (وليس PDF)",
+          error: "إعادة استخراج النص مدعومة للصور وملفات PDF فقط",
         });
       }
-
-      const raw = fs.readFileSync(filePath);
-      let ocrInput: Buffer = raw;
-      try { ocrInput = await preprocessForOcr(raw); } catch {}
-
-      const result = await ocrBufferDetailed(ocrInput);
 
       await dbQuery(
         `UPDATE vault_documents
            SET ocr_text=$1, ocr_confidence=$2, ocr_engine=$3, ocr_lang=$4
          WHERE id=$5`,
         [
-          result.text || null,
-          result.confidence || null,
-          result.engine || null,
-          result.lang || null,
+          combinedText || null,
+          avgConfidence || null,
+          dominantEngine || null,
+          "ar+fr",
           id,
         ]
       );
 
       res.json({
         success: true,
-        text: result.text,
-        confidence: result.confidence,
-        engine: result.engine,
-        chars: result.text.length,
+        text: combinedText,
+        confidence: avgConfidence,
+        engine: dominantEngine,
+        chars: combinedText.length,
       });
     } catch (err: any) {
       console.error("[vault] reocr error:", err.message);
       res.status(500).json({ error: "خطأ في إعادة استخراج النص" });
+    }
+  }
+);
+
+// ─── PATCH OCR text manually (allow user corrections) ─────────────────────────
+router.patch(
+  "/vault/:id/ocr",
+  requireAuth,
+  requireVaultAccess,
+  async (req: Request, res: Response) => {
+    const { id } = req.params;
+    const officeId = req.user!.officeId;
+    const { ocr_text } = req.body || {};
+
+    if (typeof ocr_text !== "string") {
+      return res.status(400).json({ error: "ocr_text مطلوب" });
+    }
+    try {
+      const doc = await dbSelectOne<any>(
+        `SELECT id FROM vault_documents WHERE id=$1 AND ($2::uuid IS NULL OR office_id=$2)`,
+        [id, officeId]
+      );
+      if (!doc) return res.status(404).json({ error: "الوثيقة غير موجودة" });
+
+      // User-edited text gets engine="manual" and confidence=1.0 (verified)
+      await dbQuery(
+        `UPDATE vault_documents
+           SET ocr_text=$1, ocr_engine='manual', ocr_confidence=1.000
+         WHERE id=$2`,
+        [ocr_text.trim() || null, id]
+      );
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error("[vault] patch ocr error:", err.message);
+      res.status(500).json({ error: "خطأ في حفظ النص" });
     }
   }
 );
