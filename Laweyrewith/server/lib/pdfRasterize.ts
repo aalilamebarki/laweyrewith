@@ -2,7 +2,6 @@ import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
-import crypto from "crypto";
 
 /**
  * Render every page of a PDF file to PNG buffers using poppler's `pdftoppm`.
@@ -59,5 +58,3 @@ export async function rasterizePdfToPngBuffers(
   }
 }
 
-/** Suppress unused crypto import warning if any */
-void crypto;
