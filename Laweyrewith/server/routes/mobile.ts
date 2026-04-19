@@ -210,6 +210,33 @@ router.get("/license-check", requireAuth, async (req: Request, res: Response) =>
   }
 });
 
+// ─── Case Type Codes (single source of truth, mirrors web) ──────────────────
+router.get("/case-type-codes", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { category, search } = req.query;
+    const where: string[] = [`is_active = TRUE`];
+    const params: any[] = [];
+    let idx = 1;
+    if (category) { where.push(`category = $${idx++}`); params.push(category); }
+    if (search) {
+      where.push(`(code ILIKE $${idx} OR label_ar ILIKE $${idx})`);
+      params.push(`%${search}%`);
+      idx++;
+    }
+    const r = await dbQuery(
+      `SELECT code, label_ar, label_fr, category, level
+         FROM case_type_codes
+         WHERE ${where.join(" AND ")}
+         ORDER BY code ASC`,
+      params,
+    );
+    res.json({ data: r.rows });
+  } catch (err: any) {
+    console.error("[mobile/case-type-codes]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 // ─── Cases ───────────────────────────────────────────────────────────────────
 router.get("/cases", requireAuth, async (req: Request, res: Response) => {
   try {

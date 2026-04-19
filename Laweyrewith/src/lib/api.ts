@@ -22,7 +22,10 @@ export async function apiFetch<T = any>(
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `API error ${res.status}`);
+    const err: any = new Error(body.error || `API error ${res.status}`);
+    err.status = res.status;
+    err.body = body;
+    throw err;
   }
   return res.json();
 }

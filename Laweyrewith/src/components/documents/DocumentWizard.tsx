@@ -388,57 +388,91 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label>الاسم الكامل *</Label>
-              <Input
-                value={client.full_name}
-                onChange={(e) => setClient({ ...client, full_name: e.target.value })}
-                placeholder="مثال: محمد بنعلي"
-                data-testid="input-client-name"
-              />
-            </div>
-            <div>
-              <Label>العنوان الكامل *</Label>
-              <Textarea
-                value={client.address}
-                onChange={(e) => setClient({ ...client, address: e.target.value })}
-                placeholder="رقم 12، شارع محمد الخامس، الرماني"
-                rows={2}
-                data-testid="input-client-address"
-              />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>رقم الهاتف *</Label>
-                <Input
-                  value={client.phone}
-                  onChange={(e) => setClient({ ...client, phone: e.target.value })}
-                  placeholder="06XXXXXXXX"
-                  dir="ltr"
-                  data-testid="input-client-phone"
-                />
+            {isCaseAware ? (
+              // ── Case-aware mode: read-only card sourced from the case file ──
+              <div className="rounded-lg border bg-muted/40 p-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    تم جلب بيانات الموكّل تلقائياً من الملف (مصدر حقيقة وحيد).
+                  </p>
+                  {prefill?.client && (client as any).id && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      onClick={() => {
+                        // Open the canonical client editor in a new tab so changes are preserved.
+                        const url = `/dashboard/clients?edit=${encodeURIComponent((client as any).id)}`;
+                        if (typeof window !== 'undefined') window.open(url, '_blank');
+                      }}
+                    >
+                      تعديل بيانات الموكّل
+                    </Button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div><span className="text-muted-foreground">الاسم: </span><strong>{client.full_name || '—'}</strong></div>
+                  <div dir="ltr"><span className="text-muted-foreground">الهاتف: </span><strong>{client.phone || '—'}</strong></div>
+                  <div className="md:col-span-2"><span className="text-muted-foreground">العنوان: </span><strong>{client.address || '—'}</strong></div>
+                  {client.cin && (<div dir="ltr"><span className="text-muted-foreground">البطاقة الوطنية: </span><strong>{client.cin}</strong></div>)}
+                  {client.email && (<div dir="ltr"><span className="text-muted-foreground">البريد: </span><strong>{client.email}</strong></div>)}
+                </div>
               </div>
-              <div>
-                <Label>البطاقة الوطنية (CIN)</Label>
-                <Input
-                  value={client.cin || ''}
-                  onChange={(e) => setClient({ ...client, cin: e.target.value })}
-                  placeholder="اختياري"
-                  dir="ltr"
-                  data-testid="input-client-cin"
-                />
-              </div>
-            </div>
-            <div>
-              <Label>البريد الإلكتروني (اختياري)</Label>
-              <Input
-                value={client.email || ''}
-                onChange={(e) => setClient({ ...client, email: e.target.value })}
-                placeholder="email@example.com"
-                dir="ltr"
-                type="email"
-              />
-            </div>
+            ) : (
+              <>
+                <div>
+                  <Label>الاسم الكامل *</Label>
+                  <Input
+                    value={client.full_name}
+                    onChange={(e) => setClient({ ...client, full_name: e.target.value })}
+                    placeholder="مثال: محمد بنعلي"
+                    data-testid="input-client-name"
+                  />
+                </div>
+                <div>
+                  <Label>العنوان الكامل *</Label>
+                  <Textarea
+                    value={client.address}
+                    onChange={(e) => setClient({ ...client, address: e.target.value })}
+                    placeholder="رقم 12، شارع محمد الخامس، الرماني"
+                    rows={2}
+                    data-testid="input-client-address"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label>رقم الهاتف *</Label>
+                    <Input
+                      value={client.phone}
+                      onChange={(e) => setClient({ ...client, phone: e.target.value })}
+                      placeholder="06XXXXXXXX"
+                      dir="ltr"
+                      data-testid="input-client-phone"
+                    />
+                  </div>
+                  <div>
+                    <Label>البطاقة الوطنية (CIN)</Label>
+                    <Input
+                      value={client.cin || ''}
+                      onChange={(e) => setClient({ ...client, cin: e.target.value })}
+                      placeholder="اختياري"
+                      dir="ltr"
+                      data-testid="input-client-cin"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label>البريد الإلكتروني (اختياري)</Label>
+                  <Input
+                    value={client.email || ''}
+                    onChange={(e) => setClient({ ...client, email: e.target.value })}
+                    placeholder="email@example.com"
+                    dir="ltr"
+                    type="email"
+                  />
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       )}
@@ -452,22 +486,24 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label>نوع الدعوى *</Label>
-              <Select
-                value={caseInfo.type}
-                onValueChange={(v) => setCaseInfo({ ...caseInfo, type: v })}
-              >
-                <SelectTrigger data-testid="select-case-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CASE_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {!isCaseAware && (
+              <div>
+                <Label>نوع الدعوى *</Label>
+                <Select
+                  value={caseInfo.type}
+                  onValueChange={(v) => setCaseInfo({ ...caseInfo, type: v })}
+                >
+                  <SelectTrigger data-testid="select-case-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CASE_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>عنوان موجز للموضوع *</Label>
               <Input
@@ -683,22 +719,24 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>درجة المحكمة</Label>
-                <Select
-                  value={court.level || 'ابتدائية'}
-                  onValueChange={(v) => setCourt({ ...court, level: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COURT_LEVELS.map((l) => (
-                      <SelectItem key={l} value={l}>{l}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              {!isCaseAware && (
+                <div>
+                  <Label>درجة المحكمة</Label>
+                  <Select
+                    value={court.level || 'ابتدائية'}
+                    onValueChange={(v) => setCourt({ ...court, level: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COURT_LEVELS.map((l) => (
+                        <SelectItem key={l} value={l}>{l}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div>
                 <Label>المدينة (تظهر في "حُرر بـ ...")</Label>
                 <Input
@@ -708,6 +746,11 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 />
               </div>
             </div>
+            {isCaseAware && court.level && (
+              <p className="text-xs text-muted-foreground">
+                درجة المحكمة محسومة من بيانات الملف: <strong>{court.level}</strong>
+              </p>
+            )}
             <Separator />
             <div>
               <Label>ترويسة المحامي *</Label>

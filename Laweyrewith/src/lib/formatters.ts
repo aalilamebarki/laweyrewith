@@ -103,6 +103,33 @@ export const formatPhoneMA = (phone: string): string => {
   return phone.trim();
 };
 
+/**
+ * Strict E.164 normalization for Moroccan phones, used for duplicate detection.
+ * Returns null when the value cannot be normalized to a valid +212 number.
+ */
+export const normalizeMoroccanPhone = (phone: string | null | undefined): string | null => {
+  if (!phone) return null;
+  const cleaned = phone.replace(/[\s\-.()]/g, '');
+  if (/^\+212\d{9}$/.test(cleaned)) return cleaned;
+  if (/^00212\d{9}$/.test(cleaned)) return '+' + cleaned.slice(2);
+  if (/^0[5-7]\d{8}$/.test(cleaned)) return '+212' + cleaned.slice(1);
+  if (/^212\d{9}$/.test(cleaned)) return '+' + cleaned;
+  return null;
+};
+
+/**
+ * Canonical form for a Moroccan CIN, used for duplicate detection.
+ * - Strips whitespace, dashes, dots and similar separators
+ * - Upper-cases the latin letter prefix
+ * Returns null when nothing meaningful is left.
+ */
+export const normalizeCIN = (cin: string | null | undefined): string | null => {
+  if (!cin) return null;
+  const cleaned = String(cin).replace(/[\s\-._/\\]/g, '').toUpperCase();
+  if (!cleaned) return null;
+  return cleaned;
+};
+
 // ─── Currency / Amount formatters ────────────────────────────────────────────
 // Two locales are used across the project:
 //   LOCALE ('ar-u-nu-latn') → UI components  (commas, dot decimal: 11,396.00)

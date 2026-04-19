@@ -386,6 +386,37 @@ export function isAppellateLevelCode(code: string): boolean {
 }
 
 /**
+ * Infer the court level (ابتدائية / استئناف / نقض) from a free-form court name.
+ * Used as a single source of truth across web + mobile + server.
+ * Returns null when the name does not match any known pattern.
+ */
+export function inferCourtLevel(
+  courtName: string | null | undefined,
+): 'ابتدائية' | 'استئناف' | 'نقض' | null {
+  if (!courtName) return null;
+  const name = courtName.trim();
+  if (!name) return null;
+
+  // محكمة النقض / Cour de cassation
+  if (/نقض|cassation/i.test(name)) return 'نقض';
+
+  // أي صياغة فيها "استئناف" أو "Appel"
+  if (/استئناف|appel|cour d'appel/i.test(name)) return 'استئناف';
+
+  // المحاكم الابتدائية + المتخصصة (أسرة، تجارية، إدارية، اجتماعية، زجرية، قرب)
+  if (/ابتدائي|أسرة|تجاري|إداري|اجتماعي|زجري|قرب|première instance/i.test(name)) {
+    return 'ابتدائية';
+  }
+
+  // كآخر محاولة: استعمل خريطة المحاكم لاكتشاف المحكمة بدقة.
+  const detected = detectCourtsFromName(name);
+  if (detected.appealIdx >= 0) {
+    return detected.primaryIdx >= 0 ? 'ابتدائية' : 'استئناف';
+  }
+  return null;
+}
+
+/**
  * إرجاع التسمية الرسمية للرمز من جدول محاكم.
  */
 export function getCodeSubCategory(code: string): string {

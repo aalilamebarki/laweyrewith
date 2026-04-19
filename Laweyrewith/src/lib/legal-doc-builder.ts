@@ -42,6 +42,7 @@ export interface WizardParty {
 }
 
 export interface WizardClient {
+  id?: string;          // present in case-aware mode → enables "edit" deep-link
   full_name: string;
   address: string;
   phone: string;

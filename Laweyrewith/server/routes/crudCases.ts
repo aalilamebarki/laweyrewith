@@ -1,6 +1,35 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
 import { enqueueCaseSync, isMahakimSyncHours, getNextBusinessMorning } from "../lib/mahakimScheduler.js";
+import { normalizeMoroccanPhone, normalizeCIN } from "../../src/lib/formatters.js";
+import { inferCourtLevel } from "../../src/lib/court-mapping.js";
+
+/** ابحث عن موكّل مكرر للمستخدم بنفس الهاتف (E.164) أو نفس البطاقة الوطنية. */
+async function findDuplicateClient(
+  userId: string,
+  phoneNorm: string | null,
+  cin: string | null,
+  excludeId?: string,
+) {
+  const conds: string[] = [`user_id = $1`];
+  const params: any[] = [userId];
+  let idx = 2;
+  const ors: string[] = [];
+  if (phoneNorm) { ors.push(`phone_normalized = $${idx++}`); params.push(phoneNorm); }
+  const cinNorm = normalizeCIN(cin);
+  if (cinNorm) {
+    // Compare on the normalized form so "AB 12345" == "ab-12345" == "AB12345".
+    ors.push(`UPPER(REGEXP_REPLACE(COALESCE(cin, ''), '[\\s\\-._/\\\\]', '', 'g')) = $${idx++}`);
+    params.push(cinNorm);
+  }
+  if (ors.length === 0) return null;
+  conds.push(`(${ors.join(" OR ")})`);
+  if (excludeId) { conds.push(`id <> $${idx++}`); params.push(excludeId); }
+  return await dbSelectOne(
+    `SELECT id, full_name, phone, cin, address FROM clients WHERE ${conds.join(" AND ")} LIMIT 1`,
+    params,
+  );
+}
 
 const router = Router();
 
@@ -220,6 +249,13 @@ router.post("/cases", async (req, res) => {
 
     const data = { ...req.body, assigned_to: userId };
     delete data.id;
+
+    // ── ملء تلقائي ذكي: استنتاج درجة المحكمة من اسمها إن لم تُحدَّد ──
+    if (!data.court_level && data.court) {
+      const inferred = inferCourtLevel(data.court);
+      if (inferred) data.court_level = inferred;
+    }
+
     const row = await dbInsert("cases", data);
 
     // ── جلب تلقائي عند تسجيل الملف (إذا كان رقم الملف موجوداً) ──
@@ -264,6 +300,13 @@ router.put("/cases/:id", async (req, res) => {
     const data = { ...req.body };
     delete data.id;
     delete data.assigned_to;
+
+    // Auto-fill court level from court name if missing/blank.
+    if (!data.court_level && data.court) {
+      const inferred = inferCourtLevel(data.court);
+      if (inferred) data.court_level = inferred;
+    }
+
     const rows = await dbUpdate("cases", { id: req.params.id, assigned_to: userId }, data);
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
@@ -324,6 +367,23 @@ router.get("/clients", async (req, res) => {
   }
 });
 
+// Live duplicate check (used by quick-add dialogs across web + mobile).
+// IMPORTANT: must be declared BEFORE "/clients/:id" so Express does not capture
+// "check-duplicate" as an :id parameter.
+router.get("/clients/check-duplicate", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const phoneNorm = normalizeMoroccanPhone(req.query.phone as string | undefined);
+    const cin = (req.query.cin as string | undefined) || null;
+    const excludeId = (req.query.exclude as string | undefined) || undefined;
+    const existing = await findDuplicateClient(userId, phoneNorm, cin, excludeId);
+    res.json({ duplicate: !!existing, existing_client: existing || null });
+  } catch (err: any) {
+    console.error("[crud/clients/check-duplicate]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.get("/clients/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
@@ -341,6 +401,18 @@ router.post("/clients", async (req, res) => {
     const userId = req.user!.userId;
     const data = { ...req.body, user_id: userId };
     delete data.id;
+
+    // Normalize phone to E.164 +212 and detect duplicates by phone OR CIN.
+    const phoneNorm = normalizeMoroccanPhone(data.phone);
+    if (phoneNorm) data.phone_normalized = phoneNorm;
+    const existing = await findDuplicateClient(userId, phoneNorm, data.cin || null);
+    if (existing) {
+      return res.status(409).json({
+        error: `موكّل بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود فعلاً: ${existing.full_name}`,
+        existing_client: existing,
+      });
+    }
+
     const row = await dbInsert("clients", data);
     res.json({ data: row });
   } catch (err: any) {
@@ -372,6 +444,28 @@ router.put("/clients/:id", async (req, res) => {
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
+
+    // Re-normalize phone & re-check duplicates against other clients of same user.
+    if ("phone" in data) {
+      const phoneNorm = normalizeMoroccanPhone(data.phone);
+      data.phone_normalized = phoneNorm; // may be null — that's fine
+      const existing = await findDuplicateClient(userId, phoneNorm, data.cin || null, req.params.id);
+      if (existing) {
+        return res.status(409).json({
+          error: `موكّل آخر بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود: ${existing.full_name}`,
+          existing_client: existing,
+        });
+      }
+    } else if (data.cin) {
+      const existing = await findDuplicateClient(userId, null, data.cin, req.params.id);
+      if (existing) {
+        return res.status(409).json({
+          error: `موكّل آخر بنفس البطاقة الوطنية موجود: ${existing.full_name}`,
+          existing_client: existing,
+        });
+      }
+    }
+
     const rows = await dbUpdate("clients", { id: req.params.id, user_id: userId }, data);
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });

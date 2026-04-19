@@ -11,6 +11,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { usePageTitle } from '@/context/PageTitleContext';
 import { useToast } from '@/hooks/use-toast';
 import { apiGet } from '@/lib/api';
+import { inferCourtLevel } from '@/lib/court-mapping';
 import DocumentWizard, { type PrefillData } from '@/components/documents/DocumentWizard';
 import type { Case, Client, CaseOpponent } from '@shared/schema';
 
@@ -90,6 +91,7 @@ export default function Documents() {
         caseId: c.id,
         client: client
           ? {
+              id: (client as any).id,
               full_name: (client as any).full_name || '',
               address: (client as any).address || '',
               phone: (client as any).phone || '',
@@ -106,7 +108,12 @@ export default function Documents() {
         },
         court: {
           name: c.court || c.mahakim_appellate_court || '',
-          level: c.court_level || 'ابتدائية',
+          // Prefer the stored level; if missing, infer it from the court name
+          // so legacy cases (with null court_level) don't silently default to "ابتدائية".
+          level:
+            c.court_level ||
+            inferCourtLevel(c.court || c.mahakim_appellate_court || '') ||
+            'ابتدائية',
           city: '',
         },
         parties: opponents.length > 0

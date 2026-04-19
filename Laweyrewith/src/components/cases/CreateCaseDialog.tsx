@@ -117,7 +117,9 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   const [clientPopoverOpen, setClientPopoverOpen] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
   const [addClientDialogOpen, setAddClientDialogOpen] = useState(false);
-  const [newClientName, setNewClientName] = useState('');
+  const [newClient, setNewClient] = useState({ full_name: '', phone: '', address: '', cin: '' });
+  const [duplicateHint, setDuplicateHint] = useState<{ id: string; full_name: string } | null>(null);
+  const [duplicateChecking, setDuplicateChecking] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -194,17 +196,32 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
   useEffect(() => {
     if (editingCase) return;
     if (parsedCodeForAutoType.length === 4) {
-      const suggested = getCaseTypeFromCode(parsedCodeForAutoType);
+      // Prefer the live API label (DB is the source of truth); fall back to local map.
+      const suggested = apiCodeLabel || getCaseTypeFromCode(parsedCodeForAutoType);
       if (suggested && !form.case_type) {
         setForm(prev => ({ ...prev, case_type: suggested }));
       }
     }
-  }, [parsedCodeForAutoType, editingCase]);
+  }, [parsedCodeForAutoType, editingCase, apiCodeLabel]);
 
   const parsedCode = useMemo(() => {
     const parts = form.case_number_raw.split('/');
     return parts[1]?.trim() || '';
   }, [form.case_number_raw]);
+
+  // Live lookup against the DB-backed catalog (single source of truth).
+  // Falls back silently to the local CASE_CODE_MAP if the API is unreachable.
+  const [apiCodeLabel, setApiCodeLabel] = useState<string>('');
+  useEffect(() => {
+    if (parsedCode.length !== 4) { setApiCodeLabel(''); return; }
+    let cancelled = false;
+    apiGet<{ data: { code: string; label_ar: string; level?: string | null } }>(
+      `/api/crud/case-type-codes/${encodeURIComponent(parsedCode)}`
+    )
+      .then(r => { if (!cancelled) setApiCodeLabel(r?.data?.label_ar || ''); })
+      .catch(() => { if (!cancelled) setApiCodeLabel(''); });
+    return () => { cancelled = true; };
+  }, [parsedCode]);
 
   const codeCategory = useMemo(() => {
     return parsedCode.length === 4 ? getCategoryFromCode(parsedCode) : null;
@@ -244,16 +261,60 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
   const selectedClientLabel = form.client_id ? clients.find(c => c.id === form.client_id)?.full_name : '';
 
+  // ── Live duplicate check (debounced) when typing phone/CIN in quick-add dialog
+  useEffect(() => {
+    if (!addClientDialogOpen) { setDuplicateHint(null); return; }
+    const phone = newClient.phone.trim();
+    const cin = newClient.cin.trim();
+    if (!phone && !cin) { setDuplicateHint(null); return; }
+    setDuplicateChecking(true);
+    const handle = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (phone) params.set('phone', phone);
+        if (cin) params.set('cin', cin);
+        const r = await apiGet<{ duplicate: boolean; existing_client: any }>(
+          `/api/crud/clients/check-duplicate?${params.toString()}`,
+        );
+        setDuplicateHint(r.duplicate && r.existing_client ? { id: r.existing_client.id, full_name: r.existing_client.full_name } : null);
+      } catch { setDuplicateHint(null); }
+      finally { setDuplicateChecking(false); }
+    }, 350);
+    return () => clearTimeout(handle);
+  }, [addClientDialogOpen, newClient.phone, newClient.cin]);
+
   const handleAddQuickClient = async () => {
-    if (!newClientName.trim()) { toast.error(t('اسم الموكل مطلوب', 'Le nom du client est requis')); return; }
+    // Only the name is required — phone / address / CIN are optional
+    // (so users can save a minimal record and enrich it later).
+    if (!newClient.full_name.trim()) { toast.error(t('اسم الموكل مطلوب', 'Le nom du client est requis')); return; }
     try {
-      const { data } = await apiPost<{ data: any }>('/api/crud/clients', { full_name: newClientName.trim() });
+      const { data } = await apiPost<{ data: any }>('/api/crud/clients', {
+        full_name: newClient.full_name.trim(),
+        phone: newClient.phone.trim() || null,
+        address: newClient.address.trim() || null,
+        cin: newClient.cin.trim() || null,
+      });
       setClients(prev => [...prev, data].sort((a, b) => a.full_name.localeCompare(b.full_name)));
       updateField('client_id', data.id);
-    } catch { toast.error(t('خطأ في إضافة الموكل', 'Erreur lors de l\'ajout du client')); return; }
-    setNewClientName('');
-    setAddClientDialogOpen(false);
-    toast.success(t('تم إضافة الموكل', 'Client ajouté'));
+      setNewClient({ full_name: '', phone: '', address: '', cin: '' });
+      setDuplicateHint(null);
+      setAddClientDialogOpen(false);
+      toast.success(t('تم إضافة الموكل', 'Client ajouté'));
+    } catch (err: any) {
+      const msg = err?.body?.error || err?.message || '';
+      const existing = err?.body?.existing_client;
+      if (existing) {
+        toast.error(t(`موكّل بنفس الهاتف/البطاقة موجود فعلاً: ${existing.full_name}`, `Client existant : ${existing.full_name}`));
+        // Auto-select the existing client to avoid creating a duplicate.
+        if (!clients.some(c => c.id === existing.id)) {
+          setClients(prev => [...prev, existing].sort((a, b) => a.full_name.localeCompare(b.full_name)));
+        }
+        updateField('client_id', existing.id);
+        setAddClientDialogOpen(false);
+        return;
+      }
+      toast.error(msg || t('خطأ في إضافة الموكل', 'Erreur lors de l\'ajout du client'));
+    }
   };
 
   const handleSave = async () => {
@@ -506,7 +567,9 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
             {/* Case Type */}
             {(() => {
-              const specificLabel = parsedCode.length === 4 ? CASE_CODE_MAP[parsedCode] : '';
+              const specificLabel = parsedCode.length === 4
+                ? (apiCodeLabel || CASE_CODE_MAP[parsedCode] || '')
+                : '';
               return (
                 <div>
                   <Label>{t('نوع الملف', 'Type de dossier')} *</Label>
@@ -725,20 +788,85 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         </DialogContent>
       </Dialog>
 
-      {/* Quick Add Client Dialog */}
+      {/* Quick Add Client Dialog — expanded with phone/address/CIN + live duplicate check */}
       <Dialog open={addClientDialogOpen} onOpenChange={setAddClientDialogOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{t('إضافة موكل جديد', 'Ajouter un nouveau client')}</DialogTitle>
-            <DialogDescription>{t('أدخل اسم الموكل لإضافته بسرعة', 'Saisissez le nom du client pour l\'ajouter rapidement')}</DialogDescription>
+            <DialogDescription>
+              {t('أدخل بيانات الموكل — سنمنع التكرار تلقائياً عبر الهاتف أو البطاقة الوطنية',
+                 'Saisissez les données du client — les doublons (téléphone / CIN) sont détectés automatiquement')}
+            </DialogDescription>
           </DialogHeader>
-          <div>
-            <Label>{t('الاسم الكامل', 'Nom complet')} *</Label>
-            <Input value={newClientName} onChange={e => setNewClientName(e.target.value)} placeholder={t('اسم الموكل', 'Nom du client')} autoFocus />
+          <div className="space-y-3">
+            <div>
+              <Label>{t('الاسم الكامل', 'Nom complet')} *</Label>
+              <Input
+                value={newClient.full_name}
+                onChange={e => setNewClient(p => ({ ...p, full_name: e.target.value }))}
+                placeholder={t('اسم الموكل', 'Nom du client')}
+                autoFocus
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('الهاتف', 'Téléphone')}</Label>
+                <Input
+                  value={newClient.phone}
+                  onChange={e => setNewClient(p => ({ ...p, phone: e.target.value }))}
+                  placeholder="06XXXXXXXX"
+                  dir="ltr"
+                />
+              </div>
+              <div>
+                <Label>{t('البطاقة الوطنية', 'CIN')}</Label>
+                <Input
+                  value={newClient.cin}
+                  onChange={e => setNewClient(p => ({ ...p, cin: e.target.value }))}
+                  placeholder={t('اختياري', 'Optionnel')}
+                  dir="ltr"
+                />
+              </div>
+            </div>
+            <div>
+              <Label>{t('العنوان', 'Adresse')}</Label>
+              <Textarea
+                value={newClient.address}
+                onChange={e => setNewClient(p => ({ ...p, address: e.target.value }))}
+                rows={2}
+                placeholder={t('العنوان الكامل', 'Adresse complète')}
+              />
+            </div>
+            {duplicateChecking && (
+              <p className="text-[11px] text-muted-foreground">{t('جارٍ التحقق من التكرار...', 'Vérification en cours...')}</p>
+            )}
+            {duplicateHint && (
+              <div className="flex items-start gap-2 p-2.5 rounded-md bg-amber-100 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700">
+                <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+                <div className="text-xs flex-1">
+                  <p className="font-medium text-amber-900 dark:text-amber-200">
+                    {t(`موكل موجود فعلاً: ${duplicateHint.full_name}`, `Client déjà existant : ${duplicateHint.full_name}`)}
+                  </p>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-amber-900 dark:text-amber-200 underline"
+                    onClick={() => {
+                      updateField('client_id', duplicateHint.id);
+                      setAddClientDialogOpen(false);
+                      setNewClient({ full_name: '', phone: '', address: '', cin: '' });
+                      setDuplicateHint(null);
+                    }}
+                  >
+                    {t('استخدم هذا الموكل بدل الإنشاء', 'Utiliser ce client au lieu d\'en créer un nouveau')}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setAddClientDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
-            <Button onClick={handleAddQuickClient}>{t('إضافة', 'Ajouter')}</Button>
+            <Button onClick={handleAddQuickClient} disabled={!!duplicateHint}>{t('إضافة', 'Ajouter')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

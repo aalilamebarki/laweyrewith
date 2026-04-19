@@ -35,6 +35,8 @@ import setupRouter from "./routes/setup.js";
 import licenseAdminRouter from "./routes/licenseAdmin.js";
 import mobileRouter from "./routes/mobile.js";
 import customTemplatesRouter from "./routes/customTemplates.js";
+import caseTypeCodesRouter from "./routes/caseTypeCodes.js";
+import { seedCaseTypeCodes } from "./lib/seedCaseTypeCodes.js";
 import vaultRouter from "./routes/vault.js";
 import ocrRouter from "./routes/ocr.js";
 import archiveRouter, { ensureArchiveSchema } from "./routes/archive.js";
@@ -185,6 +187,7 @@ app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStat
 // ── CRUD routes — frontend DB access via Neon ─────────────────────────────
 // crudMisc must come first — it handles its own auth per-route (some are public)
 app.use("/api/crud", crudMiscRouter);
+app.use("/api/crud", requireAuth, caseTypeCodesRouter);
 app.use("/api/crud", requireAuth, crudCasesRouter);
 app.use("/api/crud", requireAuth, crudFinancialRouter);
 app.use("/api/crud", requireAuth, crudDocumentsRouter);
@@ -302,6 +305,11 @@ const server = app.listen(PORT, async () => {
     runQueueNew();
     setInterval(runQueueNew, QUEUE_NEW_INTERVAL_MS);
   }, 30 * 1000); // après 30 secondes du démarrage
+
+  // ─── Seed canonical case-type codes (idempotent — runs once on startup) ─
+  seedCaseTypeCodes().catch((e: any) =>
+    console.warn("[seedCaseTypeCodes] failed:", e?.message)
+  );
 
   // ─── Resynchronisation des dossiers anciens (non mis à jour depuis 24h) — toutes les 15 min ──
   const RESYNC_STALE_INTERVAL_MS = 15 * 60 * 1000;
