@@ -30,6 +30,7 @@ import {
   DOC_TYPE_LABEL_AR,
 } from '@/lib/legal-doc-builder';
 import type { Letterhead } from '@shared/schema';
+import ClientQuickEditModal from './ClientQuickEditModal';
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -141,6 +142,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
   const [selectedLetterheadId, setSelectedLetterheadId] = useState<string>('');
   const [generating, setGenerating] = useState(false);
   const [lastContextSummary, setLastContextSummary] = useState<CaseAwareContextSummary | null>(null);
+  const [clientEditOpen, setClientEditOpen] = useState(false);
 
   // Load letterheads on mount
   useEffect(() => {
@@ -400,13 +402,10 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                       variant="outline"
                       size="sm"
                       type="button"
-                      onClick={() => {
-                        // Open the canonical client editor in a new tab so changes are preserved.
-                        const url = `/dashboard/clients?edit=${encodeURIComponent((client as any).id)}`;
-                        if (typeof window !== 'undefined') window.open(url, '_blank');
-                      }}
+                      onClick={() => setClientEditOpen(true)}
+                      data-testid="btn-quickedit-client"
                     >
-                      تعديل بيانات الموكّل
+                      تعديل
                     </Button>
                   )}
                 </div>
@@ -417,6 +416,18 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                   {client.cin && (<div dir="ltr"><span className="text-muted-foreground">البطاقة الوطنية: </span><strong>{client.cin}</strong></div>)}
                   {client.email && (<div dir="ltr"><span className="text-muted-foreground">البريد: </span><strong>{client.email}</strong></div>)}
                 </div>
+                {(client as any).id && (
+                  <ClientQuickEditModal
+                    open={clientEditOpen}
+                    clientId={(client as any).id}
+                    initial={client}
+                    onClose={() => setClientEditOpen(false)}
+                    onSaved={(updated) => {
+                      setClient((prev) => ({ ...prev, ...updated }));
+                      toast({ title: '✓ تم تحديث بيانات الموكّل' });
+                    }}
+                  />
+                )}
               </div>
             ) : (
               <>
