@@ -25,6 +25,8 @@ import translateNameRouter from "./routes/translateName.js";
 import invoicePdfRouter from "./routes/invoicePdf.js";
 import feeStatementPdfRouter from "./routes/feeStatementPdf.js";
 import feeStatementSaveRouter from "./routes/feeStatementSave.js";
+import liquidationPdfRouter from "./routes/liquidationPdf.js";
+import liquidationSaveRouter from "./routes/liquidationSave.js";
 import crudCasesRouter from "./routes/crudCases.js";
 import crudFinancialRouter from "./routes/crudFinancial.js";
 import crudDocumentsRouter from "./routes/crudDocuments.js";
@@ -180,9 +182,11 @@ app.use("/api/translate-name", translateNameRouter);
 // ── Public PDF viewer routes (UUID-based) — rate limited only ─────────────
 app.use("/api/invoice-pdf",        publicPdfLimiter, invoicePdfRouter);
 app.use("/api/fee-statement-pdf",  publicPdfLimiter, feeStatementPdfRouter);
+app.use("/api/liquidation-pdf",    publicPdfLimiter, liquidationPdfRouter);
 
 // ── Fee statement save — require auth + stricter rate limit ───────────────
 app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);
+app.use("/api/liquidation-save",   feeStatementSaveLimiter, requireAuth, liquidationSaveRouter);
 
 // ── CRUD routes — frontend DB access via Neon ─────────────────────────────
 // crudMisc must come first — it handles its own auth per-route (some are public)

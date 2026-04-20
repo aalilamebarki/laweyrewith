@@ -621,4 +621,61 @@ router.get("/verify-invoice/:uuid", async (req, res) => {
   }
 });
 
+// ───────────────────────── liquidation_statements ─────────────────────────────
+router.get("/liquidation-statements", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const rows = await dbSelect(
+      `SELECT ls.*,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
+        CASE WHEN ca.id IS NOT NULL THEN json_build_object('title', ca.title, 'case_number', ca.case_number, 'court', ca.court, 'case_type', ca.case_type) ELSE NULL END as cases,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object(
+          'lawyer_name', lh.lawyer_name, 'name_fr', lh.name_fr, 'title_ar', lh.title_ar, 'title_fr', lh.title_fr,
+          'bar_name_ar', lh.bar_name_ar, 'bar_name_fr', lh.bar_name_fr, 'address', lh.address, 'city', lh.city,
+          'phone', lh.phone, 'email', lh.email, 'header_data', lh.header_data, 'template_path', lh.template_path
+        ) ELSE NULL END as letterheads
+      FROM liquidation_statements ls
+      LEFT JOIN clients cl    ON cl.id = ls.client_id
+      LEFT JOIN cases ca      ON ca.id = ls.case_id
+      LEFT JOIN letterheads lh ON lh.id = ls.letterhead_id
+      WHERE ls.user_id = $1
+      ORDER BY ls.created_at DESC`,
+      [userId],
+    );
+    res.json({ data: rows });
+  } catch (err: any) {
+    console.error("[crud/liquidation-statements]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.put("/liquidation-statements/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const data = { ...req.body, pdf_path: req.body.pdf_path } as Record<string, unknown>;
+    delete data.user_id;
+    delete data.id;
+    delete data.signature_uuid;
+    delete data.statement_number;
+    const rows = await dbUpdate("liquidation_statements", { id: req.params.id, user_id: userId }, data);
+    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ data: rows[0] });
+  } catch (err: any) {
+    console.error("[crud/liquidation-statements PUT]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.delete("/liquidation-statements/:id", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+    const count = await dbDelete("liquidation_statements", { id: req.params.id, user_id: userId });
+    if (count === 0) return res.status(404).json({ error: "Not found" });
+    res.json({ deleted: true });
+  } catch (err: any) {
+    console.error("[crud/liquidation-statements DELETE]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 export default router;

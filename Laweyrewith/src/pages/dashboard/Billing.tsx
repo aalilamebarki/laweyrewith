@@ -20,12 +20,14 @@ import {
 } from '@/components/ui/dialog';
 import { useInvoices, useLetterheadOptions, type InvoiceRecord, type LetterheadOption } from '@/hooks/useInvoices';
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
+import { useLiquidationStatements, type LiquidationStatementRecord } from '@/hooks/useLiquidationStatements';
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
 import { formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
+import CreateLiquidationDialog from '@/components/liquidation/CreateLiquidationDialog';
 import { storageFrom } from '@/lib/storageClient';
 
 /* ── Error Boundary ──────────────────────────────── */
@@ -81,6 +83,7 @@ const BillingSkeleton = () => (
 const Billing = () => {
   const { invoices, loading: invLoading, refetch: refetchInv } = useInvoices();
   const { statements, loading: fsLoading, refetch: refetchFs } = useFeeStatements();
+  const { statements: liqStatements, loading: liqLoading, refetch: refetchLiq } = useLiquidationStatements();
   const letterheads = useLetterheadOptions();
   const { toast } = useToast();
   const { t } = useLanguage();
@@ -91,7 +94,7 @@ const Billing = () => {
   };
 
   const [searchParams, setSearchParams]   = useSearchParams();
-  const VALID_TABS = ['invoices', 'fee-statements', 'accounting'] as const;
+  const VALID_TABS = ['invoices', 'fee-statements', 'liquidation', 'accounting'] as const;
   const rawTab = searchParams.get('tab');
   const activeTab = rawTab && (VALID_TABS as readonly string[]).includes(rawTab) ? rawTab : 'invoices';
   const setActiveTab = (tab: string) => {
@@ -102,6 +105,9 @@ const Billing = () => {
   const [invDialogOpen, setInvDialogOpen] = useState(false);
   const [fsDialogOpen, setFsDialogOpen]   = useState(false);
   const [editStatement, setEditStatement] = useState<FeeStatementRecord | null>(null);
+  const [liqDialogOpen, setLiqDialogOpen] = useState(false);
+  const [editLiq, setEditLiq] = useState<LiquidationStatementRecord | null>(null);
+  const [downloadingLiq, setDownloadingLiq] = useState<string | null>(null);
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [downloadingFsPdf, setDownloadingFsPdf] = useState<string | null>(null);
@@ -288,6 +294,7 @@ const Billing = () => {
   const closeFsDialog = (open: boolean) => { setFsDialogOpen(open); if (!open) setEditStatement(null); };
 
   if (invLoading || fsLoading || accLoading) return <BillingSkeleton />;
+  void liqLoading;
 
   /* ── KPI aggregates (after loading guard) ── */
   const cashTotal     = filteredInvoices.filter(i => i.payment_method === 'cash').reduce((acc, i) => acc + Number(i.amount), 0);
@@ -321,6 +328,11 @@ const Billing = () => {
             <Plus className="h-4 w-4" /> {t('billing.newStatement')}
           </Button>
         )}
+        {activeTab === 'liquidation' && (
+          <Button onClick={() => { setEditLiq(null); setLiqDialogOpen(true); }} className="gap-2 bg-amber-600 hover:bg-amber-700 text-white shadow-sm">
+            <Plus className="h-4 w-4" /> بيان تصفية
+          </Button>
+        )}
       </div>
 
       {/* ── Tabs ── */}
@@ -335,6 +347,11 @@ const Billing = () => {
             <FileText className="h-4 w-4" />
             {t('billing.feeStatements')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{statements.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="liquidation" className="gap-1.5 flex-1 sm:flex-none">
+            <Scale className="h-4 w-4" />
+            بيان التصفية
+            <Badge variant="secondary" className="text-[10px] h-4 px-1">{liqStatements.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="accounting" className="gap-1.5 flex-1 sm:flex-none">
             <BookOpen className="h-4 w-4" />
@@ -685,7 +702,147 @@ const Billing = () => {
           )}
         </TabsContent>
 
-        {/* ══ TAB 3 — Registre comptable ══ */}
+        {/* ══ TAB 3 — Bayan Tasfiya / État de liquidation ══ */}
+        <TabsContent value="liquidation" className="space-y-4 mt-4">
+          {liqLoading ? (
+            <Card className="border-dashed">
+              <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
+                <Loader2 className="h-5 w-5 animate-spin" />
+              </CardContent>
+            </Card>
+          ) : liqStatements.length === 0 ? (
+            <Card className="border-dashed">
+              <CardContent className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+                <div className="h-16 w-16 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
+                  <Scale className="h-8 w-8 text-amber-600 opacity-60" />
+                </div>
+                <p className="font-medium text-sm">لا توجد بيانات تصفية</p>
+                <p className="text-xs mt-1">أنشئ أول بيان تصفية لتسوية الحساب مع الموكل</p>
+                <Button onClick={() => { setEditLiq(null); setLiqDialogOpen(true); }} size="sm" className="mt-4 gap-1.5 bg-amber-600 hover:bg-amber-700">
+                  <Plus className="h-3.5 w-3.5" /> بيان تصفية جديد
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {liqStatements.map(ls => (
+                <Card key={ls.id} className="border border-border hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md transition-all overflow-hidden">
+                  <CardContent className="p-0">
+                    <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-border/60 bg-muted/20">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <div className="h-8 w-8 rounded-md bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center flex-shrink-0">
+                            <Scale className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                          </div>
+                          <div>
+                            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">رقم البيان</p>
+                            <p className="text-sm font-bold font-mono" dir="ltr">{ls.statement_number}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-sm font-semibold">{ls.clients?.full_name || '—'}</span>
+                        </div>
+                        {ls.execution_file_number && (
+                          <Badge variant="outline" className="text-[10px] gap-1 font-mono" dir="ltr">
+                            {ls.execution_file_number}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <CalendarDays className="h-3.5 w-3.5" />
+                        {formatDateShort(ls.created_at)}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap">
+                      <div className="px-4 py-3 border-e border-border/60 text-center">
+                        <p className="text-[10px] text-muted-foreground">أتعاب الدفاع</p>
+                        <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.lawyer_fees))}</p>
+                      </div>
+                      <div className="px-4 py-3 border-e border-border/60 text-center">
+                        <p className="text-[10px] text-muted-foreground">المصاريف</p>
+                        <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.court_fees) + Number(ls.travel_fees))}</p>
+                      </div>
+                      <div className="px-4 py-3 border-e border-border/60 text-center">
+                        <p className="text-[10px] text-muted-foreground">المجموع</p>
+                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400" dir="ltr">{fmtMoney(Number(ls.total_amount))}</p>
+                      </div>
+                      <div className="px-4 py-3 border-e border-border/60 text-center">
+                        <p className="text-[10px] text-muted-foreground">الوديعة</p>
+                        <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.deposit_amount))}</p>
+                      </div>
+                      <div className={`px-4 py-3 text-center flex-1 ${Number(ls.balance_to_client) < 0 ? 'bg-red-50 dark:bg-red-950/30' : 'bg-emerald-50 dark:bg-emerald-950/30'}`}>
+                        <p className={`text-[10px] font-medium ${Number(ls.balance_to_client) < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>المتبقي للموكل</p>
+                        <p className={`text-base font-extrabold ${Number(ls.balance_to_client) < 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}`} dir="ltr">{fmtMoney(Number(ls.balance_to_client))}</p>
+                        <p className="text-[9px] text-muted-foreground">MAD</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 px-4 py-2 border-t border-border/60 bg-muted/10 flex-wrap">
+                      <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => { setEditLiq(ls); setLiqDialogOpen(true); }}>
+                        <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">تعديل</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
+                        onClick={() => window.open(`/api/liquidation-pdf/${ls.signature_uuid}`, '_blank')}
+                      >
+                        <Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">معاينة</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                        disabled={downloadingLiq === ls.id}
+                        onClick={async () => {
+                          setDownloadingLiq(ls.id);
+                          try {
+                            const lsForGen: LiquidationStatementRecord = ls.letterheads
+                              ? ls
+                              : { ...ls, letterheads: letterheads[0]
+                                  ? { lawyer_name: letterheads[0].lawyer_name, name_fr: letterheads[0].name_fr,
+                                      title_ar: letterheads[0].title_ar, title_fr: letterheads[0].title_fr,
+                                      bar_name_ar: letterheads[0].bar_name_ar, bar_name_fr: letterheads[0].bar_name_fr,
+                                      address: letterheads[0].address, city: letterheads[0].city,
+                                      phone: letterheads[0].phone, email: letterheads[0].email,
+                                      header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
+                                  : null };
+                            const { generateLiquidationHtml } = await import('@/lib/generate-liquidation-html');
+                            const html = await generateLiquidationHtml(lsForGen);
+                            const res = await fetch('/api/html-to-pdf', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}` },
+                              body: JSON.stringify({ html }),
+                            });
+                            if (!res.ok) throw new Error('PDF failed');
+                            const blob = await res.blob();
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `bayan-tasfiya-${ls.statement_number}.pdf`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          } catch (err: unknown) {
+                            toast({ title: t('billing.error'), description: err instanceof Error ? err.message : t('billing.downloadFailed'), variant: 'destructive' });
+                          } finally {
+                            setDownloadingLiq(null);
+                          }
+                        }}
+                      >
+                        {downloadingLiq === ls.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                        <span className="hidden sm:inline">PDF</span>
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ══ TAB 4 — Registre comptable ══ */}
         <TabsContent value="accounting" className="space-y-4 mt-4">
 
           {/* Controls */}
@@ -892,6 +1049,7 @@ const Billing = () => {
 
       <CreateInvoiceDialog open={invDialogOpen} onOpenChange={setInvDialogOpen} onCreated={refetchInv} />
       <CreateFeeStatementDialog open={fsDialogOpen} onOpenChange={closeFsDialog} onCreated={refetchFs} editData={editStatement} />
+      <CreateLiquidationDialog open={liqDialogOpen} onOpenChange={(o) => { setLiqDialogOpen(o); if (!o) setEditLiq(null); }} onSaved={refetchLiq} editStatement={editLiq} />
 
       {/* Letterhead Picker Dialog */}
       <Dialog open={lhPickerOpen} onOpenChange={setLhPickerOpen}>
