@@ -3,7 +3,13 @@ import { dbQuery, dbSelect, dbSelectOne } from "../lib/neonDb.js";
 
 const router = Router();
 
-const PRIVILEGED_ROLES = new Set(["admin", "owner", "superadmin"]);
+const PRIVILEGED_ROLES = new Set([
+  "admin",
+  "owner",
+  "superadmin",
+  "director",
+  "partner",
+]);
 
 function requirePrivileged(req: Request, res: Response, next: NextFunction) {
   const role = (req.user as any)?.role;

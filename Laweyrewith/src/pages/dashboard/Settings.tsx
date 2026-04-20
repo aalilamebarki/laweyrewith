@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import GoogleCalendarSection from '@/components/settings/GoogleCalendarSection';
 import SyncStatsSection from '@/components/settings/SyncStatsSection';
 import LicenseSection from '@/components/settings/LicenseSection';
+import CaseTypeCodesSection from '@/components/settings/CaseTypeCodesSection';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useNotificationPreferences } from '@/hooks/useNotificationPreferences';
 import { useSetupWizard } from '@/context/SetupWizardContext';
@@ -444,6 +445,10 @@ const SettingsPage = () => {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {role && ['director', 'partner', 'admin', 'owner', 'superadmin'].includes(role) && (
+        <CaseTypeCodesSection />
       )}
 
       <GoogleCalendarSection />
