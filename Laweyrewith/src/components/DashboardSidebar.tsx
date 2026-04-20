@@ -73,6 +73,7 @@ const menuGroups: MenuGroup[] = [
     defaultOpen: true,
     items: [
       { icon: DollarSign, label: 'nav.billing', path: '/dashboard/billing', roles: ['director', 'partner', 'accountant'] },
+      { icon: Scale,      label: 'nav.liquidationStatements', path: '/dashboard/liquidation-statements', roles: ['director', 'partner', 'accountant'] },
       { icon: FileSignature, label: 'nav.documents', path: '/dashboard/documents', roles: ['director', 'partner', 'clerk', 'trainee'] },
       { icon: Stamp, label: 'nav.letterheads', path: '/dashboard/letterheads', roles: ['director', 'partner'] },
     ],

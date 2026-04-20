@@ -183,6 +183,8 @@ app.use("/api/translate-name", translateNameRouter);
 app.use("/api/invoice-pdf",        publicPdfLimiter, invoicePdfRouter);
 app.use("/api/fee-statement-pdf",  publicPdfLimiter, feeStatementPdfRouter);
 app.use("/api/liquidation-pdf",    publicPdfLimiter, liquidationPdfRouter);
+// Spec-aligned alias: /api/liquidation/:signature_uuid
+app.use("/api/liquidation",        publicPdfLimiter, liquidationPdfRouter);
 
 // ── Fee statement save — require auth + stricter rate limit ───────────────
 app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);

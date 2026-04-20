@@ -50,9 +50,9 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
     lawyerFees: '',
     courtFees: '',
     travelFees: '',
-    taxRate: '20',
+    taxRate: '10',
     depositAmount: '',
-    bankAccountPostal: '',
+    bankAccountSpecial: '',
     bankAccountGeneral: '',
     signatoryName: '',
     signatoryCin: '',
@@ -72,9 +72,9 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
         lawyerFees:          String(editStatement.lawyer_fees   ?? ''),
         courtFees:           String(editStatement.court_fees    ?? ''),
         travelFees:          String(editStatement.travel_fees   ?? ''),
-        taxRate:             String(editStatement.tax_rate      ?? '20'),
+        taxRate:             String(editStatement.tax_rate      ?? '10'),
         depositAmount:       String(editStatement.deposit_amount ?? ''),
-        bankAccountPostal:   editStatement.bank_account_postal  || '',
+        bankAccountSpecial:  editStatement.bank_account_special  || '',
         bankAccountGeneral:  editStatement.bank_account_general || '',
         signatoryName:       editStatement.signatory_name || '',
         signatoryCin:        editStatement.signatory_cin  || '',
@@ -135,7 +135,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
         total_amount:          calc.total,
         deposit_amount:        calc.deposit,
         balance_to_client:     calc.balance,
-        bank_account_postal:   form.bankAccountPostal || null,
+        bank_account_special:  form.bankAccountSpecial || null,
         bank_account_general:  form.bankAccountGeneral || null,
         signatory_name:        form.signatoryName || null,
         signatory_cin:         form.signatoryCin  || null,
@@ -178,7 +178,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
         total_amount:   calc.total,
         deposit_amount: calc.deposit,
         balance_to_client: calc.balance,
-        bank_account_postal:  form.bankAccountPostal || null,
+        bank_account_special: form.bankAccountSpecial || null,
         bank_account_general: form.bankAccountGeneral || null,
         signatory_name: form.signatoryName || null,
         signatory_cin:  form.signatoryCin  || null,
@@ -423,12 +423,12 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
               {/* Bank info */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{tt('رقم الحساب البريدي (CCP)', 'Compte CCP')}</Label>
-                  <Input value={form.bankAccountPostal} onChange={e => update('bankAccountPostal', e.target.value)} className="text-sm font-mono" dir="ltr" />
+                  <Label className="text-xs">{tt('الحساب البنكي العام للمكتب', 'Compte bancaire général (cabinet)')}</Label>
+                  <Input value={form.bankAccountGeneral} onChange={e => update('bankAccountGeneral', e.target.value)} className="text-sm font-mono" dir="ltr" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{tt('رقم الحساب البنكي (RIB)', 'RIB / Compte bancaire')}</Label>
-                  <Input value={form.bankAccountGeneral} onChange={e => update('bankAccountGeneral', e.target.value)} className="text-sm font-mono" dir="ltr" />
+                  <Label className="text-xs">{tt('الحساب الخاص بالموكل (CARPA)', 'Compte spécial client (CARPA)')}</Label>
+                  <Input value={form.bankAccountSpecial} onChange={e => update('bankAccountSpecial', e.target.value)} className="text-sm font-mono" dir="ltr" />
                 </div>
               </div>
 

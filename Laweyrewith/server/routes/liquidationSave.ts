@@ -29,7 +29,7 @@ const liquidationSchema = z.object({
   total_amount:          positiveNum,
   deposit_amount:        positiveNum,
   balance_to_client:     z.number().finite().min(-1_000_000_000).max(1_000_000_000),
-  bank_account_postal:   nullableStr,
+  bank_account_special:  nullableStr,
   bank_account_general:  nullableStr,
   signatory_name:        nullableStr,
   signatory_cin:         nullableStr,

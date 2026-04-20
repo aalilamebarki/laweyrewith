@@ -302,33 +302,33 @@ export async function generateLiquidationHtml(stmt: LiquidationStatementRecord):
 </div>
 
 <!-- ══ BANK ACCOUNTS ══ -->
-${(stmt.bank_account_postal || stmt.bank_account_general) ? `
+${(stmt.bank_account_general || stmt.bank_account_special) ? `
 <table width="100%" cellspacing="0" cellpadding="0"
        style="border-collapse:collapse; border:1px solid ${BORDER}; margin-bottom:14px;">
-  ${stmt.bank_account_postal ? `
+  ${stmt.bank_account_general ? `
   <tr>
     <td style="width:40%; padding:7px 12px; border-bottom:1px solid ${BORDER};
                background:${BG}; text-align:right; font-size:11.5px; font-weight:700; color:${DARK};">
-      رقم الحساب البريدي
+      الحساب البنكي العام للمكتب
       <span style="display:block; font-size:9.5px; font-weight:400; color:${MUTED};
-                   direction:ltr; text-align:right;">Compte CCP</span>
+                   direction:ltr; text-align:right;">Compte bancaire général (cabinet)</span>
     </td>
     <td style="padding:7px 12px; border-bottom:1px solid ${BORDER}; text-align:left;
                direction:ltr; font-family:monospace; font-size:12.5px; color:${DARK};">
-      ${esc(stmt.bank_account_postal)}
+      ${esc(stmt.bank_account_general)}
     </td>
   </tr>` : ''}
-  ${stmt.bank_account_general ? `
+  ${stmt.bank_account_special ? `
   <tr>
     <td style="width:40%; padding:7px 12px; background:${BG};
                text-align:right; font-size:11.5px; font-weight:700; color:${DARK};">
-      رقم الحساب البنكي
+      الحساب الخاص بالموكل
       <span style="display:block; font-size:9.5px; font-weight:400; color:${MUTED};
-                   direction:ltr; text-align:right;">RIB / Compte bancaire</span>
+                   direction:ltr; text-align:right;">Compte spécial client (CARPA)</span>
     </td>
     <td style="padding:7px 12px; text-align:left;
                direction:ltr; font-family:monospace; font-size:12.5px; color:${DARK};">
-      ${esc(stmt.bank_account_general)}
+      ${esc(stmt.bank_account_special)}
     </td>
   </tr>` : ''}
 </table>` : ''}

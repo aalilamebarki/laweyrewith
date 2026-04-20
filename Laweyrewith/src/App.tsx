@@ -184,6 +184,7 @@ const AnimatedRoutes = () => {
             <Route path="letterheads" element={<Letterheads />} />
             
             <Route path="billing" element={<Billing />} />
+            <Route path="liquidation-statements" element={<Billing />} />
             <Route path="cassation" element={<CassationManager />} />
             <Route path="ruling-search" element={<RulingSearch />} />
             <Route path="tasks" element={<Tasks />} />

@@ -96,7 +96,13 @@ const Billing = () => {
   const [searchParams, setSearchParams]   = useSearchParams();
   const VALID_TABS = ['invoices', 'fee-statements', 'liquidation', 'accounting'] as const;
   const rawTab = searchParams.get('tab');
-  const activeTab = rawTab && (VALID_TABS as readonly string[]).includes(rawTab) ? rawTab : 'invoices';
+  const pathTab = typeof window !== 'undefined'
+    && window.location.pathname.includes('liquidation-statements')
+    ? 'liquidation'
+    : null;
+  const activeTab = rawTab && (VALID_TABS as readonly string[]).includes(rawTab)
+    ? rawTab
+    : (pathTab ?? 'invoices');
   const setActiveTab = (tab: string) => {
     const next = new URLSearchParams(searchParams);
     next.set('tab', tab);
@@ -108,6 +114,7 @@ const Billing = () => {
   const [liqDialogOpen, setLiqDialogOpen] = useState(false);
   const [editLiq, setEditLiq] = useState<LiquidationStatementRecord | null>(null);
   const [downloadingLiq, setDownloadingLiq] = useState<string | null>(null);
+  const [liqSearch, setLiqSearch] = useState('');
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
   const [downloadingFsPdf, setDownloadingFsPdf] = useState<string | null>(null);
@@ -704,6 +711,21 @@ const Billing = () => {
 
         {/* ══ TAB 3 — Bayan Tasfiya / État de liquidation ══ */}
         <TabsContent value="liquidation" className="space-y-4 mt-4">
+          {liqStatements.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Input
+                value={liqSearch}
+                onChange={e => setLiqSearch(e.target.value)}
+                placeholder="بحث برقم البيان أو الموكل أو ملف التنفيذ…"
+                className="h-9 text-sm max-w-md"
+              />
+              {liqSearch && (
+                <Button variant="ghost" size="sm" onClick={() => setLiqSearch('')} className="h-9 text-xs">
+                  مسح
+                </Button>
+              )}
+            </div>
+          )}
           {liqLoading ? (
             <Card className="border-dashed">
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
@@ -725,7 +747,15 @@ const Billing = () => {
             </Card>
           ) : (
             <div className="space-y-3">
-              {liqStatements.map(ls => (
+              {(liqSearch.trim()
+                ? liqStatements.filter(ls => {
+                    const q = liqSearch.trim().toLowerCase();
+                    return (ls.statement_number || '').toLowerCase().includes(q)
+                      || (ls.clients?.full_name || '').toLowerCase().includes(q)
+                      || (ls.execution_file_number || '').toLowerCase().includes(q);
+                  })
+                : liqStatements
+              ).map(ls => (
                 <Card key={ls.id} className="border border-border hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md transition-all overflow-hidden">
                   <CardContent className="p-0">
                     <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-border/60 bg-muted/20">
@@ -787,9 +817,25 @@ const Billing = () => {
                         variant="ghost"
                         size="sm"
                         className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
-                        onClick={() => window.open(`/api/liquidation-pdf/${ls.signature_uuid}`, '_blank')}
+                        onClick={() => window.open(`/api/liquidation/${ls.signature_uuid}`, '_blank')}
                       >
                         <Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">معاينة</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950"
+                        onClick={async () => {
+                          const url = `${window.location.origin}/verify-liquidation/${ls.signature_uuid}`;
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            toast({ title: 'تم النسخ', description: 'تم نسخ رابط النسخة العمومية' });
+                          } catch {
+                            window.prompt('انسخ الرابط:', url);
+                          }
+                        }}
+                      >
+                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">رابط عمومي</span>
                       </Button>
                       <Button
                         variant="ghost"

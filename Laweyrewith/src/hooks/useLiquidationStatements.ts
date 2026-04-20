@@ -20,7 +20,7 @@ export interface LiquidationStatementRecord {
   total_amount: number;
   deposit_amount: number;
   balance_to_client: number;
-  bank_account_postal: string | null;
+  bank_account_special: string | null;
   bank_account_general: string | null;
   signatory_name: string | null;
   signatory_cin: string | null;
