@@ -189,6 +189,8 @@ app.use("/api/liquidation",        publicPdfLimiter, liquidationPdfRouter);
 // ── Fee statement save — require auth + stricter rate limit ───────────────
 app.use("/api/fee-statement-save", feeStatementSaveLimiter, requireAuth, feeStatementSaveRouter);
 app.use("/api/liquidation-save",   feeStatementSaveLimiter, requireAuth, liquidationSaveRouter);
+// Spec-aligned alias
+app.use("/api/liquidation-statement-save", feeStatementSaveLimiter, requireAuth, liquidationSaveRouter);
 
 // ── CRUD routes — frontend DB access via Neon ─────────────────────────────
 // crudMisc must come first — it handles its own auth per-route (some are public)

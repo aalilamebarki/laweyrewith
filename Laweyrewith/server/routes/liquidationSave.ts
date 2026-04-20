@@ -81,7 +81,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
       const updated = await dbUpdate(
         'liquidation_statements',
         { id: stmtId, user_id: userId },
-        body.liquidation as any,
+        body.liquidation as unknown as Record<string, unknown>,
       );
       if (updated.length === 0) {
         res.status(403).json({ error: 'Non autorisé à modifier ce relevé' });

@@ -824,6 +824,27 @@ const Billing = () => {
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="h-7 gap-1.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                        onClick={async () => {
+                          if (!window.confirm(`حذف بيان التصفية رقم ${ls.statement_number}؟ لا يمكن التراجع.`)) return;
+                          try {
+                            const res = await fetch(`/api/crud/liquidation-statements/${ls.id}`, {
+                              method: 'DELETE',
+                              headers: { Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}` },
+                            });
+                            if (!res.ok) throw new Error('Delete failed');
+                            toast({ title: 'تم الحذف', description: `بيان ${ls.statement_number} حُذف` });
+                            refetchLiq();
+                          } catch (err: unknown) {
+                            toast({ title: t('billing.error'), description: err instanceof Error ? err.message : 'فشل الحذف', variant: 'destructive' });
+                          }
+                        }}
+                      >
+                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">حذف</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="h-7 gap-1.5 text-xs text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-950"
                         onClick={async () => {
                           const url = `${window.location.origin}/verify-liquidation/${ls.signature_uuid}`;

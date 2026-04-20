@@ -355,7 +355,13 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                       sublabel: c.case_number || undefined,
                     }))}
                     value={form.caseId}
-                    onValueChange={v => update('caseId', v)}
+                    onValueChange={v => {
+                      update('caseId', v);
+                      const c = availableCases.find(x => x.id === v);
+                      if (c && !form.executionFileNumber && c.case_number) {
+                        update('executionFileNumber', c.case_number);
+                      }
+                    }}
                     placeholder={tt('اختر ملفاً (اختياري)', 'Choisir un dossier (optionnel)')}
                     searchPlaceholder={tt('ابحث...', 'Rechercher...')}
                     triggerClassName="text-sm"
@@ -364,6 +370,14 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                 <div className="space-y-1.5">
                   <Label className="text-xs">{tt('رقم الملف التنفيذي', 'N° dossier exécution')}</Label>
                   <Input value={form.executionFileNumber} onChange={e => update('executionFileNumber', e.target.value)} className="text-sm" dir="ltr" />
+                  {(() => {
+                    const c = availableCases.find(x => x.id === form.caseId);
+                    return c?.case_type ? (
+                      <p className="text-[10px] text-muted-foreground">
+                        {tt('نوع القضية', 'Type de dossier')} : <span className="font-semibold text-foreground">{c.case_type}</span>
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
               </div>
 
