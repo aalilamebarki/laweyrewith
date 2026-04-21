@@ -114,6 +114,7 @@ const Billing = () => {
   const [liqDialogOpen, setLiqDialogOpen] = useState(false);
   const [editLiq, setEditLiq] = useState<LiquidationStatementRecord | null>(null);
   const [downloadingLiq, setDownloadingLiq] = useState<string | null>(null);
+  const [downloadingLiqDocx, setDownloadingLiqDocx] = useState<string | null>(null);
   const [liqSearch, setLiqSearch] = useState('');
   const [search, setSearch]               = useState('');
   const [downloading, setDownloading]     = useState<string | null>(null);
@@ -900,6 +901,36 @@ const Billing = () => {
                       >
                         {downloadingLiq === ls.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                         <span className="hidden sm:inline">PDF</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 text-xs text-sky-600 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950"
+                        disabled={downloadingLiqDocx === ls.id}
+                        onClick={async () => {
+                          setDownloadingLiqDocx(ls.id);
+                          try {
+                            const lsForGen: LiquidationStatementRecord = ls.letterheads
+                              ? ls
+                              : { ...ls, letterheads: letterheads[0]
+                                  ? { lawyer_name: letterheads[0].lawyer_name, name_fr: letterheads[0].name_fr,
+                                      title_ar: letterheads[0].title_ar, title_fr: letterheads[0].title_fr,
+                                      bar_name_ar: letterheads[0].bar_name_ar, bar_name_fr: letterheads[0].bar_name_fr,
+                                      address: letterheads[0].address, city: letterheads[0].city,
+                                      phone: letterheads[0].phone, email: letterheads[0].email,
+                                      header_data: letterheads[0].header_data, template_path: letterheads[0].template_path }
+                                  : null };
+                            const { downloadLiquidationDocx } = await import('@/lib/dynamic-pdf-downloads');
+                            await downloadLiquidationDocx(lsForGen);
+                          } catch (err: unknown) {
+                            toast({ title: t('billing.error'), description: err instanceof Error ? err.message : t('billing.downloadFailed'), variant: 'destructive' });
+                          } finally {
+                            setDownloadingLiqDocx(null);
+                          }
+                        }}
+                      >
+                        {downloadingLiqDocx === ls.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                        <span className="hidden sm:inline">Word</span>
                       </Button>
                     </div>
                   </CardContent>

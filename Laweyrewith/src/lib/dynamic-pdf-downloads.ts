@@ -1,6 +1,7 @@
 import { getAuthToken } from '@/lib/authClient';
 import type { FeeStatementItemRecord, FeeStatementRecord } from '@/hooks/useFeeStatements';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
+import type { LiquidationStatementRecord } from '@/hooks/useLiquidationStatements';
 import { formatDateArabic } from '@/lib/formatters';
 
 function getAuthHeader(): Record<string, string> {
@@ -267,4 +268,13 @@ export const previewFeeStatementPdf = async (statement: FeeStatementRecord) => {
   const html    = await generateFeeStatementHtml(statement);
   const pdfBlob = await htmlToPdfBlob(html);
   previewBlob(pdfBlob);
+};
+
+export const downloadLiquidationDocx = async (stmt: LiquidationStatementRecord) => {
+  const { generateLiquidationHtml } = await import('@/lib/generate-liquidation-html');
+  const html = await generateLiquidationHtml(stmt);
+  const clientName = stmt.clients?.full_name || '';
+  const filename = `بيان_تصفية_${clientName}_${stmt.statement_number}.docx`;
+  const blob = await htmlToDocxBlob(html, filename);
+  downloadBlob(blob, filename);
 };
