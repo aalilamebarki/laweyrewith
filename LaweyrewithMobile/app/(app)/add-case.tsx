@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   Platform, ScrollView, ActivityIndicator, KeyboardAvoidingView,
@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api";
+import { getCaseTypeCodes, findCodeEntry, inferCourtLevel, type CaseTypeCode } from "@/lib/caseTypeCodes";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
@@ -114,6 +115,52 @@ export default function AddCaseScreen() {
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Catalog of official 4-digit case-type codes (cached in AsyncStorage with TTL).
+  const [codeCatalog, setCodeCatalog] = useState<CaseTypeCode[]>([]);
+  const [courtLevel, setCourtLevel] = useState<string>("");
+  const [autoFilledType, setAutoFilledType] = useState(false);
+  const [codeHint, setCodeHint] = useState<string>("");
+
+  useEffect(() => {
+    let cancelled = false;
+    getCaseTypeCodes()
+      .then(data => { if (!cancelled) setCodeCatalog(data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // Parse the middle segment of the case number (e.g. 192/1645/2026 → "1645").
+  const parsedCode = useMemo(() => {
+    const parts = caseNumber.split("/");
+    return parts[1]?.trim() || "";
+  }, [caseNumber]);
+
+  // Auto-fill case_type and court_level when a valid 4-digit code is typed.
+  useEffect(() => {
+    if (parsedCode.length !== 4) {
+      setCodeHint("");
+      if (autoFilledType) {
+        setCaseType("");
+        setAutoFilledType(false);
+      }
+      setCourtLevel("");
+      return;
+    }
+    const entry = findCodeEntry(codeCatalog, parsedCode);
+    const level = inferCourtLevel(parsedCode, entry);
+    setCourtLevel(level || "");
+    if (entry) {
+      setCodeHint(entry.label_ar);
+      // Only overwrite case_type when empty or previously auto-filled by us.
+      if (!caseType || autoFilledType) {
+        setCaseType(entry.label_ar);
+        setAutoFilledType(true);
+      }
+    } else {
+      setCodeHint("");
+    }
+  }, [parsedCode, codeCatalog]);
+
   const handleSubmit = async () => {
     if (!title.trim()) {
       toast.show("عنوان الملف مطلوب", "warning");
@@ -128,6 +175,7 @@ export default function AddCaseScreen() {
           case_number: caseNumber.trim() || undefined,
           court: court || undefined,
           case_type: caseType || undefined,
+          court_level: courtLevel || undefined,
           status: status,
           description: description.trim() || undefined,
           client_id: params.client_id || undefined,
@@ -190,6 +238,11 @@ export default function AddCaseScreen() {
             textAlign="right"
             keyboardType="numbers-and-punctuation"
           />
+          {!!codeHint && (
+            <Text style={[styles.hint, { color: c.textSecondary, fontFamily: fonts.regular }]}>
+              {parsedCode} — {codeHint}{courtLevel ? `  ·  ${courtLevel}` : ""}
+            </Text>
+          )}
         </FormField>
 
         <FormField label="المحكمة">
@@ -197,7 +250,12 @@ export default function AddCaseScreen() {
         </FormField>
 
         <FormField label="نوع القضية">
-          <PickerSheet options={CASE_TYPES} selected={caseType} onSelect={setCaseType} placeholder="اختر نوع القضية..." />
+          <PickerSheet
+            options={CASE_TYPES}
+            selected={caseType}
+            onSelect={(v) => { setCaseType(v); setAutoFilledType(false); }}
+            placeholder="اختر نوع القضية..."
+          />
         </FormField>
 
         <FormField label="الحالة">
@@ -271,6 +329,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13, fontSize: 14, minHeight: 48,
   },
   multiInput: { minHeight: 90, textAlignVertical: "top", paddingTop: 12 },
+  hint: { fontSize: 12, textAlign: "right", marginTop: 4, opacity: 0.85 },
   picker: {
     borderWidth: 1, borderRadius: 14, paddingHorizontal: 14,
     paddingVertical: 14, flexDirection: "row-reverse",

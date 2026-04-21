@@ -267,7 +267,7 @@ router.get("/cases", requireAuth, async (req: Request, res: Response) => {
 router.post("/cases", requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
-    const { title, case_number, court, case_type, client_id } = req.body;
+    const { title, case_number, court, case_type, court_level, client_id } = req.body;
 
     if (!title?.trim()) return res.status(400).json({ error: "عنوان الملف مطلوب" });
 
@@ -292,6 +292,7 @@ router.post("/cases", requireAuth, async (req: Request, res: Response) => {
       case_number: case_number || null,
       court: court || null,
       case_type: case_type || null,
+      court_level: court_level || null,
       client_id: client_id || null,
       assigned_to: userId,
       status: "active",
