@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { dbQuery, dbInsert, dbSelect, dbSelectOne } from "../lib/neonDb.js";
+import { dbQuery, dbInsert, dbSelect, dbSelectOne, dbUpdate } from "../lib/neonDb.js";
 import { sendPushToAllUsers } from "../lib/pushService.js";
 import {
   getAppealCourts, getFirstInstanceCourts,
@@ -567,7 +567,7 @@ router.get("/cases/:id", requireAuth, async (req: Request, res: Response) => {
     const userId = req.user!.userId;
     const caseRow = await dbSelectOne(
       `SELECT c.id, c.title, c.case_number, c.status, c.case_type, c.court,
-              c.description, c.created_at, c.updated_at,
+              c.court_level, c.client_id, c.description, c.created_at, c.updated_at,
               cl.full_name as client_name
        FROM cases c
        LEFT JOIN clients cl ON cl.id = c.client_id
@@ -579,6 +579,59 @@ router.get("/cases/:id", requireAuth, async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error("[mobile/cases/:id]", err.message);
     res.status(500).json({ error: "خطأ في جلب الملف" });
+  }
+});
+
+router.put("/cases/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const caseId = req.params.id;
+    const existing = await dbSelectOne<{ id: string }>(
+      `SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`,
+      [caseId, userId]
+    );
+    if (!existing) return res.status(404).json({ error: "الملف غير موجود" });
+
+    const {
+      title, case_number, court, case_type, court_level,
+      status, description, client_id,
+    } = req.body;
+
+    if (title !== undefined && !String(title).trim()) {
+      return res.status(400).json({ error: "عنوان الملف مطلوب" });
+    }
+
+    if (case_number && court) {
+      const dup = await dbSelectOne(
+        `SELECT id FROM cases
+         WHERE assigned_to = $1 AND case_number = $2 AND court = $3 AND id <> $4`,
+        [userId, case_number, court, caseId]
+      );
+      if (dup) {
+        return res.status(409).json({ error: `هذا الملف موجود فعلاً في ${court} — رقم ${case_number}` });
+      }
+    }
+
+    if (client_id) {
+      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id=$1 AND user_id=$2`, [client_id, userId]);
+      if (!cl) return res.status(403).json({ error: "الموكل غير موجود" });
+    }
+
+    const data: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (title !== undefined) data.title = String(title).trim();
+    if (case_number !== undefined) data.case_number = case_number || null;
+    if (court !== undefined) data.court = court || null;
+    if (case_type !== undefined) data.case_type = case_type || null;
+    if (court_level !== undefined) data.court_level = court_level || null;
+    if (status !== undefined) data.status = status || null;
+    if (description !== undefined) data.description = description || null;
+    if (client_id !== undefined) data.client_id = client_id || null;
+
+    const rows = await dbUpdate("cases", { id: caseId, assigned_to: userId }, data);
+    res.json({ case: rows[0], success: true });
+  } catch (err: any) {
+    console.error("[mobile/cases/:id PUT]", err.message);
+    res.status(500).json({ error: "خطأ في تحديث الملف" });
   }
 });
 

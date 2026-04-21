@@ -385,6 +385,20 @@ export default function CaseDetailScreen() {
           <View style={styles.actions}>
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+              onPress={() => router.push({ pathname: "/(app)/edit-case", params: { id } })}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: c.primaryMuted }]}>
+                <Ionicons name="create-outline" size={18} color={c.textPrimary} />
+              </View>
+              <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+                تعديل الملف
+              </Text>
+              <Ionicons name="chevron-back" size={14} color={c.textMuted} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
               onPress={() => router.push({
                 pathname: "/(app)/scanner",
                 params: { case_id: id, case_title: data?.title, case_number: data?.case_number },

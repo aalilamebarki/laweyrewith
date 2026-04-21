@@ -84,6 +84,7 @@ export default function AppLayout() {
       <Tabs.Screen name="client-detail" options={{ href: null }} />
       <Tabs.Screen name="case-detail" options={{ href: null }} />
       <Tabs.Screen name="add-case" options={{ href: null }} />
+      <Tabs.Screen name="edit-case" options={{ href: null }} />
       <Tabs.Screen name="add-client" options={{ href: null }} />
     </Tabs>
   );
