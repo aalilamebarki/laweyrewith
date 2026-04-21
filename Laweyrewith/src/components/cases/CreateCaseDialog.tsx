@@ -193,17 +193,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
     return parts[1]?.trim() || '';
   }, [form.case_number_raw]);
 
-  useEffect(() => {
-    if (editingCase) return;
-    if (parsedCodeForAutoType.length === 4) {
-      // Prefer the live API label (DB is the source of truth); fall back to local map.
-      const suggested = apiCodeLabel || getCaseTypeFromCode(parsedCodeForAutoType);
-      if (suggested && !form.case_type) {
-        setForm(prev => ({ ...prev, case_type: suggested }));
-      }
-    }
-  }, [parsedCodeForAutoType, editingCase, apiCodeLabel]);
-
   const parsedCode = useMemo(() => {
     const parts = form.case_number_raw.split('/');
     return parts[1]?.trim() || '';
@@ -222,6 +211,18 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       .catch(() => { if (!cancelled) setApiCodeLabel(''); });
     return () => { cancelled = true; };
   }, [parsedCode]);
+
+  useEffect(() => {
+    if (editingCase) return;
+    if (parsedCodeForAutoType.length === 4) {
+      // Prefer the live API label (DB is the source of truth); fall back to local map.
+      const suggested = apiCodeLabel || getCaseTypeFromCode(parsedCodeForAutoType);
+      if (suggested && !form.case_type) {
+        setForm(prev => ({ ...prev, case_type: suggested }));
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsedCodeForAutoType, editingCase, apiCodeLabel]);
 
   const codeCategory = useMemo(() => {
     return parsedCode.length === 4 ? getCategoryFromCode(parsedCode) : null;
