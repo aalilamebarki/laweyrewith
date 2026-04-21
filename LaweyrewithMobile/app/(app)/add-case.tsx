@@ -14,12 +14,6 @@ import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
 import Toast, { useToast } from "@/components/ui/Toast";
 
-const CASE_TYPES = [
-  "مدني", "جنائي", "إداري", "أسري", "عقاري", "تجاري",
-  "شغلي", "استئنافي", "دستوري", "المسؤولية التقصيرية",
-  "المدني المتنوع", "النسب", "الرجوع لبيت الزوجية", "جنحي استئنافي تلبسي",
-];
-
 const COURTS = [
   "المحكمة الابتدائية بالرباط",
   "المحكمة الابتدائية بسلا",
@@ -93,6 +87,93 @@ function PickerSheet({ options, selected, onSelect, placeholder }: {
                 {selected === opt && <Ionicons name="checkmark" size={14} color={c.white} />}
               </TouchableOpacity>
             ))}
+          </ScrollView>
+        </View>
+      )}
+    </>
+  );
+}
+
+function CaseTypePickerSheet({ catalog, selected, onSelect, placeholder }: {
+  catalog: CaseTypeCode[];
+  selected: string;
+  onSelect: (entry: CaseTypeCode) => void;
+  placeholder: string;
+}) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return catalog;
+    return catalog.filter(e =>
+      e.code.includes(q) ||
+      e.label_ar.toLowerCase().includes(q) ||
+      (e.label_fr ?? "").toLowerCase().includes(q)
+    );
+  }, [catalog, query]);
+
+  return (
+    <>
+      <TouchableOpacity
+        style={[styles.picker, { backgroundColor: c.surface, borderColor: open ? c.borderAccent : c.border }]}
+        onPress={() => setOpen(!open)}
+      >
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={c.textMuted} />
+        <Text style={[
+          styles.pickerText,
+          { color: selected ? c.textPrimary : c.textMuted, fontFamily: fonts.regular },
+        ]} numberOfLines={1}>
+          {selected || placeholder}
+        </Text>
+      </TouchableOpacity>
+      {open && (
+        <View style={[styles.dropDown, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.searchRow, { borderBottomColor: c.border }]}>
+            <Ionicons name="search" size={14} color={c.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="ابحث بالرمز أو الاسم..."
+              placeholderTextColor={c.textMuted}
+              textAlign="right"
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+          </View>
+          <ScrollView style={{ maxHeight: 260 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {filtered.length === 0 ? (
+              <View style={styles.dropItem}>
+                <Text style={[styles.dropItemText, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                  لا توجد نتائج
+                </Text>
+              </View>
+            ) : filtered.map((entry) => {
+              const isSel = selected === entry.label_ar;
+              return (
+                <TouchableOpacity
+                  key={entry.code}
+                  style={[styles.dropItem, { borderBottomColor: c.border }, isSel && { backgroundColor: c.primaryMuted }]}
+                  onPress={() => { onSelect(entry); setOpen(false); setQuery(""); }}
+                >
+                  <View style={{ flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+                    <Text style={[styles.codeBadge, { color: c.textMuted, borderColor: c.border, fontFamily: fonts.semiBold }]}>
+                      {entry.code}
+                    </Text>
+                    <Text style={[styles.dropItemText, {
+                      color: isSel ? c.textPrimary : c.textSecondary,
+                      fontFamily: isSel ? fonts.semiBold : fonts.regular,
+                      flex: 1,
+                    }]} numberOfLines={1}>
+                      {entry.label_ar}
+                    </Text>
+                  </View>
+                  {isSel && <Ionicons name="checkmark" size={14} color={c.white} />}
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         </View>
       )}
@@ -250,10 +331,15 @@ export default function AddCaseScreen() {
         </FormField>
 
         <FormField label="نوع القضية">
-          <PickerSheet
-            options={CASE_TYPES}
+          <CaseTypePickerSheet
+            catalog={codeCatalog}
             selected={caseType}
-            onSelect={(v) => { setCaseType(v); setAutoFilledType(false); }}
+            onSelect={(entry) => {
+              setCaseType(entry.label_ar);
+              setAutoFilledType(false);
+              const level = inferCourtLevel(entry.code, entry);
+              if (level) setCourtLevel(level);
+            }}
             placeholder="اختر نوع القضية..."
           />
         </FormField>
@@ -343,6 +429,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   dropItemText: { fontSize: 14 },
+  searchRow: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 8,
+    paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1,
+  },
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 0 },
+  codeBadge: {
+    fontSize: 11, paddingHorizontal: 6, paddingVertical: 2,
+    borderWidth: 1, borderRadius: 6, minWidth: 40, textAlign: "center",
+  },
   statusRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   statusBtn: {
     flexDirection: "row-reverse", alignItems: "center", gap: 6,
