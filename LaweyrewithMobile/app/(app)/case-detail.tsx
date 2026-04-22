@@ -290,6 +290,7 @@ export default function CaseDetailScreen() {
   const qc = useQueryClient();
   const [showImport, setShowImport] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/cases", id],
@@ -341,6 +342,50 @@ export default function CaseDetailScreen() {
       ],
     );
   }, [id, data?.title, qc]);
+
+  const performRestore = useCallback(async () => {
+    setRestoring(true);
+    try {
+      const result = await apiRequest<{
+        restored: number;
+        requested: number;
+        notFoundIds: string[];
+        unchangedIds: string[];
+      }>("/api/mobile/cases/bulk-unarchive", {
+        method: "POST",
+        body: JSON.stringify({ ids: [id] }),
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      await qc.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+      await qc.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
+      const skipped = result?.notFoundIds?.length ?? 0;
+      const unchanged = result?.unchangedIds?.length ?? 0;
+      const parts: string[] = [`تمت استعادة ${result.restored} ملف.`];
+      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفاً.`);
+      if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
+      Alert.alert("نتيجة الاستعادة", parts.join(" "));
+    } catch (e: any) {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      }
+      Alert.alert("خطأ", e?.message || "تعذّر استعادة الملفات");
+    } finally {
+      setRestoring(false);
+    }
+  }, [id, qc]);
+
+  const handleRestore = useCallback(() => {
+    Alert.alert(
+      "استعادة الملفات",
+      "هل تريد استعادة 1 ملف إلى الحالة النشطة؟",
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "استعادة", onPress: () => { void performRestore(); } },
+      ],
+    );
+  }, [performRestore]);
 
   const handleImportSuccess = useCallback((importData: any) => {
     qc.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
@@ -413,6 +458,27 @@ export default function CaseDetailScreen() {
           )}
 
           <View style={styles.actions}>
+            {data?.status === "closed" && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: "rgba(0,200,83,0.10)", borderColor: "rgba(0,200,83,0.35)" }, restoring && { opacity: 0.6 }]}
+                onPress={handleRestore}
+                disabled={restoring}
+                activeOpacity={0.7}
+                accessibilityLabel="استعادة الملف"
+              >
+                <View style={[styles.actionIcon, { backgroundColor: "rgba(0,200,83,0.18)" }]}>
+                  {restoring
+                    ? <ActivityIndicator size="small" color="#00c853" />
+                    : <Ionicons name="refresh-outline" size={18} color="#00c853" />
+                  }
+                </View>
+                <Text style={[styles.actionText, { color: "#00c853", fontFamily: fonts.bold }]}>
+                  استعادة
+                </Text>
+                <Ionicons name="chevron-back" size={14} color="#00c853" />
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }]}
               onPress={() => router.push({ pathname: "/(app)/edit-case", params: { id } })}
