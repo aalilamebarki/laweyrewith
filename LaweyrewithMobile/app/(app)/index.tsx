@@ -44,6 +44,8 @@ export default function CasesScreen() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkArchiving, setBulkArchiving] = useState(false);
+  const bulkBusy = bulkDeleting || bulkArchiving;
   const selectionMode = selection.size > 0;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -135,6 +137,55 @@ export default function CasesScreen() {
     );
   }, [selection.size, performBulkDelete]);
 
+  const performBulkArchive = useCallback(async () => {
+    const ids = Array.from(selection);
+    if (ids.length === 0) return;
+    setBulkArchiving(true);
+    try {
+      const result = await apiRequest<{
+        archived: number;
+        requested: number;
+        notFoundIds: string[];
+        unchangedIds: string[];
+      }>("/api/mobile/cases/bulk-archive", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      exitSelection();
+      await queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+      const skipped = result?.notFoundIds?.length ?? 0;
+      const unchanged = result?.unchangedIds?.length ?? 0;
+      const parts: string[] = [`تمت أرشفة ${result.archived} ملف.`];
+      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفاً مسبقاً.`);
+      if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
+      if (skipped > 0 || unchanged > 0) {
+        Alert.alert("نتيجة الأرشفة", parts.join(" "));
+      }
+    } catch (e: any) {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      }
+      Alert.alert("خطأ", e?.message || "تعذّر أرشفة الملفات");
+    } finally {
+      setBulkArchiving(false);
+    }
+  }, [selection, exitSelection, queryClient]);
+
+  const confirmBulkArchive = useCallback(() => {
+    if (selection.size === 0) return;
+    Alert.alert(
+      "أرشفة الملفات",
+      `هل أنت متأكد من أرشفة ${selection.size} ملف؟ ستُنقل إلى حالة «مغلق» ويمكن إعادتها لاحقًا.`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "أرشفة", onPress: () => { void performBulkArchive(); } },
+      ],
+    );
+  }, [selection.size, performBulkArchive]);
+
   const filteredData = useMemo(() => {
     if (!data) return [];
     if (statusFilter === "all") return data;
@@ -162,6 +213,7 @@ export default function CasesScreen() {
                 style={[styles.addBtn, { backgroundColor: c.surface }]}
                 onPress={exitSelection}
                 activeOpacity={0.7}
+                disabled={bulkBusy}
               >
                 <Ionicons name="close" size={22} color={c.textPrimary} />
               </TouchableOpacity>
@@ -170,18 +222,32 @@ export default function CasesScreen() {
                   {`${selection.size} محدد`}
                 </Text>
               </View>
-              <TouchableOpacity
-                style={[styles.addBtn, { backgroundColor: "#ff3b30", opacity: bulkDeleting ? 0.6 : 1 }]}
-                onPress={confirmBulkDelete}
-                activeOpacity={0.7}
-                disabled={bulkDeleting}
-              >
-                {bulkDeleting ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Ionicons name="trash-outline" size={20} color="#ffffff" />
-                )}
-              </TouchableOpacity>
+              <View style={styles.toolbarActions}>
+                <TouchableOpacity
+                  style={[styles.addBtn, { backgroundColor: c.surface, opacity: bulkBusy ? 0.6 : 1 }]}
+                  onPress={confirmBulkArchive}
+                  activeOpacity={0.7}
+                  disabled={bulkBusy}
+                >
+                  {bulkArchiving ? (
+                    <ActivityIndicator size="small" color={c.textPrimary} />
+                  ) : (
+                    <Ionicons name="archive-outline" size={20} color={c.textPrimary} />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.addBtn, { backgroundColor: "#ff3b30", opacity: bulkBusy ? 0.6 : 1 }]}
+                  onPress={confirmBulkDelete}
+                  activeOpacity={0.7}
+                  disabled={bulkBusy}
+                >
+                  {bulkDeleting ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Ionicons name="trash-outline" size={20} color="#ffffff" />
+                  )}
+                </TouchableOpacity>
+              </View>
             </>
           ) : (
             <>
@@ -327,6 +393,10 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
+  },
+  toolbarActions: {
+    flexDirection: "row-reverse",
+    gap: 8,
   },
   filterBar: {
     gap: 8,
