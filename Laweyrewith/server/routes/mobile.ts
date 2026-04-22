@@ -699,8 +699,9 @@ router.post("/cases/bulk-delete", requireAuth, async (req: Request, res: Respons
     if (!Array.isArray(rawIds) || rawIds.length === 0) {
       return res.status(400).json({ error: "قائمة الملفات مطلوبة" });
     }
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const ids = Array.from(
-      new Set(rawIds.filter((v): v is string => typeof v === "string" && v.length > 0)),
+      new Set(rawIds.filter((v): v is string => typeof v === "string" && UUID_RE.test(v))),
     );
     if (ids.length === 0) {
       return res.status(400).json({ error: "قائمة الملفات غير صالحة" });
