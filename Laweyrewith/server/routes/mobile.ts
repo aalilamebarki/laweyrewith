@@ -878,6 +878,64 @@ router.post("/cases/bulk-archive", requireAuth, async (req: Request, res: Respon
   }
 });
 
+// Bulk unarchive (restore) cases owned by the current user. Sets
+// status='active' on every owned closed id in the input. Cases that are not
+// currently closed are reported via `unchangedIds`.
+router.post("/cases/bulk-unarchive", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const rawIds = (req.body as { ids?: unknown })?.ids;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ error: "قائمة الملفات مطلوبة" });
+    }
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ids = Array.from(
+      new Set(rawIds.filter((v): v is string => typeof v === "string" && UUID_RE.test(v))),
+    );
+    if (ids.length === 0) {
+      return res.status(400).json({ error: "قائمة الملفات غير صالحة" });
+    }
+    if (ids.length > 200) {
+      return res.status(400).json({ error: "لا يمكن استعادة أكثر من 200 ملف دفعة واحدة" });
+    }
+
+    const ownedRes = await dbQuery(
+      `SELECT id, status FROM cases
+       WHERE id = ANY($1::uuid[]) AND assigned_to = $2`,
+      [ids, userId],
+    );
+    const ownedIds: string[] = ownedRes.rows.map((r: { id: string }) => r.id);
+    const notFoundIds = ids.filter((id) => !ownedIds.includes(id));
+    const notClosedIds: string[] = ownedRes.rows
+      .filter((r: { status: string | null }) => r.status !== "closed")
+      .map((r: { id: string }) => r.id);
+
+    let restoredIds: string[] = [];
+    if (ownedIds.length > 0) {
+      const updRes = await dbQuery(
+        `UPDATE cases
+         SET status = 'active', updated_at = NOW()
+         WHERE id = ANY($1::uuid[]) AND assigned_to = $2 AND status = 'closed'
+         RETURNING id`,
+        [ownedIds, userId],
+      );
+      restoredIds = updRes.rows.map((r: { id: string }) => r.id);
+    }
+
+    return res.json({
+      success: true,
+      restored: restoredIds.length,
+      requested: ids.length,
+      restoredIds,
+      notFoundIds,
+      unchangedIds: notClosedIds,
+    });
+  } catch (err: any) {
+    console.error("[mobile/cases/bulk-unarchive]", err.message);
+    res.status(500).json({ error: "خطأ في استعادة الملفات" });
+  }
+});
+
 // ─── Case Documents ───────────────────────────────────────────────────────────
 router.get("/cases/:id/documents", requireAuth, async (req: Request, res: Response) => {
   try {

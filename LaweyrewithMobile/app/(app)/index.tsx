@@ -45,7 +45,8 @@ export default function CasesScreen() {
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkArchiving, setBulkArchiving] = useState(false);
-  const bulkBusy = bulkDeleting || bulkArchiving;
+  const [bulkRestoring, setBulkRestoring] = useState(false);
+  const bulkBusy = bulkDeleting || bulkArchiving || bulkRestoring;
   const selectionMode = selection.size > 0;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -172,6 +173,53 @@ export default function CasesScreen() {
     }
   }, [selection, exitSelection, queryClient]);
 
+  const performBulkRestore = useCallback(async () => {
+    const ids = Array.from(selection);
+    if (ids.length === 0) return;
+    setBulkRestoring(true);
+    try {
+      const result = await apiRequest<{
+        restored: number;
+        requested: number;
+        notFoundIds: string[];
+        unchangedIds: string[];
+      }>("/api/mobile/cases/bulk-unarchive", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      exitSelection();
+      await queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+      const skipped = result?.notFoundIds?.length ?? 0;
+      const unchanged = result?.unchangedIds?.length ?? 0;
+      const parts: string[] = [`تمت استعادة ${result.restored} ملف.`];
+      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفاً.`);
+      if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
+      Alert.alert("نتيجة الاستعادة", parts.join(" "));
+    } catch (e: any) {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      }
+      Alert.alert("خطأ", e?.message || "تعذّر استعادة الملفات");
+    } finally {
+      setBulkRestoring(false);
+    }
+  }, [selection, exitSelection, queryClient]);
+
+  const confirmBulkRestore = useCallback(() => {
+    if (selection.size === 0) return;
+    Alert.alert(
+      "استعادة الملفات",
+      `هل تريد استعادة ${selection.size} ملف إلى الحالة النشطة؟`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "استعادة", onPress: () => { void performBulkRestore(); } },
+      ],
+    );
+  }, [selection.size, performBulkRestore]);
+
   const confirmBulkArchive = useCallback(() => {
     if (selection.size === 0) return;
     Alert.alert(
@@ -221,18 +269,35 @@ export default function CasesScreen() {
                 </Text>
               </View>
               <View style={styles.toolbarActions}>
-                <TouchableOpacity
-                  style={[styles.addBtn, { backgroundColor: c.surface, opacity: bulkBusy ? 0.6 : 1 }]}
-                  onPress={confirmBulkArchive}
-                  activeOpacity={0.7}
-                  disabled={bulkBusy}
-                >
-                  {bulkArchiving ? (
-                    <ActivityIndicator size="small" color={c.textPrimary} />
-                  ) : (
-                    <Ionicons name="archive-outline" size={20} color={c.textPrimary} />
-                  )}
-                </TouchableOpacity>
+                {statusFilter === "closed" ? (
+                  <TouchableOpacity
+                    style={[styles.addBtn, { backgroundColor: c.surface, opacity: bulkBusy ? 0.6 : 1 }]}
+                    onPress={confirmBulkRestore}
+                    activeOpacity={0.7}
+                    disabled={bulkBusy}
+                    accessibilityLabel="استعادة الملفات المحددة"
+                  >
+                    {bulkRestoring ? (
+                      <ActivityIndicator size="small" color={c.textPrimary} />
+                    ) : (
+                      <Ionicons name="arrow-undo-outline" size={20} color={c.textPrimary} />
+                    )}
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.addBtn, { backgroundColor: c.surface, opacity: bulkBusy ? 0.6 : 1 }]}
+                    onPress={confirmBulkArchive}
+                    activeOpacity={0.7}
+                    disabled={bulkBusy}
+                    accessibilityLabel="أرشفة الملفات المحددة"
+                  >
+                    {bulkArchiving ? (
+                      <ActivityIndicator size="small" color={c.textPrimary} />
+                    ) : (
+                      <Ionicons name="archive-outline" size={20} color={c.textPrimary} />
+                    )}
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity
                   style={[styles.addBtn, { backgroundColor: "#ff3b30", opacity: bulkBusy ? 0.6 : 1 }]}
                   onPress={confirmBulkDelete}
