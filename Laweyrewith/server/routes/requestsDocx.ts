@@ -49,14 +49,23 @@ router.get('/data/:sealCode', async (req: express.Request, res: express.Response
       res.status(404).json({ error: 'Demande non trouvée' });
       return;
     }
-    if (!row.request_data) {
+    // Light shape check — the verify page calls generateRequestHtml(data) and
+    // would crash on malformed payloads; reject early instead.
+    const data = row.request_data as Record<string, unknown> | null;
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      Array.isArray(data) ||
+      typeof data.requestType !== 'string' ||
+      !Array.isArray((data as { opponents?: unknown }).opponents)
+    ) {
       res.status(404).json({ error: 'Données de régénération indisponibles pour cette demande.' });
       return;
     }
 
     res.set('Cache-Control', 'no-store');
     res.json({
-      data: row.request_data,
+      data,
       meta: {
         seal_code:    row.seal_code,
         request_label: row.request_label,
