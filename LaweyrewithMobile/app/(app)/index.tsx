@@ -161,9 +161,7 @@ export default function CasesScreen() {
       const parts: string[] = [`تمت أرشفة ${result.archived} ملف.`];
       if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفاً مسبقاً.`);
       if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
-      if (skipped > 0 || unchanged > 0) {
-        Alert.alert("نتيجة الأرشفة", parts.join(" "));
-      }
+      Alert.alert("نتيجة الأرشفة", parts.join(" "));
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
