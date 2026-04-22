@@ -606,6 +606,7 @@ export function CaseRequestsTab({ caseId }: Props) {
         URL.revokeObjectURL(url);
       } else {
         const templateBase64 = await fetchTemplateBase64();
+        const htmlData = buildHtmlData();
 
         let res = await fetch("/api/requests/generate", {
           method: "POST",
@@ -617,6 +618,7 @@ export function CaseRequestsTab({ caseId }: Props) {
             extras,
             letterheadId,
             templateBase64,
+            htmlData,
           }),
         });
         let json = await res.json().catch(() => null);
@@ -637,6 +639,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               extras,
               letterheadId,
               templateBase64,
+              htmlData,
               forceRegenerate: true,
             }),
           });

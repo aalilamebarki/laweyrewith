@@ -1518,7 +1518,7 @@ router.post("/preview", async (req, res) => {
 // ── POST /api/requests/generate ──────────────────────────────────────────────
 router.post("/generate", async (req, res) => {
   const userId = (req as any).user!.userId;
-  const { caseId, requestType, prefillData, extras = {}, letterheadId, templateBase64, bodyHtml } = req.body as {
+  const { caseId, requestType, prefillData, extras = {}, letterheadId, templateBase64, bodyHtml, htmlData } = req.body as {
     caseId: string;
     requestType: RequestType;
     prefillData: PrefillData;
@@ -1526,6 +1526,7 @@ router.post("/generate", async (req, res) => {
     letterheadId?: string;
     templateBase64?: string;
     bodyHtml?: string;
+    htmlData?: unknown;
   };
 
   if (!caseId || !requestType || !REQUEST_META[requestType]) {
@@ -1827,10 +1828,17 @@ router.post("/generate", async (req, res) => {
           [userId, caseId, requestType, finalPrefill.clientName || "", opNames]
         );
       }
+      // Only persist htmlData if it's a plain object — defensive guard so
+      // malformed payloads can't be stored and later break the verify-page
+      // Word regeneration at runtime.
+      const safeHtmlData = (htmlData && typeof htmlData === 'object' && !Array.isArray(htmlData))
+        ? htmlData
+        : null;
       await upsertRequestSeal(
         userId, caseId, finalPrefill.caseNumber || "",
         requestType, meta.label,
-        finalPrefill.clientName || "", opNames, seal, "docx"
+        finalPrefill.clientName || "", opNames, seal, "docx",
+        safeHtmlData,
       );
     } catch (sealDbErr: any) {
       console.warn("[request_seals] save skipped:", sealDbErr.message);
@@ -1884,8 +1892,10 @@ async function upsertRequestSeal(
   clientName: string,
   opponents: string,
   sealCode: string,
-  format: string
+  format: string,
+  requestData: unknown = null,
 ): Promise<{ seal: string; isNew: boolean }> {
+  const dataJson = requestData == null ? null : JSON.stringify(requestData);
   const existing = await dbSelectOne<any>(
     `SELECT seal_code FROM request_seals
      WHERE user_id = $1 AND case_id = $2 AND request_type = $3
@@ -1893,13 +1903,19 @@ async function upsertRequestSeal(
     [userId, caseId, requestType, clientName, opponents, format]
   );
   if (existing) {
+    if (dataJson) {
+      await dbQuery(
+        `UPDATE request_seals SET request_data = $1::jsonb WHERE seal_code = $2`,
+        [dataJson, existing.seal_code]
+      );
+    }
     return { seal: existing.seal_code, isNew: false };
   }
   await dbQuery(
-    `INSERT INTO request_seals (user_id, case_id, case_number, request_type, request_label, client_name, opponents, seal_code, format)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO request_seals (user_id, case_id, case_number, request_type, request_label, client_name, opponents, seal_code, format, request_data)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)
      ON CONFLICT (user_id, case_id, request_type, client_name, opponents, format) DO NOTHING`,
-    [userId, caseId, caseNumber, requestType, requestLabel, clientName, opponents, sealCode, format]
+    [userId, caseId, caseNumber, requestType, requestLabel, clientName, opponents, sealCode, format, dataJson]
   );
   return { seal: sealCode, isNew: true };
 }

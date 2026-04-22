@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Loader2, ShieldCheck, ShieldX, FileText, Calendar, Users, Hash } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldX, FileText, Calendar, Users, Hash, Download } from 'lucide-react';
+import { generateRequestHtml, type RequestHtmlData } from '@/lib/generate-request-html';
 
 interface SealData {
   id: string;
@@ -18,6 +19,9 @@ const VerifyRequest = () => {
   const { sealCode } = useParams<{ sealCode: string }>();
   const [loading, setLoading] = useState(true);
   const [seal, setSeal] = useState<SealData | null>(null);
+  const [downloadingDocx, setDownloadingDocx] = useState(false);
+  const [docxAvailable, setDocxAvailable] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sealCode) return;
@@ -32,6 +36,60 @@ const VerifyRequest = () => {
         setLoading(false);
       });
   }, [sealCode]);
+
+  // Probe whether a Word copy can be regenerated for this seal (only for seals
+  // saved after migration 0016 — older ones won't have request_data).
+  useEffect(() => {
+    if (!sealCode || !seal) return;
+    let cancelled = false;
+    fetch(`/api/requests-public/data/${encodeURIComponent(sealCode)}`, { method: 'HEAD' })
+      .then(r => { if (!cancelled) setDocxAvailable(r.ok); })
+      .catch(() => { if (!cancelled) setDocxAvailable(false); });
+    return () => { cancelled = true; };
+  }, [sealCode, seal]);
+
+  const handleDownloadDocx = async () => {
+    if (!sealCode || downloadingDocx) return;
+    setDownloadingDocx(true);
+    setDownloadError(null);
+    try {
+      const dataRes = await fetch(`/api/requests-public/data/${encodeURIComponent(sealCode)}`);
+      if (!dataRes.ok) {
+        const j = await dataRes.json().catch(() => null);
+        throw new Error(j?.error || 'Impossible de charger les données');
+      }
+      const { data } = await dataRes.json() as { data: RequestHtmlData };
+
+      const html = await generateRequestHtml({ ...data, wordMode: true });
+
+      const docxRes = await fetch(`/api/requests-public/docx/${encodeURIComponent(sealCode)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html }),
+      });
+      if (!docxRes.ok) {
+        const j = await docxRes.json().catch(() => null);
+        throw new Error(j?.error || 'La conversion Word a échoué');
+      }
+
+      const blob = await docxRes.blob();
+      const safeLabel = (seal?.request_label || 'request').replace(/[/\\:*?"<>|]/g, '-');
+      const safeNum   = (seal?.case_number   || '').replace(/[/\\:*?"<>|]/g, '-');
+      const filename  = safeNum ? `${safeLabel} — ${safeNum}.docx` : `${safeLabel}.docx`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('[VerifyRequest] docx download failed', err);
+      setDownloadError(err instanceof Error ? err.message : 'Le téléchargement a échoué');
+    } finally {
+      setDownloadingDocx(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -135,6 +193,23 @@ const VerifyRequest = () => {
             <div className="bg-white border rounded-lg p-3 text-center">
               <code className="text-xs font-mono text-gray-700 break-all tracking-wider">{seal.seal_code}</code>
             </div>
+            {docxAvailable && (
+              <div className="flex items-center justify-center mt-3">
+                <button
+                  type="button"
+                  onClick={handleDownloadDocx}
+                  disabled={downloadingDocx}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                >
+                  {downloadingDocx
+                    ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    : <Download className="h-3.5 w-3.5" />} Télécharger Word
+                </button>
+              </div>
+            )}
+            {downloadError && (
+              <p className="text-[11px] text-red-500 text-center mt-2">{downloadError}</p>
+            )}
           </div>
         </div>
 

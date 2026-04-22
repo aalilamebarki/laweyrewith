@@ -29,6 +29,7 @@ import liquidationPdfRouter from "./routes/liquidationPdf.js";
 import liquidationDocxRouter from "./routes/liquidationDocx.js";
 import invoiceDocxRouter from "./routes/invoiceDocx.js";
 import feeStatementDocxRouter from "./routes/feeStatementDocx.js";
+import requestsDocxRouter from "./routes/requestsDocx.js";
 import liquidationSaveRouter from "./routes/liquidationSave.js";
 import crudCasesRouter from "./routes/crudCases.js";
 import crudFinancialRouter from "./routes/crudFinancial.js";
@@ -193,6 +194,9 @@ app.use("/api/liquidation-public", publicPdfLimiter, liquidationDocxRouter);
 // Each router exposes /data/:uuid and /docx/:uuid under its mount point.
 app.use("/api/invoice-public",       publicPdfLimiter, invoiceDocxRouter);
 app.use("/api/fee-statement-public", publicPdfLimiter, feeStatementDocxRouter);
+// Public legal-request data + Word download (used by /verify-request/:sealCode).
+// Router exposes /data/:sealCode and /docx/:sealCode under this mount point.
+app.use("/api/requests-public",      publicPdfLimiter, requestsDocxRouter);
 // Spec-aligned alias: /api/liquidation/:signature_uuid
 app.use("/api/liquidation",        publicPdfLimiter, liquidationPdfRouter);
 
