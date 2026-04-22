@@ -13,6 +13,7 @@ import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
 import Header from "@/components/ui/Header";
 import Toast, { useToast } from "@/components/ui/Toast";
+import ClientPicker from "@/components/forms/ClientPicker";
 
 const COURTS = [
   "المحكمة الابتدائية بالرباط",
@@ -195,6 +196,8 @@ export default function AddCaseScreen() {
   const [status, setStatus] = useState("active");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
+  const [clientId, setClientId] = useState<string | null>(params.client_id ?? null);
+  const [clientName, setClientName] = useState<string | null>(params.client_name ?? null);
 
   // Catalog of official 4-digit case-type codes (cached in AsyncStorage with TTL).
   const [codeCatalog, setCodeCatalog] = useState<CaseTypeCode[]>([]);
@@ -259,12 +262,12 @@ export default function AddCaseScreen() {
           court_level: courtLevel || undefined,
           status: status,
           description: description.trim() || undefined,
-          client_id: params.client_id || undefined,
+          client_id: clientId || undefined,
         }),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
-      if (params.client_id) {
-        queryClient.invalidateQueries({ queryKey: ["/api/mobile/clients", params.client_id] });
+      if (clientId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/mobile/clients", clientId] });
       }
       toast.show("تم إنشاء الملف بنجاح", "success");
       setTimeout(() => router.back(), 800);
@@ -287,14 +290,16 @@ export default function AddCaseScreen() {
         contentContainerStyle={[styles.form, { paddingBottom: Platform.OS === "web" ? 40 : insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
       >
-        {params.client_name && (
-          <View style={[styles.clientBadge, { backgroundColor: c.primaryMuted, borderColor: c.borderLight }]}>
-            <Ionicons name="person-outline" size={14} color={c.textSecondary} />
-            <Text style={[styles.clientBadgeText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
-              {params.client_name}
-            </Text>
-          </View>
-        )}
+        <FormField label="الموكل">
+          <ClientPicker
+            selectedId={clientId}
+            selectedName={clientName}
+            onSelect={(cli) => { setClientId(cli.id); setClientName(cli.full_name); }}
+            onClear={() => { setClientId(null); setClientName(null); }}
+            onError={(msg) => toast.show(msg, "error")}
+            onCreated={() => toast.show("تم إنشاء الموكل", "success")}
+          />
+        </FormField>
 
         <FormField label="عنوان الملف" required>
           <TextInput
@@ -403,11 +408,6 @@ export default function AddCaseScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   form: { padding: 16, gap: 16 },
-  clientBadge: {
-    flexDirection: "row-reverse", alignItems: "center", gap: 8,
-    padding: 12, borderRadius: 14, borderWidth: 1,
-  },
-  clientBadgeText: { fontSize: 14 },
   field: { gap: 8 },
   fieldLabel: { fontSize: 12, textAlign: "right", textTransform: "uppercase", letterSpacing: 0.5 },
   input: {
