@@ -374,6 +374,47 @@ router.post("/clients", requireAuth, async (req: Request, res: Response) => {
   }
 });
 
+router.delete("/clients/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const clientId = req.params.id;
+
+    const owned = await dbSelectOne(
+      `SELECT id FROM clients WHERE id = $1 AND user_id = $2`,
+      [clientId, userId],
+    );
+    if (!owned) return res.status(404).json({ error: "الموكل غير موجود" });
+
+    const casesCount = await dbSelectOne<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM cases WHERE client_id = $1`,
+      [clientId],
+    );
+    const n = Number(casesCount?.count ?? 0);
+    if (n > 0) {
+      return res.status(409).json({
+        error: `لا يمكن حذف الموكل لأنه مرتبط بـ ${n} ملف${n === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولاً.`,
+        cases_count: n,
+      });
+    }
+
+    try {
+      const count = await dbDelete("clients", { id: clientId, user_id: userId });
+      if (count === 0) return res.status(404).json({ error: "الموكل غير موجود" });
+      res.json({ success: true });
+    } catch (dbErr: any) {
+      if (dbErr?.code === "23503") {
+        return res.status(409).json({
+          error: "لا يمكن حذف الموكل لأنه مرتبط بسجلات أخرى. الرجاء حذف أو نقل تلك السجلات أولاً.",
+        });
+      }
+      throw dbErr;
+    }
+  } catch (err: any) {
+    console.error("[mobile/clients/:id DELETE]", err.message);
+    res.status(500).json({ error: "خطأ في حذف الموكل" });
+  }
+});
+
 // ─── Upload Document ──────────────────────────────────────────────────────────
 router.post(
   "/upload-document",

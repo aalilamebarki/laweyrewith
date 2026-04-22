@@ -1,12 +1,13 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  Platform, ActivityIndicator,
+  Platform, ActivityIndicator, Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
@@ -61,7 +62,9 @@ function InfoRow({ icon, label, value, dir }: {
 export default function ClientDetailScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
+  const [deleting, setDeleting] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/clients", id],
@@ -70,6 +73,44 @@ export default function ClientDetailScreen() {
 
   const client = data?.client;
   const cases = data?.cases ?? [];
+
+  const handleDelete = useCallback(() => {
+    const hasCases = cases.length > 0;
+    if (hasCases) {
+      Alert.alert(
+        "تعذّر حذف الموكل",
+        `هذا الموكل مرتبط بـ ${cases.length} ملف${cases.length === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولاً.`,
+        [{ text: "حسناً" }],
+      );
+      return;
+    }
+    Alert.alert(
+      "حذف الموكل",
+      `هل أنت متأكد من حذف "${client?.full_name || "هذا الموكل"}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "حذف",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await apiRequest(`/api/mobile/clients/${id}`, { method: "DELETE" });
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              qc.invalidateQueries({ queryKey: ["/api/mobile/clients"] });
+              qc.removeQueries({ queryKey: ["/api/mobile/clients", id] });
+              router.back();
+            } catch (err: any) {
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              Alert.alert("خطأ", err?.message || "تعذّر حذف الموكل");
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [id, client?.full_name, cases.length, qc]);
 
   const words = (client?.full_name || "؟").trim().split(" ");
   const initials = words.slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
@@ -175,6 +216,28 @@ export default function ClientDetailScreen() {
               </View>
             )}
           </View>
+
+          <TouchableOpacity
+            style={[
+              styles.deleteBtn,
+              { backgroundColor: c.surface, borderColor: "rgba(239,68,68,0.25)" },
+              deleting && { opacity: 0.6 },
+            ]}
+            onPress={handleDelete}
+            disabled={deleting}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.deleteIcon, { backgroundColor: "rgba(239,68,68,0.12)" }]}>
+              {deleting
+                ? <ActivityIndicator size="small" color="#ef4444" />
+                : <Ionicons name="trash-outline" size={18} color="#ef4444" />
+              }
+            </View>
+            <Text style={[styles.deleteText, { color: "#ef4444", fontFamily: fonts.semiBold }]}>
+              حذف الموكل
+            </Text>
+            <Ionicons name="chevron-back" size={14} color={c.textMuted} />
+          </TouchableOpacity>
         </ScrollView>
       )}
     </View>
@@ -236,4 +299,14 @@ const styles = StyleSheet.create({
     marginHorizontal: 16, padding: 24, borderRadius: 16,
     borderWidth: 1, alignItems: "center", gap: 8,
   },
+  deleteBtn: {
+    flexDirection: "row-reverse", alignItems: "center", gap: 12,
+    marginHorizontal: 16, marginTop: 16, padding: 14,
+    borderRadius: 16, borderWidth: 1,
+  },
+  deleteIcon: {
+    width: 34, height: 34, borderRadius: 10,
+    alignItems: "center", justifyContent: "center",
+  },
+  deleteText: { flex: 1, fontSize: 14, textAlign: "right" },
 });
