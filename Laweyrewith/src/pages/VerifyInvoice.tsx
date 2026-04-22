@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { apiPublicGet } from '@/lib/api';
-import { Loader2, ShieldCheck, ShieldX } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldX, Download } from 'lucide-react';
 import { fmtMoney } from '@/lib/formatters';
+import type { InvoiceRecord } from '@/hooks/useInvoices';
 
 interface InvoiceData {
   invoice_number: string;
@@ -19,6 +20,7 @@ const VerifyInvoice = () => {
   const { uuid } = useParams<{ uuid: string }>();
   const [loading, setLoading]   = useState(true);
   const [invoice, setInvoice]   = useState<InvoiceData | null>(null);
+  const [downloadingDocx, setDownloadingDocx] = useState(false);
 
   useEffect(() => {
     if (!uuid) return;
@@ -33,6 +35,45 @@ const VerifyInvoice = () => {
         setLoading(false);
       });
   }, [uuid]);
+
+  const handleDownloadDocx = async () => {
+    if (!uuid || downloadingDocx) return;
+    setDownloadingDocx(true);
+    try {
+      // 1. Fetch the full invoice record (public endpoint, gated by uuid)
+      const dataRes = await fetch(`/api/invoice-public/data/${uuid}`);
+      if (!dataRes.ok) throw new Error('Impossible de charger les données');
+      const { data } = await dataRes.json() as { data: InvoiceRecord };
+
+      // 2. Render the same HTML used for the PDF, client-side
+      const { generateReceiptHtml } = await import('@/lib/generate-receipt-html');
+      const html = await generateReceiptHtml(data);
+
+      // 3. Convert to DOCX via the public, uuid-gated endpoint
+      const docxRes = await fetch(`/api/invoice-public/docx/${uuid}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html }),
+      });
+      if (!docxRes.ok) throw new Error('La conversion Word a échoué');
+
+      const blob = await docxRes.blob();
+      const clientName = data.clients?.full_name || '';
+      const filename = `وصل_أداء_${clientName}_${data.invoice_number}.docx`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('[VerifyInvoice] docx download failed', err);
+      alert(err instanceof Error ? err.message : 'Le téléchargement a échoué');
+    } finally {
+      setDownloadingDocx(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -76,13 +117,34 @@ const VerifyInvoice = () => {
         </div>
       </div>
 
+      {/* ── Download bar ── */}
+      {invoice.pdf_path && (
+        <div className="bg-blue-50 border-b border-blue-100 px-4 py-2 flex items-center justify-end gap-2 flex-wrap">
+          <a
+            href={pdfUrl}
+            download={`recu-${invoice.invoice_number}.pdf`}
+            className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium bg-white border border-blue-200 text-blue-700 hover:bg-blue-100 transition-colors"
+          >
+            <Download className="h-3.5 w-3.5" /> PDF
+          </a>
+          <button
+            type="button"
+            onClick={handleDownloadDocx}
+            disabled={downloadingDocx}
+            className="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium bg-white border border-sky-200 text-sky-700 hover:bg-sky-100 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+          >
+            {downloadingDocx ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Word
+          </button>
+        </div>
+      )}
+
       {/* ── PDF viewer ── */}
       {invoice.pdf_path ? (
         <iframe
           src={pdfUrl}
           className="flex-1 w-full border-0"
           title="Reçu de paiement"
-          style={{ minHeight: 'calc(100vh - 60px)' }}
+          style={{ minHeight: 'calc(100vh - 100px)' }}
         />
       ) : (
         <div className="flex flex-col items-center justify-center flex-1 p-8 gap-4 text-center">
