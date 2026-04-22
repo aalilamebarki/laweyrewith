@@ -47,7 +47,114 @@ interface CaseRow {
   court_level?: string;
   status?: string;
   description?: string;
-  client_id?: string;
+  client_id?: string | null;
+  client_name?: string | null;
+}
+
+interface ClientRow {
+  id: string;
+  full_name: string;
+  phone?: string | null;
+}
+
+function ClientPicker({
+  selectedId, selectedName, onSelect, onClear,
+}: {
+  selectedId: string | null;
+  selectedName: string | null;
+  onSelect: (client: ClientRow) => void;
+  onClear: () => void;
+}) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const { data: clients = [], isLoading } = useQuery({
+    queryKey: ["/api/mobile/clients", "picker", query.trim()],
+    queryFn: () => apiRequest<{ clients: ClientRow[] }>(
+      `/api/mobile/clients${query.trim() ? `?search=${encodeURIComponent(query.trim())}` : ""}`,
+    ).then(d => d.clients),
+    enabled: open,
+  });
+
+  return (
+    <>
+      <TouchableOpacity
+        style={[styles.picker, { backgroundColor: c.surface, borderColor: open ? c.borderAccent : c.border }]}
+        onPress={() => setOpen(!open)}
+      >
+        <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+          {!!selectedId && (
+            <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); onClear(); }} hitSlop={10}>
+              <Ionicons name="close-circle" size={18} color={c.textMuted} />
+            </TouchableOpacity>
+          )}
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={14} color={c.textMuted} />
+        </View>
+        <Text style={[
+          styles.pickerText,
+          { color: selectedName ? c.textPrimary : c.textMuted, fontFamily: fonts.regular },
+        ]} numberOfLines={1}>
+          {selectedName || "بدون موكل — اختر موكلاً..."}
+        </Text>
+      </TouchableOpacity>
+      {open && (
+        <View style={[styles.dropDown, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View style={[styles.searchRow, { borderBottomColor: c.border }]}>
+            <Ionicons name="search" size={14} color={c.textMuted} />
+            <TextInput
+              style={[styles.searchInput, { color: c.textPrimary, fontFamily: fonts.regular }]}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="ابحث بالاسم أو الهاتف..."
+              placeholderTextColor={c.textMuted}
+              textAlign="right"
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
+          </View>
+          <ScrollView style={{ maxHeight: 260 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            {isLoading ? (
+              <View style={[styles.dropItem, { justifyContent: "center" }]}>
+                <ActivityIndicator color={c.textMuted} />
+              </View>
+            ) : clients.length === 0 ? (
+              <View style={styles.dropItem}>
+                <Text style={[styles.dropItemText, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                  لا يوجد موكلون
+                </Text>
+              </View>
+            ) : clients.map((cli) => {
+              const isSel = selectedId === cli.id;
+              return (
+                <TouchableOpacity
+                  key={cli.id}
+                  style={[styles.dropItem, { borderBottomColor: c.border }, isSel && { backgroundColor: c.primaryMuted }]}
+                  onPress={() => { onSelect(cli); setOpen(false); setQuery(""); }}
+                >
+                  <View style={{ flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 8 }}>
+                    <Text style={[styles.dropItemText, {
+                      color: isSel ? c.textPrimary : c.textSecondary,
+                      fontFamily: isSel ? fonts.semiBold : fonts.regular,
+                      flex: 1,
+                    }]} numberOfLines={1}>
+                      {cli.full_name}
+                    </Text>
+                    {!!cli.phone && (
+                      <Text style={[styles.dropItemText, { color: c.textMuted, fontFamily: fonts.regular, fontSize: 12 }]} numberOfLines={1}>
+                        {cli.phone}
+                      </Text>
+                    )}
+                  </View>
+                  {isSel && <Ionicons name="checkmark" size={14} color={c.white} />}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
+    </>
+  );
 }
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
@@ -213,6 +320,8 @@ export default function EditCaseScreen() {
   const [caseType, setCaseType] = useState("");
   const [status, setStatus] = useState("active");
   const [description, setDescription] = useState("");
+  const [clientId, setClientId] = useState<string | null>(null);
+  const [clientName, setClientName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -240,6 +349,8 @@ export default function EditCaseScreen() {
     setStatus(existing.status ?? "active");
     setDescription(existing.description ?? "");
     setCourtLevel(existing.court_level ?? "");
+    setClientId(existing.client_id ?? null);
+    setClientName(existing.client_name ?? null);
     setHydrated(true);
   }, [existing, hydrated]);
 
@@ -294,10 +405,12 @@ export default function EditCaseScreen() {
           court_level: courtLevel || null,
           status: status,
           description: description.trim() || null,
+          client_id: clientId,
         }),
       });
       queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
       queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/mobile/clients"] });
       toast.show("تم تحديث الملف", "success");
       setTimeout(() => router.back(), 700);
     } catch (err: any) {
@@ -365,6 +478,15 @@ export default function EditCaseScreen() {
 
         <FormField label="المحكمة">
           <PickerSheet options={COURTS} selected={court} onSelect={setCourt} placeholder="اختر المحكمة..." />
+        </FormField>
+
+        <FormField label="الموكل">
+          <ClientPicker
+            selectedId={clientId}
+            selectedName={clientName}
+            onSelect={(cli) => { setClientId(cli.id); setClientName(cli.full_name); }}
+            onClear={() => { setClientId(null); setClientName(null); }}
+          />
         </FormField>
 
         <FormField label="نوع القضية">
