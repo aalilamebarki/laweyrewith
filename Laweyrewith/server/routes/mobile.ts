@@ -374,6 +374,83 @@ router.post("/clients", requireAuth, async (req: Request, res: Response) => {
   }
 });
 
+// Bulk delete clients owned by the current user. Mirrors /cases/bulk-delete
+// but additionally protects clients that still have linked cases — those IDs
+// are returned as `blockedIds` instead of being deleted, matching the
+// single-client DELETE behavior.
+router.post("/clients/bulk-delete", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const rawIds = (req.body as { ids?: unknown })?.ids;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ error: "قائمة الموكلين مطلوبة" });
+    }
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const ids = Array.from(
+      new Set(rawIds.filter((v): v is string => typeof v === "string" && UUID_RE.test(v))),
+    );
+    if (ids.length === 0) {
+      return res.status(400).json({ error: "قائمة الموكلين غير صالحة" });
+    }
+    if (ids.length > 200) {
+      return res.status(400).json({ error: "لا يمكن حذف أكثر من 200 موكل دفعة واحدة" });
+    }
+
+    // 1. Owned subset
+    const ownedRes = await dbQuery(
+      `SELECT id FROM clients WHERE id = ANY($1::uuid[]) AND user_id = $2`,
+      [ids, userId],
+    );
+    const ownedIds: string[] = ownedRes.rows.map((r: { id: string }) => r.id);
+    const notFoundIds = ids.filter((id) => !ownedIds.includes(id));
+
+    // 2. Of the owned ones, which are blocked by linked cases (any owner)?
+    let blockedIds: string[] = [];
+    if (ownedIds.length > 0) {
+      const blockedRes = await dbQuery(
+        `SELECT DISTINCT client_id FROM cases WHERE client_id = ANY($1::uuid[])`,
+        [ownedIds],
+      );
+      blockedIds = blockedRes.rows.map((r: { client_id: string }) => r.client_id);
+    }
+    const deletableIds = ownedIds.filter((id) => !blockedIds.includes(id));
+
+    // 3. Delete what we can.
+    let deletedIds: string[] = [];
+    if (deletableIds.length > 0) {
+      try {
+        const delRes = await dbQuery(
+          `DELETE FROM clients
+           WHERE id = ANY($1::uuid[]) AND user_id = $2
+           RETURNING id`,
+          [deletableIds, userId],
+        );
+        deletedIds = delRes.rows.map((r: { id: string }) => r.id);
+      } catch (e: any) {
+        // FK race — a case got linked between our pre-check and the DELETE.
+        if (e?.code === "23503") {
+          return res.status(409).json({
+            error: "بعض الموكلين أصبحوا مرتبطين بسجلات أخرى أثناء الحذف. حاول مرة أخرى.",
+          });
+        }
+        throw e;
+      }
+    }
+
+    return res.json({
+      success: true,
+      deleted: deletedIds.length,
+      requested: ids.length,
+      deletedIds,
+      notFoundIds,
+      blockedIds,
+    });
+  } catch (err: any) {
+    console.error("[mobile/clients/bulk-delete]", err.message);
+    res.status(500).json({ error: "خطأ في حذف الموكلين" });
+  }
+});
+
 router.delete("/clients/:id", requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
