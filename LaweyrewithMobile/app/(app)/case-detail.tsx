@@ -291,6 +291,7 @@ export default function CaseDetailScreen() {
   const [showImport, setShowImport] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [archiving, setArchiving] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/cases", id],
@@ -375,6 +376,50 @@ export default function CaseDetailScreen() {
       setRestoring(false);
     }
   }, [id, qc]);
+
+  const performArchive = useCallback(async () => {
+    setArchiving(true);
+    try {
+      const result = await apiRequest<{
+        archived: number;
+        requested: number;
+        notFoundIds: string[];
+        unchangedIds: string[];
+      }>("/api/mobile/cases/bulk-archive", {
+        method: "POST",
+        body: JSON.stringify({ ids: [id] }),
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      await qc.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+      await qc.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
+      const skipped = result?.notFoundIds?.length ?? 0;
+      const unchanged = result?.unchangedIds?.length ?? 0;
+      const parts: string[] = [`تمت أرشفة ${result.archived} ملف.`];
+      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفاً مسبقاً.`);
+      if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
+      Alert.alert("نتيجة الأرشفة", parts.join(" "));
+    } catch (e: any) {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      }
+      Alert.alert("خطأ", e?.message || "تعذّر أرشفة الملفات");
+    } finally {
+      setArchiving(false);
+    }
+  }, [id, qc]);
+
+  const handleArchive = useCallback(() => {
+    Alert.alert(
+      "أرشفة الملفات",
+      "هل أنت متأكد من أرشفة 1 ملف؟ ستُنقل إلى حالة «مغلق» ويمكن إعادتها لاحقًا.",
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "أرشفة", onPress: () => { void performArchive(); } },
+      ],
+    );
+  }, [performArchive]);
 
   const handleRestore = useCallback(() => {
     Alert.alert(
@@ -476,6 +521,27 @@ export default function CaseDetailScreen() {
                   استعادة
                 </Text>
                 <Ionicons name="chevron-back" size={14} color="#00c853" />
+              </TouchableOpacity>
+            )}
+
+            {data?.status && data.status !== "closed" && (
+              <TouchableOpacity
+                style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: c.border }, archiving && { opacity: 0.6 }]}
+                onPress={handleArchive}
+                disabled={archiving}
+                activeOpacity={0.7}
+                accessibilityLabel="أرشفة الملف"
+              >
+                <View style={[styles.actionIcon, { backgroundColor: "rgba(255,171,0,0.15)" }]}>
+                  {archiving
+                    ? <ActivityIndicator size="small" color="#ffab00" />
+                    : <Ionicons name="archive-outline" size={18} color="#ffab00" />
+                  }
+                </View>
+                <Text style={[styles.actionText, { color: c.textPrimary, fontFamily: fonts.semiBold }]}>
+                  أرشفة
+                </Text>
+                <Ionicons name="chevron-back" size={14} color={c.textMuted} />
               </TouchableOpacity>
             )}
 
