@@ -689,6 +689,58 @@ router.delete("/cases/:id", requireAuth, async (req: Request, res: Response) => 
   }
 });
 
+// Bulk delete cases owned by the current user. Accepts { ids: string[] } and
+// only removes rows where assigned_to matches the caller, so unauthorised IDs
+// are silently skipped (and reported back via `notFound`).
+router.post("/cases/bulk-delete", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const rawIds = (req.body as { ids?: unknown })?.ids;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ error: "قائمة الملفات مطلوبة" });
+    }
+    const ids = Array.from(
+      new Set(rawIds.filter((v): v is string => typeof v === "string" && v.length > 0)),
+    );
+    if (ids.length === 0) {
+      return res.status(400).json({ error: "قائمة الملفات غير صالحة" });
+    }
+    if (ids.length > 200) {
+      return res.status(400).json({ error: "لا يمكن حذف أكثر من 200 ملف دفعة واحدة" });
+    }
+    try {
+      const { rows } = await dbQuery(
+        `DELETE FROM cases
+         WHERE id = ANY($1::uuid[]) AND assigned_to = $2
+         RETURNING id`,
+        [ids, userId],
+      );
+      const deletedIds = rows.map((r: { id: string }) => r.id);
+      const notFoundIds = ids.filter((id) => !deletedIds.includes(id));
+      return res.json({
+        success: true,
+        deleted: deletedIds.length,
+        requested: ids.length,
+        deletedIds,
+        notFoundIds,
+      });
+    } catch (e: any) {
+      // 23503 = foreign_key_violation. With 200 IDs at once we can't tell which
+      // one is referenced, so surface a clear message asking the user to retry
+      // in smaller batches or delete the linked rows first.
+      if (e?.code === "23503") {
+        return res.status(409).json({
+          error: "بعض الملفات مرتبطة بسجلات أخرى ولا يمكن حذفها. حاول حذفها فرديًا.",
+        });
+      }
+      throw e;
+    }
+  } catch (err: any) {
+    console.error("[mobile/cases/bulk-delete]", err.message);
+    res.status(500).json({ error: "خطأ في حذف الملفات" });
+  }
+});
+
 // ─── Case Documents ───────────────────────────────────────────────────────────
 router.get("/cases/:id/documents", requireAuth, async (req: Request, res: Response) => {
   try {

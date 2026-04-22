@@ -1,12 +1,13 @@
 import React, { useState, useCallback, useMemo } from "react";
 import {
   View, Text, FlatList, TouchableOpacity,
-  StyleSheet, RefreshControl, ActivityIndicator, Platform, ScrollView,
+  StyleSheet, RefreshControl, ActivityIndicator, Platform, ScrollView, Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
 import { apiRequest } from "@/lib/api";
 import { useColors } from "@/hooks/useColors";
 import { fonts } from "@/constants/colors";
@@ -38,8 +39,12 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
 export default function CasesScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const selectionMode = selection.size > 0;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -51,9 +56,84 @@ export default function CasesScreen() {
     select: (d) => d.cases,
   });
 
-  const onCasePress = useCallback((item: Case) => {
-    router.push({ pathname: "/(app)/case-detail", params: { id: item.id, title: item.title } });
+  const toggleSelected = useCallback((id: string) => {
+    setSelection((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }, []);
+
+  const exitSelection = useCallback(() => setSelection(new Set()), []);
+
+  const onCasePress = useCallback(
+    (item: Case) => {
+      if (selectionMode) {
+        toggleSelected(item.id);
+        return;
+      }
+      router.push({ pathname: "/(app)/case-detail", params: { id: item.id, title: item.title } });
+    },
+    [selectionMode, toggleSelected],
+  );
+
+  const onCaseLongPress = useCallback(
+    (item: Case) => {
+      if (Platform.OS !== "web") {
+        Haptics.selectionAsync().catch(() => {});
+      }
+      toggleSelected(item.id);
+    },
+    [toggleSelected],
+  );
+
+  const performBulkDelete = useCallback(async () => {
+    const ids = Array.from(selection);
+    if (ids.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const result = await apiRequest<{
+        deleted: number;
+        requested: number;
+        notFoundIds: string[];
+      }>("/api/mobile/cases/bulk-delete", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+      exitSelection();
+      await queryClient.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+      const skipped = (result?.notFoundIds?.length ?? 0);
+      if (skipped > 0) {
+        Alert.alert(
+          "تم الحذف",
+          `تم حذف ${result.deleted} ملف. تعذّر حذف ${skipped} ملف (غير موجود أو غير مملوك).`,
+        );
+      }
+    } catch (e: any) {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      }
+      Alert.alert("خطأ", e?.message || "تعذّر حذف الملفات");
+    } finally {
+      setBulkDeleting(false);
+    }
+  }, [selection, exitSelection, queryClient]);
+
+  const confirmBulkDelete = useCallback(() => {
+    if (selection.size === 0) return;
+    Alert.alert(
+      "حذف الملفات",
+      `هل أنت متأكد من حذف ${selection.size} ملف؟ لا يمكن التراجع عن هذا الإجراء.`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        { text: "حذف", style: "destructive", onPress: () => { void performBulkDelete(); } },
+      ],
+    );
+  }, [selection.size, performBulkDelete]);
 
   const filteredData = useMemo(() => {
     if (!data) return [];
@@ -76,21 +156,52 @@ export default function CasesScreen() {
     <View style={[styles.container, { backgroundColor: c.background }]}>
       <View style={[styles.header, { paddingTop: topPad + 16 }]}>
         <View style={styles.headerRow}>
-          <View style={styles.headerText}>
-            <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
-              الملفات
-            </Text>
-            <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
-              {counts.all > 0 ? `${counts.all} ملف • ${counts.active} نشط` : "لا توجد ملفات"}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.addBtn, { backgroundColor: c.white }]}
-            onPress={() => router.push("/(app)/add-case")}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="add" size={22} color={c.black} />
-          </TouchableOpacity>
+          {selectionMode ? (
+            <>
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: c.surface }]}
+                onPress={exitSelection}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="close" size={22} color={c.textPrimary} />
+              </TouchableOpacity>
+              <View style={[styles.headerText, { flex: 1, alignItems: "center" }]}>
+                <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold, fontSize: 22 }]}>
+                  {`${selection.size} محدد`}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: "#ff3b30", opacity: bulkDeleting ? 0.6 : 1 }]}
+                onPress={confirmBulkDelete}
+                activeOpacity={0.7}
+                disabled={bulkDeleting}
+              >
+                {bulkDeleting ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Ionicons name="trash-outline" size={20} color="#ffffff" />
+                )}
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <View style={styles.headerText}>
+                <Text style={[styles.headerTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>
+                  الملفات
+                </Text>
+                <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
+                  {counts.all > 0 ? `${counts.all} ملف • ${counts.active} نشط` : "لا توجد ملفات"}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: c.white }]}
+                onPress={() => router.push("/(app)/add-case")}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="add" size={22} color={c.black} />
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
 
@@ -151,7 +262,16 @@ export default function CasesScreen() {
         <FlatList
           data={filteredData}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <CaseCard item={item} onPress={onCasePress} />}
+          renderItem={({ item }) => (
+            <CaseCard
+              item={item}
+              onPress={onCasePress}
+              onLongPress={onCaseLongPress}
+              selectable={selectionMode}
+              selected={selection.has(item.id)}
+            />
+          )}
+          extraData={selection}
           contentContainerStyle={[
             styles.list,
             { paddingBottom: Platform.OS === "web" ? 34 : insets.bottom + 100 },

@@ -18,6 +18,9 @@ interface Case {
 interface Props {
   item: Case;
   onPress: (c: Case) => void;
+  onLongPress?: (c: Case) => void;
+  selectable?: boolean;
+  selected?: boolean;
 }
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
@@ -27,7 +30,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending:   { label: "معلق",   color: "#448aff" },
 };
 
-export default function CaseCard({ item, onPress }: Props) {
+export default function CaseCard({ item, onPress, onLongPress, selectable, selected }: Props) {
   const c = useColors();
   const status = STATUS_MAP[item.status] ?? { label: item.status, color: "#888" };
 
@@ -41,10 +44,32 @@ export default function CaseCard({ item, onPress }: Props) {
   return (
     <TouchableOpacity
       onPress={() => onPress(item)}
-      style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}
+      onLongPress={onLongPress ? () => onLongPress(item) : undefined}
+      delayLongPress={250}
+      style={[
+        styles.card,
+        {
+          backgroundColor: c.surface,
+          borderColor: selected ? c.white : c.border,
+          borderWidth: selected ? 2 : 1,
+        },
+      ]}
       activeOpacity={0.6}
     >
       <View style={[styles.statusStrip, { backgroundColor: status.color }]} />
+      {selectable && (
+        <View
+          style={[
+            styles.checkbox,
+            {
+              backgroundColor: selected ? c.white : "transparent",
+              borderColor: selected ? c.white : c.border,
+            },
+          ]}
+        >
+          {selected && <Ionicons name="checkmark" size={14} color={c.black} />}
+        </View>
+      )}
       <View style={styles.inner}>
         <View style={styles.topRow}>
           <View style={styles.info}>
@@ -105,6 +130,18 @@ const styles = StyleSheet.create({
   },
   statusStrip: {
     width: 4,
+  },
+  checkbox: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
   },
   inner: {
     flex: 1,
