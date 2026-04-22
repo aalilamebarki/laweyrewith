@@ -172,6 +172,18 @@ const DOCX_OPTIONS = {
   decodeUnicode:      true,
 };
 
+/**
+ * Reusable helper: converts an HTML string to a DOCX buffer using the same
+ * pipeline as the /api/html-to-docx route (table normalisation, footer/margin
+ * patching). Exposed so other routes (e.g. public liquidation docx download)
+ * can reuse the conversion without going through the auth-protected endpoint.
+ */
+export async function convertHtmlToDocxBuffer(html: string): Promise<Buffer> {
+  const normalisedHtml = normaliseTables(html);
+  const rawBuffer      = await HTMLtoDOCX(normalisedHtml, null, DOCX_OPTIONS, '<p></p>');
+  return patchDocx(rawBuffer);
+}
+
 router.post('/', async (req: express.Request, res: express.Response) => {
   const { html, filename } = req.body as { html?: string; filename?: string };
 
@@ -181,11 +193,7 @@ router.post('/', async (req: express.Request, res: express.Response) => {
   }
 
   try {
-    // Normalise tables BEFORE passing to html-to-docx to prevent colSpan crash
-    const normalisedHtml = normaliseTables(html);
-
-    const rawBuffer = await HTMLtoDOCX(normalisedHtml, null, DOCX_OPTIONS, '<p></p>');
-    const docxBuffer = await patchDocx(rawBuffer);
+    const docxBuffer = await convertHtmlToDocxBuffer(html);
     const outName    = filename || 'document.docx';
 
     res.set({
