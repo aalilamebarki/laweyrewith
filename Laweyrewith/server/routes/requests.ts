@@ -1871,10 +1871,14 @@ async function ensureRequestSealsTable(): Promise<void> {
         opponents TEXT,
         seal_code TEXT NOT NULL,
         format TEXT NOT NULL DEFAULT 'docx',
+        request_data JSONB,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE(user_id, case_id, request_type, client_name, opponents, format)
       )
     `);
+    // Idempotent guard for environments where the table predates migration 0016
+    // and the migration has not yet been applied.
+    await dbQuery(`ALTER TABLE request_seals ADD COLUMN IF NOT EXISTS request_data JSONB`);
   } catch (e: any) {
     if (!e.message?.includes("already exists")) {
       console.error("[request_seals] table creation error:", e.message);
