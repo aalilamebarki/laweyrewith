@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { requireAuth } from "../middleware/auth.js";
-import { dbQuery, dbInsert, dbSelect, dbSelectOne, dbUpdate } from "../lib/neonDb.js";
+import { dbQuery, dbInsert, dbSelect, dbSelectOne, dbUpdate, dbDelete } from "../lib/neonDb.js";
 import { sendPushToAllUsers } from "../lib/pushService.js";
 import {
   getAppealCourts, getFirstInstanceCourts,
@@ -632,6 +632,19 @@ router.put("/cases/:id", requireAuth, async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error("[mobile/cases/:id PUT]", err.message);
     res.status(500).json({ error: "خطأ في تحديث الملف" });
+  }
+});
+
+router.delete("/cases/:id", requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const caseId = req.params.id;
+    const count = await dbDelete("cases", { id: caseId, assigned_to: userId });
+    if (count === 0) return res.status(404).json({ error: "الملف غير موجود" });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("[mobile/cases/:id DELETE]", err.message);
+    res.status(500).json({ error: "خطأ في حذف الملف" });
   }
 });
 

@@ -289,6 +289,7 @@ export default function CaseDetailScreen() {
   const { id, title } = useLocalSearchParams<{ id: string; title?: string }>();
   const qc = useQueryClient();
   const [showImport, setShowImport] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["/api/mobile/cases", id],
@@ -311,6 +312,35 @@ export default function CaseDetailScreen() {
       return new Date(iso).toLocaleDateString("ar-MA", { year: "numeric", month: "long", day: "numeric" });
     } catch { return ""; }
   };
+
+  const handleDelete = useCallback(() => {
+    Alert.alert(
+      "حذف الملف",
+      `هل أنت متأكد من حذف "${data?.title || "هذا الملف"}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+      [
+        { text: "إلغاء", style: "cancel" },
+        {
+          text: "حذف",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await apiRequest(`/api/mobile/cases/${id}`, { method: "DELETE" });
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              qc.invalidateQueries({ queryKey: ["/api/mobile/cases"] });
+              qc.removeQueries({ queryKey: ["/api/mobile/cases", id] });
+              router.back();
+            } catch (err: any) {
+              await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              Alert.alert("خطأ", err?.message || "تعذّر حذف الملف");
+            } finally {
+              setDeleting(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [id, data?.title, qc]);
 
   const handleImportSuccess = useCallback((importData: any) => {
     qc.invalidateQueries({ queryKey: ["/api/mobile/cases", id] });
@@ -443,6 +473,24 @@ export default function CaseDetailScreen() {
                 <Ionicons name="chevron-back" size={14} color={c.textMuted} />
               </TouchableOpacity>
             )}
+
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: c.surface, borderColor: "rgba(239,68,68,0.25)" }, deleting && { opacity: 0.6 }]}
+              onPress={handleDelete}
+              disabled={deleting}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.actionIcon, { backgroundColor: "rgba(239,68,68,0.12)" }]}>
+                {deleting
+                  ? <ActivityIndicator size="small" color="#ef4444" />
+                  : <Ionicons name="trash-outline" size={18} color="#ef4444" />
+                }
+              </View>
+              <Text style={[styles.actionText, { color: "#ef4444", fontFamily: fonts.semiBold }]}>
+                حذف الملف
+              </Text>
+              <Ionicons name="chevron-back" size={14} color={c.textMuted} />
+            </TouchableOpacity>
           </View>
 
           {documents && documents.length > 0 && (
