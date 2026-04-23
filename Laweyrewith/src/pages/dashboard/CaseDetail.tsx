@@ -58,10 +58,10 @@ const InfoRow = ({
   children: React.ReactNode;
 }) => (
   <div
-    className={`flex justify-between gap-3 ${align === 'start' ? 'items-start' : 'items-center'}`}
+    className={`flex gap-2 ${align === 'start' ? 'items-start' : 'items-center'} w-full`}
   >
-    <span className="text-muted-foreground shrink-0">{label} :</span>
-    <div className="flex-1 min-w-0 text-start">{children}</div>
+    <span className="text-muted-foreground shrink-0 whitespace-nowrap">{label} :</span>
+    <div className="min-w-0 flex-1">{children}</div>
   </div>
 );
 
