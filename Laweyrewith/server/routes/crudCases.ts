@@ -491,7 +491,8 @@ router.get("/court-sessions", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const { date, search, page, pageSize, count, case_id } = req.query;
-    const conditions: string[] = [`cs.user_id = $1`];
+    // الجلسات مرتبطة بالملفات — يجب أن يراها مالك الملف حتى لو أُنشئت من السكدلر بـ user_id آخر (مثلاً UUID صفري)
+    const conditions: string[] = [`(cs.user_id = $1 OR EXISTS (SELECT 1 FROM cases ck WHERE ck.id = cs.case_id AND ck.assigned_to = $1))`];
     const params: any[] = [userId];
     let idx = 2;
 
@@ -577,7 +578,7 @@ router.get("/court-sessions/:id", async (req, res) => {
       FROM court_sessions cs
       LEFT JOIN cases ca ON ca.id = cs.case_id
       LEFT JOIN clients cl ON cl.id = ca.client_id
-      WHERE cs.id = $1 AND cs.user_id = $2`,
+      WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
       [req.params.id, userId]
     );
     if (!row) return res.status(404).json({ error: "Not found" });
@@ -612,10 +613,18 @@ router.put("/court-sessions/:id", async (req, res) => {
       const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
       if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
     }
+    // التحقق من الملكية: إما أن الجلسة باسم المستخدم، أو أن الملف المرتبط مملوك له
+    const owned = await dbSelectOne(
+      `SELECT cs.id FROM court_sessions cs
+       LEFT JOIN cases ca ON ca.id = cs.case_id
+       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
+      [req.params.id, userId]
+    );
+    if (!owned) return res.status(404).json({ error: "Not found" });
     const data = { ...req.body };
     delete data.id;
     delete data.user_id;
-    const rows = await dbUpdate("court_sessions", { id: req.params.id, user_id: userId }, data);
+    const rows = await dbUpdate("court_sessions", { id: req.params.id }, data);
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
@@ -627,7 +636,14 @@ router.put("/court-sessions/:id", async (req, res) => {
 router.delete("/court-sessions/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const count = await dbDelete("court_sessions", { id: req.params.id, user_id: userId });
+    const owned = await dbSelectOne(
+      `SELECT cs.id FROM court_sessions cs
+       LEFT JOIN cases ca ON ca.id = cs.case_id
+       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
+      [req.params.id, userId]
+    );
+    if (!owned) return res.status(404).json({ error: "Not found" });
+    const count = await dbDelete("court_sessions", { id: req.params.id });
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {

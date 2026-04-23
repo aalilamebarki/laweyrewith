@@ -323,7 +323,7 @@ router.get("/dashboard-stats", requireAuth, async (req, res) => {
       dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1 AND status = 'active'`, [userId]),
       dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1`, [userId]),
       dbQuery(`SELECT COUNT(*)::int as cnt FROM cases WHERE assigned_to = $1 AND status = 'closed'`, [userId]),
-      dbQuery(`SELECT COUNT(*)::int as cnt FROM court_sessions WHERE user_id = $1 AND session_date = $2`, [userId, today]),
+      dbQuery(`SELECT COUNT(*)::int as cnt FROM court_sessions cs LEFT JOIN cases ca ON ca.id = cs.case_id WHERE cs.session_date = $2 AND (cs.user_id = $1 OR ca.assigned_to = $1)`, [userId, today]),
       dbQuery(`SELECT COUNT(*)::int as cnt FROM case_procedures cp JOIN cases c ON c.id = cp.case_id WHERE c.assigned_to = $1`, [userId]),
       dbQuery(`SELECT COUNT(*)::int as cnt, COALESCE(SUM(amount), 0)::numeric as total FROM invoices WHERE user_id = $1`, [userId]),
       dbQuery(`SELECT COUNT(*)::int as cnt FROM invoices WHERE user_id = $1 AND status = 'draft'`, [userId]),

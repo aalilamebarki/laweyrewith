@@ -553,11 +553,14 @@ export async function saveScraperResult(
   const procedures: any[] = Array.isArray(scraperResult.procedures) ? scraperResult.procedures : [];
   const partiesRaw: string[] = Array.isArray(scraperResult.parties) ? scraperResult.parties : [];
 
-  // fallback: استرجاع userId من الملف نفسه إذا لم يُمرَّر
-  if (!userId) {
+  // fallback: استرجاع userId من الملف نفسه إذا لم يُمرَّر أو كان UUID صفري
+  const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
+  if (!userId || userId === ZERO_UUID) {
     const caseRow = await dbSelect("SELECT assigned_to FROM cases WHERE id=$1 LIMIT 1", [caseId])
       .then((r: any[]) => r[0] || null);
-    if (caseRow?.assigned_to) userId = caseRow.assigned_to;
+    if (caseRow?.assigned_to && caseRow.assigned_to !== ZERO_UUID) {
+      userId = caseRow.assigned_to;
+    }
   }
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -758,6 +761,10 @@ export async function saveScraperResult(
         "UPDATE court_sessions SET status='held' WHERE case_id=$1 AND session_date < $2 AND status='scheduled'",
         [caseId, today]
       );
+    }
+
+    if (nextSessionDate && !userId) {
+      console.warn(`[session] ⚠️ تخطّي إنشاء جلسة (${nextSessionDate}) — تعذّر تحديد مالك للملف ${caseId}`);
     }
 
     if (nextSessionDate && userId) {
