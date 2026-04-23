@@ -1813,7 +1813,14 @@ router.post("/generate", async (req, res) => {
 
     const safeNum    = (finalPrefill.caseNumber || "").replace(/[/\\:*?"<>|]/g, "-");
     const safeClient = (finalPrefill.clientName  || "").replace(/[/\\:*?"<>|]/g, "-");
-    const filename   = `${meta.label} — ${safeClient} — ${safeNum}.docx`;
+    // اسم الملف وفق اصطلاح المكتب: «<عنوان الطلب> — <اسم الموكل> — ملف عدد <رقم الملف>.docx»
+    const filename   = safeNum
+      ? `${meta.label} — ${safeClient || "موكل"} — ملف عدد ${safeNum}.docx`
+      : `${meta.label} — ${safeClient || "موكل"}.docx`;
+    // العنوان المحفوظ في سجل الوثائق (بدون لاحقة .docx)
+    const documentTitle = safeNum
+      ? `${meta.label} — ${(finalPrefill.clientName || "موكل").trim()} — ملف عدد ${finalPrefill.caseNumber}`
+      : `${meta.label} — ${(finalPrefill.clientName || "موكل").trim()}`;
 
     const seal = computeSecuritySealServer(
       finalPrefill.caseNumber || "",
@@ -1842,6 +1849,66 @@ router.post("/generate", async (req, res) => {
       );
     } catch (sealDbErr: any) {
       console.warn("[request_seals] save skipped:", sealDbErr.message);
+    }
+
+    // ── إدراج الطلب في سجل الوثائق (generated_documents) ──
+    // يظهر تلقائياً في تبويب «الوثائق» للملف بعد التوليد.
+    try {
+      // نُحدّث إذا وُجد سجل سابق بنفس الختم لتفادي التكرار، وإلا نُدرج جديداً.
+      const existingDoc = await dbSelectOne<any>(
+        `SELECT id FROM generated_documents
+         WHERE user_id = $1 AND case_id = $2 AND doc_type = 'legal_request'
+           AND metadata->>'seal_code' = $3
+         LIMIT 1`,
+        [userId, caseId, seal]
+      );
+      const clientRow = finalPrefill.clientName
+        ? await dbSelectOne<any>(
+            `SELECT id FROM clients WHERE assigned_to = $1 AND TRIM(full_name) = TRIM($2) LIMIT 1`,
+            [userId, finalPrefill.clientName]
+          )
+        : null;
+      const docMetadata = JSON.stringify({
+        request_type: requestType,
+        request_label: meta.label,
+        seal_code: seal,
+        filename,
+        opponents: opNames || null,
+        size: buffer.length,
+      });
+      if (existingDoc) {
+        await dbUpdate(
+          "generated_documents",
+          { id: existingDoc.id },
+          {
+            title: documentTitle,
+            case_number: finalPrefill.caseNumber || null,
+            client_name: finalPrefill.clientName || null,
+            court: finalPrefill.court || null,
+            opposing_party: opNames || null,
+            client_id: clientRow?.id || null,
+            metadata: docMetadata,
+            status: "final",
+          }
+        );
+      } else {
+        await dbInsert("generated_documents", {
+          user_id: userId,
+          case_id: caseId,
+          client_id: clientRow?.id || null,
+          doc_type: "legal_request",
+          title: documentTitle,
+          content: null,
+          status: "final",
+          case_number: finalPrefill.caseNumber || null,
+          client_name: finalPrefill.clientName || null,
+          court: finalPrefill.court || null,
+          opposing_party: opNames || null,
+          metadata: docMetadata,
+        });
+      }
+    } catch (docErr: any) {
+      console.warn("[generated_documents] save skipped:", docErr.message);
     }
 
     return res.json({

@@ -452,7 +452,7 @@ ${wordMode ? '' : `<!-- ══════════════ HEADER — la
         </tr>
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">عدد:</td>
-          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(data.caseNumber || '—')}</span></td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:ltr; unicode-bidi:embed; text-align:right;"><bdi style="direction:ltr;">${esc(data.caseNumber || '—')}</bdi></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">N°:</td>
         </tr>
         ${GROUP_A.includes(data.requestType) ? `
@@ -470,7 +470,7 @@ ${wordMode ? '' : `<!-- ══════════════ HEADER — la
         ${GROUP_B.includes(data.requestType) ? `
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber || '—')}</span></td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:ltr; unicode-bidi:embed; text-align:right;"><bdi style="direction:ltr;">${esc(judgmentNumber || '—')}</bdi></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
         </tr>
         <tr>
@@ -482,7 +482,7 @@ ${wordMode ? '' : `<!-- ══════════════ HEADER — la
         ${GROUP_C.includes(data.requestType) ? `
         <tr>
           <td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber || '—')}</span></td>
+          <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:ltr; unicode-bidi:embed; text-align:right;"><bdi style="direction:ltr;">${esc(judgmentNumber || '—')}</bdi></td>
           <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>
         </tr>
         <tr>
@@ -500,7 +500,7 @@ ${wordMode ? '' : `<!-- ══════════════ HEADER — la
         <tr>
           ${judgmentNumber
             ? `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">حكم عدد:</td>
-               <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;"><span style="direction:rtl; unicode-bidi:bidi-override;">${esc(judgmentNumber)}</span></td>
+               <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:ltr; unicode-bidi:embed; text-align:right;"><bdi style="direction:ltr;">${esc(judgmentNumber)}</bdi></td>
                <td style="font-weight:700; white-space:nowrap; padding-right:4px; vertical-align:top; text-align:left; direction:ltr; color:${ACCENT};">Jugement N°:</td>`
             : `<td style="font-weight:700; white-space:nowrap; padding-left:4px; vertical-align:top; color:${NAVY};">آخر إجراء:</td>
                <td style="white-space:nowrap; vertical-align:top; padding:0 3px; direction:rtl; unicode-bidi:embed;">${esc(nextSessionDate ? formatDateArLong(nextSessionDate) : '—')}</td>
