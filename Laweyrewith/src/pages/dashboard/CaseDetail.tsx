@@ -58,10 +58,12 @@ const InfoRow = ({
   children: React.ReactNode;
 }) => (
   <div
-    className={`flex gap-2 ${align === 'start' ? 'items-start' : 'items-center'} w-full`}
+    dir="rtl"
+    className={`grid w-full gap-x-2 ${align === 'start' ? 'items-start' : 'items-center'}`}
+    style={{ gridTemplateColumns: 'auto 1fr' }}
   >
-    <span className="text-muted-foreground shrink-0 whitespace-nowrap">{label} :</span>
-    <div className="min-w-0 flex-1">{children}</div>
+    <span className="text-muted-foreground whitespace-nowrap text-right">{label} :</span>
+    <div className="min-w-0 text-right">{children}</div>
   </div>
 );
 
@@ -758,7 +760,7 @@ const CaseDetail = () => {
 
             {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
             {caseData.client_id && caseData.clients?.full_name ? (
-              <Card>
+              <Card dir="rtl">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base flex items-center gap-2">
@@ -844,7 +846,7 @@ const CaseDetail = () => {
             )}
 
             {/* بيانات الملف */}
-            <Card>
+            <Card dir="rtl">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Gavel className="h-4 w-4" />
