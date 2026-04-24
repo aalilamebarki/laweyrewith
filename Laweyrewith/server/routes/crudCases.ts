@@ -509,7 +509,7 @@ router.get("/court-sessions", async (req, res) => {
     }
     if (date) { conditions.push(`cs.session_date = $${idx++}`); params.push(date); }
     const { from_date } = req.query;
-    if (from_date) { conditions.push(`cs.session_date >= $${idx++}`); params.push(from_date); }
+    if (from_date) { conditions.push(`(cs.session_date >= $${idx++} OR cs.session_date IS NULL)`); params.push(from_date); }
 
     if (search) {
       const { rows: matchCases } = await dbQuery(

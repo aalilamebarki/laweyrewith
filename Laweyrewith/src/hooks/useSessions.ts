@@ -86,6 +86,7 @@ export interface UseSessionsPaginatedOptions {
   pageSize: number;
   search?: string;
   dateFilter?: string;
+  upcomingOnly?: boolean;
 }
 
 export interface SessionsPaginatedResult {
@@ -100,21 +101,28 @@ export const useSessionsPaginated = (options: UseSessionsPaginatedOptions): Sess
   const { user } = useAuth();
   const userId = user?.id;
 
-  const { page, pageSize, search = '', dateFilter = '' } = options;
+  const { page, pageSize, search = '', dateFilter = '', upcomingOnly = true } = options;
 
-  const queryKey = ['sessions_paginated', userId, page, pageSize, search, dateFilter] as const;
+  const queryKey = ['sessions_paginated', userId, page, pageSize, search, dateFilter, upcomingOnly] as const;
 
   const { data, isLoading: loading, refetch } = useQuery({
     queryKey,
+    staleTime: 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
     queryFn: async () => {
       if (!userId) return { sessions: [] as SessionRecord[], totalCount: 0 };
 
+      const today = format(new Date(), 'yyyy-MM-dd');
       const params = new URLSearchParams();
       params.set('count', 'exact');
       params.set('page', String(page));
       params.set('pageSize', String(pageSize));
       if (search) params.set('search', search);
-      if (dateFilter) params.set('date', dateFilter);
+      if (dateFilter) {
+        params.set('date', dateFilter);
+      } else if (upcomingOnly) {
+        params.set('from_date', today);
+      }
 
       const res = await apiGet<{ data: SessionRecord[]; totalCount: number }>(
         `/api/crud/court-sessions?${params.toString()}`
