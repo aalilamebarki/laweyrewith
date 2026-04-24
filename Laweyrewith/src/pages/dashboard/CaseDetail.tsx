@@ -760,7 +760,7 @@ const CaseDetail = () => {
 
             {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
             {caseData.client_id && caseData.clients?.full_name ? (
-              <Card dir="rtl">
+              <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-base flex items-center gap-2">
@@ -846,7 +846,7 @@ const CaseDetail = () => {
             )}
 
             {/* بيانات الملف */}
-            <Card dir="rtl">
+            <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Gavel className="h-4 w-4" />

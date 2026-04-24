@@ -29,7 +29,7 @@ const PageLoader = () => {
 
 const DashboardInner = () => {
   const { role, user, loading } = useAuth();
-  const { t } = useLanguage();
+  const { t, dir } = useLanguage();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
   const { pageTitle } = usePageTitle();
@@ -53,10 +53,10 @@ const DashboardInner = () => {
         <title>{role === 'client' ? t('dashboard.clientSpace') : t('dashboard.boardTitle')} — {t('app.name')}</title>
       </Helmet>
 
-      <div className="min-h-screen bg-background flex">
+      <div className="min-h-screen bg-background flex" dir={dir}>
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-muted/30">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-muted/30" dir={dir}>
 
           <div className="hidden lg:flex h-14 shrink-0 items-center px-6 border-b border-border/40 bg-background sticky top-0 z-30">
             <GlobalSearch />
