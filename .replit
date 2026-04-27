@@ -6,6 +6,7 @@ packages = ["gitFull", "libxcrypt", "playwright-driver"]
 [agent]
 expertMode = true
 integrations = ["github:1.0.0", "javascript_database:1.0.0"]
+stack = "BEST_EFFORT_FALLBACK"
 
 [workflows]
 runButton = "Project"
