@@ -483,6 +483,14 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       }
     } catch {
       toast.warning(t('تعذّر الاتصال بخدمة المحاكم — يمكنك المزامنة لاحقاً من صفحة الملف', 'Connexion au service Mahakim impossible — vous pourrez synchroniser plus tard depuis la page du dossier'), { duration: 8000 });
+    } finally {
+      // ── تحديث تلقائي للقائمة بعد اكتمال الجلب من بوابة محاكم ──
+      // (سواء نجح الجلب أو فشل، نُحدِّث القائمة لإظهار آخر حالة دون تدخّل يدوي)
+      try {
+        onCreated(caseId);
+      } catch {
+        /* تجاهل أي خطأ في إعادة التحديث */
+      }
     }
   };
 
