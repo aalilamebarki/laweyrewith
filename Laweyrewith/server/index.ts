@@ -248,6 +248,35 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   }
 });
 
+// ── Deploy Webhook (GitHub Actions → HTTPS → no SSH needed) ──
+app.post("/api/deploy-webhook", (req, res) => {
+  const secret = process.env.DEPLOY_SECRET || process.env.INTERNAL_SECRET || "";
+  const incoming = (req.headers["x-deploy-secret"] as string) || "";
+  if (!secret || incoming !== secret) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  res.json({ status: "deploying", time: new Date().toISOString() });
+
+  const { exec } = require("child_process");
+  const appDir = path.resolve(__dirname, "..");
+  const cmd = [
+    `cd ${appDir}`,
+    `git pull origin main`,
+    `npm install --legacy-peer-deps`,
+    `npm run build`,
+    `pm2 reload mahamah-server || pm2 start ecosystem.config.js --only mahamah-server`,
+  ].join(" && ");
+
+  exec(cmd, { timeout: 300000 }, (err: any, stdout: string, stderr: string) => {
+    if (err) {
+      console.error("[deploy-webhook] ERROR:", err.message);
+      console.error(stderr);
+    } else {
+      console.log("[deploy-webhook] SUCCESS:", stdout.slice(-500));
+    }
+  });
+});
+
 const uploadsPath = path.resolve(__dirname, "../uploads");
 app.use("/uploads", express.static(uploadsPath));
 
