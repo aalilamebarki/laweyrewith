@@ -1039,6 +1039,129 @@ export async function saveScraperResult(
     }
   }
 
+  // ── 8. معالجة الملفات المرتبطة الأخرى (الاستئنافية وغيرها) ──
+  // يُنفَّذ للملفات غير التبليغية التي لديها ملفات مرتبطة غير تبليغية
+  let relatedCasesLinked = 0;
+  if (!isThisNotificationCase) {
+    const allRelated: Array<{ caseNumber: string; courtName: string; dossierId?: string }> =
+      scraperResult.related_cases || [];
+    // الملفات غير التبليغية من قائمة الملفات المرتبطة
+    const nonNotifRelated = allRelated.filter(rc => {
+      const parsed = parseCaseNumber(rc.caseNumber);
+      return parsed ? !isNotificationCode(parsed.code) : false;
+    });
+
+    if (nonNotifRelated.length > 0) {
+      const origCase = await dbSelectOne(
+        "SELECT id, assigned_to, client_id, court, title, court_level FROM cases WHERE id=$1",
+        [caseId]
+      );
+
+      for (const rc of nonNotifRelated) {
+        try {
+          const rcParsed = parseCaseNumber(rc.caseNumber);
+          const rcCaseType = (rcParsed ? CASE_CODE_MAP[rcParsed.code] : null) || "غير محدد";
+
+          // تحديد ما إذا كان الملف المرتبط استئنافياً بناءً على اسم المحكمة
+          const courtNameLower = (rc.courtName || "").trim();
+          const isAppellate =
+            courtNameLower.includes("استئناف") ||
+            courtNameLower.includes("الاستئناف");
+          const rcCourtLevel = isAppellate ? "appellate" : "first_instance";
+
+          // البحث عن الملف في قاعدة البيانات بنفس المستخدم
+          const existing = await dbSelectOne(
+            `SELECT id, linked_case_id FROM cases WHERE case_number=$1 AND assigned_to=$2`,
+            [rc.caseNumber, origCase?.assigned_to]
+          );
+
+          let relatedCaseId: string | null = null;
+
+          if (existing) {
+            relatedCaseId = existing.id;
+            // تحديث الربط إذا لم يكن مرتبطاً بعد
+            if (!existing.linked_case_id) {
+              await dbUpdate("cases", { id: relatedCaseId }, { linked_case_id: caseId });
+              console.log(`[related-case] 🔗 ربط ملف مرتبط موجود ${rc.caseNumber} ← ${caseId}`);
+            }
+          } else {
+            // إنشاء الملف المرتبط الجديد تلقائياً
+            const relatedTitle = isAppellate
+              ? `استئناف — ${rc.caseNumber}`
+              : `مرتبط — ${rc.caseNumber}`;
+            const newCase = await dbInsert("cases", {
+              title: relatedTitle,
+              case_number: rc.caseNumber,
+              case_type: rcCaseType,
+              court: rc.courtName || (isAppellate
+                ? resolveAppealCourtFromName(origCase?.court) || origCase?.court || ""
+                : origCase?.court || ""),
+              court_level: rcCourtLevel,
+              status: "active",
+              assigned_to: origCase?.assigned_to || userId || null,
+              client_id: origCase?.client_id || null,
+              linked_case_id: caseId,
+            });
+            relatedCaseId = newCase?.id || null;
+            if (relatedCaseId) {
+              console.log(`[related-case] ✨ ملف ${isAppellate ? "استئنافي" : "مرتبط"} جديد أُنشئ: ${rc.caseNumber} (id=${relatedCaseId})`);
+            }
+          }
+
+          if (!relatedCaseId) continue;
+
+          // ── نسخ أطراف الملف الأصلي إلى الملف المرتبط (بدون تكرار) ──
+          const origOpponents = await dbSelect(
+            "SELECT name, party_type, role_label FROM case_opponents WHERE case_id=$1",
+            [caseId]
+          );
+          const relatedOpponents = await dbSelect(
+            "SELECT name FROM case_opponents WHERE case_id=$1",
+            [relatedCaseId]
+          );
+          const existingNames = new Set(relatedOpponents.map((o: any) => (o.name || "").trim().toLowerCase()));
+
+          let partiesCopied = 0;
+          for (const op of origOpponents) {
+            const normalizedName = (op.name || "").trim().toLowerCase();
+            if (!normalizedName || existingNames.has(normalizedName)) continue;
+            await dbInsert("case_opponents", {
+              case_id: relatedCaseId,
+              name: op.name,
+              party_type: op.party_type,
+              role_label: op.role_label || null,
+              sort_order: partiesCopied,
+            }).catch(() => {});
+            existingNames.add(normalizedName);
+            partiesCopied++;
+          }
+
+          // ── إشعار المستخدم باكتشاف الملف المرتبط ──
+          if (origCase?.assigned_to && !existing) {
+            const origCaseNum = scraperResult.case_number || caseId;
+            const pushMsg = isAppellate
+              ? `⚖️ تم اكتشاف ملف استئنافي مرتبط: ${rc.caseNumber} (${rcCaseType}) — الملف الأصلي: ${origCaseNum}`
+              : `🔗 تم اكتشاف ملف مرتبط: ${rc.caseNumber} (${rcCaseType}) — الملف الأصلي: ${origCaseNum}`;
+            await dispatchNotification({
+              userId: origCase.assigned_to,
+              caseId: relatedCaseId,
+              message: pushMsg,
+              type: "case_status_update",
+              pushTitle: isAppellate ? "⚖️ ملف استئنافي مكتشف" : "🔗 ملف مرتبط مكتشف",
+              pushUrl: `/dashboard/cases`,
+              pushTag: `related-case-${relatedCaseId}`,
+              triggerGcalSync: false,
+            }).catch((e: any) => console.warn("[related-case] dispatch error:", e?.message));
+          }
+
+          relatedCasesLinked++;
+        } catch (rcErr: any) {
+          console.warn(`[related-case] ⚠️ خطأ في معالجة ${rc.caseNumber}:`, rcErr.message);
+        }
+      }
+    }
+  }
+
   return {
     procedures_saved: procedures.length,
     opponents_saved: allPartiesToSave?.length ?? partiesRaw.length,
@@ -1055,6 +1178,7 @@ export async function saveScraperResult(
     national_number: nationalNumber,
     last_judgment: lastJudgment,
     notification_cases_linked: notificationCasesLinked,
+    related_cases_linked: relatedCasesLinked,
   };
 }
 
