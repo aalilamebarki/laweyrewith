@@ -28,7 +28,7 @@ export default function CourtSubpageLayout({ children, breadcrumbs = [], activeS
   const [mobileNav, setMobileNav] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background" dir="ltr">
+    <div className="min-h-screen bg-background">
       <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-2xl border-b border-border/30">
         <div className="container mx-auto px-4 flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2.5">
@@ -87,7 +87,7 @@ export default function CourtSubpageLayout({ children, breadcrumbs = [], activeS
       {children}
 
       <footer className="border-t border-border/20 bg-muted/20 mt-16">
-        <div className="container mx-auto px-4 py-10" dir="ltr">
+        <div className="container mx-auto px-4 py-10">
           <div className="flex items-center gap-3 mb-6">
             <BookOpen className="h-4 w-4 text-primary" />
             <h2 className="text-sm font-bold text-foreground">Guide de l'organisation judiciaire du Maroc</h2>
