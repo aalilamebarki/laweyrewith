@@ -369,7 +369,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">{tt('رقم الملف التنفيذي', 'N° dossier exécution')}</Label>
-                  <Input value={form.executionFileNumber} onChange={e => update('executionFileNumber', e.target.value)} className="text-sm" dir="ltr" />
+                  <Input value={form.executionFileNumber} onChange={e => update('executionFileNumber', e.target.value)} className="text-sm" />
                   {(() => {
                     const c = availableCases.find(x => x.id === form.caseId);
                     return c?.case_type ? (
