@@ -1672,7 +1672,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               <Input
                 value={inlineClientEditForm.full_name_fr}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, full_name_fr: e.target.value }))}
-                placeholder="Mohammed Ben Ahmed..." dir="ltr" className="text-start"
+                placeholder="Mohammed Ben Ahmed..."
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
