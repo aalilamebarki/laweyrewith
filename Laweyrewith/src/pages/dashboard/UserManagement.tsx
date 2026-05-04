@@ -168,7 +168,7 @@ const UserManagement = () => {
               </div>
               <div className="space-y-2">
                 <Label>{t('كلمة المرور', 'Mot de passe')}</Label>
-                <Input type="password" dir="ltr" value={newUserPassword} onChange={e => setNewUserPassword(e.target.value)} placeholder={t('كلمة المرور', 'Mot de passe')} />
+                <Input type="password" value={newUserPassword} onChange={e => setNewUserPassword(e.target.value)} placeholder={t('كلمة المرور', 'Mot de passe')} />
               </div>
               <div className="space-y-2">
                 <Label>{t('الدور', 'Rôle')}</Label>
