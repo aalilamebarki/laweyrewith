@@ -132,18 +132,39 @@
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 
-  .case-number-ltr {
+  /* ── الاتجاه الافتراضي لكل المدخلات: من اليمين إلى اليسار ── */
+  input:not([type="email"]):not([type="url"]):not([type="color"]):not([type="range"]):not([type="date"]):not([type="time"]):not([type="datetime-local"]):not([type="month"]):not([type="week"]),
+  textarea,
+  select {
+    direction: rtl;
+    text-align: right;
+  }
+
+  /* استثناء صريح: يبقى LTR للبريد الإلكتروني والروابط وأرقام الهاتف والـ CIN */
+  input[dir="ltr"],
+  textarea[dir="ltr"],
+  select[dir="ltr"] {
     direction: ltr !important;
-    unicode-bidi: isolate-override !important;
-    text-align: left;
+    text-align: left !important;
+  }
+
+  /* ── أرقام الملفات: RTL مع الحفاظ على قراءة الرقم بشكل صحيح ── */
+  .case-number-rtl,
+  .case-number-ltr {
+    direction: rtl;
+    unicode-bidi: isolate;
+    text-align: right;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
 
-  input[dir="ltr"],
-  textarea[dir="ltr"],
-  select[dir="ltr"] {
-    direction: ltr;
+  /* Placeholder محاذاة يمين */
+  input::placeholder,
+  textarea::placeholder {
+    text-align: right;
+  }
+  input[dir="ltr"]::placeholder,
+  textarea[dir="ltr"]::placeholder {
     text-align: left;
   }
 }
@@ -179,8 +200,8 @@
 
 .tiptap ul,
 .tiptap ol {
-  padding-right: 0;
-  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  padding-left: 0;
   margin-bottom: 0.75rem;
 }
 
