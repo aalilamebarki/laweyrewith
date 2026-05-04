@@ -523,7 +523,6 @@ const CourtSessions = () => {
                   value={caseNumber}
                   onChange={e => setCaseNumber(e.target.value)}
                   placeholder={t('مثال: 123/1234/2025', 'Exemple : 123/1234/2025')}
-                  dir="ltr"
                 />
               </div>
             )}
