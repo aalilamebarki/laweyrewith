@@ -126,7 +126,7 @@ function Calendar({
         <DayPicker
           showOutsideDays={showOutsideDays}
           locale={locale || ar}
-          dir="ltr"
+          dir="rtl"
           month={activeMonth}
           onMonthChange={handleMonthChange}
           className={cn("p-3 pointer-events-auto", className)}
@@ -140,8 +140,8 @@ function Calendar({
               buttonVariants({ variant: "outline" }),
               "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100",
             ),
-            nav_button_previous: "absolute left-1",
-            nav_button_next: "absolute right-1",
+            nav_button_previous: "absolute right-1",
+            nav_button_next: "absolute left-1",
             table: "w-full border-collapse space-y-1",
             head_row: "flex",
             head_cell: "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
@@ -160,8 +160,8 @@ function Calendar({
             ...classNames,
           }}
           components={{
-            IconLeft: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
-            IconRight: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
+            IconLeft: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
+            IconRight: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
           }}
           {...props}
         />
