@@ -330,7 +330,6 @@ const CaseTypeCodesSection = () => {
             <div className="space-y-2">
               <Label>{t('الرمز (4 أرقام)', 'Code (4 chiffres)')}</Label>
               <Input
-                dir="ltr"
                 maxLength={4}
                 value={draft.code}
                 disabled={!creating}
