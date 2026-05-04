@@ -87,7 +87,7 @@ const Auth = () => {
 
           <Card className="border-border/20 shadow-2xl shadow-foreground/[0.04] rounded-2xl overflow-hidden">
             <div className="h-[3px] bg-gradient-to-r from-legal-gold via-primary to-legal-emerald" />
-            <Tabs defaultValue="login" dir="ltr">
+            <Tabs defaultValue="login">
               <CardHeader className="pb-3">
                 <TabsList className="grid w-full grid-cols-2 rounded-xl h-11">
                   <TabsTrigger value="login" className="rounded-lg text-sm">{t('تسجيل الدخول', 'Connexion')}</TabsTrigger>
@@ -109,7 +109,7 @@ const Auth = () => {
                       <div className="relative">
                         <Input id="login-password" type={showPassword ? 'text' : 'password'}
                           value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
-                          required dir="ltr" className="h-11 rounded-xl" />
+                          required className="h-11 rounded-xl" />
                         <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                           onClick={() => setShowPassword(!showPassword)}>
                           {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -142,13 +142,13 @@ const Auth = () => {
                       <Label htmlFor="signup-password" className="text-xs">{t('كلمة المرور', 'Mot de passe')}</Label>
                       <Input id="signup-password" type="password" value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
-                        required dir="ltr" className="h-11 rounded-xl" />
+                        required className="h-11 rounded-xl" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="signup-confirm" className="text-xs">{t('تأكيد كلمة المرور', 'Confirmer le mot de passe')}</Label>
                       <Input id="signup-confirm" type="password" value={signupConfirm}
                         onChange={(e) => setSignupConfirm(e.target.value)}
-                        required dir="ltr" className="h-11 rounded-xl" />
+                        required className="h-11 rounded-xl" />
                     </div>
                     <Button type="submit" className="w-full h-11 rounded-xl font-semibold shadow-md shadow-primary/20" disabled={loading}>
                       {loading ? t('جاري الإنشاء...', 'Création en cours...') : t('إنشاء حساب', 'Créer un compte')}
