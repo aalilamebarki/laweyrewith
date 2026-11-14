@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Search, Gavel, Users, CalendarDays, FileSignature, Loader2, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber, formatSessionDate } from '@/lib/formatters';
 
 interface CaseResult {
   id: string;
@@ -83,7 +84,7 @@ function isDocTypeKey(v: string): v is DocTypeKey {
 }
 
 const GlobalSearch = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -95,6 +96,10 @@ const GlobalSearch = () => {
   const abortRef = useRef<AbortController | null>(null);
 
   const navigate = useNavigate();
+
+  const placeholderText = lang === 'ar'
+    ? 'ابحث عن ملف، موكل، جلسة، قرار قضائي...'
+    : 'Rechercher un dossier, client, audience...';
 
   const closeDropdown = useCallback(() => setOpen(false), []);
 
@@ -115,7 +120,13 @@ const GlobalSearch = () => {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') clearSearch();
+      if (e.key === 'Escape') {
+        clearSearch();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+        setOpen(true);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
@@ -205,7 +216,7 @@ const GlobalSearch = () => {
     type: 'case',
     id: c.id,
     title: c.title,
-    subtitle: [c.case_number, c.court].filter(Boolean).join(' · '),
+    subtitle: [c.case_number ? displayCaseNumber(c.case_number, lang) : null, c.court].filter(Boolean).join(' · '),
   }));
 
   const clientDisplayResults: DisplayResult[] = (apiResults?.clients ?? []).map(c => ({
@@ -220,7 +231,7 @@ const GlobalSearch = () => {
     id: s.id,
     caseId: s.case_id,
     title: s.case_title ?? s.required_action,
-    subtitle: [s.session_date, s.case_court].filter(Boolean).join(' · '),
+    subtitle: [formatSessionDate(s.session_date, lang, 'numeric'), s.case_court].filter(Boolean).join(' · '),
   }));
 
   const documentDisplayResults: DisplayResult[] = (apiResults?.documents ?? []).map(d => ({
@@ -258,9 +269,9 @@ const GlobalSearch = () => {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-sm">
+    <div ref={containerRef} className="relative w-full max-w-md">
       <div className="relative flex items-center">
-        <Search className="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+        <Search className="absolute start-3 h-4 w-4 text-muted-foreground pointer-events-none" />
         <Input
           ref={inputRef}
           type="search"
@@ -272,29 +283,34 @@ const GlobalSearch = () => {
           onFocus={() => {
             if (query.length >= MIN_QUERY_LEN) setOpen(true);
           }}
-          placeholder={t('search.placeholder')}
-          className="h-8 text-xs ps-8 pe-7 bg-muted/60 border-border/50 placeholder:text-muted-foreground/60 focus:bg-background focus:border-primary/40 w-full"
+          placeholder={placeholderText}
+          className="h-9 text-xs ps-9 pe-16 bg-background border-[#bfc9c4] dark:border-border rounded-md placeholder:text-muted-foreground/60 focus:border-[#1f5a4e] focus:ring-1 focus:ring-[#1f5a4e] text-foreground w-full transition-all"
           autoComplete="off"
         />
-        {loading && (
-          <Loader2 className="absolute end-2 h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
-        )}
-        {!loading && query.length > 0 && (
-          <button
-            onClick={clearSearch}
-            className="absolute end-2 h-3.5 w-3.5 text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={t('search.clear')}
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <div className="absolute end-2.5 flex items-center gap-1">
+          {loading && (
+            <Loader2 className="h-3.5 w-3.5 text-muted-foreground animate-spin pointer-events-none" />
+          )}
+          {!loading && query.length > 0 && (
+            <button
+              onClick={clearSearch}
+              className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label={t('search.clear')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <kbd className="hidden sm:inline-flex px-1.5 py-0.5 bg-[#FAF9F5] dark:bg-muted border border-[#bfc9c4] dark:border-border rounded text-[10px] font-mono text-muted-foreground select-none pointer-events-none">
+            Ctrl K
+          </kbd>
+        </div>
       </div>
 
       {showDropdown && (
         <div
           className={cn(
             'absolute top-full mt-1.5 start-0 w-full min-w-[340px] z-50',
-            'rounded-xl border border-border bg-popover shadow-lg shadow-black/10',
+            'rounded-xl border border-[#bfc9c4] dark:border-border bg-popover shadow-lg shadow-black/10',
             'text-start overflow-hidden'
           )}
         >

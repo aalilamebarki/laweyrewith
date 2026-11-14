@@ -1,6 +1,6 @@
 /**
  * CaseRequestsTab — تبويب الطلبات القانونية
- * يُولِّد ملفات Word لـ 11 نوعاً من الطلبات القانونية لدى المحامين المغاربة
+ * يولد ملفات Word لـ 11 نوعا من الطلبات القانونية لدى المحامين المغاربة
  */
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,6 +32,7 @@ import { useLetterheadOptions } from "@/hooks/useInvoices";
 import { useLanguage } from '@/context/LanguageContext';
 import { storageFrom } from "@/lib/storageClient";
 import { generateRequestHtml, type RequestHtmlData } from "@/lib/generate-request-html";
+import { displayCaseNumber } from "@/lib/formatters";
 import type { CustomRequestTemplate } from "../../../shared/schema";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -283,7 +284,7 @@ export function CaseRequestsTab({ caseId }: Props) {
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [activeCustomTemplate, setActiveCustomTemplate] = useState<CustomRequestTemplate | null>(null);
 
-  // اختيار الترويسة الأولى تلقائياً
+  // اختيار الترويسة الأولى تلقائيا
   useEffect(() => {
     if (letterheads.length > 0 && !letterheadId) {
       setLetterheadId(letterheads[0].id);
@@ -666,7 +667,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       toast({ title: t("تم إنشاء الطلب", "Demande générée"), description: lang === 'ar' ? `تم تحميل "${dialogCard.label}" بنجاح` : `"${dialogCard.label}" téléchargé avec succès` });
       setDialogCard(null);
     } catch (err: any) {
-      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message || t("تعذّر إنشاء الملف", "Impossible de générer le fichier") });
+      toast({ variant: "destructive", title: t("خطأ", "Erreur"), description: err.message || t("تعذر إنشاء الملف", "Impossible de générer le fichier") });
     } finally {
       setGenerating(false);
     }
@@ -749,7 +750,7 @@ export function CaseRequestsTab({ caseId }: Props) {
       </div>
 
       <p className="text-[11px] text-muted-foreground text-center pt-1">
-        {t('تُولَّد الطلبات تلقائياً بناءً على بيانات الملف ويمكن تعديلها قبل التحميل', 'Les demandes sont générées automatiquement à partir des données du dossier et peuvent être modifiées avant le téléchargement')}
+        {t('تولد الطلبات تلقائيا بناء على بيانات الملف ويمكن تعديلها قبل التحميل', 'Les demandes sont générées automatiquement à partir des données du dossier et peuvent être modifiées avant le téléchargement')}
       </p>
 
       {/* نافذة اختيار / إنشاء قالب مخصص */}
@@ -768,7 +769,7 @@ export function CaseRequestsTab({ caseId }: Props) {
                   <div className="text-center py-8 text-sm text-muted-foreground">
                     <FilePlus2 className="h-10 w-10 mx-auto mb-3 text-muted-foreground/30" />
                     <p>{t('لا توجد قوالب محفوظة بعد', 'Aucun modèle enregistré')}</p>
-                    <p className="text-xs mt-1">{t('أنشئ قالباً جديداً لتتمكن من إعادة استخدامه مع أي ملف', 'Créez un nouveau modèle pour le réutiliser avec n\'importe quel dossier')}</p>
+                    <p className="text-xs mt-1">{t('أنشئ قالبا جديدا لتتمكن من إعادة استخدامه مع أي ملف', 'Créez un nouveau modèle pour le réutiliser avec n\'importe quel dossier')}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -867,15 +868,15 @@ export function CaseRequestsTab({ caseId }: Props) {
             {/* حالة الخطأ */}
             {prefillError && !loadingPrefill && (
               <div className="flex items-center justify-between rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs text-amber-700">
-                <span>تعذّر تحميل بيانات الملف — سيُولَّد الطلب بحقول فارغة</span>
+                <span>تعذر تحميل بيانات الملف — سيولد الطلب بحقول فارغة</span>
               </div>
             )}
             {/* ملخص بيانات الملف — مخصص حسب نوع الطلب */}
             {prefill && !loadingPrefill && dialogCard && (
               <div className="rounded-lg bg-muted/50 border p-3 space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground mb-2">بيانات الملف (تُعبَّأ تلقائياً)</p>
+                <p className="text-xs font-medium text-muted-foreground mb-2">بيانات الملف (تعبأ تلقائيا)</p>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                  <div><span className="text-muted-foreground">رقم الملف: </span><span className="font-medium font-mono case-number-rtl">{prefill.caseNumber || "—"}</span></div>
+                  <div><span className="text-muted-foreground">رقم الملف: </span><span className="font-medium font-mono case-number-ltr">{displayCaseNumber(prefill.caseNumber, 'ar')}</span></div>
                   <div><span className="text-muted-foreground">نوع الملف: </span><span className="font-medium">{prefill.caseType || "—"}</span></div>
                   <div><span className="text-muted-foreground">المحكمة: </span><span className="font-medium">{prefill.court || "—"}</span></div>
                   <div><span className="text-muted-foreground">الموكل: </span><span className="font-medium">{prefill.clientName || "—"}</span></div>
@@ -941,7 +942,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               </Label>
               {letterheads.length === 0 ? (
                 <p className="text-xs text-amber-600 bg-amber-50 rounded-md px-3 py-2 border border-amber-200">
-                  لم تُضف أي ترويسة — يمكنك إضافتها من قائمة الترويسات
+                  لم تضف أي ترويسة — يمكنك إضافتها من قائمة الترويسات
                 </p>
               ) : (
                 <Select value={letterheadId} onValueChange={setLetterheadId}>
@@ -966,7 +967,7 @@ export function CaseRequestsTab({ caseId }: Props) {
                 <p className="text-xs font-semibold text-amber-700">العناوين (إلزامية)</p>
                 <div className="space-y-1.5">
                   <Label className="text-xs">
-                    عنوان الموكل (المدّعي) <span className="text-red-500">*</span>
+                    عنوان الموكل (المدعي) <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     type="text"
@@ -978,14 +979,14 @@ export function CaseRequestsTab({ caseId }: Props) {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">
-                    عنوان المدّعى عليه (الخصم) <span className="text-red-500">*</span>
+                    عنوان المدعى عليه (الخصم) <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     type="text"
                     className={`h-8 text-sm ${!extras.opponentAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
                     value={extras.opponentAddress || ""}
                     onChange={(e) => setExtra("opponentAddress", e.target.value)}
-                    placeholder="أدخل عنوان المدّعى عليه..."
+                    placeholder="أدخل عنوان المدعى عليه..."
                   />
                 </div>
               </div>

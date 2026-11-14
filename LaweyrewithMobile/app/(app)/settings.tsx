@@ -48,7 +48,7 @@ export default function SettingsScreen() {
   useEffect(() => {
     apiRequest<LicenseStatus>("/api/mobile/license-check")
       .then(setLicense)
-      .catch(() => setLicense({ allowed: false, reason: "تعذّر التحقق" }))
+      .catch(() => setLicense({ allowed: false, reason: "تعذر التحقق" }))
       .finally(() => setLoading(false));
     getOfficeName().then(name => {
       setOfficeNameState(name);
@@ -138,10 +138,10 @@ export default function SettingsScreen() {
                 color: license?.allowed ? c.success : c.error,
                 fontFamily: fonts.bold,
               }]}>
-                {license?.allowed ? "مرخَّص ✓" : "غير مرخَّص"}
+                {license?.allowed ? "مرخص ✓" : "غير مرخص"}
               </Text>
               <Text style={[styles.statusSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
-                {license?.allowed ? "تطبيق الموبايل مفعَّل" : license?.reason || ""}
+                {license?.allowed ? "تطبيق الموبايل مفعل" : license?.reason || ""}
               </Text>
             </View>
           </View>

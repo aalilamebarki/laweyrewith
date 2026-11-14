@@ -36,7 +36,7 @@ const UpcomingDeadlinesWidget = () => {
   const getUrgencyInfo = (dateStr: string): UrgencyInfo => {
     const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
     if (days === 0) return { label: t('اليوم', "Aujourd'hui"), cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
-    if (days === 1) return { label: t('غداً', 'Demain'), cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
+    if (days === 1) return { label: t('غدا', 'Demain'), cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
     if (days <= 3) return { label: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
     return { label: lang === 'ar' ? `${days} يوم` : `${days} jours`, cls: 'bg-muted text-muted-foreground border-border', dotCls: 'bg-blue-400' };
   };

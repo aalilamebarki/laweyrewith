@@ -11,7 +11,7 @@ import {
 
 const router = Router();
 
-/** GET /api/setup/status — هل النظام مُهيَّأ؟ */
+/** GET /api/setup/status — هل النظام مهيأ؟ */
 router.get("/status", async (_req, res) => {
   try {
     const setup = await isSystemSetup();
@@ -57,7 +57,7 @@ router.get("/fingerprint", async (_req, res) => {
 router.post("/init-db", async (req, res) => {
   const { database_url } = req.body;
 
-  // إذا أُعطي DATABASE_URL مختلف، نختبره أولاً
+  // إذا أعطي DATABASE_URL مختلف، نختبره أولا
   const dbUrl = database_url || process.env.NEON_DATABASE_URL;
   if (!dbUrl) {
     return res.status(400).json({ error: "NEON_DATABASE_URL غير محدد" });
@@ -86,8 +86,8 @@ router.post("/init-db", async (req, res) => {
       tables_found: tableCount,
       message:
         tableCount >= 6
-          ? "قاعدة البيانات مُهيَّأة بالكامل"
-          : `تم الاتصال — وُجدت ${tableCount}/6 جداول أساسية`,
+          ? "قاعدة البيانات مهيأة بالكامل"
+          : `تم الاتصال — وجدت ${tableCount}/6 جداول أساسية`,
     });
   } catch (err: any) {
     res.status(400).json({
@@ -144,7 +144,7 @@ router.post("/activate-license", async (req, res) => {
       if (err.name === "TimeoutError" || err.name === "AbortError") {
         return res.status(503).json({
           error:
-            "تعذّر الوصول إلى خادم التحقق. تحقق من اتصالك بالإنترنت.",
+            "تعذر الوصول إلى خادم التحقق. تحقق من اتصالك بالإنترنت.",
           code: "VALIDATION_TIMEOUT",
         });
       }
@@ -202,7 +202,7 @@ router.post("/create-admin", async (req, res) => {
     return res.status(400).json({ error: "كلمة المرور يجب أن تكون 8 أحرف على الأقل" });
   }
 
-  // التحقق من عدم وجود مسؤول مسبقاً
+  // التحقق من عدم وجود مسؤول مسبقا
   const existing = await dbQuery(
     `SELECT COUNT(*) FROM user_roles WHERE role = 'director'`
   );
@@ -210,7 +210,7 @@ router.post("/create-admin", async (req, res) => {
     // نسمح بإعادة الإعداد فقط إذا كان setup_complete = false
     const setupDone = await isSystemSetup();
     if (setupDone) {
-      return res.status(409).json({ error: "يوجد مسؤول مسبقاً. أكمل الإعداد." });
+      return res.status(409).json({ error: "يوجد مسؤول مسبقا. أكمل الإعداد." });
     }
   }
 
@@ -276,7 +276,7 @@ router.post("/complete", async (_req, res) => {
       `SELECT COUNT(*) FROM user_roles WHERE role='director'`
     );
     if (parseInt(adminCheck.rows[0].count) === 0) {
-      return res.status(400).json({ error: "يجب إنشاء حساب المدير أولاً" });
+      return res.status(400).json({ error: "يجب إنشاء حساب المدير أولا" });
     }
 
     await markSetupComplete();

@@ -158,7 +158,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
           </DialogTitle>
           <DialogDescription className="text-xs">
             {caseTitle && <span className="font-medium text-foreground">{caseTitle} — </span>}
-            {t('اختر الأطراف التي تمثلها لإضافتهم تلقائياً كموكلين', 'Sélectionnez les parties que vous représentez pour les ajouter automatiquement comme clients')}
+            {t('اختر الأطراف التي تمثلها لإضافتهم تلقائيا كموكلين', 'Sélectionnez les parties que vous représentez pour les ajouter automatiquement comme clients')}
           </DialogDescription>
         </DialogHeader>
 
@@ -190,7 +190,7 @@ const AssignPartiesDialog = ({ open, onOpenChange, caseId, caseTitle, onAssigned
                   <>
                     <AlertCircle className="h-10 w-10 text-destructive opacity-60" />
                     <p className="font-medium text-sm">{t('فشل جلب الأطراف من البوابة', 'Échec de la récupération des parties depuis le portail')}</p>
-                    <p className="text-xs text-muted-foreground">{t('يمكنك إضافة الموكلين يدوياً من صفحة الموكلين', 'Vous pouvez ajouter les clients manuellement depuis la page clients')}</p>
+                    <p className="text-xs text-muted-foreground">{t('يمكنك إضافة الموكلين يدويا من صفحة الموكلين', 'Vous pouvez ajouter les clients manuellement depuis la page clients')}</p>
                   </>
                 ) : (
                   <>

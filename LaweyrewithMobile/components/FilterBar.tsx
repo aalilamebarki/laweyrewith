@@ -7,7 +7,7 @@ export type FilterMode = "original" | "magic" | "bw" | "grayscale" | "shadow";
 const FILTERS: { id: FilterMode; label: string; icon: string; desc: string }[] = [
   { id: "original",  label: "أصلي",       icon: "◎",  desc: "بلا معالجة" },
   { id: "magic",     label: "ذكي",        icon: "◈",  desc: "تعزيز تلقائي" },
-  { id: "bw",        label: "أسود/أبيض",  icon: "◉",  desc: "تباين عالٍ" },
+  { id: "bw",        label: "أسود/أبيض",  icon: "◉",  desc: "تباين عال" },
   { id: "grayscale", label: "رمادي",      icon: "◑",  desc: "تدرج رمادي" },
   { id: "shadow",    label: "إزالة ظل",   icon: "◐",  desc: "وضوح تام" },
 ];

@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 import CalendarView from '@/components/sessions/CalendarView';
 import GoogleCalendarQuickAction from '@/components/sessions/GoogleCalendarQuickAction';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber, formatSessionDate } from '@/lib/formatters';
+import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
 
 const PAGE_SIZE = 25;
 
@@ -273,7 +275,7 @@ const CourtSessions = () => {
       toast.success(t('تم تحميل ملف Word بنجاح', 'Fichier Word téléchargé avec succès'));
       setExportMode(null);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t('تعذّر إنشاء ملف Word', 'Impossible de créer le fichier Word');
+      const message = error instanceof Error ? error.message : t('تعذر إنشاء ملف Word', 'Impossible de créer le fichier Word');
       toast.error(message);
     }
   }, [sessions, exportDate, t]);
@@ -318,7 +320,7 @@ const CourtSessions = () => {
                 <TableRow>
                   <TableCell colSpan={11} className="text-center py-12">
                     <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/40 mb-2" />
-                    <p className="text-muted-foreground">{filterDate ? t('لا توجد جلسات في هذا التاريخ', 'Aucune audience à cette date') : debouncedSearch ? t('لا توجد جلسات مطابقة', 'Aucune audience correspondante') : t('لا توجد جلسات حالياً', 'Aucune audience pour le moment')}</p>
+                    <p className="text-muted-foreground">{filterDate ? t('لا توجد جلسات في هذا التاريخ', 'Aucune audience à cette date') : debouncedSearch ? t('لا توجد جلسات مطابقة', 'Aucune audience correspondante') : t('لا توجد جلسات حاليا', 'Aucune audience pour le moment')}</p>
                     <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>{t('إضافة جلسة', 'Ajouter une audience')}</Button>
                   </TableCell>
                 </TableRow>
@@ -326,13 +328,13 @@ const CourtSessions = () => {
                 pagedSessions.map(s => (
                   <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
                     <TableCell className="text-sm whitespace-nowrap">
-                      {(() => { try { const d = new Date((s.session_date || '') + 'T00:00:00'); return isNaN(d.getTime()) ? '—' : d.toLocaleDateString(lang === 'ar' ? 'ar-MA' : 'fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); } catch { return '—'; } })()}
+                      {formatSessionDate(s.session_date, lang, 'full')}
                     </TableCell>
                     <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
                     <TableCell className="text-sm">{s.court_room || '—'}</TableCell>
                     <TableCell className="text-sm font-medium">{s.cases?.clients?.full_name || '—'}</TableCell>
                     <TableCell className="text-sm">{s.cases?.opposing_party || '—'}</TableCell>
-                    <TableCell className="text-sm case-number-ltr">{s.cases?.case_number || '—'}</TableCell>
+                    <TableCell className="text-sm case-number-ltr">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</TableCell>
                     <TableCell className="text-sm">{s.cases?.court || '—'}</TableCell>
                     <TableCell className="text-sm">{s.required_action || '—'}</TableCell>
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{s.notes || '—'}</TableCell>
@@ -486,9 +488,9 @@ const CourtSessions = () => {
                   <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
                     {selectedCase ? (
                       <span className="truncate">
-                        {selectedCase.clients?.full_name || selectedCase.title} {selectedCase.case_number ? <span className="case-number-ltr">{`- ${selectedCase.case_number}`}</span> : ''}
+                        {selectedCase.clients?.full_name || selectedCase.title} {selectedCase.case_number ? <span className="case-number-ltr">{`- ${displayCaseNumber(selectedCase.case_number, lang)}`}</span> : ''}
                       </span>
-                    ) : t('اختر ملفاً...', 'Sélectionner un dossier...')}
+                    ) : t('اختر ملفا...', 'Sélectionner un dossier...')}
                     <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
                   </Button>
                 </PopoverTrigger>
@@ -504,7 +506,7 @@ const CourtSessions = () => {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">{c.clients?.full_name || c.title}</p>
                               <p className="text-xs text-muted-foreground">
-                                {c.case_number && <span className="case-number-ltr">{`${c.case_number} • `}</span>}{c.court || ''}
+                                {c.case_number && <span className="case-number-ltr">{`${displayCaseNumber(c.case_number, lang)} • `}</span>}{c.court || ''}
                               </p>
                             </div>
                           </CommandItem>
@@ -519,10 +521,9 @@ const CourtSessions = () => {
             {!editingSession && needsCaseNumber && (
               <div className="space-y-2">
                 <Label>{t('رقم الملف', 'N° de dossier')} *</Label>
-                <Input
+                <CaseNumberInput
                   value={caseNumber}
-                  onChange={e => setCaseNumber(e.target.value)}
-                  placeholder={t('مثال: 123/1234/2025', 'Exemple : 123/1234/2025')}
+                  onChange={setCaseNumber}
                 />
               </div>
             )}
@@ -634,7 +635,7 @@ const CourtSessions = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
             <Button onClick={handleSave} disabled={saving || !sessionDate || !requiredAction.trim()}>
-              {saving ? t('جارٍ الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
+              {saving ? t('جاري الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
             </Button>
           </DialogFooter>
         </DialogContent>

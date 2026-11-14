@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
-  FilePlus, FolderOpen, Sparkles, ArrowRight, Search, Loader2,
+  FilePlus, FolderOpen, FileSignature, ArrowRight, Search, Loader2,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePageTitle } from '@/context/PageTitleContext';
@@ -40,7 +40,7 @@ export default function Documents() {
 
   const runSearch = async () => {
     if (!search.trim()) {
-      toast({ title: 'اكتب نص بحث (رقم الملف، اسم الموكّل...)', variant: 'destructive' });
+      toast({ title: 'اكتب نص بحث (رقم الملف، اسم الموكل...)', variant: 'destructive' });
       return;
     }
     setSearching(true);
@@ -141,7 +141,7 @@ export default function Documents() {
       setMode('wizard');
     } catch (err: any) {
       toast({
-        title: 'تعذّر تحميل بيانات الملف',
+        title: 'تعذر تحميل بيانات الملف',
         description: err?.message || '',
         variant: 'destructive',
       });
@@ -174,14 +174,14 @@ export default function Documents() {
       <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <FolderOpen className="h-5 w-5" /> اختر ملفاً موجوداً
+            <FolderOpen className="h-5 w-5" /> اختر ملفا موجودا
           </h2>
           <Button variant="ghost" onClick={() => setMode('menu')}>← رجوع</Button>
         </div>
 
         <Card>
           <CardContent className="p-4 space-y-3">
-            <Label>ابحث برقم الملف، عنوان القضية، أو اسم الموكّل</Label>
+            <Label>ابحث برقم الملف، عنوان القضية، أو اسم الموكل</Label>
             <div className="flex gap-2">
               <Input
                 value={search}
@@ -236,12 +236,12 @@ export default function Documents() {
     <div className="max-w-5xl mx-auto p-4 md:p-8 space-y-6">
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium">
-          <Sparkles className="h-4 w-4" />
-          توليد المستندات بالذكاء الاصطناعي
+          <FileSignature className="h-4 w-4" />
+          صياغة وتحرير المستندات والعقود
         </div>
         <h1 className="text-2xl md:text-3xl font-bold">من أين نبدأ؟</h1>
         <p className="text-muted-foreground">
-          اختر الطريقة المناسبة لتوليد مستندك القانوني
+          اختر الطريقة المناسبة لتحرير وصياغة مستندك القانوني
         </p>
       </div>
 
@@ -260,7 +260,7 @@ export default function Documents() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              اختر ملفاً مفتوحاً في النظام، وسيتم تعبئة بيانات الموكّل والأطراف والمحكمة تلقائياً.
+              اختر ملفا مفتوحا في النظام، وسيتم تعبئة بيانات الموكل والأطراف والمحكمة تلقائيا.
             </p>
             <ul className="text-xs text-muted-foreground space-y-1 list-disc pr-4">
               <li>تعبئة تلقائية لكل البيانات</li>
@@ -290,11 +290,11 @@ export default function Documents() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              لم تفتح ملفاً بعد؟ اِبدأ بالأسئلة وسنجمع معك بيانات الموكّل والأطراف خطوة بخطوة.
+              لم تفتح ملفا بعد؟ ابدأ بالأسئلة وسنجمع معك بيانات الموكل والأطراف خطوة بخطوة.
             </p>
             <ul className="text-xs text-muted-foreground space-y-1 list-disc pr-4">
-              <li>أسئلة منظّمة ومرتّبة</li>
-              <li>صياغة قانونية احترافية بالذكاء الاصطناعي</li>
+              <li>أسئلة منظمة ومرتبة</li>
+              <li>صياغة قانونية احترافية وفق المعايير القضائية المغربية</li>
               <li>ملف Word جاهز للإيداع</li>
             </ul>
             <Button variant="outline" className="w-full mt-2 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
@@ -306,12 +306,12 @@ export default function Documents() {
 
       <Card className="bg-muted/30 border-dashed">
         <CardContent className="p-4 text-sm text-muted-foreground flex items-start gap-3">
-          <Sparkles className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
+          <FileSignature className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
           <div>
             <p className="font-medium text-foreground mb-1">كيف يعمل النظام؟</p>
             <p>
-              تجيب على أسئلة منظّمة (الموكّل، الموضوع، الأطراف، المحكمة)، ثم يُحوّل الذكاء الاصطناعي
-              ما كتبتَه إلى صياغة قانونية مغربية احترافية مع الأساس القانوني والطلبات.
+              تجيب على أسئلة منظمة (الموكل، الموضوع، الأطراف، المحكمة)، ثم يدمج النظام
+              ما كتبته في قوالب قانونية مغربية احترافية مع الأساس القانوني والطلبات.
               النتيجة ملف Word جاهز يحمل ترويستك.
             </p>
           </div>

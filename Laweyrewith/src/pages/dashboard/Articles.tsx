@@ -57,7 +57,7 @@ const Articles = () => {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-8">{t('جارٍ التحميل...', 'Chargement...')}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-8">{t('جاري التحميل...', 'Chargement...')}</TableCell></TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">{t('لا توجد مقالات', 'Aucun article')}</TableCell></TableRow>
               ) : (

@@ -6,30 +6,91 @@
 const LOCALE = 'ar-u-nu-latn';
 
 /**
- * عرض رقم الملف بالصيغة الصحيحة: رقم الملف / الرمز / السنة
- * مثال: 764/2601/2026 (الرقم على اليمين، السنة على اليسار)
- *
- * التخزين قد يكون "764/2601/2026" أو "2026/2601/764".
- * الإخراج دائماً: رقم/رمز/سنة (رقم الملف أولاً).
+ * استخراج اللغة النشطة للواجهة (ar أو fr)
  */
-// يعرض رقم الملف دائماً بالترتيب: رقم/رمز/سنة (المعيار المغربي للمحاكم)
-// مثال: 15/1201/2026 — الرقم على اليسار، السنة على اليمين عند القراءة LTR
-export const displayCaseNumber = (caseNumber: string | null | undefined): string => {
-  if (!caseNumber) return '—';
-  const parts = caseNumber.trim().split('/');
-  if (parts.length !== 3) return caseNumber;
-  const trimmed = parts.map(p => p.trim());
-  const allNumeric = trimmed.every(p => /^\d+$/.test(p));
-  if (!allNumeric) return caseNumber;
-  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
-  if (yearIdx === -1) return caseNumber;
-  // الإخراج المطلوب دائماً: رقم/رمز/سنة (رقم الملف أولاً)
-  if (yearIdx === 0) {
-    // مُخزَّن كـ سنة/رمز/رقم → اعكس للعرض
-    return [...trimmed].reverse().join('/');
+const getActiveUiLang = (explicitLang?: 'ar' | 'fr'): 'ar' | 'fr' => {
+  if (explicitLang === 'ar' || explicitLang === 'fr') return explicitLang;
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'fr') return 'fr';
+  if (typeof localStorage !== 'undefined') {
+    try {
+      if (localStorage.getItem('app_lang') === 'fr') return 'fr';
+    } catch {
+      /* ignore */
+    }
   }
-  // مُخزَّن مسبقاً كـ رقم/رمز/سنة → أرجع كما هو
-  return trimmed.join('/');
+  return 'ar';
+};
+
+/**
+ * تحليل رقم الملف القضائي المكون من ثلاثة أجزاء إلى { numero, code, annee }
+ * بغض النظر عن كونه مخزنا بصيغة "93/1402/2026" أو "2026/1402/93".
+ */
+const extractCaseParts = (
+  raw: string
+): { numero: string; code: string; annee: string } | null => {
+  const parts = raw.trim().split('/');
+  if (parts.length !== 3) return null;
+  const trimmed = parts.map(p => p.trim());
+  if (!trimmed.every(p => /^\d+$/.test(p))) return null;
+
+  const isYear = (s: string) => {
+    if (!/^\d{4}$/.test(s)) return false;
+    const n = parseInt(s, 10);
+    return n >= 1990 && n <= 2100;
+  };
+
+  if (isYear(trimmed[0]) && !isYear(trimmed[2])) {
+    return { annee: trimmed[0], code: trimmed[1], numero: trimmed[2] };
+  }
+  if (isYear(trimmed[2])) {
+    return { numero: trimmed[0], code: trimmed[1], annee: trimmed[2] };
+  }
+  return null;
+};
+
+/**
+ * عرض رقم الملف بصريا حسب لغة الواجهة:
+ * - في اللغة العربية (ar): "سنة/رمز/رقم" مثل "2026/1402/93" ليظهر بصريا من اليمين إلى اليسار (93 في اليمين، 1402 في الوسط، 2026 في اليسار).
+ * - في اللغة الفرنسية (fr): "رقم/رمز/سنة" مثل "93/1402/2026".
+ */
+export const displayCaseNumber = (
+  caseNumber: string | null | undefined,
+  lang?: 'ar' | 'fr'
+): string => {
+  if (!caseNumber) return '—';
+  const parsed = extractCaseParts(caseNumber);
+  if (!parsed) return caseNumber;
+  const activeLang = getActiveUiLang(lang);
+  return activeLang === 'fr'
+    ? `${parsed.numero}/${parsed.code}/${parsed.annee}`
+    : `${parsed.annee}/${parsed.code}/${parsed.numero}`;
+};
+
+/**
+ * توحيد صيغة رقم الملف للتخزين في قاعدة البيانات: "رقم/رمز/سنة" (مثال: "93/1402/2026").
+ */
+export const normalizeCaseNumberForStorage = (
+  caseNumber: string | null | undefined
+): string => {
+  if (!caseNumber) return '';
+  const parsed = extractCaseParts(caseNumber);
+  if (!parsed) return caseNumber.trim();
+  return `${parsed.numero}/${parsed.code}/${parsed.annee}`;
+};
+
+/**
+ * تحويل أي رقم ملف قضائي مدمج داخل نص (مثل العنوان أو الإشعارات) ليظهر بالصيغة البصرية الموافقة للغة.
+ */
+export const formatCaseNumbersInText = (
+  text: string | null | undefined,
+  lang?: 'ar' | 'fr'
+): string => {
+  if (!text) return '';
+  return text.replace(/\b(\d{1,6})\/(\d{4})\/(\d{1,6})\b/g, (match) => {
+    const parsed = extractCaseParts(match);
+    if (!parsed) return match;
+    return displayCaseNumber(match, lang);
+  });
 };
 
 /** Format a date string or Date to Arabic weekday + date with Latin numerals */
@@ -68,6 +129,69 @@ export const formatDateFr = (d: string | null | undefined): string => {
   catch { return d; }
 };
 
+/**
+ * تنسيق تاريخ الجلسة القضائية:
+ * في اللغة العربية (ar): اليوم ثم الشهر ثم السنة حصرا (اليوم ثم الشهر ثم السنة، وليس العكس)
+ * - numeric: "02/12/2026"
+ * - short: "2 ديسمبر 2026"
+ * - full: "الأربعاء، 2 ديسمبر 2026"
+ * في اللغة الفرنسية (fr):
+ * - numeric: "02/12/2026"
+ * - short: "2 décembre 2026"
+ * - full: "mercredi 2 décembre 2026"
+ */
+export const formatSessionDate = (
+  date: string | Date | null | undefined,
+  lang?: 'ar' | 'fr',
+  mode: 'numeric' | 'short' | 'full' = 'numeric'
+): string => {
+  if (!date) return '—';
+  try {
+    const rawStr = typeof date === 'string' ? date : '';
+    const dateOnly = rawStr ? rawStr.split('T')[0] : '';
+    let year: number;
+    let month: number;
+    let day: number;
+    let d: Date;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+      const parts = dateOnly.split('-');
+      year = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10);
+      day = parseInt(parts[2], 10);
+      d = new Date(year, month - 1, day);
+    } else {
+      d = typeof date === 'string' ? new Date(date) : date;
+      if (isNaN(d.getTime())) return '—';
+      year = d.getFullYear();
+      month = d.getMonth() + 1;
+      day = d.getDate();
+    }
+
+    const activeLang = getActiveUiLang(lang);
+
+    if (mode === 'numeric') {
+      const dd = String(day).padStart(2, '0');
+      const mm = String(month).padStart(2, '0');
+      const yyyy = String(year);
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    if (activeLang === 'fr') {
+      if (mode === 'full') {
+        return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    if (mode === 'full') {
+      return d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch {
+    return '—';
+  }
+};
+
 /** Get session status badge info */
 export const getSessionStatus = (sessionDate: string): { label: string; type: 'today' | 'upcoming' | 'past' } => {
   const today = new Date().toISOString().split('T')[0];
@@ -77,8 +201,8 @@ export const getSessionStatus = (sessionDate: string): { label: string; type: 't
 };
 
 /** Format case number for display with LTR direction indicator */
-export const formatCaseNumber = (caseNumber: string | null | undefined): string => {
-  return caseNumber || '—';
+export const formatCaseNumber = (caseNumber: string | null | undefined, lang?: 'ar' | 'fr'): string => {
+  return displayCaseNumber(caseNumber, lang);
 };
 
 /**
@@ -197,7 +321,7 @@ export const numberToArabicWords = (num: number): string => {
 };
 
 /**
- * يكتشف جنس الاسم العربي بناءً على نهايته، ويُرجع
+ * يكتشف جنس الاسم العربي بناء على نهايته، ويرجع
  * "ومن معها" للأسماء الأنثوية أو "ومن معه" للأسماء المذكرة.
  *
  * مؤشرات الأنوثة في اللغة العربية:
@@ -216,3 +340,26 @@ export function arabicAndThoseWith(name: string): string {
     lastTwo === 'اء';
   return isFeminine ? 'ومن معها' : 'ومن معه';
 }
+
+/**
+ * إزالة التشكيل (الحركات والتنوين والشدة) من النصوص العربية
+ * Strips Arabic diacritics / tashkeel from text
+ */
+export function removeArabicDiacritics(text: string | null | undefined): string {
+  if (!text) return '';
+  return text
+    .replace(/نِـبـراس/g, 'نبراس')
+    .replace(/نِبْراس/g, 'نبراس')
+    .replace(/نِبراس/g, 'نبراس')
+    .replace(/نـبـراس/g, 'نبراس')
+    .replace(/جارٍ/g, 'جاري')
+    .replace(/مدعٍ/g, 'مدعي')
+    .replace(/متبقٍ/g, 'متبقي')
+    .replace(/منتهٍ/g, 'منتهي')
+    .replace(/ماضٍ/g, 'ماضي')
+    .replace(/بمحامٍ/g, 'بمحام')
+    .replace(/محامٍ/g, 'محامي')
+    .replace(/[\u064B-\u065F\u0670]/g, '');
+}
+
+export const stripTashkeel = removeArabicDiacritics;

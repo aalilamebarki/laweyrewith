@@ -26,7 +26,7 @@ interface InvoiceData {
 }
 
 const PAYMENT_METHODS: Record<string, string> = {
-  cash: 'نقداً',
+  cash: 'نقدا',
   check: 'شيك',
   transfer: 'تحويل بنكي',
   card: 'بطاقة بنكية',

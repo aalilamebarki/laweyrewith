@@ -30,9 +30,9 @@ interface License {
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   active:  { label: 'نشط',    color: 'bg-emerald-100 text-emerald-700' },
-  pending: { label: 'معلَّق', color: 'bg-yellow-100 text-yellow-700' },
+  pending: { label: 'معلق', color: 'bg-yellow-100 text-yellow-700' },
   revoked: { label: 'ملغى',   color: 'bg-red-100 text-red-700' },
-  expired: { label: 'منتهٍ',  color: 'bg-gray-100 text-gray-600' },
+  expired: { label: 'منتهي',  color: 'bg-gray-100 text-gray-600' },
 };
 
 const PLAN_LABELS: Record<string, string> = {
@@ -192,7 +192,7 @@ export default function LicenseManager() {
       <div className="flex items-center gap-2 p-3 rounded-xl border bg-amber-50/50 border-amber-200/60">
         <Key className="h-4 w-4 text-amber-600 shrink-0" />
         <Input
-          placeholder="مفتاح ADMIN_SECRET (اتركه فارغاً إذا لم يُعيَّن)"
+          placeholder="مفتاح ADMIN_SECRET (اتركه فارغا إذا لم يعين)"
           value={adminSecret}
           onChange={e => { setAdminSecret(e.target.value); localStorage.setItem('admin_secret', e.target.value); }}
           className="h-8 text-xs border-amber-200 bg-white/60"
@@ -207,7 +207,7 @@ export default function LicenseManager() {
         {[
           { label: 'إجمالي', value: stats.total,       icon: <Key className="h-4 w-4" />,        color: 'text-primary' },
           { label: 'نشط',    value: stats.active,       icon: <CheckCircle2 className="h-4 w-4" />, color: 'text-emerald-600' },
-          { label: 'ينتهي قريباً', value: stats.expiringSoon, icon: <Clock className="h-4 w-4" />, color: 'text-orange-500' },
+          { label: 'ينتهي قريبا', value: stats.expiringSoon, icon: <Clock className="h-4 w-4" />, color: 'text-orange-500' },
           { label: 'ملغى',   value: stats.revoked,      icon: <XCircle className="h-4 w-4" />,     color: 'text-red-500' },
         ].map((s, i) => (
           <div key={i} className="rounded-xl border bg-white p-3 flex items-center gap-3 shadow-sm">
@@ -266,7 +266,7 @@ export default function LicenseManager() {
             <div className="space-y-1">
               <Label>بصمة السيرفر (اختياري — للربط بجهاز محدد)</Label>
               <Input
-                placeholder="اتركه فارغاً لقبول أي جهاز"
+                placeholder="اتركه فارغا لقبول أي جهاز"
                 value={fingerprint}
                 onChange={e => setFingerprint(e.target.value)}
                 dir="ltr"
@@ -305,7 +305,7 @@ export default function LicenseManager() {
                 </td></tr>
               ) : licenses.length === 0 ? (
                 <tr><td colSpan={6} className="py-8 text-center text-muted-foreground text-sm">
-                  لا توجد تراخيص بعد. أنشئ أولاً.
+                  لا توجد تراخيص بعد. أنشئ أولا.
                 </td></tr>
               ) : licenses.map(lic => (
                 <tr key={lic.id} className="hover:bg-muted/20 transition-colors">
@@ -346,7 +346,7 @@ export default function LicenseManager() {
                     <div className="text-xs">{new Date(lic.expires_at).toLocaleDateString('ar-MA')}</div>
                     {lic.status === 'active' && (
                       <div className={`text-xs mt-0.5 ${lic.days_left <= 30 ? 'text-orange-500' : 'text-muted-foreground'}`}>
-                        {Math.round(lic.days_left)} يوم متبقٍ
+                        {Math.round(lic.days_left)} يوم متبقي
                       </div>
                     )}
                   </td>

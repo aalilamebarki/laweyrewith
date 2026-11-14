@@ -368,7 +368,7 @@ export const generateFeeStatementPDF = async (data: FeeStatementData): Promise<B
   y += 4;
 
   /* ── 7. Notes ── */
-  const noteText = data.notes || 'يتم تحديد الأتعاب وفقاً للقوانين المنظمة لمهنة المحاماة بالمغرب وللاتفاق المسبق.';
+  const noteText = data.notes || 'يتم تحديد الأتعاب وفقا للقوانين المنظمة لمهنة المحاماة بالمغرب وللاتفاق المسبق.';
   doc.setFont('IBMPlex', 'normal');
   doc.setFontSize(6.5);
   doc.setTextColor(...TEXT2);

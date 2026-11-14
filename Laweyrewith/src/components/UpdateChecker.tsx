@@ -193,7 +193,7 @@ export default function UpdateChecker() {
         ) : (
           <div className="flex items-center gap-2 text-sm text-green-600 py-1">
             <Shield className="h-4 w-4" />
-            النظام محدّث — أحدث إصدار
+            النظام محدث — أحدث إصدار
           </div>
         )}
       </CardContent>

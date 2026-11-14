@@ -84,7 +84,7 @@ export default function LicenseSection() {
       <Card>
         <CardContent className="flex items-center gap-3 py-6">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">{t('جارٍ التحقق من الرخصة...', 'Vérification de la licence en cours...')}</span>
+          <span className="text-sm text-muted-foreground">{t('جاري التحقق من الرخصة...', 'Vérification de la licence en cours...')}</span>
         </CardContent>
       </Card>
     );
@@ -112,7 +112,7 @@ export default function LicenseSection() {
             {status?.active ? (
               <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">{t('نشط', 'Actif')}</Badge>
             ) : (
-              <Badge variant="outline" className="text-amber-600 border-amber-300">{t('غير مفعّل', 'Non activé')}</Badge>
+              <Badge variant="outline" className="text-amber-600 border-amber-300">{t('غير مفعل', 'Non activé')}</Badge>
             )}
           </div>
         </div>
@@ -148,14 +148,14 @@ export default function LicenseSection() {
             {status.days_left !== undefined && status.days_left < 30 && (
               <div className="col-span-2 rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-700">
                 {t(
-                  `متبقي ${status.days_left} يوم(أيام) قبل انتهاء صلاحية الرخصة. جدّد اشتراكك لمتابعة تلقي التحديثات.`,
+                  `متبقي ${status.days_left} يوم(أيام) قبل انتهاء صلاحية الرخصة. جدد اشتراكك لمتابعة تلقي التحديثات.`,
                   `Il reste ${status.days_left} jour(s) avant l'expiration de la licence. Renouvelez votre abonnement pour continuer à recevoir les mises à jour.`
                 )}
               </div>
             )}
             {status.features && status.features.length > 0 && (
               <div className="col-span-2">
-                <p className="text-xs text-muted-foreground mb-2">{t('الميزات المفعّلة :', 'Fonctionnalités activées :')}</p>
+                <p className="text-xs text-muted-foreground mb-2">{t('الميزات المفعلة :', 'Fonctionnalités activées :')}</p>
                 <div className="flex flex-wrap gap-1">
                   {(status.features as string[]).map((f) => (
                     <Badge key={f} variant="secondary" className="text-xs">{f}</Badge>
@@ -169,7 +169,7 @@ export default function LicenseSection() {
             <p className="font-medium mb-1">{t('لا توجد رخصة نشطة', 'Aucune licence active')}</p>
             <p className="text-xs text-amber-600">
               {status?.message || t(
-                'فعّل رخصتك للاستفادة من تحديثات الأمان والميزات الجديدة.',
+                'فعل رخصتك للاستفادة من تحديثات الأمان والميزات الجديدة.',
                 'Activez votre licence pour bénéficier des mises à jour de sécurité et des nouvelles fonctionnalités.'
               )}
             </p>

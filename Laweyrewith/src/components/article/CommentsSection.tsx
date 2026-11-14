@@ -118,7 +118,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
   };
 
   const handleReaction = async (commentId: string, userReacted: boolean) => {
-    if (!userId) { toast.info('سجّل دخولك للتفاعل'); return; }
+    if (!userId) { toast.info('سجل دخولك للتفاعل'); return; }
     if (userReacted) {
       await apiDelete(`/api/crud/comment-reactions?comment_id=${commentId}`);
     } else {
@@ -260,7 +260,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
             التعليقات والنقاش
           </h2>
           <p className="text-xs text-muted-foreground">
-            {comments.length > 0 ? `${comments.length} تعليق` : 'كن أول من يعلّق'}
+            {comments.length > 0 ? `${comments.length} تعليق` : 'كن أول من يعلق'}
           </p>
         </div>
       </div>
@@ -295,7 +295,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
           className="mb-8 rounded-2xl border border-border/40 bg-muted/20 p-5 sm:p-6 text-center"
         >
           <LogIn className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm text-foreground font-medium mb-1">سجّل دخولك للمشاركة في النقاش</p>
+          <p className="text-sm text-foreground font-medium mb-1">سجل دخولك للمشاركة في النقاش</p>
           <p className="text-xs text-muted-foreground mb-4">شارك برأيك وطرح أسئلتك القانونية</p>
           <Link to="/auth">
             <Button className="gap-2 rounded-xl bg-legal-navy hover:bg-legal-navy/90 text-white text-xs">

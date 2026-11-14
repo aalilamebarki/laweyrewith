@@ -27,7 +27,7 @@ const Invoices = () => {
   const [downloading, setDownloading] = useState<string | null>(null);
 
   const PAYMENT_META: Record<string, { label: string; icon: unknown; color: string }> = {
-    cash:     { label: t('نقداً', 'Espèces'),         icon: Banknote,    color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
+    cash:     { label: t('نقدا', 'Espèces'),         icon: Banknote,    color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' },
     check:    { label: t('شيك', 'Chèque'),           icon: FileText,    color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800' },
     transfer: { label: t('تحويل بنكي', 'Virement bancaire'),   icon: Building2,   color: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400 dark:border-violet-800' },
     card:     { label: t('بطاقة بنكية', 'Carte bancaire'),  icon: CreditCard,  color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800' },
@@ -106,7 +106,7 @@ const Invoices = () => {
           <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-1.5 mb-1">
               <Banknote className="h-3.5 w-3.5 text-emerald-500" />
-              <p className="text-[10px] text-muted-foreground">{t('نقداً', 'Espèces')}</p>
+              <p className="text-[10px] text-muted-foreground">{t('نقدا', 'Espèces')}</p>
             </div>
             <p className="text-lg font-bold text-foreground" dir="ltr">
               {fmtMoney(cashTotal)}
@@ -144,7 +144,7 @@ const Invoices = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Receipt className="h-8 w-8 opacity-30" />
             </div>
-            <p className="font-medium text-sm">{t('لا توجد وصولات حالياً', 'Aucun reçu pour le moment')}</p>
+            <p className="font-medium text-sm">{t('لا توجد وصولات حاليا', 'Aucun reçu pour le moment')}</p>
             <p className="text-xs mt-1">{t('ابدأ بإنشاء أول وصل دفع', 'Commencez par créer votre premier reçu de paiement')}</p>
             <Button onClick={() => setDialogOpen(true)} size="sm" className="mt-4 gap-1.5">
               <Plus className="h-3.5 w-3.5" /> {t('وصل جديد', 'Nouveau reçu')}

@@ -19,7 +19,7 @@ function isChunkLoadError(error: Error): boolean {
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div
-      dir="ltr"
+      dir="rtl"
       style={{
         minHeight: '100svh',
         display: 'flex',
@@ -27,27 +27,27 @@ function Shell({ children }: { children: ReactNode }) {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '2rem 1rem',
-        background: 'linear-gradient(160deg,#f0f4ff 0%,#fafbff 60%,#f5f0ff 100%)',
-        fontFamily: "'Segoe UI', system-ui, sans-serif",
+        background: '#F6F4EF',
+        fontFamily: "'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif",
       }}
     >
       {/* Brand mark */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '2.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '2rem' }}>
         <div
           style={{
-            width: 42, height: 42, borderRadius: 12,
-            background: 'linear-gradient(135deg,#2563eb,#7c3aed)',
+            width: 40, height: 40, borderRadius: 8,
+            background: '#1f5a4e',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
+            boxShadow: '0 2px 8px rgba(31,90,78,0.2)',
           }}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3L4 7v5c0 5.25 3.5 10.15 8 11.35C16.5 22.15 20 17.25 20 12V7L12 3z"/>
             <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
-        <span style={{ fontWeight: 700, fontSize: '1.1rem', color: '#1e293b', letterSpacing: '-0.02em' }}>
-          NIBRAS - Elite Juris
+        <span style={{ fontWeight: 700, fontSize: '1.15rem', color: '#16191D', letterSpacing: '-0.01em' }}>
+          نبراس | NIBRAS
         </span>
       </div>
 
@@ -55,11 +55,12 @@ function Shell({ children }: { children: ReactNode }) {
       <div
         style={{
           background: 'white',
-          borderRadius: 24,
-          padding: '2.5rem 2rem',
+          borderRadius: 12,
+          border: '1px solid #bfc9c4',
+          padding: '2.25rem 2rem',
           maxWidth: 420,
           width: '100%',
-          boxShadow: '0 8px 40px rgba(0,0,0,0.08)',
+          boxShadow: '0 4px 20px rgba(0,0,0,0.04)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -79,21 +80,19 @@ function ReloadButton({ onClick, label }: { onClick: () => void; label: string }
     <button
       onClick={onClick}
       style={{
-        marginTop: '0.5rem',
+        marginTop: '0.25rem',
         padding: '0.7rem 2rem',
-        borderRadius: 12,
+        borderRadius: 8,
         border: 'none',
-        background: 'linear-gradient(135deg,#2563eb,#7c3aed)',
+        background: '#1f5a4e',
         color: 'white',
         fontWeight: 600,
-        fontSize: '0.92rem',
+        fontSize: '0.9rem',
         cursor: 'pointer',
-        boxShadow: '0 4px 14px rgba(37,99,235,0.35)',
         transition: 'opacity 0.2s',
-        letterSpacing: '0.01em',
         width: '100%',
       }}
-      onMouseEnter={e => (e.currentTarget.style.opacity = '0.88')}
+      onMouseEnter={e => (e.currentTarget.style.opacity = '0.9')}
       onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
     >
       {label}

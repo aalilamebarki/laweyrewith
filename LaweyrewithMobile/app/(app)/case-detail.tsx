@@ -334,7 +334,7 @@ export default function CaseDetailScreen() {
               router.back();
             } catch (err: any) {
               await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              Alert.alert("خطأ", err?.message || "تعذّر حذف الملف");
+              Alert.alert("خطأ", err?.message || "تعذر حذف الملف");
             } finally {
               setDeleting(false);
             }
@@ -364,14 +364,14 @@ export default function CaseDetailScreen() {
       const skipped = result?.notFoundIds?.length ?? 0;
       const unchanged = result?.unchangedIds?.length ?? 0;
       const parts: string[] = [`تمت استعادة ${result.restored} ملف.`];
-      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفاً.`);
+      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفا.`);
       if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
       Alert.alert("نتيجة الاستعادة", parts.join(" "));
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر استعادة الملفات");
+      Alert.alert("خطأ", e?.message || "تعذر استعادة الملفات");
     } finally {
       setRestoring(false);
     }
@@ -397,14 +397,14 @@ export default function CaseDetailScreen() {
       const skipped = result?.notFoundIds?.length ?? 0;
       const unchanged = result?.unchangedIds?.length ?? 0;
       const parts: string[] = [`تمت أرشفة ${result.archived} ملف.`];
-      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفاً مسبقاً.`);
+      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفا مسبقا.`);
       if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
       Alert.alert("نتيجة الأرشفة", parts.join(" "));
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر أرشفة الملفات");
+      Alert.alert("خطأ", e?.message || "تعذر أرشفة الملفات");
     } finally {
       setArchiving(false);
     }
@@ -413,7 +413,7 @@ export default function CaseDetailScreen() {
   const handleArchive = useCallback(() => {
     Alert.alert(
       "أرشفة الملفات",
-      "هل أنت متأكد من أرشفة 1 ملف؟ ستُنقل إلى حالة «مغلق» ويمكن إعادتها لاحقًا.",
+      "هل أنت متأكد من أرشفة 1 ملف؟ ستنقل إلى حالة «مغلق» ويمكن إعادتها لاحقا.",
       [
         { text: "إلغاء", style: "cancel" },
         { text: "أرشفة", onPress: () => { void performArchive(); } },
@@ -448,7 +448,7 @@ export default function CaseDetailScreen() {
       ) : isError ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={48} color={c.textMuted} />
-          <Text style={[styles.emptyText, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذّر التحميل</Text>
+          <Text style={[styles.emptyText, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذر التحميل</Text>
           <TouchableOpacity style={[styles.retryBtn, { backgroundColor: c.white }]} onPress={() => refetch()}>
             <Text style={[styles.retryText, { fontFamily: fonts.bold }]}>إعادة المحاولة</Text>
           </TouchableOpacity>

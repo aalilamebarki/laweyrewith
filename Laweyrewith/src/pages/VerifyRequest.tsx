@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, ShieldCheck, ShieldX, FileText, Calendar, Users, Hash, Download } from 'lucide-react';
 import { generateRequestHtml, type RequestHtmlData } from '@/lib/generate-request-html';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface SealData {
   id: string;
@@ -155,7 +156,7 @@ const VerifyRequest = () => {
               <Hash className="h-5 w-5 text-gray-600 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs text-gray-500">N° de dossier</p>
-                <p className="text-sm font-semibold text-gray-900">{seal.case_number}</p>
+                <p className="text-sm font-semibold text-gray-900">{displayCaseNumber(seal.case_number, 'fr')}</p>
               </div>
             </div>
 

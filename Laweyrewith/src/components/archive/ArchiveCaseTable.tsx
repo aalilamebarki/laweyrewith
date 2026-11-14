@@ -21,6 +21,7 @@ import { useArchiveCase, useUnarchiveCase, useArchiveAndEscalate, useImportDocum
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface CaseRow {
   id: string;
@@ -199,7 +200,7 @@ const ArchiveCaseTable = ({
                     <div>
                       <p className="text-sm font-medium text-foreground truncate max-w-[180px]">{c.title || '—'}</p>
                       {c.case_number && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 case-number-rtl">{c.case_number}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 case-number-ltr">{displayCaseNumber(c.case_number, lang)}</p>
                       )}
                     </div>
                   </TableCell>

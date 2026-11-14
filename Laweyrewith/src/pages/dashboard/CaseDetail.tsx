@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { displayCaseNumber, formatDateShort, formatDateFull, arabicAndThoseWith } from '@/lib/formatters';
+import { displayCaseNumber, formatCaseNumbersInText, normalizeCaseNumberForStorage, formatDateShort, formatDateFull, formatSessionDate, arabicAndThoseWith } from '@/lib/formatters';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MahakimSyncStatus } from '@/components/cases/MahakimSyncStatus';
@@ -39,7 +39,7 @@ import { CaseStatusBadge } from '@/components/shared';
 import { usePageTitle } from '@/context/PageTitleContext';
 
 const getSessionStatus = (dateStr: string, t: (ar: string, fr: string) => string, lang: string) => {
-  const d = new Date(dateStr + 'T00:00:00');
+  const d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
   if (isToday(d)) return { label: t('اليوم', "Aujourd'hui"), color: 'bg-primary text-primary-foreground', urgent: true };
   if (isPast(d)) return { label: t('منتهية', 'Terminée'), color: 'bg-muted text-muted-foreground', urgent: false };
   const days = differenceInDays(d, new Date());
@@ -345,15 +345,17 @@ const CaseDetail = () => {
   useEffect(() => {
     if (!caseData) return;
     const cd = caseData as any;
-    const label = cd.case_number || cd.title || id || '';
+    const label = cd.case_number
+      ? displayCaseNumber(cd.case_number, lang)
+      : (formatCaseNumbersInText(cd.title, lang) || id || '');
     setPageTitle(label);
     return () => { setPageTitle(undefined); };
-  }, [caseData, id, setPageTitle]);
+  }, [caseData, id, lang, setPageTitle]);
 
-  // useMahakimSync — مع callback مباشر يُحدِّث الواجهة فور اكتمال الجلب
+  // useMahakimSync — مع callback مباشر يحدث الواجهة فور اكتمال الجلب
   const { latestJob, syncing, outsideHours, scheduledAfter, startSync, forceRetry, openPortal } = useMahakimSync(id, fetchData);
 
-  // حساب محكمة الاستئناف تلقائياً من اسم المحكمة المُخزَّن
+  // حساب محكمة الاستئناف تلقائيا من اسم المحكمة المخزن
   const resolvedCourts = caseData
     ? resolvePortalCourts(
         caseData.court,
@@ -365,7 +367,7 @@ const CaseDetail = () => {
   useEffect(() => {
     if (!caseData || !caseData.case_number || syncing) return;
 
-    // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو من الحساب التلقائي
+    // نأخذ محكمة الاستئناف من الحقل المخزن أو من الحساب التلقائي
     const savedAppealCourt = (caseData as unknown).mahakim_appellate_court;
     const computedAppealCourt = resolvePortalCourts(
       caseData.court,
@@ -379,11 +381,11 @@ const CaseDetail = () => {
       ? (Date.now() - lastSynced.getTime()) / (1000 * 60 * 60)
       : Infinity;
 
-    // آخر مزامنة لم تُرجع جلسة مقبلة (next_session_date فارغ)
+    // آخر مزامنة لم ترجع جلسة مقبلة (next_session_date فارغ)
     const lastSyncHadNoSession = !(caseData as unknown).last_sync_result?.next_session_date;
 
     const shouldSync =
-      hoursSinceSync >= 24 ||                              // لم يُزامَن منذ 24 ساعة
+      hoursSinceSync >= 24 ||                              // لم يزامن منذ 24 ساعة
       (lastSyncHadNoSession && hoursSinceSync >= 1);       // آخر مزامنة بلا جلسة → أعد المحاولة بعد ساعة
 
     if (shouldSync) {
@@ -423,12 +425,14 @@ const CaseDetail = () => {
     }
   }, [loading, caseData, location.state]);
 
-  const upcomingSessions = sessions.filter(s => !isPast(new Date(s.session_date + 'T23:59:59')));
+  const upcomingSessions = (sessions as any[])
+    .filter(s => s.status !== 'completed' && !isPast(new Date(String(s.session_date).slice(0, 10) + 'T23:59:59')))
+    .sort((a, b) => String(a.session_date).localeCompare(String(b.session_date)));
   const nextSession = upcomingSessions[0];
 
-  const openEditSession = (session: unknown) => {
+  const openEditSession = (session: any) => {
     setEditingSession(session);
-    setSessionDate(new Date(session.session_date + 'T00:00:00'));
+    setSessionDate(new Date(String(session.session_date).slice(0, 10) + 'T00:00:00'));
     setSessionNotes(session.notes || '');
     setSessionAction(session.required_action || '');
     setActionSearch('');
@@ -495,7 +499,7 @@ const CaseDetail = () => {
     <div className="flex items-center justify-center py-20">
       <div className="space-y-2 text-center">
         <div className="h-8 w-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
-        <p className="text-sm text-muted-foreground">{t('جارٍ تحميل الملف...', 'Chargement du dossier...')}</p>
+        <p className="text-sm text-muted-foreground">{t('جاري تحميل الملف...', 'Chargement du dossier...')}</p>
       </div>
     </div>
   );
@@ -512,7 +516,7 @@ const CaseDetail = () => {
 
   // ─── عرض "لفائدة" ───────────────────────────────────────────────
   // clientPartyIds يصلنا من CaseParties (يطابق أسماء الأطراف مع قاعدة الموكلين).
-  // إذا وُجد أكثر من موكل حقيقي واحد → أضف "ومن معه/ها" حسب جنس الاسم
+  // إذا وجد أكثر من موكل حقيقي واحد → أضف "ومن معه/ها" حسب جنس الاسم
   const clientCountInCase = clientPartyIds.size > 0
     ? opponents.filter(o => clientPartyIds.has(o.id)).length
     : 0;
@@ -523,9 +527,9 @@ const CaseDetail = () => {
       : clientName;
 
   // ─── عرض "ضد" ────────────────────────────────────────────────────
-  // نستخدم opposing_party المحفوظ في قاعدة البيانات لأنه يُحسَب بدقة
+  // نستخدم opposing_party المحفوظ في قاعدة البيانات لأنه يحسب بدقة
   // في CaseParties عند تعيين الموكلين (buildOpposingLabel).
-  // احتياطياً: إذا لم يُخزَّن، نشتق من الأطراف حسب الصفة المقابلة.
+  // احتياطيا: إذا لم يخزن، نشتق من الأطراف حسب الصفة المقابلة.
   const opposingLabel = (() => {
     if (caseData.opposing_party) return caseData.opposing_party;
     const opposingType = clientSideType === 'plaintiff' ? 'defendant' : 'plaintiff';
@@ -595,7 +599,7 @@ const CaseDetail = () => {
               <span
                 className="text-sm font-mono font-semibold text-primary tracking-wider case-number-ltr"
               >
-                {displayCaseNumber(caseData.case_number) || '—'}
+                {displayCaseNumber(caseData.case_number, lang) || '—'}
               </span>
             </div>
             {caseData.court && (
@@ -642,7 +646,7 @@ const CaseDetail = () => {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <p className={cn("text-sm font-semibold", s.urgent ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300")}>
-                  {t('الجلسة القادمة', 'Prochaine audience')} — {formatDateFull(nextSession.session_date)}
+                  {t('الجلسة القادمة', 'Prochaine audience')} — {formatSessionDate(nextSession.session_date, lang, 'full')}
                 </p>
                 <Badge className={cn(s.color, "shrink-0 text-[10px] h-4 px-1.5")}>{s.label}</Badge>
               </div>
@@ -716,7 +720,7 @@ const CaseDetail = () => {
                       className="h-auto p-0 text-xs text-amber-700 dark:text-amber-400 underline me-2"
                       onClick={() => navigate(`/dashboard/cases/${linkedCase.id}`)}
                     >
-                      ← {t('الملف الأصلي', 'Dossier d\'origine')} : <span className="case-number-ltr">{linkedCase.case_number}</span>
+                      ← {t('الملف الأصلي', 'Dossier d\'origine')} : <span className="case-number-ltr">{displayCaseNumber(linkedCase.case_number, lang)}</span>
                     </Button>
                   )}
                 </CardTitle>
@@ -726,7 +730,7 @@ const CaseDetail = () => {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div>
                       <p className="text-muted-foreground">{t('رقم الملف الأصلي', 'N° dossier d\'origine')}</p>
-                      <p className="font-medium case-number-ltr">{linkedCase.case_number}</p>
+                      <p className="font-medium case-number-ltr">{displayCaseNumber(linkedCase.case_number, lang)}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground">{t('نوع القضية', 'Type d\'affaire')}</p>
@@ -758,7 +762,7 @@ const CaseDetail = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-            {/* بيانات الموكل — تظهر فقط إذا كان الموكل مُحدَّداً */}
+            {/* بيانات الموكل — تظهر فقط إذا كان الموكل محددا */}
             {caseData.client_id && caseData.clients?.full_name ? (
               <Card>
                 <CardHeader className="pb-3">
@@ -836,7 +840,7 @@ const CaseDetail = () => {
               <Card className="border-dashed">
                 <CardContent className="pt-6 pb-6 flex flex-col items-center justify-center gap-3 text-center text-muted-foreground">
                   <User className="h-8 w-8 opacity-30" />
-                  <p className="text-sm">{t('لا يوجد موكل مُعيَّن لهذا الملف', 'Aucun client assigné à ce dossier')}</p>
+                  <p className="text-sm">{t('لا يوجد موكل معين لهذا الملف', 'Aucun client assigné à ce dossier')}</p>
                   <Button variant="outline" size="sm" onClick={openChangeClient} className="gap-1.5">
                     <Plus className="h-3.5 w-3.5" />
                     {t('ربط موكل', 'Associer un client')}
@@ -856,7 +860,7 @@ const CaseDetail = () => {
               <CardContent className="space-y-2.5 text-sm">
                 {caseData.title && (
                   <InfoRow label={t('العنوان', 'Titre')} align="start">
-                    <span className="text-xs">{caseData.title}</span>
+                    <span className="text-xs">{formatCaseNumbersInText(caseData.title, lang)}</span>
                   </InfoRow>
                 )}
                 <InfoRow label={t('المحكمة', 'Tribunal')}>
@@ -899,16 +903,16 @@ const CaseDetail = () => {
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
-                        className="h-7 w-36 text-sm text-right font-mono"
-                        placeholder="41/1201/2025"
-                        dir="rtl"
-                        style={{ direction: 'rtl', textAlign: 'right' }}
+                        className="h-7 w-36 text-sm text-left font-mono"
+                        placeholder={lang === 'ar' ? '2026/1402/93' : '93/1402/2026'}
+                        dir="ltr"
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7" onClick={async () => {
                         if (!caseNumberEdit.trim()) { toast.error(t('رقم الملف مطلوب', 'Le numéro de dossier est requis')); return; }
                         try {
-                          await apiPut(`/api/crud/cases/${id}`, { case_number: caseNumberEdit.trim() });
+                          const normalized = normalizeCaseNumberForStorage(caseNumberEdit.trim());
+                          await apiPut(`/api/crud/cases/${id}`, { case_number: normalized });
                           toast.success(t('تم تحديث رقم الملف', 'Numéro de dossier mis à jour'));
                           setEditingCaseNumber(false);
                           fetchData();
@@ -922,8 +926,8 @@ const CaseDetail = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-semibold text-primary case-number-ltr">{displayCaseNumber(caseData.case_number)}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number || ''); setEditingCaseNumber(true); }}>
+                      <span className="font-mono font-semibold text-primary case-number-ltr">{displayCaseNumber(caseData.case_number, lang)}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setCaseNumberEdit(caseData.case_number ? displayCaseNumber(caseData.case_number, lang) : ''); setEditingCaseNumber(true); }}>
                         <Pencil className="h-3 w-3" />
                       </Button>
                     </div>
@@ -1033,13 +1037,14 @@ const CaseDetail = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {sessions.map(s => {
-                    const status = getSessionStatus(s.session_date, t, lang);
-                    const daysLeft = differenceInDays(new Date(s.session_date + 'T00:00:00'), new Date());
+                  {(sessions as any[]).map(s => {
+                    const cleanDateStr = String(s.session_date).slice(0, 10);
+                    const status = getSessionStatus(cleanDateStr, t, lang);
+                    const daysLeft = differenceInDays(new Date(cleanDateStr + 'T00:00:00'), new Date());
                     return (
                       <div key={s.id} className={cn(
                         "p-4 rounded-lg border transition-colors",
-                        status.urgent && !isPast(new Date(s.session_date + 'T00:00:00'))
+                        status.urgent && !isPast(new Date(cleanDateStr + 'T00:00:00'))
                           ? "border-orange-200 bg-orange-50/50 dark:bg-orange-900/10 dark:border-orange-800/50"
                           : "hover:bg-muted/30"
                       )}>
@@ -1047,7 +1052,7 @@ const CaseDetail = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap mb-1">
                               <p className="font-semibold text-sm">
-                                {formatDateFull(s.session_date)}
+                                {formatSessionDate(s.session_date, lang, 'full')}
                               </p>
                               {s.session_time && (
                                 <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -1064,7 +1069,7 @@ const CaseDetail = () => {
                               <Badge className={status.color}>{status.label}</Badge>
                               {s.required_action && s.required_action !== 'attend' && (
                                 <Badge variant="outline" className="text-xs">
-                                  {SESSION_ACTIONS.find(a => a.value === s.required_action)?.label || s.required_action}
+                                  {s.required_action}
                                 </Badge>
                               )}
                             </div>
@@ -1111,7 +1116,7 @@ const CaseDetail = () => {
                   }}
                 >
                   <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
-                  {syncing ? t('جارٍ التحديث...', 'Mise à jour...') : t('تحديث', 'Actualiser')}
+                  {syncing ? t('جاري التحديث...', 'Mise à jour...') : t('تحديث', 'Actualiser')}
                 </Button>
               )}
             </CardHeader>
@@ -1136,13 +1141,13 @@ const CaseDetail = () => {
                       >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs text-muted-foreground whitespace-nowrap" dir="ltr">
-                              {p.action_date || '—'}
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              {formatSessionDate(p.action_date, lang, 'numeric') || '—'}
                             </span>
                             <span className="font-medium text-sm truncate">{p.action_type}</span>
                           </div>
                           {p.next_session_date && (
-                            <p className="text-xs text-emerald-600 mt-0.5">📅 {t('الجلسة القادمة', 'Prochaine audience')} : {p.next_session_date}</p>
+                            <p className="text-xs text-emerald-600 mt-0.5">📅 {t('الجلسة القادمة', 'Prochaine audience')} : {formatSessionDate(p.next_session_date, lang, 'numeric')}</p>
                           )}
                         </div>
                         {p.decision ? (
@@ -1184,7 +1189,7 @@ const CaseDetail = () => {
               {documents.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
                   <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">{t('لا توجد مستندات حالياً', 'Aucun document pour le moment')}</p>
+                  <p className="text-sm text-muted-foreground">{t('لا توجد مستندات حاليا', 'Aucun document pour le moment')}</p>
                   <Button variant="outline" size="sm" onClick={() => navigate(`/dashboard/document-generator?case_id=${caseData.id}`)}>
                     {t('إنشاء مستند جديد', 'Créer un nouveau document')}
                   </Button>
@@ -1278,9 +1283,9 @@ const CaseDetail = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-mono font-semibold case-number-ltr">
-                            {displayCaseNumber(jc.case_number)}
+                            {displayCaseNumber(jc.case_number, lang)}
                           </span>
-                          <span className="text-sm font-medium truncate">{jc.title}</span>
+                          <span className="text-sm font-medium truncate">{formatCaseNumbersInText(jc.title, lang)}</span>
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
                           {jc.court && (
@@ -1366,9 +1371,9 @@ const CaseDetail = () => {
                     <Scale className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <span className="text-xs font-mono font-semibold case-number-ltr">
-                        {displayCaseNumber(r.case_number)}
+                        {displayCaseNumber(r.case_number, lang)}
                       </span>
-                      <span className="text-sm ms-2 truncate">{r.title}</span>
+                      <span className="text-sm ms-2 truncate">{formatCaseNumbersInText(r.title, lang)}</span>
                       {r.court && (
                         <span className="text-[10px] text-muted-foreground ms-2">{r.court}</span>
                       )}
@@ -1510,7 +1515,7 @@ const CaseDetail = () => {
           <DialogFooter>
             <Button variant="outline" onClick={() => setSessionDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
             <Button onClick={handleSaveSession} disabled={saving || !sessionDate || !sessionAction.trim()}>
-              {saving ? t('جارٍ الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
+              {saving ? t('جاري الحفظ...', 'Enregistrement...') : editingSession ? t('تعديل', 'Modifier') : t('إضافة', 'Ajouter')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1604,7 +1609,7 @@ const CaseDetail = () => {
               {t('إلغاء', 'Annuler')}
             </Button>
             <Button onClick={saveClientEdit} disabled={clientEditSaving}>
-              {clientEditSaving ? <><Loader2 className="h-3.5 w-3.5 ms-1.5 animate-spin" />{t('جارٍ الحفظ...', 'Enregistrement...')}</> : t('حفظ التعديلات', 'Enregistrer les modifications')}
+              {clientEditSaving ? <><Loader2 className="h-3.5 w-3.5 ms-1.5 animate-spin" />{t('جاري الحفظ...', 'Enregistrement...')}</> : t('حفظ التعديلات', 'Enregistrer les modifications')}
             </Button>
           </DialogFooter>
         </DialogContent>

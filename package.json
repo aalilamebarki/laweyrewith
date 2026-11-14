@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
+    "dev": "npm --prefix Laweyrewith run dev",
+    "server": "npm --prefix Laweyrewith run server",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

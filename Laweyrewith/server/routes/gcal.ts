@@ -19,13 +19,13 @@ router.get("/status", requireAuth, async (req: Request, res: Response) => {
 
 router.get("/auth", requireAuth, async (_req: Request, res: Response) => {
   res.status(503).json({
-    error: "ميزة ربط Google Calendar تحتاج إعداداً إضافياً من المطور (Google OAuth credentials).",
+    error: "ميزة ربط Google Calendar تحتاج إعدادا إضافيا من المطور (Google OAuth credentials).",
   });
 });
 
 router.post("/auth", requireAuth, async (_req: Request, res: Response) => {
   res.status(503).json({
-    error: "ميزة ربط Google Calendar تحتاج إعداداً إضافياً من المطور (Google OAuth credentials).",
+    error: "ميزة ربط Google Calendar تحتاج إعدادا إضافيا من المطور (Google OAuth credentials).",
   });
 });
 
@@ -39,7 +39,7 @@ router.post("/sync", requireAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ error: "لم يتم ربط Google Calendar بعد." });
     }
     res.status(503).json({
-      error: "ميزة المزامنة مع Google Calendar تحتاج إعداداً إضافياً من المطور.",
+      error: "ميزة المزامنة مع Google Calendar تحتاج إعدادا إضافيا من المطور.",
     });
   } catch (err: any) {
     console.error("[gcal/sync]", err.message);

@@ -15,6 +15,7 @@ import { apiPost } from '@/lib/api';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { CaseNumberInput } from '@/components/cases/CaseNumberInput';
+import { displayCaseNumber } from '@/lib/formatters';
 import { getCategoryFromCode, CASE_CODE_MAP, buildFlatCourtList, COURT_HIERARCHY, type FlatCourtEntry } from '@/lib/court-mapping';
 import { useLanguage } from '@/context/LanguageContext';
 
@@ -111,7 +112,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
       let caseId: string;
       try {
         const { data: caseData } = await apiPost('/api/crud/cases', {
-          title: `${t('ملف', 'Dossier')} ${caseNumber} - ${selectedCourt.label}`,
+          title: `${t('ملف', 'Dossier')} ${displayCaseNumber(caseNumber, lang)} - ${selectedCourt.label}`,
           court: selectedCourt.label,
           court_level: isFirstInstance ? 'first_instance' : 'appellate',
           case_number: caseNumber,
@@ -183,7 +184,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
             {t('استيراد ملف من بوابة محاكم', 'Importer un dossier depuis le portail Mahakim')}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {phase === 'idle' && t('أدخل رقم الملف والمحكمة — سيتم التسجيل فوراً والجلب في الخلفية', 'Saisissez le numéro du dossier et le tribunal — l\'enregistrement sera immédiat et la récupération se fera en arrière-plan')}
+            {phase === 'idle' && t('أدخل رقم الملف والمحكمة — سيتم التسجيل فورا والجلب في الخلفية', 'Saisissez le numéro du dossier et le tribunal — l\'enregistrement sera immédiat et la récupération se fera en arrière-plan')}
             {phase === 'saving' && t('جاري تسجيل الملف في قاعدة البيانات...', 'Enregistrement du dossier dans la base de données...')}
             {phase === 'done' && t('تم تسجيل الملف بنجاح — جاري الجلب في الخلفية', 'Dossier enregistré avec succès — récupération en cours en arrière-plan')}
           </DialogDescription>
@@ -283,7 +284,7 @@ const ImportCaseDialog = ({ open, onOpenChange, onImported }: Props) => {
                 <div className="space-y-1">
                   <p className="font-medium">{t('كيف يعمل الاستيراد السريع؟', 'Comment fonctionne l\'importation rapide ?')}</p>
                   <ul className="space-y-0.5 opacity-80 list-none">
-                    <li>① {t('يُسجَّل الملف فوراً في قاعدة البيانات (أقل من ثانيتين)', 'Le dossier est enregistré instantanément dans la base de données (<2 secondes)')}</li>
+                    <li>① {t('يسجل الملف فورا في قاعدة البيانات (أقل من ثانيتين)', 'Le dossier est enregistré instantanément dans la base de données (<2 secondes)')}</li>
                     <li>② {t('يبدأ المحرك بجلب الأطراف والجلسات في الخلفية', 'Le scraper commence à récupérer les parties et les audiences en arrière-plan')}</li>
                     <li>③ {t('يمكنك إغلاق الصفحة — يستمر الجلب حتى الانتهاء', 'Vous pouvez fermer la page — la récupération continue jusqu\'à son achèvement')}</li>
                     <li>④ {t('بعد الانتهاء، افتح الملف لتحديد موكليك', 'Une fois terminée, ouvrez le dossier pour identifier vos clients')}</li>

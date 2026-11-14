@@ -11,16 +11,16 @@ import {
 import { useFeeStatements, type FeeStatementRecord } from '@/hooks/useFeeStatements';
 import { useLetterheadOptions } from '@/hooks/useInvoices';
 import { useToast } from '@/hooks/use-toast';
-import { formatDateShort, fmtMoney } from '@/lib/formatters';
+import { formatDateShort, fmtMoney, displayCaseNumber } from '@/lib/formatters';
 import { downloadFeeStatementPdf, downloadFeeStatementDocx } from '@/lib/dynamic-pdf-downloads';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 import { useLanguage } from '@/context/LanguageContext';
 
 
-const getCaseNumbers = (s: FeeStatementRecord) => {
+const getCaseNumbers = (s: FeeStatementRecord, lang?: 'ar' | 'fr') => {
   if (s.fee_statement_cases && s.fee_statement_cases.length > 0)
-    return s.fee_statement_cases.map(fc => fc.cases?.case_number).filter(Boolean).join(' / ');
-  return s.cases?.case_number || null;
+    return s.fee_statement_cases.map(fc => fc.cases?.case_number ? displayCaseNumber(fc.cases.case_number, lang) : null).filter(Boolean).join(' / ');
+  return s.cases?.case_number ? displayCaseNumber(s.cases.case_number, lang) : null;
 };
 
 const FeeStatements = () => {
@@ -178,7 +178,7 @@ const FeeStatements = () => {
             <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
               <Scale className="h-8 w-8 opacity-30" />
             </div>
-            <p className="font-medium text-sm">{t('لا توجد مذكرات أتعاب حالياً', "Aucune note d'honoraires pour le moment")}</p>
+            <p className="font-medium text-sm">{t('لا توجد مذكرات أتعاب حاليا', "Aucune note d'honoraires pour le moment")}</p>
             <p className="text-xs mt-1">{t('ابدأ بإنشاء أول مذكرة أتعاب', "Commencez par créer votre première note d'honoraires")}</p>
             <Button onClick={openCreate} size="sm" className="mt-4 gap-1.5">
               <Plus className="h-3.5 w-3.5" /> {t('مذكرة جديدة', 'Nouvelle note')}
@@ -188,7 +188,7 @@ const FeeStatements = () => {
       ) : (
         <div className="space-y-3">
           {filtered.map(s => {
-            const caseNums  = getCaseNumbers(s);
+            const caseNums  = getCaseNumbers(s, lang);
             const expTotal  = (s.fee_statement_items || []).reduce((sum, i) => sum + Number(i.amount), 0);
             const caseCount = s.fee_statement_cases?.length || (s.case_id ? 1 : 0);
 
@@ -234,7 +234,7 @@ const FeeStatements = () => {
                           <div className="space-y-0.5">
                             {s.fee_statement_cases.slice(0, 3).map(fc => (
                               <p key={fc.id} className="text-xs text-foreground font-medium case-number-ltr">
-                                {fc.cases?.case_number || '—'}
+                                {displayCaseNumber(fc.cases?.case_number, lang) || '—'}
                                 {fc.cases?.court && <span className="text-muted-foreground text-[10px] ms-1">— {fc.cases.court}</span>}
                               </p>
                             ))}

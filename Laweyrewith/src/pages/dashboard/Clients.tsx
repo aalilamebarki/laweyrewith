@@ -304,7 +304,7 @@ const Clients = () => {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8">{t('جارٍ التحميل...', 'Chargement...')}</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="text-center py-8">{t('جاري التحميل...', 'Chargement...')}</TableCell></TableRow>
                 ) : clients.length === 0 ? (
                   <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{t('لا يوجد موكلون', 'Aucun client')}</TableCell></TableRow>
                 ) : (
@@ -367,7 +367,7 @@ const Clients = () => {
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingClient ? t('تعديل الموكل', 'Modifier le client') : t('إضافة موكل جديد', 'Ajouter un nouveau client')}</DialogTitle>
-            <DialogDescription>{editingClient ? t('عدّل المعلومات ثم انقر حفظ', 'Modifiez les informations puis cliquez sur Enregistrer') : t('أدخل معلومات الموكل الجديد', 'Saisissez les informations du nouveau client')}</DialogDescription>
+            <DialogDescription>{editingClient ? t('عدل المعلومات ثم انقر حفظ', 'Modifiez les informations puis cliquez sur Enregistrer') : t('أدخل معلومات الموكل الجديد', 'Saisissez les informations du nouveau client')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -385,7 +385,7 @@ const Clients = () => {
                   autoTranslatedRef.current = '';
                   updateField('full_name_fr', e.target.value);
                 }}
-                placeholder={t('الاسم الكامل بالفرنسية — يُملأ تلقائياً', 'Nom complet en français — rempli automatiquement')}
+                placeholder={t('الاسم الكامل بالفرنسية — يملأ تلقائيا', 'Nom complet en français — rempli automatiquement')}
                 dir="ltr"
               />
             </div>
@@ -412,7 +412,7 @@ const Clients = () => {
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => setDialogOpen(false)}>{t('إلغاء', 'Annuler')}</Button>
-            <Button onClick={handleSave} disabled={saving}>{saving ? t('جارٍ الحفظ...', 'Enregistrement...') : t('حفظ', 'Enregistrer')}</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? t('جاري الحفظ...', 'Enregistrement...') : t('حفظ', 'Enregistrer')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

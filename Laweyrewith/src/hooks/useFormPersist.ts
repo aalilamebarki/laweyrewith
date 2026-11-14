@@ -1,5 +1,5 @@
 /**
- * useFormPersist — حفظ مسودة النماذج تلقائياً في localStorage
+ * useFormPersist — حفظ مسودة النماذج تلقائيا في localStorage
  * Saves form drafts to localStorage and restores them when the dialog reopens.
  *
  * Usage inside a dialog:

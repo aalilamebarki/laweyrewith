@@ -42,7 +42,7 @@ export default function ClientQuickEditModal({
     setErrorMsg(null);
     setDuplicateName(null);
     if (!form.full_name.trim()) {
-      setErrorMsg('اسم الموكّل مطلوب');
+      setErrorMsg('اسم الموكل مطلوب');
       return;
     }
     if (!form.phone.trim()) {
@@ -78,9 +78,9 @@ export default function ClientQuickEditModal({
       if (err?.status === 409) {
         const existing = err?.body?.existing_client;
         setDuplicateName(existing?.full_name || null);
-        setErrorMsg(err?.body?.error || 'يوجد موكّل آخر بنفس الهاتف أو البطاقة الوطنية');
+        setErrorMsg(err?.body?.error || 'يوجد موكل آخر بنفس الهاتف أو البطاقة الوطنية');
       } else {
-        setErrorMsg(err?.message || 'تعذّر حفظ التعديلات');
+        setErrorMsg(err?.message || 'تعذر حفظ التعديلات');
       }
     } finally {
       setSaving(false);
@@ -91,9 +91,9 @@ export default function ClientQuickEditModal({
     <Dialog open={open} onOpenChange={(v) => { if (!v && !saving) onClose(); }}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>تعديل بيانات الموكّل</DialogTitle>
+          <DialogTitle>تعديل بيانات الموكل</DialogTitle>
           <DialogDescription>
-            عدّل المعلومات ثم احفظ — ستُحدَّث بيانات الموكّل في الملف مباشرة.
+            عدل المعلومات ثم احفظ — ستحدث بيانات الموكل في الملف مباشرة.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,7 +103,7 @@ export default function ClientQuickEditModal({
             <div>
               <p>{errorMsg}</p>
               {duplicateName && (
-                <p className="text-xs mt-1 opacity-80">الموكّل المتعارض: {duplicateName}</p>
+                <p className="text-xs mt-1 opacity-80">الموكل المتعارض: {duplicateName}</p>
               )}
             </div>
           </div>
@@ -163,7 +163,7 @@ export default function ClientQuickEditModal({
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={saving}>إلغاء</Button>
           <Button onClick={handleSave} disabled={saving} data-testid="quickedit-client-save">
-            {saving ? (<><Loader2 className="h-4 w-4 animate-spin ml-2" /> جارٍ الحفظ...</>) : 'حفظ'}
+            {saving ? (<><Loader2 className="h-4 w-4 animate-spin ml-2" /> جاري الحفظ...</>) : 'حفظ'}
           </Button>
         </DialogFooter>
       </DialogContent>

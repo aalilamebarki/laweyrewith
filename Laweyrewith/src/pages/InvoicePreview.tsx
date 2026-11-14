@@ -3,14 +3,14 @@ import { useParams, Link } from 'react-router-dom';
 import { apiGet } from '@/lib/api';
 import { Loader2, ArrowLeft, Download, Printer, FileText, FileDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatDateArabic, numberToArabicWords, fmtMoney } from '@/lib/formatters';
+import { formatDateArabic, numberToArabicWords, fmtMoney, displayCaseNumber } from '@/lib/formatters';
 import type { InvoiceRecord } from '@/hooks/useInvoices';
 
 const NAVY = '#1a2a44';
 const GOLD = '#c5a059';
 
 const PAYMENT_LABELS: Record<string, { ar: string; fr: string }> = {
-  cash:     { ar: 'نقداً',         fr: 'Espèces' },
+  cash:     { ar: 'نقدا',         fr: 'Espèces' },
   check:    { ar: 'شيك',           fr: 'Chèque' },
   transfer: { ar: 'تحويل بنكي',    fr: 'Virement bancaire' },
   card:     { ar: 'بطاقة بنكية',   fr: 'Carte bancaire' },
@@ -95,7 +95,7 @@ const InvoicePreview = () => {
 
   const infoRows: { label: string; labelFr: string; value: string }[] = [];
   infoRows.push({ label: 'الموكل', labelFr: 'Client', value: clientName });
-  if (invoice.cases?.case_number) infoRows.push({ label: 'رقم الملف', labelFr: 'N° Dossier', value: invoice.cases.case_number });
+  if (invoice.cases?.case_number) infoRows.push({ label: 'رقم الملف', labelFr: 'N° Dossier', value: displayCaseNumber(invoice.cases.case_number, isAr ? 'ar' : 'fr') });
   if (invoice.cases?.case_type || invoice.cases?.title) infoRows.push({ label: 'موضوع الملف', labelFr: 'Objet', value: invoice.cases?.case_type || invoice.cases?.title || '' });
 
   const legalText = `يشهد الأستاذ ${lawyerName} باستلام المبلغ المذكور أعلاه من السيد(ة) ${clientName}، وذلك رسم مستحقات الملف المشار إليه، ويعتبر هذا الوصل بمثابة إبراء ذمة نهائي بخصوص هذا الدفع.`;
@@ -332,7 +332,7 @@ const InvoicePreview = () => {
               <footer style={{ position: 'absolute', bottom: '10mm', left: '14mm', right: '14mm', textAlign: 'center' }}>
                 <div style={{ height: '0.5px', background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)`, marginBottom: 4 }} />
                 <p className="doc-font" style={{ fontSize: 6.5, color: '#b0b0b0' }}>
-                  وثيقة صادرة إلكترونياً — Document généré électroniquement
+                  وثيقة صادرة إلكترونيا — Document généré électroniquement
                 </p>
               </footer>
 

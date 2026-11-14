@@ -33,7 +33,7 @@ const STATIC_RULINGS: AdalaRuling[] = [
     number: "871/3",
     url: "https://adala.justice.gov.ma/production/html/AR/SearchArret.htm",
     source: "fallback",
-    summary: "التوقف عن الدفع ثابت بمجرد عجز المقاولة عن الوفاء بديونها الحالّة المطالَب بها",
+    summary: "التوقف عن الدفع ثابت بمجرد عجز المقاولة عن الوفاء بديونها الحالة المطالب بها",
   },
   {
     title: "قرار محكمة النقض — الغرفة الاجتماعية — حق الأجير في التعويض عن الطرد التعسفي",
@@ -42,7 +42,7 @@ const STATIC_RULINGS: AdalaRuling[] = [
     number: "1204/5",
     url: "https://adala.justice.gov.ma/production/html/AR/SearchArret.htm",
     source: "fallback",
-    summary: "الطرد التعسفي يُوجب تعويضاً يُحتسب وفق مدونة الشغل — الفصل 41",
+    summary: "الطرد التعسفي يوجب تعويضا يحتسب وفق مدونة الشغل — الفصل 41",
   },
   {
     title: "قرار محكمة النقض — الغرفة العقارية — أثر الشهر العقاري في مواجهة الغير",
@@ -60,7 +60,7 @@ const STATIC_RULINGS: AdalaRuling[] = [
     number: "340/9",
     url: "https://adala.justice.gov.ma/production/html/AR/SearchArret.htm",
     source: "fallback",
-    summary: "القرار الإداري غير المعلَّل يشكل عيباً في الشكل يستوجب إلغاءه وفق القانون 03-01",
+    summary: "القرار الإداري غير المعلل يشكل عيبا في الشكل يستوجب إلغاءه وفق القانون 03-01",
   },
 ];
 

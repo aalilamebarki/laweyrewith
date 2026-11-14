@@ -20,7 +20,7 @@ type DocStatus = 'official' | 'modified' | 'repealed';
 
 const statusConfig: Record<DocStatus, { label: string; color: string; icon: typeof CheckCircle }> = {
   official: { label: 'رسمي', color: 'bg-legal-emerald/10 text-legal-emerald border-legal-emerald/20', icon: CheckCircle },
-  modified: { label: 'معدَّل', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
+  modified: { label: 'معدل', color: 'bg-legal-gold/10 text-legal-gold border-legal-gold/20', icon: AlertTriangle },
   repealed: { label: 'ملغى', color: 'bg-destructive/10 text-destructive border-destructive/20', icon: XCircle },
 };
 
@@ -151,7 +151,7 @@ const DocumentCenter = () => {
                 المكتبة <span className="bg-gradient-to-r from-primary to-legal-navy bg-clip-text text-transparent">القانونية</span>
               </h1>
               <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">
-                ظهائر، قوانين، مراسيم وأحكام قضائية — ابحث وتصفح وحمّل النصوص الرسمية
+                ظهائر، قوانين، مراسيم وأحكام قضائية — ابحث وتصفح وحمل النصوص الرسمية
               </p>
 
               <div className="relative max-w-lg mx-auto">
@@ -203,8 +203,8 @@ const DocumentCenter = () => {
               <div className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center mx-auto">
                 <FileText className="h-10 w-10 text-muted-foreground/40" />
               </div>
-              <p className="text-lg font-semibold text-foreground">لم يُعثر على أي وثيقة</p>
-              <p className="text-sm text-muted-foreground">جرّب تعديل معايير البحث أو الفلترة</p>
+              <p className="text-lg font-semibold text-foreground">لم يعثر على أي وثيقة</p>
+              <p className="text-sm text-muted-foreground">جرب تعديل معايير البحث أو الفلترة</p>
             </motion.div>
           ) : (
             <div className="space-y-3">

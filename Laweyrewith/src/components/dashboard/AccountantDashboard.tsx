@@ -90,7 +90,7 @@ const AccountantDashboard = () => {
 
   const statusMap: Record<string, { label: string; cls: string }> = {
     draft: { label: t('مسودة', 'Brouillon'), cls: 'bg-amber-100 text-amber-700' },
-    sent: { label: t('مُرسَلة', 'Envoyée'), cls: 'bg-blue-100 text-blue-700' },
+    sent: { label: t('مرسلة', 'Envoyée'), cls: 'bg-blue-100 text-blue-700' },
     paid: { label: t('مدفوعة', 'Payée'), cls: 'bg-emerald-100 text-emerald-700' },
     overdue: { label: t('متأخرة', 'En retard'), cls: 'bg-red-100 text-red-700' },
   };
@@ -173,7 +173,7 @@ const AccountantDashboard = () => {
             {invoicesLoading ? (
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : recentInvoices.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد فواتير حالياً', 'Aucune facture pour le moment')}</p>
+              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد فواتير حاليا', 'Aucune facture pour le moment')}</p>
             ) : (
               <div className="space-y-1.5">
                 {recentInvoices.map((inv: InvoiceRow) => {
@@ -210,7 +210,7 @@ const AccountantDashboard = () => {
             {entriesLoading ? (
               <div className="space-y-2">{[...Array(4)].map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
             ) : recentEntries.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد قيود محاسبية حالياً', 'Aucune écriture comptable pour le moment')}</p>
+              <p className="text-center text-muted-foreground py-8 text-sm">{t('لا توجد قيود محاسبية حاليا', 'Aucune écriture comptable pour le moment')}</p>
             ) : (
               <div className="space-y-1.5">
                 {recentEntries.map((entry: AccountingEntryRow) => (

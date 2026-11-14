@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NIBRAS (نِبراس) — Foundations & Design System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #F6F4EF;
+      --surface: #FFFFFF;
+      --ink: #16191D;
+      --graphite: #5B6169;
+      --hairline: #E3DFD6;
+      --atlas: #1F5A4E;
+      --atlas-hover: #17453C;
+      --brass: #A47E35;
+      --brass-tint: #F7F3EB;
+      --status-success: #3D7A55;
+      --status-warning: #B7832F;
+      --status-danger: #A8443B;
+      --status-info: #3F6A8A;
+    }
+    
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.7;
+    }
+
+    .font-editorial-ar {
+      font-family: 'Noto Naskh Arabic', serif;
+    }
+
+    .font-latin {
+      font-family: 'IBM Plex Sans', sans-serif;
+    }
+
+    .font-editorial-fr {
+      font-family: 'IBM Plex Serif', serif;
+    }
+
+    .tabular {
+      font-feature-settings: "tnum" 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hairline-border {
+      border: 1px solid var(--hairline);
+    }
+
+    .hairline-b {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .hairline-t {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .hairline-l {
+      border-left: 1px solid var(--hairline);
+    }
+
+    .hairline-r {
+      border-right: 1px solid var(--hairline);
+    }
+
+    /* Subtle Moroccan Zellige corner watermark (strictly <4% opacity) */
+    .zellige-watermark {
+      background-image: radial-gradient(#16191D 0.75px, transparent 0.75px), radial-gradient(#16191D 0.75px, #F6F4EF 0.75px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      opacity: 0.025;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen text-[14px]">
+
+  <!-- Top App / System Header -->
+  <header class="sticky top-0 z-40 bg-[#F6F4EF]/95 backdrop-blur-sm hairline-b px-4 py-3">
+    <div class="flex items-center justify-between">
+      <!-- Right in Arabic: Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-[6px] bg-[#1F5A4E] text-[#F6F4EF] flex items-center justify-center font-bold text-base shadow-sm">
+          <!-- Oil lamp / Nibras geometric mark -->
+          <svg class="w-5 h-5 text-[#E7C875]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7 16h10a4 4 0 0 0 4-4c0-2-1.5-3-3-3h-1.5c-.8 0-1.5-.5-1.5-1.3C15 6 13.5 5 12 5s-3 1-3 2.7c0 .8-.7 1.3-1.5 1.3H6C4.5 9 3 10 3 12a4 4 0 0 0 4 4z"/>
+            <path d="M12 5V2"/>
+            <path d="M10 2h4"/>
+            <path d="M5 20h14"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-editorial-ar text-[19px] font-bold tracking-tight text-[#16191D]">نِبراس</span>
+            <span class="text-[11px] font-latin font-medium tracking-wider text-[#5B6169] uppercase border-r border-[#E3DFD6] pr-2">NIBRAS</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-[4px] bg-[#F7F3EB] text-[#A47E35] border border-[#A47E35]/30 font-medium">نظام المرجع</span>
+          </div>
+          <p class="text-[11px] text-[#5B6169] font-normal leading-tight">المنصة القضائية الموحدة للمملكة المغربية</p>
+        </div>
+      </div>
+
+      <!-- Left Utility: Language Switcher & Pill Indicator -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center rounded-[6px] bg-[#FFFFFF] hairline-border p-0.5 text-[11px] font-medium">
+          <button id="btn-ar-view" onclick="setActiveView('ar')" class="px-2.5 py-1 rounded-[4px] bg-[#1F5A4E] text-white transition-colors">العربية</button>
+          <button id="btn-both-view" onclick="setActiveView('both')" class="px-2 py-1 text-[#5B6169] hover:text-[#16191D] transition-colors">مقارنة</button>
+          <button id="btn-fr-view" onclick="setActiveView('fr')" class="px-2.5 py-1 text-[#5B6169] hover:text-[#16191D] font-latin transition-colors">FR</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Editorial Masthead / Introduction -->
+  <section class="px-4 py-5 hairline-b bg-[#FFFFFF]">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="flex items-center gap-2 text-[11px] font-semibold text-[#1F5A4E] mb-1">
+          <span class="tabular">01</span>
+          <span>/</span>
+          <span>لوحة الأسس والنظام البصري الإنشائي</span>
+        </div>
+        <h1 class="text-[24px] font-editorial-ar font-bold text-[#16191D] leading-snug">
+          قواعد المواءمة ثنائية الاتجاه والتصميم السيادي
+        </h1>
+        <p class="text-[13px] text-[#5B6169] mt-1 max-w-xl leading-relaxed">
+          وثيقة التوجيه والتطوير لمنظومة المحاكم المغربية وهيئة الدفاع. تصميم مقتبس من رصانة الجريدة الرسمية ودقة الأنظمة التوثيقية الحديثة، بمرآة بنيوية كاملة بين العربية والفرنسية.
+        </p>
+      </div>
+    </div>
+    
+    <!-- Quick Specs Bar -->
+    <div class="mt-4 pt-3 hairline-t grid grid-cols-2 gap-2 text-[11px] text-[#5B6169]">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-[#1F5A4E]"></span>
+        <span>النمط الطباعي: رصانة تحريرية (No Gradients / No Blobs)</span>
+      </div>
+      <div class="flex items-center gap-1.5 justify-end">
+        <span class="font-latin tabular text-[#16191D] font-medium">v1.4 • 06 نونبر 2025</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN COMPARISON VIEW / SPLIT CONTAINER -->
+  <main class="p-3 space-y-6">
+
+    <!-- PALETTE & TOKEN SUMMARY (Unified across languages) -->
+    <section class="bg-white rounded-[10px] hairline-border p-4">
+      <div class="flex items-center justify-between pb-3 hairline-b mb-4">
+        <div>
+          <h2 class="text-[15px] font-bold text-[#16191D] flex items-center gap-2">
+            <span>لوحة الألوان الأساسية</span>
+            <span class="text-[11px] font-normal text-[#5B6169] font-latin">(Strict Legal Palette)</span>
+          </h2>
+          <p class="text-[11px] text-[#5B6169]">مستوحاة من ورق المحاكم والمحابر الرسمية ونحاس الأختام التوثيقية</p>
+        </div>
+        <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-[#F6F4EF] text-[#5B6169] hairline-border tabular">8 Swatches</span>
+      </div>
+
+      <!-- Swatch Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+        <!-- Paper -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#F6F4EF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#F6F4EF] hairline-border mb-2"></div>
+          <div class="font-medium text-[#16191D]">ورق • Paper</div>
+          <div class="text-[#5B6169] font-latin tabular">#F6F4EF</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">خلفية الشاشة الحصرية</div>
+        </div>
+
+        <!-- Surface -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#FFFFFF] hairline-border mb-2"></div>
+          <div class="font-medium text-[#16191D]">مساحة • Surface</div>
+          <div class="text-[#5B6169] font-latin tabular">#FFFFFF</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">البطاقات والجداول</div>
+        </div>
+
+        <!-- Ink -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#16191D] mb-2"></div>
+          <div class="font-medium text-[#16191D]">حبر • Ink</div>
+          <div class="text-[#5B6169] font-latin tabular">#16191D</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">العناوين والنصوص الرسمية</div>
+        </div>
+
+        <!-- Graphite -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#5B6169] mb-2"></div>
+          <div class="font-medium text-[#16191D]">رصاصي • Graphite</div>
+          <div class="text-[#5B6169] font-latin tabular">#5B6169</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">النصوص الثانوية والوسوم</div>
+        </div>
+
+        <!-- Atlas Green -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#1F5A4E] mb-2"></div>
+          <div class="font-semibold text-[#1F5A4E]">أطلس • Atlas Green</div>
+          <div class="text-[#5B6169] font-latin tabular">#1F5A4E</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">لون التفاعل الرئيسي الحصري</div>
+        </div>
+
+        <!-- Brass -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#A47E35] mb-2"></div>
+          <div class="font-semibold text-[#A47E35]">نحاس • Brass Seal</div>
+          <div class="text-[#5B6169] font-latin tabular">#A47E35</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">الأختام والوثائق المصدقة</div>
+        </div>
+
+        <!-- Hairline -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="h-6 w-full rounded-[4px] bg-[#E3DFD6] mb-2"></div>
+          <div class="font-medium text-[#16191D]">حد فاصل • Hairline</div>
+          <div class="text-[#5B6169] font-latin tabular">#E3DFD6</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">الفواصل وحدود البطاقات</div>
+        </div>
+
+        <!-- Status Quartet -->
+        <div class="p-2.5 rounded-[6px] hairline-border bg-[#FFFFFF]">
+          <div class="grid grid-cols-4 gap-1 h-6 mb-2">
+            <span class="bg-[#3D7A55] rounded-[2px]" title="نجاح #3D7A55"></span>
+            <span class="bg-[#B7832F] rounded-[2px]" title="تنبيه #B7832F"></span>
+            <span class="bg-[#A8443B] rounded-[2px]" title="رفض #A8443B"></span>
+            <span class="bg-[#3F6A8A] rounded-[2px]" title="إجراء #3F6A8A"></span>
+          </div>
+          <div class="font-medium text-[#16191D]">حالات • Status Tokens</div>
+          <div class="text-[10px] text-[#5B6169] mt-0.5">درجات هادئة غير مشبعة</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIDE-BY-SIDE MIRRORED SECTIONS -->
+    <div id="boards-container" class="space-y-6">
+
+      <!-- ============================================== -->
+      <!-- BOARD 1: ARABIC RTL FOUNDATIONS               -->
+      <!-- ============================================== -->
+      <section id="board-ar" class="bg-white rounded-[10px] hairline-border p-4 relative overflow-hidden" dir="rtl">
+        <!-- Badge -->
+        <div class="flex items-center justify-between pb-3 hairline-b mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#1F5A4E]"></span>
+            <h2 class="text-[16px] font-bold text-[#16191D]">اللوحة المرجعية: العربية (RTL)</h2>
+          </div>
+          <span class="text-[11px] font-medium text-[#1F5A4E] px-2 py-0.5 bg-[#1F5A4E]/10 rounded-[4px]">
+            التدفق: من اليمين إلى اليسار
+          </span>
+        </div>
+
+        <!-- 1. TYPOGRAPHY SCALE -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">01 / السلم الطباعي (Typography Scale)</div>
+          <div class="space-y-3 bg-[#F6F4EF]/60 p-3 rounded-[8px] hairline-border">
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">44px • Noto Naskh</span>
+              <span class="font-editorial-ar text-[26px] font-bold text-[#16191D] leading-tight">محكمة النقض بالرباط</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">32px • Noto Naskh</span>
+              <span class="font-editorial-ar text-[20px] font-bold text-[#16191D]">الاجتهاد القضائي والقرارات المبدئية</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">24px • IBM Plex Sans Ar</span>
+              <span class="text-[17px] font-bold text-[#16191D]">ملف تجاري رقم 1201/8206/2025</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">18px • IBM Plex Sans Ar</span>
+              <span class="text-[15px] font-semibold text-[#16191D]">جلسة المداولة وتاريخ النطق بالحكم</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">15px • IBM Plex Sans Ar</span>
+              <span class="text-[13px] text-[#16191D]">بناءً على مقال الدعوى المودع بكتابة الضبط من طرف الأستاذة سلمى بنعلي.</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-[11px] font-latin tabular text-[#5B6169]">13px • IBM Plex Sans Ar</span>
+              <span class="text-[12px] text-[#5B6169]">رسم قضائي مؤدى عنه بتاريخ 14 أكتوبر 2025 • وصل رقم 94821</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. BUTTONS & ACTIONS -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">02 / الأزرار وحالات التفاعل (Buttons & CTAs)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Primary -->
+            <button class="h-9 px-3 rounded-[6px] bg-[#1F5A4E] hover:bg-[#17453C] text-white text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>تسجيل مقال جديد</span>
+            </button>
+
+            <!-- Secondary -->
+            <button class="h-9 px-3 rounded-[6px] bg-white hairline-border hover:bg-[#F6F4EF] text-[#16191D] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4 text-[#5B6169]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              <span>تحميل القرار (PDF)</span>
+            </button>
+
+            <!-- Ghost -->
+            <button class="h-9 px-3 rounded-[6px] hover:bg-[#F6F4EF] text-[#5B6169] hover:text-[#16191D] text-[13px] font-medium flex items-center justify-center gap-1 transition-colors">
+              <span>عرض السجل الزمني</span>
+              <!-- RTL arrow: points LEFT for progression -->
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+              </svg>
+            </button>
+
+            <!-- Destructive -->
+            <button class="h-9 px-3 rounded-[6px] bg-white border border-[#A8443B]/40 hover:bg-[#A8443B]/10 text-[#A8443B] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              <span>شطب الدعوى</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. INPUT FIELDS & STATES (RTL) -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">03 / حقول الإدخال والضوابط (Form Controls RTL)</div>
+          <div class="space-y-3">
+            <!-- Text Field with Right Icon -->
+            <div>
+              <label class="block text-[12px] font-medium text-[#16191D] mb-1">رقم الإنابة القضائية أو الملف</label>
+              <div class="relative">
+                <!-- Icon on RIGHT in RTL -->
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-[#5B6169]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                  </svg>
+                </div>
+                <input type="text" value="1201/8206/2025" class="w-full h-9 pr-9 pl-3 rounded-[6px] bg-[#FFFFFF] hairline-border focus:border-[#1F5A4E] focus:outline-none text-[13px] text-[#16191D] tabular font-medium">
+              </div>
+              <span class="text-[11px] text-[#5B6169] mt-0.5 block">صيغة الترقيم: الرقم الترتيبي / الرمز / سنة التسجيل</span>
+            </div>
+
+            <!-- Select Dropdown with Left Chevron -->
+            <div>
+              <label class="block text-[12px] font-medium text-[#16191D] mb-1">المحكمة المختصة</label>
+              <div class="relative">
+                <select class="w-full h-9 pr-3 pl-8 rounded-[6px] bg-[#FFFFFF] hairline-border focus:border-[#1F5A4E] focus:outline-none text-[13px] text-[#16191D] appearance-none cursor-pointer">
+                  <option>المحكمة الابتدائية المدنية بالدار البيضاء</option>
+                  <option>محكمة الاستئناف بالرباط</option>
+                  <option>المحكمة التجارية بمراكش</option>
+                  <option>محكمة النقض بالرباط</option>
+                </select>
+                <!-- Chevron on LEFT in RTL -->
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-[#5B6169]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Checkbox & Toggle -->
+            <div class="pt-1 flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked class="w-4 h-4 rounded-[4px] accent-[#1F5A4E] hairline-border cursor-pointer">
+                <span class="text-[12px] text-[#16191D]">إشعار كتابة الضبط بالتبليغ فوراً</span>
+              </label>
+              <span class="text-[11px] text-[#3D7A55] font-medium">مُفعّل بالشهادة الرقمية</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. STATUS PILLS -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">04 / شارات الحالة الهادئة (Muted Status Pills)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#3D7A55]/10 text-[#3D7A55] border border-[#3D7A55]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#3D7A55]"></span>
+              حكم قطعي نافذ
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#B7832F]/10 text-[#B7832F] border border-[#B7832F]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#B7832F]"></span>
+              في المداولة (جلسة مقبلة)
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#A8443B]/10 text-[#A8443B] border border-[#A8443B]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#A8443B]"></span>
+              رفض الطلب شكلاً
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#3F6A8A]/10 text-[#3F6A8A] border border-[#3F6A8A]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#3F6A8A]"></span>
+              إجراء خبرة جارية
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F7F3EB] text-[#A47E35] border border-[#A47E35]/30 text-[11px] font-medium">
+              <svg class="w-3 h-3 text-[#A47E35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              مصدق بخاتم نحاسي
+            </span>
+          </div>
+        </div>
+
+        <!-- 5. RTL TABS & STAT CARD -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">05 / التبويبات والبطاقات الإحصائية (Tabs & Stat Card)</div>
+          
+          <!-- Tabs: Rightmost tab is active first -->
+          <div class="flex border-b border-[#E3DFD6] mb-3 text-[12px]">
+            <button class="pb-2 px-3 border-b-2 border-[#1F5A4E] text-[#1F5A4E] font-semibold">الملفات الرائجة (14)</button>
+            <button class="pb-2 px-3 text-[#5B6169] hover:text-[#16191D]">الأحكام الصادرة (32)</button>
+            <button class="pb-2 px-3 text-[#5B6169] hover:text-[#16191D]">مذكرات الدفاع</button>
+          </div>
+
+          <!-- Stat Card (Sequence: Right to Left) -->
+          <div class="p-3.5 rounded-[8px] bg-[#F6F4EF] hairline-border">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[11px] text-[#5B6169] block mb-0.5">مجموع مبالغ التنفيذ المستخلصة</span>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[20px] font-bold text-[#16191D] tabular">1 250 400,00</span>
+                  <span class="text-[12px] text-[#5B6169] font-medium">درهم</span>
+                </div>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-[#3D7A55]/10 text-[#3D7A55] font-medium tabular">
+                +12.4% فصلياً
+              </span>
+            </div>
+            <div class="mt-2 pt-2 hairline-t text-[11px] text-[#5B6169] flex justify-between">
+              <span>تاريخ الحصر الأخير:</span>
+              <span class="text-[#16191D] font-medium">الخميس 6 نونبر 2025</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. TABLE ROW (Right-to-Left alignment) -->
+        <div class="mb-6">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">06 / سجل البيانات الجدولية (Data Table Row RTL)</div>
+          <div class="rounded-[8px] hairline-border overflow-hidden bg-white text-[12px]">
+            <div class="bg-[#F6F4EF] px-3 py-2 text-[#5B6169] font-medium flex justify-between hairline-b text-[11px]">
+              <span class="w-1/3 text-right">رقم الملف والقضية</span>
+              <span class="w-1/3 text-center">تاريخ الجلسة</span>
+              <span class="w-1/3 text-left">الإجراء</span>
+            </div>
+            <div class="px-3 py-2.5 flex items-center justify-between hairline-b hover:bg-[#F6F4EF]/40 transition-colors">
+              <div class="w-1/3 text-right">
+                <span class="font-medium text-[#16191D] tabular block">4408/2025/11</span>
+                <span class="text-[10px] text-[#5B6169]">الأستاذة سلمى بنعلي</span>
+              </div>
+              <div class="w-1/3 text-center">
+                <span class="tabular text-[#16191D] block">18 نونبر 2025</span>
+                <span class="text-[10px] text-[#5B6169]">القاعة 4</span>
+              </div>
+              <div class="w-1/3 text-left">
+                <button class="px-2 py-1 rounded-[4px] hairline-border text-[11px] text-[#1F5A4E] hover:bg-[#1F5A4E]/5 font-medium">
+                  معاينة الملف
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. TOAST NOTIFICATION & DIALOG PREVIEW -->
+        <div>
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">07 / الإشعار والنوافذ العائمة (Toast & Modal Layer)</div>
+          
+          <!-- Toast in Arabic -->
+          <div class="p-3 rounded-[6px] bg-[#FFFFFF] hairline-border shadow-sm flex items-center justify-between mb-3 border-r-4 border-r-[#1F5A4E]">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#1F5A4E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+              <div>
+                <p class="text-[12px] font-medium text-[#16191D]">تم إيداع المذكرة الجوابية بنجاح</p>
+                <p class="text-[10px] text-[#5B6169]">وصل إلكتروني رقم <span class="tabular">CAS-9982-25</span></p>
+              </div>
+            </div>
+            <button class="text-[#5B6169] hover:text-[#16191D] text-[11px]">إغلاق</button>
+          </div>
+
+          <!-- Dialog Preview -->
+          <div class="p-4 rounded-[8px] bg-[#F6F4EF] hairline-border shadow-sm">
+            <div class="flex items-center justify-between pb-2 hairline-b mb-2">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-[#A47E35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <h4 class="text-[13px] font-bold text-[#16191D]">تأكيد تأدية الرسوم القضائية</h4>
+              </div>
+              <span class="text-[10px] text-[#5B6169] font-latin tabular">REF: MOR-TAX-2025</span>
+            </div>
+            <p class="text-[12px] text-[#5B6169] leading-relaxed mb-3">
+              هل تود تأكيد استخلاص الرسوم المحددة في مبلغ <strong class="text-[#16191D] tabular font-medium">350,00 درهم</strong> لفائدة صندوق المحكمة الابتدائية بالدار البيضاء؟
+            </p>
+            <div class="flex justify-start gap-2">
+              <button class="h-8 px-3 rounded-[6px] bg-[#1F5A4E] text-white text-[12px] font-medium">تأكيد الأداء</button>
+              <button class="h-8 px-3 rounded-[6px] bg-white hairline-border text-[#5B6169] text-[12px]">إلغاء</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ============================================== -->
+      <!-- BOARD 2: FRENCH LTR MIRRORED FOUNDATIONS       -->
+      <!-- ============================================== -->
+      <section id="board-fr" class="bg-white rounded-[10px] hairline-border p-4 relative overflow-hidden" dir="ltr">
+        <!-- Badge -->
+        <div class="flex items-center justify-between pb-3 hairline-b mb-4">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#1F5A4E]"></span>
+            <h2 class="text-[16px] font-bold text-[#16191D] font-latin">Foundations Board: French (LTR Mirror)</h2>
+          </div>
+          <span class="text-[11px] font-medium text-[#1F5A4E] px-2 py-0.5 bg-[#1F5A4E]/10 rounded-[4px] font-latin">
+            Flow: Left to Right
+          </span>
+        </div>
+
+        <!-- 1. TYPOGRAPHY SCALE (LTR) -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">01 / Echelle Typographique (Typography Scale)</div>
+          <div class="space-y-3 bg-[#F6F4EF]/60 p-3 rounded-[8px] hairline-border">
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] tabular text-[#5B6169]">44px • IBM Plex Serif</span>
+              <span class="font-editorial-fr text-[24px] font-semibold text-[#16191D] leading-tight">Cour de Cassation de Rabat</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] tabular text-[#5B6169]">32px • IBM Plex Serif</span>
+              <span class="font-editorial-fr text-[19px] font-semibold text-[#16191D]">Jurisprudence & Arrêts de Principe</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] tabular text-[#5B6169]">24px • IBM Plex Sans</span>
+              <span class="text-[16px] font-bold text-[#16191D]">Dossier Commercial n° 1201/8206/2025</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] tabular text-[#5B6169]">18px • IBM Plex Sans</span>
+              <span class="text-[14px] font-semibold text-[#16191D]">Audience des délibérations et prononcé</span>
+            </div>
+            <div class="flex items-baseline justify-between hairline-b pb-2">
+              <span class="text-[11px] tabular text-[#5B6169]">15px • IBM Plex Sans</span>
+              <span class="text-[13px] text-[#16191D]">Vu la requête introductive d'instance déposée au greffe par Me Salma Benali.</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-[11px] tabular text-[#5B6169]">13px • IBM Plex Sans</span>
+              <span class="text-[12px] text-[#5B6169]">Taxe judiciaire acquittée le 14 octobre 2025 • Reçu n° 94821</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. BUTTONS & ACTIONS (LTR) -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">02 / Boutons & Actions (Buttons & CTAs)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <!-- Primary -->
+            <button class="h-9 px-3 rounded-[6px] bg-[#1F5A4E] hover:bg-[#17453C] text-white text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>Nouveau dossier</span>
+            </button>
+
+            <!-- Secondary -->
+            <button class="h-9 px-3 rounded-[6px] bg-white hairline-border hover:bg-[#F6F4EF] text-[#16191D] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4 text-[#5B6169]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+              </svg>
+              <span>Télécharger l'arrêt (PDF)</span>
+            </button>
+
+            <!-- Ghost -->
+            <button class="h-9 px-3 rounded-[6px] hover:bg-[#F6F4EF] text-[#5B6169] hover:text-[#16191D] text-[13px] font-medium flex items-center justify-center gap-1 transition-colors">
+              <span>Historique d'audience</span>
+              <!-- LTR arrow: points RIGHT for progression -->
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </button>
+
+            <!-- Destructive -->
+            <button class="h-9 px-3 rounded-[6px] bg-white border border-[#A8443B]/40 hover:bg-[#A8443B]/10 text-[#A8443B] text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              <span>Rayer l'affaire</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. INPUT FIELDS & STATES (LTR) -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">03 / Champs & Contrôles (Form Controls LTR)</div>
+          <div class="space-y-3">
+            <!-- Text Field with Left Icon in LTR -->
+            <div>
+              <label class="block text-[12px] font-medium text-[#16191D] mb-1">Numéro de dossier ou commission rogatoire</label>
+              <div class="relative">
+                <!-- Icon on LEFT in LTR -->
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-[#5B6169]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                  </svg>
+                </div>
+                <input type="text" value="1201/8206/2025" class="w-full h-9 pl-9 pr-3 rounded-[6px] bg-[#FFFFFF] hairline-border focus:border-[#1F5A4E] focus:outline-none text-[13px] text-[#16191D] tabular font-medium">
+              </div>
+              <span class="text-[11px] text-[#5B6169] mt-0.5 block">Format: Numéro d'ordre / Code / Année d'enregistrement</span>
+            </div>
+
+            <!-- Select Dropdown with Right Chevron in LTR -->
+            <div>
+              <label class="block text-[12px] font-medium text-[#16191D] mb-1">Juridiction compétente</label>
+              <div class="relative">
+                <select class="w-full h-9 pl-3 pr-8 rounded-[6px] bg-[#FFFFFF] hairline-border focus:border-[#1F5A4E] focus:outline-none text-[13px] text-[#16191D] appearance-none cursor-pointer">
+                  <option>Tribunal de Première Instance Civil de Casablanca</option>
+                  <option>Cour d'Appel de Rabat</option>
+                  <option>Tribunal de Commerce de Marrakech</option>
+                  <option>Cour de Cassation de Rabat</option>
+                </select>
+                <!-- Chevron on RIGHT in LTR -->
+                <div class="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none text-[#5B6169]">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Checkbox & Toggle -->
+            <div class="pt-1 flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked class="w-4 h-4 rounded-[4px] accent-[#1F5A4E] hairline-border cursor-pointer">
+                <span class="text-[12px] text-[#16191D]">Notifier le greffe de la signification</span>
+              </label>
+              <span class="text-[11px] text-[#3D7A55] font-medium">Signé électroniquement</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. STATUS PILLS (LTR) -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">04 / Pastilles de Statut (Muted Status Pills)</div>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#3D7A55]/10 text-[#3D7A55] border border-[#3D7A55]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#3D7A55]"></span>
+              Jugement définitif exécutoire
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#B7832F]/10 text-[#B7832F] border border-[#B7832F]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#B7832F]"></span>
+              En délibéré (prochaine audience)
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#A8443B]/10 text-[#A8443B] border border-[#A8443B]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#A8443B]"></span>
+              Rejeté pour irrecevabilité
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#3F6A8A]/10 text-[#3F6A8A] border border-[#3F6A8A]/25 text-[11px] font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#3F6A8A]"></span>
+              Expertise judiciaire en cours
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F7F3EB] text-[#A47E35] border border-[#A47E35]/30 text-[11px] font-medium">
+              <svg class="w-3 h-3 text-[#A47E35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+              Sceau d'authenticité certifié
+            </span>
+          </div>
+        </div>
+
+        <!-- 5. LTR TABS & STAT CARD -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">05 / Onglets & Carte Statistique (Tabs & Stat Card)</div>
+          
+          <!-- Tabs: Leftmost tab is active first -->
+          <div class="flex border-b border-[#E3DFD6] mb-3 text-[12px]">
+            <button class="pb-2 px-3 border-b-2 border-[#1F5A4E] text-[#1F5A4E] font-semibold">Affaires en cours (14)</button>
+            <button class="pb-2 px-3 text-[#5B6169] hover:text-[#16191D]">Jugements rendus (32)</button>
+            <button class="pb-2 px-3 text-[#5B6169] hover:text-[#16191D]">Mémoires en défense</button>
+          </div>
+
+          <!-- Stat Card (Sequence: Left to Right) -->
+          <div class="p-3.5 rounded-[8px] bg-[#F6F4EF] hairline-border">
+            <div class="flex items-start justify-between">
+              <div>
+                <span class="text-[11px] text-[#5B6169] block mb-0.5">Montant total des recouvrements exécutés</span>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-[20px] font-bold text-[#16191D] tabular">1 250 400,00</span>
+                  <span class="text-[12px] text-[#5B6169] font-medium">MAD</span>
+                </div>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-[4px] bg-[#3D7A55]/10 text-[#3D7A55] font-medium tabular">
+                +12,4% trimestriel
+              </span>
+            </div>
+            <div class="mt-2 pt-2 hairline-t text-[11px] text-[#5B6169] flex justify-between">
+              <span>Date d'arrêté des comptes :</span>
+              <span class="text-[#16191D] font-medium">jeudi 6 novembre 2025</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. TABLE ROW (Left-to-Right alignment) -->
+        <div class="mb-6 font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">06 / Ligne de Registre Tabulaire (Data Table Row LTR)</div>
+          <div class="rounded-[8px] hairline-border overflow-hidden bg-white text-[12px]">
+            <div class="bg-[#F6F4EF] px-3 py-2 text-[#5B6169] font-medium flex justify-between hairline-b text-[11px]">
+              <span class="w-1/3 text-left">N° Dossier & Affaire</span>
+              <span class="w-1/3 text-center">Date d'Audience</span>
+              <span class="w-1/3 text-right">Action</span>
+            </div>
+            <div class="px-3 py-2.5 flex items-center justify-between hairline-b hover:bg-[#F6F4EF]/40 transition-colors">
+              <div class="w-1/3 text-left">
+                <span class="font-medium text-[#16191D] tabular block">4408/2025/11</span>
+                <span class="text-[10px] text-[#5B6169]">Me Salma Benali</span>
+              </div>
+              <div class="w-1/3 text-center">
+                <span class="tabular text-[#16191D] block">18 nov. 2025</span>
+                <span class="text-[10px] text-[#5B6169]">Salle 4</span>
+              </div>
+              <div class="w-1/3 text-right">
+                <button class="px-2 py-1 rounded-[4px] hairline-border text-[11px] text-[#1F5A4E] hover:bg-[#1F5A4E]/5 font-medium">
+                  Consulter
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. TOAST NOTIFICATION & DIALOG PREVIEW (LTR) -->
+        <div class="font-latin">
+          <div class="text-[11px] uppercase tracking-wider font-semibold text-[#5B6169] mb-2">07 / Notifications & Couche Modale (Toast & Modal LTR)</div>
+          
+          <!-- Toast in French -->
+          <div class="p-3 rounded-[6px] bg-[#FFFFFF] hairline-border shadow-sm flex items-center justify-between mb-3 border-l-4 border-l-[#1F5A4E]">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#1F5A4E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+              <div>
+                <p class="text-[12px] font-medium text-[#16191D]">Mémoire en défense déposé avec succès</p>
+                <p class="text-[10px] text-[#5B6169]">Récépissé électronique <span class="tabular">CAS-9982-25</span></p>
+              </div>
+            </div>
+            <button class="text-[#5B6169] hover:text-[#16191D] text-[11px]">Fermer</button>
+          </div>
+
+          <!-- Dialog Preview in French -->
+          <div class="p-4 rounded-[8px] bg-[#F6F4EF] hairline-border shadow-sm">
+            <div class="flex items-center justify-between pb-2 hairline-b mb-2">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-[#A47E35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                </svg>
+                <h4 class="text-[13px] font-bold text-[#16191D]">Confirmation du paiement judiciaire</h4>
+              </div>
+              <span class="text-[10px] text-[#5B6169] tabular">REF: MOR-TAX-2025</span>
+            </div>
+            <p class="text-[12px] text-[#5B6169] leading-relaxed mb-3">
+              Confirmez-vous le règlement de la taxe judiciaire d'un montant de <strong class="text-[#16191D] tabular font-medium">350,00 MAD</strong> au profit de la caisse du Tribunal de Casablanca ?
+            </p>
+            <div class="flex justify-start gap-2">
+              <button class="h-8 px-3 rounded-[6px] bg-[#1F5A4E] text-white text-[12px] font-medium">Confirmer le paiement</button>
+              <button class="h-8 px-3 rounded-[6px] bg-white hairline-border text-[#5B6169] text-[12px]">Annuler</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- COMPARISON SUMMARY FOOTER -->
+    <footer class="p-4 rounded-[10px] bg-white hairline-border text-[12px] space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <!-- Small brass seal -->
+          <span class="w-5 h-5 rounded-full bg-[#F7F3EB] border border-[#A47E35] flex items-center justify-center text-[10px] text-[#A47E35] font-bold">ن</span>
+          <span class="font-bold text-[#16191D]">تأكيد الضوابط الهندسية (Rule Compliance Verification)</span>
+        </div>
+        <span class="text-[11px] text-[#3D7A55] font-medium">مطابق للمواصفات الرسمية ✓</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-[#5B6169] pt-2 hairline-t">
+        <div>
+          <strong class="text-[#16191D]">العربية (RTL):</strong> محاذاة لليمين، شارة التبويب يميناً، الأرقام المغربية الترتيبية من اليمين، أزرار الإجراءات المتدرجة إلى اليسار، «درهم»، تواريخ مغربية رسمية («نونبر 2025»).
+        </div>
+        <div>
+          <strong class="text-[#16191D]">Français (LTR):</strong> Alignement gauche strict, pagination et stat cards inversées, montant au format «1 250,00 MAD», dates «jeudi 6 novembre 2025».
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    function setActiveView(mode) {
+      const arBoard = document.getElementById('board-ar');
+      const frBoard = document.getElementById('board-fr');
+      const btnAr = document.getElementById('btn-ar-view');
+      const btnFr = document.getElementById('btn-fr-view');
+      const btnBoth = document.getElementById('btn-both-view');
+
+      [btnAr, btnFr, btnBoth].forEach(btn => {
+        btn.classList.remove('bg-[#1F5A4E]', 'text-white');
+        btn.classList.add('text-[#5B6169]');
+      });
+
+      if (mode === 'ar') {
+        arBoard.style.display = 'block';
+        frBoard.style.display = 'none';
+        btnAr.classList.add('bg-[#1F5A4E]', 'text-white');
+        btnAr.classList.remove('text-[#5B6169]');
+      } else if (mode === 'fr') {
+        arBoard.style.display = 'none';
+        frBoard.style.display = 'block';
+        btnFr.classList.add('bg-[#1F5A4E]', 'text-white');
+        btnFr.classList.remove('text-[#5B6169]');
+      } else {
+        arBoard.style.display = 'block';
+        frBoard.style.display = 'block';
+        btnBoth.classList.add('bg-[#1F5A4E]', 'text-white');
+        btnBoth.classList.remove('text-[#5B6169]');
+      }
+    }
+  </script>
+</body>
+</html>

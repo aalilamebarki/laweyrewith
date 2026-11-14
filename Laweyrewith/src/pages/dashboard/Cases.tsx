@@ -23,7 +23,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent } from '@/components/ui/dropdown-menu';
 import { apiDelete, apiPut, apiGet } from '@/lib/api';
 import { useSetCaseCategory, useArchiveCase } from '@/hooks/useArchive';
-import { displayCaseNumber, formatDateShort } from '@/lib/formatters';
+import { displayCaseNumber, formatCaseNumbersInText, formatDateShort } from '@/lib/formatters';
 import { useCasesPaginated, useCasesStats, useCaseSavedFilters } from '@/hooks/useCases';
 import type { CaseRecord } from '@/hooks/useCases';
 import { useClients } from '@/hooks/useClients';
@@ -401,7 +401,7 @@ const Cases = () => {
     }
     if (bulkAction === 'assign_lawyer') {
       const m = teamMembers.find(tm => tm.user_id === bulkLawyerTarget);
-      return lang === 'ar' ? `تعيين ${m?.full_name || 'محامٍ'} لـ ${selectedIds.size} ملف` : `Assigner ${m?.full_name || 'avocat'} à ${selectedIds.size} dossier(s)`;
+      return lang === 'ar' ? `تعيين ${m?.full_name || 'محامي'} لـ ${selectedIds.size} ملف` : `Assigner ${m?.full_name || 'avocat'} à ${selectedIds.size} dossier(s)`;
     }
     return '';
   };
@@ -699,7 +699,7 @@ const Cases = () => {
                   {teamMembers.length > 0 && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger className="text-xs gap-2">
-                        <Users className="h-3.5 w-3.5" /> {t('تعيين محامٍ', 'Assigner un avocat')}
+                        <Users className="h-3.5 w-3.5" /> {t('تعيين محامي', 'Assigner un avocat')}
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         {teamMembers.map(m => (
@@ -772,7 +772,7 @@ const Cases = () => {
                 archived: 'border-s-neutral-400',
               };
               const accentClass = statusAccent[c.status] || 'border-s-slate-300';
-              const caseNum = displayCaseNumber((c as {case_number?:string}).case_number);
+              const caseNum = displayCaseNumber((c as {case_number?:string}).case_number, lang);
               const clientName = getClientName(c);
               const opposing = getOpposingLabel(c);
               const isSelected = selectedIds.has(c.id);
@@ -946,7 +946,7 @@ const Cases = () => {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('حذف الملف', 'Supprimer le dossier')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('سيتم حذف هذا الملف وجميع مستنداته نهائياً. هل أنت متأكد؟', 'Ce dossier et tous ses documents seront supprimés définitivement. Êtes-vous sûr ?')}</AlertDialogDescription>
+            <AlertDialogDescription>{t('سيتم حذف هذا الملف وجميع مستنداته نهائيا. هل أنت متأكد؟', 'Ce dossier et tous ses documents seront supprimés définitivement. Êtes-vous sûr ?')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('إلغاء', 'Annuler')}</AlertDialogCancel>
@@ -1021,7 +1021,7 @@ const Cases = () => {
         </TableCell>
         <TableCell className="font-medium max-w-[200px] truncate">
           <div className="flex items-center gap-1.5">
-            <span className="truncate">{c.title}</span>
+            <span className="truncate">{formatCaseNumbersInText(c.title, lang)}</span>
             {(c as CaseRecord).joined_cases_count && (c as CaseRecord).joined_cases_count! > 0 ? (
               <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-0.5 border-blue-200 text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 shrink-0">
                 <Link2 className="h-2.5 w-2.5" />
@@ -1040,7 +1040,7 @@ const Cases = () => {
         <TableCell>{getOpposingLabel(c)}</TableCell>
         <TableCell>{c.case_type || '—'}</TableCell>
         <TableCell>{c.court || '—'}</TableCell>
-        <TableCell className="text-start font-mono text-sm case-number-ltr">{displayCaseNumber(c.case_number) || '—'}</TableCell>
+        <TableCell className="text-start font-mono text-sm case-number-ltr">{displayCaseNumber(c.case_number, lang) || '—'}</TableCell>
         <TableCell>
           <div className="flex items-center gap-1.5 flex-wrap">
             <StatusBadge status={c.status} />

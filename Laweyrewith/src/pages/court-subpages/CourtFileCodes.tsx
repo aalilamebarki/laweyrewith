@@ -21,11 +21,11 @@ const ALL_CODES: CodeEntry[] = [
   { code: '11xx', label: 'رئاسة — استعجالي مدني', category: 'civil', details: 'القضايا الاستعجالية أمام رئيس المحكمة الابتدائية' },
   { code: '12xx', label: 'كراء — نزاعات الإيجار', category: 'civil', details: 'دعاوى الإخلاء والكراء والأكرية السكنية والمهنية والتجارية' },
   { code: '13xx', label: 'مدني — موضوع عام', category: 'civil', details: 'الدعاوى المدنية العامة (عقود، مسؤولية، تعويض، شركات...)' },
-  { code: '14xx', label: 'أحوال شخصية — رمز قديم (استُعيض عنه بـ 51xx)', category: 'civil', details: 'الزواج، الطلاق، الخلع، الحضانة، النفقة، الإرث — كان يُستخدم قبل إنشاء أقسام قضاء الأسرة. أغلب المحاكم تستخدم الآن رمز 51xx' },
+  { code: '14xx', label: 'أحوال شخصية — رمز قديم (استعيض عنه بـ 51xx)', category: 'civil', details: 'الزواج، الطلاق، الخلع، الحضانة، النفقة، الإرث — كان يستخدم قبل إنشاء أقسام قضاء الأسرة. أغلب المحاكم تستخدم الآن رمز 51xx' },
   { code: '15xx', label: 'اجتماعي — قانون الشغل', category: 'civil', details: 'نزاعات عقود الشغل والطرد التعسفي والضمان الاجتماعي وحوادث الشغل' },
   { code: '16xx', label: 'عقار — تحفيظ ورهن', category: 'civil', details: 'نزاعات التحفيظ العقاري، الرهون، الشفعة، القسمة العقارية' },
   { code: '17xx', label: 'قرب — دعاوى المبالغ الصغيرة', category: 'civil', details: 'الدعاوى التي لا تتجاوز 5,000 درهم أمام قاضي القرب (المحاكم الابتدائية الكبرى)' },
-  { code: '1403', label: 'عقاري — طالب التحفيظ', category: 'land', details: 'ملفات طلب التحفيظ العقاري — الطرف: طالب التحفيظ (مدعٍ)' },
+  { code: '1403', label: 'عقاري — طالب التحفيظ', category: 'land', details: 'ملفات طلب التحفيظ العقاري — الطرف: طالب التحفيظ (مدعي)' },
   { code: '1453', label: 'عقاري — المتعرض على التحفيظ', category: 'land', details: 'ملفات التعرض على التحفيظ — الطرف: المتعرض (مدعى عليه)' },
   // Family Court / قضاء الأسرة
   { code: '51xx', label: 'قضاء الأسرة — أحوال شخصية (الرمز المعتمد)', category: 'family', details: 'الزواج، الطلاق، الخلع، التطليق، الحضانة، النفقة، الإرث، الولاية — أمام قسم قضاء الأسرة وفق مدونة الأسرة (القانون 70.03)' },
@@ -90,8 +90,8 @@ export default function CourtFileCodes() {
         headline: 'رموز الملفات القضائية في المغرب — الدليل الشامل لأنواع الملفات',
         description: 'دليل متكامل لجميع رموز الملفات القضائية المغربية: المدنية (11xx-68xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx).',
         url: PAGE_URL, inLanguage: 'ar',
-        author: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
-        publisher: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني' },
+        author: { '@type': 'Organization', name: 'نبراس - الخبير القانوني' },
+        publisher: { '@type': 'Organization', name: 'نبراس - الخبير القانوني' },
       },
       {
         '@type': 'BreadcrumbList',
@@ -107,7 +107,7 @@ export default function CourtFileCodes() {
           {
             '@type': 'Question',
             name: 'ما معنى الرمز 51xx في الملفات القضائية؟',
-            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 51xx هو الرمز المعتمد حالياً لملفات قضاء الأسرة في المحاكم الابتدائية المغربية: الزواج والطلاق والخلع والحضانة والنفقة والإرث، وفق مدونة الأسرة (القانون 70.03). وقد حل محل الرمز القديم 14xx في أغلب المحاكم.' },
+            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 51xx هو الرمز المعتمد حاليا لملفات قضاء الأسرة في المحاكم الابتدائية المغربية: الزواج والطلاق والخلع والحضانة والنفقة والإرث، وفق مدونة الأسرة (القانون 70.03). وقد حل محل الرمز القديم 14xx في أغلب المحاكم.' },
           },
           {
             '@type': 'Question',
@@ -117,7 +117,7 @@ export default function CourtFileCodes() {
           {
             '@type': 'Question',
             name: 'ما معنى الرمز 14xx في الملفات القضائية؟',
-            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 14xx كان يُستخدم تاريخياً لملفات الأحوال الشخصية (الزواج والطلاق والحضانة والنفقة والإرث). أغلب المحاكم الابتدائية المغربية انتقلت الآن إلى استخدام الرمز 51xx الخاص بقضاء الأسرة وفق مدونة الأسرة الحديثة.' },
+            acceptedAnswer: { '@type': 'Answer', text: 'الرمز 14xx كان يستخدم تاريخيا لملفات الأحوال الشخصية (الزواج والطلاق والحضانة والنفقة والإرث). أغلب المحاكم الابتدائية المغربية انتقلت الآن إلى استخدام الرمز 51xx الخاص بقضاء الأسرة وفق مدونة الأسرة الحديثة.' },
           },
           {
             '@type': 'Question',
@@ -138,8 +138,8 @@ export default function CourtFileCodes() {
       ]}
     >
       <Helmet>
-        <title>رموز الملفات القضائية في المغرب — الدليل الشامل 2025 | نِـبـراس - الخبير القانوني</title>
-        <meta name="description" content="دليل متكامل ومحدّث لجميع رموز الملفات القضائية المغربية: المدنية (11xx-17xx)، قضاء الأسرة (51xx-52xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx)، العقاري (1403/1453). ابحث بسهولة عن رمز ملفك." />
+        <title>رموز الملفات القضائية في المغرب — الدليل الشامل 2025 | نبراس - الخبير القانوني</title>
+        <meta name="description" content="دليل متكامل ومحدث لجميع رموز الملفات القضائية المغربية: المدنية (11xx-17xx)، قضاء الأسرة (51xx-52xx)، الزجرية (21xx-41xx)، التجارية (81xx-85xx)، الإدارية (71xx-76xx)، العقاري (1403/1453). ابحث بسهولة عن رمز ملفك." />
         <meta name="keywords" content="رموز الملفات القضائية المغرب, رمز الملف القضائي, 1403 تحفيظ, 51xx قضاء الأسرة, 52xx الأحداث, 14xx أحوال شخصية, 82xx تجاري, 71xx إداري, أنواع الملفات القضائية, كتابة الضبط" />
         <link rel="canonical" href={PAGE_URL} />
         <meta property="og:type" content="article" />
@@ -164,8 +164,8 @@ export default function CourtFileCodes() {
               </span>
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base leading-relaxed max-w-2xl">
-              يُستخدم في المغرب نظام ترميز وطني موحّد لتصنيف الملفات القضائية.
-              يتكوّن الرمز من أربعة أرقام تدل على نوع القضية والجهة القضائية المختصة.
+              يستخدم في المغرب نظام ترميز وطني موحد لتصنيف الملفات القضائية.
+              يتكون الرمز من أربعة أرقام تدل على نوع القضية والجهة القضائية المختصة.
               فهم هذا النظام يساعدك على تحديد القسم المختص وإجراءات الإيداع الصحيحة.
             </p>
           </motion.div>
@@ -219,7 +219,7 @@ export default function CourtFileCodes() {
 
         {/* RESULTS */}
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">{filtered.length} رمز مُطابق</p>
+          <p className="text-xs text-muted-foreground">{filtered.length} رمز مطابق</p>
           {Object.entries(
             filtered.reduce<Record<string, CodeEntry[]>>((acc, c) => {
               if (!acc[c.category]) acc[c.category] = [];
@@ -268,8 +268,8 @@ export default function CourtFileCodes() {
           </h2>
           <div className="grid sm:grid-cols-3 gap-3">
             {[
-              { title: 'الرقم التسلسلي', example: '48', desc: 'الترقيم التسلسلي للملف في السنة المعنية — يُعطى عند التسجيل لدى كتابة الضبط' },
-              { title: 'رمز النوع', example: '1403', desc: 'يُحدد نوع القضية والقسم القضائي المختص (أنظر الجدول أعلاه)' },
+              { title: 'الرقم التسلسلي', example: '48', desc: 'الترقيم التسلسلي للملف في السنة المعنية — يعطى عند التسجيل لدى كتابة الضبط' },
+              { title: 'رمز النوع', example: '1403', desc: 'يحدد نوع القضية والقسم القضائي المختص (أنظر الجدول أعلاه)' },
               { title: 'سنة التسجيل', example: '2026', desc: 'السنة الميلادية لتسجيل الملف لدى المحكمة' },
             ].map(({ title, example, desc }) => (
               <div key={title} className="p-4 rounded-xl bg-card border border-border/40 space-y-2 text-center">
@@ -280,7 +280,7 @@ export default function CourtFileCodes() {
             ))}
           </div>
           <div className="mt-4 p-3 rounded-xl bg-muted/30 text-center">
-            <p className="text-xs text-muted-foreground">مثال على رقم ملف كامل: <span className="font-mono font-bold text-foreground" dir="ltr">48 / 1403 / 2026</span> — يُقرأ ويُعرض بالصيغة: <span className="font-mono font-bold text-primary" dir="ltr">2026/1403/48</span></p>
+            <p className="text-xs text-muted-foreground">مثال على رقم ملف كامل: <span className="font-mono font-bold text-foreground" dir="ltr">48 / 1403 / 2026</span> — يقرأ ويعرض بالصيغة: <span className="font-mono font-bold text-primary" dir="ltr">2026/1403/48</span></p>
           </div>
         </section>
 

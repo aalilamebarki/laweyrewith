@@ -40,7 +40,7 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
           <CardContent className="pt-4 pb-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] text-muted-foreground">{t('المحصّل', 'Encaissé')}</p>
+                <p className="text-[10px] text-muted-foreground">{t('المحصل', 'Encaissé')}</p>
                 <p className="text-lg font-bold text-primary">{formatAmount(globalStats.totalPaid)} {currency}</p>
               </div>
               <TrendingUp className="h-5 w-5 text-primary" />
@@ -76,7 +76,7 @@ const ClientLedgerTab = ({ entries, globalStats }: Props) => {
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <Users className="h-10 w-10 mx-auto mb-3 opacity-30" />
-            <p>{t('لا توجد حسابات موكلين حالياً', 'Aucun compte client pour le moment')}</p>
+            <p>{t('لا توجد حسابات موكلين حاليا', 'Aucun compte client pour le moment')}</p>
             <p className="text-xs mt-1">{t('أنشئ بيانات أتعاب وإيصالات لعرضها هنا', 'Créez des relevés d\'honoraires et des reçus pour les afficher ici')}</p>
           </CardContent>
         </Card>

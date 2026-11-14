@@ -225,7 +225,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   const statementCases = statement.fee_statement_cases || [];
   const firstCase = hasCaseBlocks ? statementCases[0].cases : statement.cases;
 
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدّم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهماً مغربياً (${tafkeet})، ويُعتبر هذا البيان سنداً نهائياً بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهما مغربيا (${tafkeet})، ويعتبر هذا البيان سندا نهائيا بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
 
   const legalFr = `Maître ${lawyerFr || lawyerAr || "l'Avocat"}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir fourni ses services juridiques à M./Mme ${clientName} pour un montant d'honoraires et de débours de ${fmtAmt(totalAmount)} dirhams marocains (${tafkeetFr}). La présente note d'honoraires vaut titre définitif dudit montant.`.replace(/\s+/g, ' ').trim();
 
@@ -467,7 +467,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
      §2  CLIENT INFO TABLE — visible, RTL, 3 cols
      ════════════════════════════════════════════════════════════════════ */
   const infoData: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
-  if (clientName) infoData.push({ ar: 'الموكِّل', fr: 'Client', val: clientName, bold: true });
+  if (clientName) infoData.push({ ar: 'الموكل', fr: 'Client', val: clientName, bold: true });
   if (clientCin)  infoData.push({ ar: 'بطاقة التعريف', fr: 'CIN', val: clientCin });
   if (statement.power_of_attorney_date) infoData.push({
     ar: 'تاريخ الوكالة', fr: 'Date de procuration',
@@ -680,7 +680,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   fRows.push(new TableRow({
     children: [
       mkCell([
-        arCenterPara([arRun('المجموع الإجمالي شاملاً الضريبة', { bold: true, size: 11, color: WHITE })]),
+        arCenterPara([arRun('المجموع الإجمالي شاملا الضريبة', { bold: true, size: 11, color: WHITE })]),
         centerPara([frRun('Total TTC', { bold: true, size: 9, color: WHITE })]),
       ], { w: COL_DESC, bg: NAVY }),
       mkCell([centerPara([frRun(`${fmtAmt(totalAmount)} MAD`, { bold: true, size: 12, color: WHITE })])],
@@ -755,7 +755,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
       alignment: AlignmentType.CENTER,
       bidirectional: true,
       children: [
-        new TextRun({ text: 'وقّعه الأستاذ', rightToLeft: true }),
+        new TextRun({ text: 'وقعه الأستاذ', rightToLeft: true }),
       ],
     }),
     new Paragraph({
@@ -799,7 +799,7 @@ export const generateFeeStatementDocxBlob = async (statement: FeeStatementRecord
   secCells.push(mkCell([
     arCenterPara([arRun('ختم التحقق الرقمي', { bold: true, size: 7, color: MUTED })], { spacing: { before: 10 } }),
     centerPara([frRun(sealCode, { size: 8, color: ACCENT, font: 'Courier New' })], { spacing: { before: 10 } }),
-    arCenterPara([arRun('وثيقة صادرة إلكترونياً', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
+    arCenterPara([arRun('وثيقة صادرة إلكترونيا', { size: 6, color: MUTED })], { spacing: { before: 10 } }),
     centerPara([frRun('Document authentifié électroniquement', { size: 6, color: MUTED })]),
   ], {
     w: secCenterW,

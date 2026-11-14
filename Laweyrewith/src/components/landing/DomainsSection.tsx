@@ -1,64 +1,128 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, HeartHandshake, Siren, ScrollText, Handshake, Landmark, Globe } from 'lucide-react';
-import AnimatedSection from './AnimatedSection';
+import { ArrowLeft, ArrowRight, HeartHandshake, Siren, ScrollText, Landmark, Globe, Briefcase } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const DomainsSection = () => {
   const { t, lang } = useLanguage();
 
   const legalDomains = [
-    { icon: HeartHandshake, title: t('قانون الأسرة', 'Droit de la famille'), description: t('الزواج، الطلاق، الحضانة، النفقة، والإرث وفق مدونة الأسرة', 'Mariage, divorce, garde, pension alimentaire et héritage selon le Code de la famille'), color: 'from-blue-500/10 to-blue-600/5', iconColor: 'text-blue-600', articles: 45 },
-    { icon: Siren, title: t('القانون الجنائي', 'Droit pénal'), description: t('الجرائم والعقوبات، حقوق المتهم، الإجراءات القضائية', 'Infractions et peines, droits de l\'accusé, procédures judiciaires'), color: 'from-red-500/10 to-red-600/5', iconColor: 'text-red-600', articles: 38 },
-    { icon: ScrollText, title: t('القانون المدني', 'Droit civil'), description: t('العقود، الالتزامات، المسؤولية المدنية، والتعويضات', 'Contrats, obligations, responsabilité civile et indemnisations'), color: 'from-emerald-500/10 to-emerald-600/5', iconColor: 'text-emerald-600', articles: 52 },
-    { icon: Handshake, title: t('قانون الأعمال', 'Droit des affaires'), description: t('تأسيس الشركات، النزاعات التجارية، والملكية الفكرية', 'Création de sociétés, litiges commerciaux et propriété intellectuelle'), color: 'from-amber-500/10 to-amber-600/5', iconColor: 'text-amber-600', articles: 31 },
-    { icon: Landmark, title: t('القانون العقاري', 'Droit immobilier'), description: t('الملكية، التحفيظ العقاري، وعقود البيع والشراء', 'Propriété, immatriculation foncière et contrats de vente et d\'achat'), color: 'from-violet-500/10 to-violet-600/5', iconColor: 'text-violet-600', articles: 28 },
-    { icon: Globe, title: t('القانون الإداري', 'Droit administratif'), description: t('الصفقات العمومية، المنازعات الإدارية، وحقوق الموظف', 'Marchés publics, contentieux administratifs et droits des fonctionnaires'), color: 'from-cyan-500/10 to-cyan-600/5', iconColor: 'text-cyan-600', articles: 22 },
+    {
+      icon: ScrollText,
+      code: 'DOC-CIVIL',
+      title: t('قانون الالتزامات والعقود', 'Droit Civil & Obligations'),
+      description: t('العقود، المسؤولية المدنية، التعويضات، وآجال التقادم وفق ق.ل.ع.', 'Contrats, obligations, responsabilité civile et délais de prescription.'),
+      articles: 52,
+    },
+    {
+      icon: HeartHandshake,
+      code: 'DOC-FAM',
+      title: t('مدونة الأسرة المغربية', 'Code de la Famille'),
+      description: t('الزواج، مسطرة التطليق، الحضانة، مستحقات النفقة، وتوزيع الإرث الشرعي.', 'Mariage, divorce judiciaire, garde d\'enfants, pensions et dévolution successorale.'),
+      articles: 45,
+    },
+    {
+      icon: Briefcase,
+      code: 'DOC-COMM',
+      title: t('القانون التجاري والشركات', 'Droit Commercial & Sociétés'),
+      description: t('تأسيس الشركات، نزاعات الشركاء، مسطرة الأمر بالأداء، ومعالجة صعوبات المقاولة.', 'Sociétés, injonction de payer, contentieux commercial et difficultés d\'entreprises.'),
+      articles: 31,
+    },
+    {
+      icon: Landmark,
+      code: 'DOC-IMMOB',
+      title: t('التحفيظ العقاري والحقوق العينية', 'Immatriculation Foncière & Réel'),
+      description: t('إجراءات التحفيظ، مطالب التحفيظ، التقييد الاحتياطي، ودعاوى استحقاق العقار.', 'Immatriculation foncière, prénotations conservatoires et litiges immobiliers.'),
+      articles: 28,
+    },
+    {
+      icon: Siren,
+      code: 'DOC-PENAL',
+      title: t('المسطرة الجنائية وحقوق الدفاع', 'Procédure Pénale & Défense'),
+      description: t('إجراءات الحراسة النظرية، التحقيق الإعدادي، ضمانات المحاكمة العادلة والطعون.', 'Garde à vue, instruction préparatoire, garanties de défense et pourvois.'),
+      articles: 38,
+    },
+    {
+      icon: Globe,
+      code: 'DOC-ADMIN',
+      title: t('القضاء الإداري والصفقات', 'Contentieux Administratif'),
+      description: t('دعاوى الإلغاء لتجاوز السلطة، نزاعات الصفقات العمومية، والمسؤولية الإدارية.', 'Recours pour excès de pouvoir, marchés publics et contentieux administratif.'),
+      articles: 22,
+    },
   ];
 
   return (
-    <AnimatedSection className="py-20 md:py-28">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-14 space-y-4">
-          <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">{t('المواضيع', 'Domaines')}</Badge>
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-            {t('نكتب في كل ما يهمّك قانونياً', 'Nous couvrons tout ce qui vous intéresse juridiquement')}
-          </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            {t('محتوى مُحدّث باستمرار يغطي أهم فروع القانون المغربي بأسلوب واضح ومباشر', 'Contenu mis à jour en permanence couvrant les principales branches du droit marocain de manière claire et directe')}
+    <section className="py-16 md:py-24 bg-[#F6F4EF] dark:bg-[#121416] border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+        
+        {/* Editorial Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E3DFD6] dark:border-[#2A2E33] gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs text-[#A47E35] font-medium mb-2 font-tabular">
+              <span className="w-4 h-[1px] bg-[#A47E35]"></span>
+              <span>{t('فروع التشريع والاجتهاد', 'Branches Juridiques & Jurisprudence')}</span>
+            </div>
+            <h2 className="font-naskh text-3xl md:text-4xl font-bold text-[#16191D] dark:text-[#ECEEF3]">
+              {t('منظومة الفقه والتشريع المتخصص', 'Doctrine et Textes Législatifs')}
+            </h2>
+          </div>
+          <p className="text-[14px] text-[#5B6169] dark:text-[#8A929B] max-w-md leading-relaxed font-tabular">
+            {t(
+              'تحليلات معمقة ونصوص محينة مطابقة لمقتضيات الجريدة الرسمية وقرارات محكمة النقض.',
+              'Analyses rigoureuses et textes à jour conformes au Bulletin Officiel et arrêts de Cassation.'
+            )}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+        {/* Archival Domain Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {legalDomains.map((domain, i) => (
-            <motion.div key={i} whileHover={{ y: -4, scale: 1.01 }} transition={{ type: 'spring', stiffness: 300 }}>
-              <Link to="/blog" className="block h-full">
-                <div className={`relative h-full rounded-2xl border border-border/50 bg-gradient-to-br ${domain.color} p-6 md:p-7 hover:border-border transition-all group overflow-hidden`}>
-                  <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-l from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className={`h-11 w-11 rounded-xl bg-background/80 border border-border/50 flex items-center justify-center ${domain.iconColor}`}>
-                        <domain.icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-xs text-muted-foreground bg-background/60 px-2.5 py-1 rounded-full">{domain.articles} {t('مقال', 'article')}</span>
+            <motion.div
+              key={i}
+              whileHover={{ y: -2 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Link
+                to={`/blog?q=${encodeURIComponent(domain.title)}`}
+                className="group block h-full bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[10px] p-6 hover:border-[#1F5A4E] dark:hover:border-[#98D2C3] transition-all shadow-[0_2px_8px_-2px_rgba(22,25,29,0.04)]"
+              >
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-[6px] bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center text-[#1F5A4E] dark:text-[#98D2C3] group-hover:bg-[#1F5A4E] group-hover:text-white transition-colors">
+                      <domain.icon className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h3 className="font-bold text-foreground text-base mb-1.5">{domain.title}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{domain.description}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-primary font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span>{t('تصفّح المقالات', 'Parcourir les articles')}</span>
-                      {lang === 'ar' ? <ArrowLeft className="h-3 w-3" /> : <ArrowRight className="h-3 w-3" />}
-                    </div>
+                    <span className="font-mono text-[11px] text-[#5B6169] dark:text-[#8A929B] tracking-wider uppercase font-tabular">
+                      {domain.code}
+                    </span>
                   </div>
+                  <span className="text-[11px] font-semibold text-[#1F5A4E] dark:text-[#98D2C3] bg-[#F0F6F2] dark:bg-[#1F5A4E]/20 px-2 py-0.5 rounded-[4px] border border-[#3D7A55]/20 font-tabular">
+                    {domain.articles} {t('مرجعا', 'textes')}
+                  </span>
+                </div>
+
+                <h3 className="font-naskh text-lg font-bold text-[#16191D] dark:text-[#ECEEF3] mb-2 group-hover:text-[#1F5A4E] dark:group-hover:text-[#98D2C3] transition-colors">
+                  {domain.title}
+                </h3>
+
+                <p className="text-[13px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed mb-4">
+                  {domain.description}
+                </p>
+
+                <div className="flex items-center gap-1.5 text-xs text-[#1F5A4E] dark:text-[#98D2C3] font-medium pt-2 border-t border-[#E3DFD6]/60 dark:border-[#2A2E33]/60">
+                  <span>{t('تصفح المقالات والقرارات', 'Consulter la doctrine')}</span>
+                  {lang === 'ar' ? (
+                    <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+                  ) : (
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                  )}
                 </div>
               </Link>
             </motion.div>
           ))}
         </div>
+
       </div>
-    </AnimatedSection>
+    </section>
   );
 };
 

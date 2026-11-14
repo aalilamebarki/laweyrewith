@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { getCategoryFromCode, getCodeSubCategory } from '@/lib/court-mapping';
+import { getCategoryFromCode, getCodeSubCategory, parseCaseNumber } from '@/lib/court-mapping';
+import { displayCaseNumber, normalizeCaseNumberForStorage } from '@/lib/formatters';
 import { useLanguage } from '@/context/LanguageContext';
 
 const categoryLabels: Record<string, { ar: string; fr: string }> = {
@@ -19,84 +20,74 @@ interface CaseNumberInputProps {
   disabled?: boolean;
 }
 
-function toDisplayFormat(stored: string): string {
-  if (!stored) return '';
-  const parts = stored.trim().split('/');
-  if (parts.length !== 3) return stored;
-  const trimmed = parts.map(p => p.trim());
-  const allNumeric = trimmed.every(p => /^\d+$/.test(p) || p === '');
-  if (!allNumeric) return stored;
-  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
-  if (yearIdx === 2) return [trimmed[2], trimmed[1], trimmed[0]].join('/');
-  return stored;
-}
-
-function toStorageFormat(display: string): string {
-  if (!display) return '';
-  const parts = display.trim().split('/');
-  if (parts.length !== 3) return display;
-  const trimmed = parts.map(p => p.trim());
-  const allNumeric = trimmed.every(p => /^\d*$/.test(p));
-  if (!allNumeric) return display;
-  const yearIdx = trimmed.findIndex(p => /^\d{4}$/.test(p) && parseInt(p) >= 2000);
-  if (yearIdx === 0) return [trimmed[2], trimmed[1], trimmed[0]].join('/');
-  return display;
-}
-
-export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showCategory = true, disabled }: CaseNumberInputProps) {
-  const [rawInput, setRawInput] = useState(() => toDisplayFormat(value || ''));
-  const { t, lang } = useLanguage();
+export function CaseNumberInput({
+  value,
+  onChange,
+  placeholder,
+  autoFocus,
+  showCategory = true,
+  disabled,
+}: CaseNumberInputProps) {
+  const { lang } = useLanguage();
   const isAr = lang === 'ar';
 
+  const [rawInput, setRawInput] = useState(() => (value ? displayCaseNumber(value, lang) : ''));
+
   const defaultPlaceholder = isAr
-    ? 'مثال: 2025/1401/1'
-    : 'ex : 1/1401/2025';
+    ? '2026/1402/93'
+    : '93/1402/2026';
 
   useEffect(() => {
-    const displayVal = toDisplayFormat(value || '');
-    setRawInput(prev => {
-      if (toStorageFormat(prev) === (value || '')) return prev;
-      return displayVal;
-    });
-  }, [value]);
+    if (!value) {
+      setRawInput('');
+      return;
+    }
+    const currentNormalized = normalizeCaseNumberForStorage(rawInput);
+    const incomingNormalized = normalizeCaseNumberForStorage(value);
+    if (currentNormalized !== incomingNormalized) {
+      setRawInput(displayCaseNumber(value, lang));
+    }
+  }, [value, lang]);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    let input = e.target.value;
-
-    input = input.replace(/[^\d/]/g, '');
+    let input = e.target.value.replace(/[^\d/]/g, '');
 
     const parts = input.split('/');
-
     if (parts.length > 3) {
       parts.length = 3;
       input = parts.join('/');
     }
 
-    if (parts.length === 1 && parts[0].length === 4) {
-      const prevParts = rawInput.split('/');
-      if (prevParts.length === 1 && prevParts[0].length === 3) {
-        input = input + '/';
-        parts.push('');
+    if (isAr) {
+      if (parts.length === 1 && parts[0].length === 4 && !input.endsWith('/')) {
+        const prevParts = rawInput.split('/');
+        if (prevParts.length === 1 && prevParts[0].length === 3) {
+          input = input + '/';
+          parts.push('');
+        }
       }
-    }
-
-    if (parts.length === 2 && parts[1].length === 4 && !input.endsWith('/')) {
-      const prevParts = rawInput.split('/');
-      if (prevParts.length === 2 && prevParts[1].length === 3) {
-        input = input + '/';
+      if (parts.length === 2 && parts[1].length === 4 && !input.endsWith('/')) {
+        const prevParts = rawInput.split('/');
+        if (prevParts.length === 2 && prevParts[1].length === 3) {
+          input = input + '/';
+        }
       }
+      if (parts.length >= 1) parts[0] = parts[0].slice(0, 4);
+      if (parts.length >= 2) parts[1] = parts[1].slice(0, 4);
+    } else {
+      if (parts.length >= 2) parts[1] = parts[1].slice(0, 4);
+      if (parts.length >= 3) parts[2] = parts[2].slice(0, 4);
     }
-
-    if (parts.length >= 1) parts[0] = parts[0].slice(0, 4);
-    if (parts.length >= 2) parts[1] = parts[1].slice(0, 4);
 
     const reconstructed = parts.join('/');
     setRawInput(reconstructed);
-    onChange(toStorageFormat(reconstructed));
-  }, [onChange, rawInput]);
 
-  const parts = rawInput.split('/');
-  const code = parts[1] || '';
+    const normalized = normalizeCaseNumberForStorage(reconstructed);
+    onChange(normalized);
+  }, [onChange, rawInput, isAr]);
+
+  const parsed = parseCaseNumber(rawInput);
+  const code = parsed?.code || '';
   const category = code.length === 4 ? getCategoryFromCode(code) : null;
   const subCategory = code.length === 4 ? getCodeSubCategory(code) : '';
 
@@ -106,23 +97,26 @@ export function CaseNumberInput({ value, onChange, placeholder, autoFocus, showC
         value={rawInput}
         onChange={handleChange}
         placeholder={placeholder || defaultPlaceholder}
-        className="text-base tracking-wider font-mono"
-        dir={isAr ? 'rtl' : 'ltr'}
-        style={{
-          direction: isAr ? 'rtl' : 'ltr',
-          textAlign: isAr ? 'right' : 'left',
-        }}
+        className="text-base tracking-wider font-mono text-left"
+        dir="ltr"
         autoFocus={autoFocus}
         disabled={disabled}
       />
-      {showCategory && category && (
-        <div className={`text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap ${isAr ? 'justify-end' : 'justify-start'}`}>
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-            {categoryLabels[category]?.[lang] ?? categoryLabels[category]?.fr}
-          </Badge>
-          {subCategory && <span className="text-muted-foreground">{subCategory}</span>}
-        </div>
-      )}
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5">
+        <span className="font-mono text-[10px]">
+          {isAr
+            ? 'الترتيب: [السنة] / [الرمز] / [رقم الملف على اليمين]'
+            : 'Ordre : [N° dossier] / [Code] / [Année]'}
+        </span>
+        {showCategory && category && (
+          <div className="flex items-center gap-1">
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+              {categoryLabels[category]?.[lang] ?? categoryLabels[category]?.fr}
+            </Badge>
+            {subCategory && <span className="text-muted-foreground truncate max-w-[120px]">{subCategory}</span>}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

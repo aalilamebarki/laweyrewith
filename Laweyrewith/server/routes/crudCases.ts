@@ -4,7 +4,7 @@ import { enqueueCaseSync, isMahakimSyncHours, getNextBusinessMorning } from "../
 import { normalizeMoroccanPhone, normalizeCIN } from "../../src/lib/formatters.js";
 import { inferCourtLevel } from "../../src/lib/court-mapping.js";
 
-/** ابحث عن موكّل مكرر للمستخدم بنفس الهاتف (E.164) أو نفس البطاقة الوطنية. */
+/** ابحث عن موكل مكرر للمستخدم بنفس الهاتف (E.164) أو نفس البطاقة الوطنية. */
 async function findDuplicateClient(
   userId: string,
   phoneNorm: string | null,
@@ -231,12 +231,12 @@ router.post("/cases", async (req, res) => {
       );
       if (duplicate) {
         return res.status(409).json({
-          error: `هذا الملف موجود فعلاً في ${req.body.court} — رقم ${req.body.case_number}`,
+          error: `هذا الملف موجود فعلا في ${req.body.court} — رقم ${req.body.case_number}`,
         });
       }
     }
 
-    // ── توليد المرجع الداخلي تلقائياً إن لم يُدخَل ──
+    // ── توليد المرجع الداخلي تلقائيا إن لم يدخل ──
     if (!req.body.internal_ref) {
       const year = new Date().getFullYear();
       const countRow = await dbSelectOne<{ total: number }>(
@@ -247,10 +247,10 @@ router.post("/cases", async (req, res) => {
       req.body.internal_ref = `${seq}/${year}`;
     }
 
-    const data = { ...req.body, assigned_to: userId };
+    const data = { ...req.body, assigned_to: userId, ...(req.user!.officeId ? { office_id: req.user!.officeId } : {}) };
     delete data.id;
 
-    // ── ملء تلقائي ذكي: استنتاج درجة المحكمة من اسمها إن لم تُحدَّد ──
+    // ── ملء تلقائي ذكي: استنتاج درجة المحكمة من اسمها إن لم تحدد ──
     if (!data.court_level && data.court) {
       const inferred = inferCourtLevel(data.court);
       if (inferred) data.court_level = inferred;
@@ -258,14 +258,14 @@ router.post("/cases", async (req, res) => {
 
     const row = await dbInsert("cases", data);
 
-    // ── جلب تلقائي عند تسجيل الملف (إذا كان رقم الملف موجوداً) ──
+    // ── جلب تلقائي عند تسجيل الملف (إذا كان رقم الملف موجودا) ──
     if (row?.id && row?.case_number) {
       const withinHours = isMahakimSyncHours();
       const scheduledAfter = withinHours ? null : getNextBusinessMorning();
       enqueueCaseSync(row.id, userId, row.case_number).catch(() => {});
       console.log(
         `[cases/create] ملف جديد ${row.case_number} — ` +
-        (withinHours ? "جُدول للمزامنة فوراً" : `مُجدَّل للمزامنة ${scheduledAfter?.toISOString()}`)
+        (withinHours ? "جدول للمزامنة فورا" : `مجدل للمزامنة ${scheduledAfter?.toISOString()}`)
       );
     }
 
@@ -292,7 +292,7 @@ router.put("/cases/:id", async (req, res) => {
       );
       if (duplicate) {
         return res.status(409).json({
-          error: `هذا الملف موجود فعلاً في ${req.body.court} — رقم ${req.body.case_number}`,
+          error: `هذا الملف موجود فعلا في ${req.body.court} — رقم ${req.body.case_number}`,
         });
       }
     }
@@ -408,7 +408,7 @@ router.post("/clients", async (req, res) => {
     const existing = await findDuplicateClient(userId, phoneNorm, data.cin || null);
     if (existing) {
       return res.status(409).json({
-        error: `موكّل بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود فعلاً: ${existing.full_name}`,
+        error: `موكل بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود فعلا: ${existing.full_name}`,
         existing_client: existing,
       });
     }
@@ -452,7 +452,7 @@ router.put("/clients/:id", async (req, res) => {
       const existing = await findDuplicateClient(userId, phoneNorm, data.cin || null, req.params.id);
       if (existing) {
         return res.status(409).json({
-          error: `موكّل آخر بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود: ${existing.full_name}`,
+          error: `موكل آخر بنفس ${phoneNorm && existing.phone ? "الهاتف" : "البطاقة الوطنية"} موجود: ${existing.full_name}`,
           existing_client: existing,
         });
       }
@@ -460,7 +460,7 @@ router.put("/clients/:id", async (req, res) => {
       const existing = await findDuplicateClient(userId, null, data.cin, req.params.id);
       if (existing) {
         return res.status(409).json({
-          error: `موكّل آخر بنفس البطاقة الوطنية موجود: ${existing.full_name}`,
+          error: `موكل آخر بنفس البطاقة الوطنية موجود: ${existing.full_name}`,
           existing_client: existing,
         });
       }
@@ -491,7 +491,7 @@ router.get("/court-sessions", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const { date, search, page, pageSize, count, case_id } = req.query;
-    // الجلسات مرتبطة بالملفات — يجب أن يراها مالك الملف حتى لو أُنشئت من السكدلر بـ user_id آخر (مثلاً UUID صفري)
+    // الجلسات مرتبطة بالملفات — يجب أن يراها مالك الملف حتى لو أنشئت من السكدلر بـ user_id آخر (مثلا UUID صفري)
     const conditions: string[] = [`(cs.user_id = $1 OR EXISTS (SELECT 1 FROM cases ck WHERE ck.id = cs.case_id AND ck.assigned_to = $1))`];
     const params: any[] = [userId];
     let idx = 2;
@@ -721,7 +721,7 @@ function normalizeAr(s: string): string {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// ربط مجموعة أطراف كموكلين مع إنشاء سجلات في جدول clients تلقائياً
+// ربط مجموعة أطراف كموكلين مع إنشاء سجلات في جدول clients تلقائيا
 // مع منع التكرار داخل الملف وداخل جدول الموكلين
 // ═══════════════════════════════════════════════════════════════════════════════
 router.put("/case-opponents/batch-link-clients", async (req, res) => {
@@ -777,7 +777,7 @@ router.put("/case-opponents/batch-link-clients", async (req, res) => {
     for (const party of selected) {
       const norm = normalizeAr(party.name);
 
-      // منع التكرار: هل يوجد موكل آخر (ليس نفسه) بنفس الاسم المطبَّع في الملف؟
+      // منع التكرار: هل يوجد موكل آخر (ليس نفسه) بنفس الاسم المطبع في الملف؟
       const alreadyClientInCase = existingInCase.some(ec => ec.id !== party.id && normalizeAr(ec.name) === norm);
       if (alreadyClientInCase) {
         stats.skipped++;
@@ -819,7 +819,7 @@ router.put("/case-opponents/batch-link-clients", async (req, res) => {
       stats.assigned++;
     }
 
-    // 8. تحديث client_id في الملف إذا لم يكن محدداً
+    // 8. تحديث client_id في الملف إذا لم يكن محددا
     if (firstClientId && !caseRow.client_id) {
       await dbQuery(`UPDATE cases SET client_id = $1 WHERE id = $2`, [firstClientId, case_id]);
     }

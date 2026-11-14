@@ -104,7 +104,7 @@ export default function ClientPicker({
           styles.pickerText,
           { color: selectedName ? c.textPrimary : c.textMuted, fontFamily: fonts.regular },
         ]} numberOfLines={1}>
-          {selectedName || "بدون موكل — اختر موكلاً..."}
+          {selectedName || "بدون موكل — اختر موكلا..."}
         </Text>
       </TouchableOpacity>
       {open && (

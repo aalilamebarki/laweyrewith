@@ -205,7 +205,7 @@ export const exportTaxReportPDF = async (
   doc.rect(0, pageH - 12, pw, 0.8, 'F');
   doc.setFontSize(7);
   doc.setTextColor(200, 210, 220);
-  doc.text('تقرير ضريبي سنوي — وثيقة مصدرة إلكترونياً', pw / 2, pageH - 5, { align: 'center' });
+  doc.text('تقرير ضريبي سنوي — وثيقة مصدرة إلكترونيا', pw / 2, pageH - 5, { align: 'center' });
 
   doc.save(`تقرير_ضريبي_${year}.pdf`);
 };

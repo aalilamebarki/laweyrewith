@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Mail } from 'lucide-react';
+import { Mail, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import AnimatedSection from './AnimatedSection';
 import { useLanguage } from '@/context/LanguageContext';
 
 const CTASection = () => {
@@ -22,48 +19,74 @@ const CTASection = () => {
         body: JSON.stringify({ email }),
       });
       if (!res.ok) throw new Error('failed');
-      toast.success(lang === 'ar' ? 'تم الاشتراك بنجاح!' : 'Inscription réussie !');
+      toast.success(lang === 'ar' ? 'تم تسجيل بريدك في النشرة التشريعية بنجاح' : 'Inscription à la veille juridique réussie !');
       setEmail('');
     } catch {
-      toast.error(lang === 'ar' ? 'حدث خطأ، حاول مرة أخرى' : 'Une erreur est survenue, réessayez');
+      toast.error(lang === 'ar' ? 'حدث خطأ، يرجى المحاولة لاحقا' : 'Une erreur est survenue, réessayez');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <AnimatedSection className="py-20 md:py-28">
-      <div className="container mx-auto px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="relative rounded-3xl overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-legal-navy via-primary to-legal-navy" />
-            <div className="absolute inset-0 opacity-10" style={{
-              backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`,
+    <section className="py-16 md:py-24 bg-[#F6F4EF] dark:bg-[#121416]">
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <div className="relative rounded-[10px] border border-[#E3DFD6] dark:border-[#2A2E33] bg-[#16191D] text-white p-8 md:p-14 overflow-hidden shadow-sm">
+          
+          {/* Zellige Subtle Motif Watermark */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-5"
+            style={{
+              backgroundImage: 'radial-gradient(#A47E35 1px, transparent 1px)',
               backgroundSize: '24px 24px',
-            }} />
-            <div className="relative p-8 md:p-14 text-center space-y-6">
-              <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary-foreground/10 border border-primary-foreground/20 mx-auto">
-                <Mail className="h-7 w-7 text-primary-foreground" />
-              </div>
-              <h2 className="text-2xl md:text-3xl font-bold text-primary-foreground">
-                {t('لا تفوّت أي تحديث قانوني', 'Ne manquez aucune mise à jour juridique')}
-              </h2>
-              <p className="text-primary-foreground/70 max-w-lg mx-auto text-sm md:text-base">
-                {t('نشرة أسبوعية تضم أهم المقالات، تحليلات جديدة، ونصائح عملية', 'Newsletter hebdomadaire avec les articles les plus importants, nouvelles analyses et conseils pratiques')}
-              </p>
-              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-                <Input type="email" placeholder={t('بريدك الإلكتروني', 'Votre e-mail')} value={email} onChange={(e) => setEmail(e.target.value)}
-                  className="flex-1 bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground placeholder:text-primary-foreground/40 rounded-full h-12" required />
-                <Button type="submit" disabled={submitting} className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 rounded-full h-12 px-8 font-semibold">
-                  {submitting ? t('جاري...', 'En cours...') : t('اشترك', "S'inscrire")}
-                </Button>
-              </form>
-              <p className="text-primary-foreground/40 text-xs">{t('بدون إزعاج. إلغاء الاشتراك في أي وقت.', 'Sans spam. Désabonnement à tout moment.')}</p>
+            }}
+          />
+
+          <div className="relative z-10 max-w-2xl mx-auto text-center space-y-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[4px] bg-white/10 border border-white/15 text-xs text-[#A47E35] font-tabular">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#A47E35]" />
+              <span>{t('نشرة الرصد القانوني والجريدة الرسمية', 'Veille Législative & Gazette Officielle')}</span>
+            </div>
+
+            <h2 className="font-naskh text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight">
+              {t('واكب مستجدات التشريع والاجتهاد المغربي', 'Suivez l\'Actualité Législative et Judiciaire')}
+            </h2>
+
+            <p className="text-[14px] text-[#E3DFD6]/80 leading-relaxed font-tabular">
+              {t(
+                'ملخص دوري بأهم القوانين المصادق عليها، تفسيرات المواد الجديدة، ومستجدات العمل القضائي مباشرة إلى بريدك الإلكتروني.',
+                'Synthèse périodique des lois promulguées, analyses doctrinales et arrêts remarqués directement dans votre boîte de réception.'
+              )}
+            </p>
+
+            <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto pt-2">
+              <input
+                type="email"
+                placeholder={t('أدخل بريدك المهني أو الشخصي', 'Votre adresse e-mail professionnelle')}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="flex-1 bg-white/10 border border-white/20 text-white placeholder:text-white/40 rounded-[6px] h-11 px-4 text-sm focus:outline-none focus:border-[#1F5A4E]"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="bg-[#1F5A4E] hover:bg-[#17473D] text-white font-medium rounded-[6px] h-11 px-6 text-sm transition-colors shrink-0 font-tabular"
+              >
+                {submitting
+                  ? t('جاري التسجيل...', 'En cours...')
+                  : t('انضمام للنشرة', 'S\'inscrire')}
+              </button>
+            </form>
+
+            <div className="text-[11px] text-[#E3DFD6]/60 font-tabular pt-1">
+              {t('احترام تام لخصوصية البيانات • إمكانية إلغاء الاشتراك في أي وقت', 'Données protégées • Désabonnement en un clic')}
             </div>
           </div>
+
         </div>
       </div>
-    </AnimatedSection>
+    </section>
   );
 };
 

@@ -1,4 +1,4 @@
-# نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris — Moroccan Legal Practice Management System
+# نبراس - الخبير القانوني | NIBRAS - Elite Juris — Moroccan Legal Practice Management System
 
 ## Overview
 

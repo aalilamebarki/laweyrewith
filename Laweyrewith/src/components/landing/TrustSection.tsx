@@ -1,49 +1,118 @@
 import { motion } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import { Target, Shield, Eye, Handshake } from 'lucide-react';
-import AnimatedSection from './AnimatedSection';
+import { Target, Shield, Eye, Scale, BookOpen, Check } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const TrustSection = () => {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
 
-  const reasons = [
-    { icon: Target, title: t('دقة المعلومات', 'Précision des informations'), description: t('كل مقال مبني على نصوص قانونية رسمية واجتهادات قضائية محدّثة', 'Chaque article est fondé sur des textes juridiques officiels et une jurisprudence à jour') },
-    { icon: Shield, title: t('حماية الحقوق', 'Protection des droits'), description: t('نساعدك على معرفة حقوقك والدفاع عنها بالطريقة القانونية الصحيحة', 'Nous vous aidons à connaître vos droits et à les défendre de manière juridiquement correcte') },
-    { icon: Eye, title: t('شفافية المصادر', 'Transparence des sources'), description: t('نذكر دائماً المراجع والمصادر حتى تتمكن من التحقق من كل معلومة', 'Nous citons toujours les références et les sources pour que vous puissiez vérifier chaque information') },
-    { icon: Handshake, title: t('أسلوب واضح', 'Style clair'), description: t('نكتب بلغة بسيطة ومباشرة، بعيداً عن التعقيد والمصطلحات الغامضة', 'Nous écrivons dans un langage simple et direct, loin de la complexité et des termes obscurs') },
+  const standards = [
+    {
+      icon: Target,
+      title: t('دقة الاستدلال والمطابقة التشريعية', 'Rigueur des Références Légales'),
+      description: t(
+        'كل مقال أو نموذج معزز بنصوص الفصول المحددة من ظهير الالتزامات والعقود، المسطرة المدنية، أو مدونة التجارة والأسرة.',
+        'Chaque analyse est articulée autour des articles précis des codes et lois en vigueur au Maroc.'
+      ),
+    },
+    {
+      icon: Shield,
+      title: t('رصانة قرارات محكمة النقض', 'Jurisprudence de Cassation'),
+      description: t(
+        'استحضار أحدث المبادئ القضائية المستقرة الصادرة عن غرف محكمة النقض لضمان سلامة التكييف القانوني.',
+        'Prise en compte des revirements et arrêts de principe récents de la plus haute juridiction.'
+      ),
+    },
+    {
+      icon: Eye,
+      title: t('شفافية المصادر وأرقام الجريدة الرسمية', 'Transparence & Bulletin Officiel'),
+      description: t(
+        'توثيق تواريخ صدور القوانين وأرقام نشرها بالجريدة الرسمية لتيسير الرقابة والتثبت من سريان النصوص.',
+        'Citations systématiques des dates de promulgation et numéros de publication au Bulletin Officiel.'
+      ),
+    },
+    {
+      icon: Scale,
+      title: t('الوضوح الإجرائي دون تسطيح معرفي', 'Clarté Procédurale sans Vulgarisation Abusive'),
+      description: t(
+        'صياغة محكمة بلغة عربية قانونية سليمة تجمع بين الدقة الفنية الأكاديمية ووضوح المسار للمتقاضي وهيئة الدفاع.',
+        'Une langue juridique soignée alliant rigueur académique et lisibilité opérationnelle.'
+      ),
+    },
   ];
 
   return (
-    <AnimatedSection className="py-20 md:py-28">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
-          <div className="space-y-6">
-            <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">{t('لماذا تختارنا', 'Pourquoi nous choisir')}</Badge>
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground leading-tight">
-              {t('محتوى مختلف عن أي موقع آخر', 'Un contenu différent de tout autre site')}
-              <span className="text-primary"> {t('قانوني', 'juridique')}</span>
+    <section className="py-16 md:py-24 bg-white dark:bg-[#1A1D20] border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          {/* Text & Commitments (7 cols) */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="inline-flex items-center gap-2 text-xs text-[#A47E35] font-semibold font-tabular">
+              <span className="w-4 h-[1px] bg-[#A47E35]"></span>
+              <span>{t('معايير الصرامة الأكاديمية والمهنية', 'Standards d\'Excellence & Déontologie')}</span>
+            </div>
+
+            <h2 className="font-naskh text-3xl md:text-4xl font-bold text-[#16191D] dark:text-[#ECEEF3] leading-tight">
+              {t('منهجية العمل القانوني الرصين', 'Une Méthodologie Juridique Rigoureuse')}
             </h2>
-            <p className="text-muted-foreground leading-relaxed">
-              {t('لا نكتب لملء الصفحات. كل مقال هو إجابة حقيقية على سؤال حقيقي يطرحه الناس كل يوم.', 'Nous n\'écrivons pas pour remplir des pages. Chaque article est une réponse réelle à une question réelle que les gens se posent chaque jour.')}
+
+            <p className="text-[15px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed max-w-xl font-tabular">
+              {t(
+                'المنصات القانونية تبنى على الثقة المطلقة في المعلومة. في نبراس، يخضع كل مقال ونموذج لمراجعة ثنائية تضمن تطابقه الكامل مع العمل القضائي المغربي المعاصر.',
+                'L\'intelligence juridique exige une rigueur absolue. Chaque publication est soumise à une double relecture assurant sa conformité avec la pratique judiciaire marocaine contemporaine.'
+              )}
             </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+              {standards.map((std, i) => (
+                <div
+                  key={i}
+                  className="rounded-[8px] border border-[#E3DFD6] dark:border-[#2A2E33] bg-[#F6F4EF] dark:bg-[#121416] p-4 space-y-2 hover:border-[#1F5A4E] transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-[4px] bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center text-[#1F5A4E] dark:text-[#98D2C3] shrink-0">
+                      <std.icon className="w-3.5 h-3.5" />
+                    </div>
+                    <h3 className="font-naskh font-bold text-[#16191D] dark:text-[#ECEEF3] text-[14px]">
+                      {std.title}
+                    </h3>
+                  </div>
+                  <p className="text-[12px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed">
+                    {std.description}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {reasons.map((reason, i) => (
-              <motion.div key={i} whileHover={{ scale: 1.02 }}
-                className="rounded-2xl border border-border/50 bg-card p-5 space-y-3">
-                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <reason.icon className="h-4 w-4 text-primary" />
+          {/* Documentary Legal Books Photograph (5 cols) */}
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="relative w-full max-w-[400px]">
+              <div className="absolute -inset-2 border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[12px] pointer-events-none hidden sm:block"></div>
+              
+              <div className="relative rounded-[10px] border border-[#E3DFD6] dark:border-[#2A2E33] overflow-hidden bg-[#F6F4EF] shadow-sm">
+                <img
+                  src="/images/legal-books.png"
+                  alt="مجموعة أمهات كتب الفقه والقانون المغربي والمجلات القضائية"
+                  className="w-full h-[460px] object-cover object-center"
+                  style={{ filter: 'contrast(1.05) saturate(0.95)' }}
+                />
+                
+                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#16191D]/95 via-[#16191D]/60 to-transparent p-5 text-white">
+                  <div className="text-xs text-[#A47E35] font-semibold mb-1 font-tabular">
+                    {t('المصادر الفقهية المعتمدة', 'Fonds Documentaire')}
+                  </div>
+                  <div className="text-[13px] text-[#ECEEF3] font-medium leading-snug font-tabular">
+                    {t('مجموعة قرارات المجلس الأعلى ومحكمة النقض • نصوص الجريدة الرسمية', 'Recueil des Arrêts de la Cour Suprême & Cassation')}
+                  </div>
                 </div>
-                <h3 className="font-bold text-foreground text-sm">{reason.title}</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">{reason.description}</p>
-              </motion.div>
-            ))}
+              </div>
+            </div>
           </div>
+
         </div>
       </div>
-    </AnimatedSection>
+    </section>
   );
 };
 

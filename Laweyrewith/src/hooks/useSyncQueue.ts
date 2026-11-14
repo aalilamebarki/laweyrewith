@@ -1,9 +1,9 @@
 import { getAuthToken } from '@/lib/authClient';
 /**
- * مدير المزامنة الذكي — معطّل مؤقتاً (يمكن إعادة تفعيله)
+ * مدير المزامنة الذكي — معطل مؤقتا (يمكن إعادة تفعيله)
  * Smart Sync Queue Manager — temporarily disabled (can be re-enabled)
  * 
- * لإعادة التفعيل: غيّر SYNC_ENABLED إلى true
+ * لإعادة التفعيل: غير SYNC_ENABLED إلى true
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 
 const API_BASE = '/api/mahakim';
 
-/** 🔴 مفتاح التعطيل — غيّره إلى true لإعادة تفعيل المزامنة التلقائية */
+/** 🔴 مفتاح التعطيل — غيره إلى true لإعادة تفعيل المزامنة التلقائية */
 const SYNC_ENABLED = false;
 
 /** تصنيف نوع الخطأ */
@@ -162,7 +162,7 @@ export const useSyncQueue = (): SyncQueueState => {
             caseId,
             caseNumber: caseData?.case_number || '',
             caseTitle: caseData?.title || 'ملف غير معروف',
-            errorMessage: 'لم يتم العثور على إجراءات — الملف قد لا يكون مسجلاً بعد في البوابة',
+            errorMessage: 'لم يتم العثور على إجراءات — الملف قد لا يكون مسجلا بعد في البوابة',
             errorType: 'empty',
             timestamp: new Date(),
           });

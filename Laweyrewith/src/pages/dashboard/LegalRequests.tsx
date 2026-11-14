@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { CaseRequestsTab } from "@/components/cases/CaseRequestsTab";
 import { toast } from "@/hooks/use-toast";
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface CaseSummary {
   id: string;
@@ -180,7 +181,7 @@ export default function LegalRequests() {
             <Gavel className={cn("h-3.5 w-3.5 shrink-0", selectedCaseId === c.id ? "text-primary" : "text-muted-foreground")} />
             <div className="min-w-0 flex-1 flex items-center gap-2">
               <span className={cn("font-mono text-xs truncate case-number-ltr", selectedCaseId === c.id ? "font-bold" : "font-semibold")}>
-                {c.case_number}
+                {displayCaseNumber(c.case_number, lang)}
               </span>
               {c.client_name && (
                 <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">— {c.client_name}</span>
@@ -211,7 +212,7 @@ export default function LegalRequests() {
           className="gap-2 shrink-0 border-green-600/30 text-green-700 hover:bg-green-50 dark:hover:bg-green-950/30"
           onClick={handleExportXlsx}
           disabled={exportingXlsx || seals.length === 0}
-          title={seals.length === 0 ? t('لا توجد طلبات منشأة حالياً', 'Aucune requête créée') : t('تصدير سجل الطلبات بصيغة Excel', 'Exporter le registre des requêtes au format Excel')}
+          title={seals.length === 0 ? t('لا توجد طلبات منشأة حاليا', 'Aucune requête créée') : t('تصدير سجل الطلبات بصيغة Excel', 'Exporter le registre des requêtes au format Excel')}
         >
           {exportingXlsx ? (
             <div className="h-3.5 w-3.5 rounded-full border-2 border-green-600 border-t-transparent animate-spin" />
@@ -236,8 +237,8 @@ export default function LegalRequests() {
           <Gavel className="h-4 w-4 text-primary shrink-0" />
           <span className="flex-1 text-sm truncate">
             {selectedCase
-              ? <span className="font-mono font-bold case-number-ltr">{selectedCase.case_number}</span>
-              : <span className="text-muted-foreground">{t('اختر ملفاً...', 'Choisir un dossier...')}</span>}
+              ? <span className="font-mono font-bold case-number-ltr">{displayCaseNumber(selectedCase.case_number, lang)}</span>
+              : <span className="text-muted-foreground">{t('اختر ملفا...', 'Choisir un dossier...')}</span>}
           </span>
           <ChevronDown className={cn("h-4 w-4 text-muted-foreground shrink-0 transition-transform", mobilePickerOpen && "rotate-180")} />
         </button>
@@ -299,10 +300,10 @@ export default function LegalRequests() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground mb-1">
-                    {cases.length === 0 && !isLoading ? t('لا يوجد ملف نشط', 'Aucun dossier actif') : t('اختر ملفاً لإنشاء الطلبات', 'Choisissez un dossier pour créer les requêtes')}
+                    {cases.length === 0 && !isLoading ? t('لا يوجد ملف نشط', 'Aucun dossier actif') : t('اختر ملفا لإنشاء الطلبات', 'Choisissez un dossier pour créer les requêtes')}
                   </p>
                   <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                    {t('اختر ملفاً لعرض الطلبات المتاحة وتحميلها بصيغة Word أو PDF مع البيانات المعبأة مسبقاً', 'Sélectionnez un dossier pour afficher les requêtes disponibles et les télécharger en format Word ou PDF avec les données pré-remplies')}
+                    {t('اختر ملفا لعرض الطلبات المتاحة وتحميلها بصيغة Word أو PDF مع البيانات المعبأة مسبقا', 'Sélectionnez un dossier pour afficher les requêtes disponibles et les télécharger en format Word ou PDF avec les données pré-remplies')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5 justify-center mt-1">
@@ -344,8 +345,8 @@ export default function LegalRequests() {
                 ) : seals.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
                     <FileDown className="h-8 w-8 text-muted-foreground/30" />
-                    <p className="text-xs text-muted-foreground">{t('لا توجد طلبات منشأة حالياً', 'Aucune requête créée pour le moment')}</p>
-                    <p className="text-[11px] text-muted-foreground/60">{t('اختر ملفاً من القائمة لإنشاء أول طلب', 'Sélectionnez un dossier dans la liste pour créer votre première requête')}</p>
+                    <p className="text-xs text-muted-foreground">{t('لا توجد طلبات منشأة حاليا', 'Aucune requête créée pour le moment')}</p>
+                    <p className="text-[11px] text-muted-foreground/60">{t('اختر ملفا من القائمة لإنشاء أول طلب', 'Sélectionnez un dossier dans la liste pour créer votre première requête')}</p>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
@@ -364,7 +365,7 @@ export default function LegalRequests() {
                         {seals.map((seal) => (
                           <tr key={seal.id} className="border-b border-border/40 hover:bg-muted/20 transition-colors">
                             <td className="px-4 py-2.5">
-                              <span className="font-mono font-bold case-number-ltr text-foreground">{seal.case_number}</span>
+                              <span className="font-mono font-bold case-number-ltr text-foreground">{displayCaseNumber(seal.case_number, lang)}</span>
                             </td>
                             <td className="px-3 py-2.5">
                               <span className="text-foreground">{seal.request_label}</span>
@@ -411,7 +412,7 @@ export default function LegalRequests() {
                   <Gavel className="h-4 w-4 text-primary" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-sm font-bold text-foreground leading-none case-number-ltr">{selectedCase?.case_number}</p>
+                  <p className="font-mono text-sm font-bold text-foreground leading-none case-number-ltr">{displayCaseNumber(selectedCase?.case_number, lang)}</p>
                   {selectedCase?.client_name && (
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{selectedCase.client_name}</p>
                   )}

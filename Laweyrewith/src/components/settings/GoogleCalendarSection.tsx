@@ -38,7 +38,7 @@ const GoogleCalendarSection = () => {
     setConnecting(true);
     try {
       const token = getAuthToken();
-      if (!token) { toast.error(t('يرجى تسجيل الدخول أولاً', 'Veuillez vous connecter d\'abord')); setConnecting(false); return; }
+      if (!token) { toast.error(t('يرجى تسجيل الدخول أولا', 'Veuillez vous connecter d\'abord')); setConnecting(false); return; }
 
       const res = await fetch('/api/gcal/auth', {
         method: 'POST',
@@ -48,7 +48,7 @@ const GoogleCalendarSection = () => {
 
       if (!res.ok || !body.url) {
         toast.error(body.error || t(
-          'ربط تقويم Google غير متاح حالياً — يلزم إعداد إضافي.',
+          'ربط تقويم Google غير متاح حاليا — يلزم إعداد إضافي.',
           'La connexion Google Calendar n\'est pas disponible actuellement — une configuration supplémentaire est nécessaire.'
         ));
         setConnecting(false);
@@ -122,7 +122,7 @@ const GoogleCalendarSection = () => {
     return (
       <Card>
         <CardContent className="py-8 text-center text-muted-foreground text-sm">
-          {t('جارٍ التحقق من حالة الاتصال...', "Vérification de l'état de connexion...")}
+          {t('جاري التحقق من حالة الاتصال...', "Vérification de l'état de connexion...")}
         </CardContent>
       </Card>
     );
@@ -136,7 +136,7 @@ const GoogleCalendarSection = () => {
           {t('تقويم Google', 'Google Calendar')}
         </CardTitle>
         <CardDescription>
-          {t('ربط تقويم Google لمزامنة الجلسات تلقائياً', 'Connectez Google Calendar pour synchroniser automatiquement les audiences')}
+          {t('ربط تقويم Google لمزامنة الجلسات تلقائيا', 'Connectez Google Calendar pour synchroniser automatiquement les audiences')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -157,24 +157,24 @@ const GoogleCalendarSection = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={handleSync} disabled={syncing} className="gap-2">
               <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
-              {syncing ? t('جارٍ المزامنة...', 'Synchronisation...') : t('مزامنة الجلسات الآن', 'Synchroniser les audiences maintenant')}
+              {syncing ? t('جاري المزامنة...', 'Synchronisation...') : t('مزامنة الجلسات الآن', 'Synchroniser les audiences maintenant')}
             </Button>
             <Button variant="outline" onClick={handleDisconnect} disabled={disconnecting} className="gap-2 text-destructive hover:text-destructive">
               <Unlink className="h-4 w-4" />
-              {disconnecting ? t('جارٍ قطع الاتصال...', 'Déconnexion...') : t('قطع الاتصال', 'Déconnecter')}
+              {disconnecting ? t('جاري قطع الاتصال...', 'Déconnexion...') : t('قطع الاتصال', 'Déconnecter')}
             </Button>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
               {t(
-                'اربط حسابك Google لمزامنة جميع الجلسات القادمة مع تقويمك الشخصي. كل محامٍ يربط تقويمه بشكل مستقل.',
+                'اربط حسابك Google لمزامنة جميع الجلسات القادمة مع تقويمك الشخصي. كل محامي يربط تقويمه بشكل مستقل.',
                 'Connectez votre compte Google pour synchroniser toutes les audiences à venir avec votre calendrier personnel. Chaque avocat connecte son calendrier indépendamment.'
               )}
             </p>
             <Button onClick={handleConnect} disabled={connecting} className="gap-2">
               <Link2 className="h-4 w-4" />
-              {connecting ? t('جارٍ الربط...', 'Connexion...') : t('ربط تقويم Google', 'Connecter Google Calendar')}
+              {connecting ? t('جاري الربط...', 'Connexion...') : t('ربط تقويم Google', 'Connecter Google Calendar')}
             </Button>
           </div>
         )}

@@ -13,6 +13,7 @@ import {
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface CaseRow {
   id: string;
@@ -98,7 +99,7 @@ const TraineeDashboard = () => {
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
     if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: t('غداً', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
+    if (isTomorrow(d)) return { text: t('غدا', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
     if (diff <= 7)     return { text: lang === 'ar' ? `${diff} ي` : `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
@@ -113,7 +114,7 @@ const TraineeDashboard = () => {
           onClick={() => navigate('/dashboard/cases')}
         >
           <p className="text-3xl font-black text-foreground tabular-nums">{casesLoading ? '…' : assignedCases.length}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('ملف(ات) معيّنة', 'Dossier(s) assigné(s)')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('ملف(ات) معينة', 'Dossier(s) assigné(s)')}</p>
         </div>
         <div
           className="p-4 rounded-xl border bg-blue-50 dark:bg-blue-950/50 border-blue-100 dark:border-blue-900/50 cursor-pointer hover:shadow-md transition-all"
@@ -132,7 +133,7 @@ const TraineeDashboard = () => {
           onClick={() => navigate('/dashboard/tasks')}
         >
           <p className="text-3xl font-black text-foreground tabular-nums">{tasksLoading ? '…' : pendingTasks.length}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('مهمة/مهام معلّقة', 'Tâche(s) en attente')}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('مهمة/مهام معلقة', 'Tâche(s) en attente')}</p>
         </div>
       </div>
 
@@ -143,7 +144,7 @@ const TraineeDashboard = () => {
               <div className="h-5 w-5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
                 <FolderOpen className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
               </div>
-              {t('ملفاتي المعيّنة', 'Mes dossiers assignés')}
+              {t('ملفاتي المعينة', 'Mes dossiers assignés')}
               {!casesLoading && assignedCases.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{assignedCases.length}</Badge>
               )}
@@ -158,7 +159,7 @@ const TraineeDashboard = () => {
             ) : assignedCases.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
                 <Gavel className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">{t('لا توجد ملفات معيّنة حالياً', 'Aucun dossier assigné actuellement')}</p>
+                <p className="text-sm text-muted-foreground">{t('لا توجد ملفات معينة حاليا', 'Aucun dossier assigné actuellement')}</p>
               </div>
             ) : (
               <div className="space-y-1.5">
@@ -173,7 +174,7 @@ const TraineeDashboard = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{c.case_number ?? c.court ?? '—'}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">{c.case_number ? displayCaseNumber(c.case_number, lang) : c.court ?? '—'}</p>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/30 group-hover:text-muted-foreground transition-colors" />
                   </div>
@@ -205,7 +206,7 @@ const TraineeDashboard = () => {
               <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
                 <CalendarDays className="h-8 w-8 text-muted-foreground/30" />
                 <p className="text-sm text-muted-foreground">
-                  {assignedCaseIds.length === 0 ? t('لا توجد ملفات معيّنة', 'Aucun dossier assigné') : t('لا توجد جلسات قادمة', 'Aucune audience à venir')}
+                  {assignedCaseIds.length === 0 ? t('لا توجد ملفات معينة', 'Aucun dossier assigné') : t('لا توجد جلسات قادمة', 'Aucune audience à venir')}
                 </p>
               </div>
             ) : (
@@ -259,7 +260,7 @@ const TraineeDashboard = () => {
               <div className={cn('h-5 w-5 rounded-md flex items-center justify-center', overdueTasks.length > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-violet-100 dark:bg-violet-900/40')}>
                 <ListTodo className={cn('h-3 w-3', overdueTasks.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-violet-600 dark:text-violet-400')} />
               </div>
-              {t('مهامي المعلّقة', 'Mes tâches en attente')}
+              {t('مهامي المعلقة', 'Mes tâches en attente')}
               <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">{pendingTasks.length}</Badge>
               {overdueTasks.length > 0 && (
                 <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">{overdueTasks.length} {t('متأخرة', 'en retard')}</Badge>
@@ -293,7 +294,7 @@ const TraineeDashboard = () => {
                             : daysLeft === 0
                               ? t('اليوم', "Aujourd'hui")
                               : daysLeft === 1
-                                ? t('غداً', 'Demain')
+                                ? t('غدا', 'Demain')
                                 : (lang === 'ar' ? `${daysLeft} أيام` : `${daysLeft} jours`)}
                         </p>
                       )}

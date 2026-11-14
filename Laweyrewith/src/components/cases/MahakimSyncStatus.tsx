@@ -3,15 +3,15 @@
  *
  * الحالات المدعومة:
  *  ● queued    → في انتظار ساعات العمل (06:00-19:00 الإثنين-الجمعة)
- *  ● scraping  → جارٍ الجلب الآن
+ *  ● scraping  → جاري الجلب الآن
  *  ● completed → نجح الجلب
  *  ● failed    → فشل مع نوع الخطأ (NETWORK / NOT_FOUND / COURT / UNKNOWN)
  *
  * معالجة الأخطاء:
- *  NETWORK   → "إعادة المحاولة" تلقائياً (الخادم يجدول)
+ *  NETWORK   → "إعادة المحاولة" تلقائيا (الخادم يجدول)
  *  NOT_FOUND → إرشاد لتصحيح رقم الملف
  *  COURT     → إرشاد لتحديث اسم المحكمة
- *  UNKNOWN   → "إعادة المحاولة" يدوياً
+ *  UNKNOWN   → "إعادة المحاولة" يدويا
  */
 
 import { useState } from 'react';
@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * هل رمز الملف من نوع جزائي/زجري (2000-4999)؟
- * بوابة محاكم لا تُعيد أسماء الأطراف لهذه الرموز.
+ * بوابة محاكم لا تعيد أسماء الأطراف لهذه الرموز.
  */
 function isPenalCaseNumber(caseNumber: string): boolean {
   const parts = caseNumber?.split('/');
@@ -46,7 +46,7 @@ function getPenalTypeName(caseNumber: string): string {
   const parts = caseNumber?.split('/');
   if (parts?.length !== 3) return 'زجري';
   const codeStr = parts[1].trim();
-  // ابحث أولاً في الجدول الرسمي الكامل
+  // ابحث أولا في الجدول الرسمي الكامل
   const label = CASE_CODE_MAP[codeStr];
   if (label) return label;
   // فولباك: تصنيف حسب المجموعة
@@ -71,7 +71,7 @@ export type { MahakimSyncStatusProps } from './mahakim/types';
 const isRecent = (ts: string | null) =>
   ts ? Date.now() - new Date(ts).getTime() < 90_000 : false;
 
-// ── مكوّن الحالة الرئيسي ───────────────────────────────────────────────────────
+// ── مكون الحالة الرئيسي ───────────────────────────────────────────────────────
 export const MahakimSyncStatus = ({
   caseNumber,
   courtName,
@@ -104,13 +104,13 @@ export const MahakimSyncStatus = ({
   return (
     <div className="space-y-2">
 
-      {/* ── جارٍ الجلب الآن ── */}
+      {/* ── جاري الجلب الآن ── */}
       {isActive && (
         <div className="flex items-center gap-2.5 p-3 rounded-lg bg-primary/5 border border-primary/20 animate-pulse">
           <Loader2 className="h-4 w-4 text-primary animate-spin shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium text-primary">جارٍ جلب بيانات الملف من بوابة محاكم...</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">يمكنك متابعة عملك — ستظهر النتائج تلقائياً</p>
+            <p className="text-xs font-medium text-primary">جاري جلب بيانات الملف من بوابة محاكم...</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">يمكنك متابعة عملك — ستظهر النتائج تلقائيا</p>
           </div>
         </div>
       )}
@@ -124,11 +124,11 @@ export const MahakimSyncStatus = ({
               ملف {penalTypeName} — الأطراف غير متاحة في البوابة
             </p>
             <p className="text-muted-foreground mt-0.5 leading-relaxed">
-              بوابة محاكم لا تُعرِض أسماء الأطراف للملفات الجزائية والزجرية —
-              يُمكن إدخالها يدوياً في تبويب &quot;الأطراف&quot;.
+              بوابة محاكم لا تعرض أسماء الأطراف للملفات الجزائية والزجرية —
+              يمكن إدخالها يدويا في تبويب &quot;الأطراف&quot;.
             </p>
             <p className="text-muted-foreground mt-1 leading-relaxed">
-              ✓ الجلسات القادمة والإجراءات تُجلب تلقائياً من البوابة كالمعتاد.
+              ✓ الجلسات القادمة والإجراءات تجلب تلقائيا من البوابة كالمعتاد.
             </p>
           </div>
         </div>
@@ -240,7 +240,7 @@ const QueuedBanner = ({
           <p className="text-xs font-medium text-amber-700 dark:text-amber-400">في انتظار ساعات العمل</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">
             بوابة محاكم متاحة الإثنين-الجمعة 06:00-19:00
-            {scheduled && ` — مجدوَّل ${scheduled}`}
+            {scheduled && ` — مجدول ${scheduled}`}
           </p>
         </div>
       </div>
@@ -276,9 +276,9 @@ const OutsideHoursBanner = ({
       <div className="flex items-start gap-2.5">
         <Clock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
         <div>
-          <p className="text-xs font-medium">تم جدولة الجلب تلقائياً</p>
+          <p className="text-xs font-medium">تم جدولة الجلب تلقائيا</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">
-            {scheduled ? `الجلب المجدوَّل: ${scheduled}` : 'سيُجلب أول يوم عمل مقبل'}
+            {scheduled ? `الجلب المجدول: ${scheduled}` : 'سيجلب أول يوم عمل مقبل'}
           </p>
         </div>
       </div>
@@ -356,12 +356,12 @@ const FailureBanner = ({
           )}
           {isNotFound && (
             <p className="text-[10px] text-orange-600 dark:text-orange-400 mt-1.5 leading-relaxed">
-              💡 تأكد من رقم الملف والسنة. إذا كان الملف جديداً قد لا يظهر فوراً في البوابة.
+              💡 تأكد من رقم الملف والسنة. إذا كان الملف جديدا قد لا يظهر فورا في البوابة.
             </p>
           )}
           {isNetwork && retryCount < 3 && (
             <p className="text-[10px] text-blue-600 dark:text-blue-400 mt-1.5">
-              🔄 سيُعاد المحاولة تلقائياً — لا إجراء مطلوب منك
+              🔄 سيعاد المحاولة تلقائيا — لا إجراء مطلوب منك
             </p>
           )}
         </div>
@@ -369,7 +369,7 @@ const FailureBanner = ({
 
       {/* ── أزرار الإجراء حسب نوع الخطأ ── */}
       <div className="flex gap-2">
-        {/* إعادة المحاولة — دائماً متاح */}
+        {/* إعادة المحاولة — دائما متاح */}
         <Button
           variant="outline" size="sm"
           className="flex-1 gap-1.5 text-xs h-8"
@@ -379,7 +379,7 @@ const FailureBanner = ({
           {isCourtErr ? "تصحيح وإعادة المزامنة" : isNotFound ? "مزامنة برقم مختلف" : "إعادة المحاولة"}
         </Button>
 
-        {/* فتح البوابة يدوياً — للتحقق اليدوي */}
+        {/* فتح البوابة يدويا — للتحقق اليدوي */}
         <Button
           variant="ghost" size="sm"
           className="gap-1.5 text-xs h-8 text-muted-foreground hover:text-foreground px-2.5"

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نِبراس | محرر وتوليد الوثائق الرسمية والمذكرات القضائية</title>
+<!-- Google Fonts: IBM Plex Sans & IBM Plex Serif -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Amiri:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#350f06",
+            "surface-bright": "#f8f9ff",
+            "secondary-container": "#ffd07e",
+            "primary": "#004237",
+            "inverse-primary": "#98d2c3",
+            "tertiary-container": "#774336",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "on-surface": "#191c20",
+            "tertiary": "#5c2d21",
+            "on-primary-fixed": "#00201a",
+            "surface-container-highest": "#e1e2e8",
+            "on-secondary-container": "#795710",
+            "on-tertiary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "background": "#f8f9ff",
+            "primary-fixed-dim": "#98d2c3",
+            "primary-fixed": "#b3eede",
+            "surface": "#f8f9ff",
+            "surface-variant": "#e1e2e8",
+            "on-primary-container": "#95cfc0",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "surface-container-low": "#f2f3f9",
+            "surface-dim": "#d8dadf",
+            "on-secondary-fixed-variant": "#5e4200",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container": "#eceef3",
+            "on-tertiary-container": "#fab3a1",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e6e8ee",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#115044",
+            "secondary": "#7a5911",
+            "primary-container": "#1f5a4e",
+            "surface-tint": "#2f685b",
+            "on-background": "#191c20",
+            "inverse-surface": "#2e3135",
+            "outline": "#707976",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "secondary-fixed": "#ffdea8",
+            "inverse-on-surface": "#eff0f6",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-xl": "2.5rem",
+            "space-xs": "0.25rem",
+            "margin-sm": "1rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "headline-sm": ["IBM Plex Serif", "Amiri", "serif"],
+            "display-hero": ["IBM Plex Serif", "Amiri", "serif"],
+            "headline-lg": ["IBM Plex Serif", "Amiri", "serif"],
+            "body-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "code-num": ["IBM Plex Sans", "monospace"],
+            "body-lg": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "display-hero-mobile": ["IBM Plex Serif", "serif"],
+            "label-caps": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "label-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "headline-md": ["IBM Plex Serif", "Amiri", "serif"],
+            "headline-lg-mobile": ["IBM Plex Serif", "serif"],
+            "legal-serif": ["Amiri", "IBM Plex Serif", "serif"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f2f3f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #bfc9c4;
+      border-radius: 4px;
+    }
+    .watermark-pattern {
+      background-image: radial-gradient(#1f5a4e 0.55px, transparent 0.55px);
+      background-size: 24px 24px;
+      opacity: 0.035;
+    }
+    .a4-shadow {
+      box-shadow: 0 4px 20px -2px rgba(22, 25, 29, 0.08), 0 1px 3px 0 rgba(22, 25, 29, 0.04);
+    }
+    [contenteditable]:focus {
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body-md min-h-screen flex flex-row overflow-x-hidden antialiased selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- ========================================================================= -->
+<!-- MAIN APPLICATION CONTENT AREA (Desktop Workspace 1440px target) -->
+<!-- ========================================================================= -->
+<div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+<!-- TOPBAR / COMMAND STRIP -->
+<header class="h-16 bg-surface-container-lowest border-b border-outline-variant px-space-lg flex items-center justify-between z-30 shrink-0">
+<!-- Right Side: Breadcrumb Trail -->
+<div class="flex items-center gap-space-sm text-body-sm font-body-sm">
+<span class="text-on-surface-variant hover:text-primary cursor-pointer transition-colors duration-150">الرئيسية</span>
+<span class="text-outline-variant font-code-num">/</span>
+<span class="text-on-surface-variant hover:text-primary cursor-pointer transition-colors duration-150">المالية والوثائق</span>
+<span class="text-outline-variant font-code-num">/</span>
+<span class="font-headline-sm text-primary font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary-container text-[18px]">gavel</span>
+          محرر وتوليد الوثائق الرسمية
+        </span>
+</div>
+<!-- Center: Omnibar / Legal Command Quick Search -->
+<div class="relative w-96 hidden lg:block">
+<div class="flex items-center bg-surface-container border border-outline-variant rounded-lg px-3 py-1.5 focus-within:border-primary-container focus-within:ring-1 focus-within:ring-primary-container transition-all">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] ml-2">search</span>
+<input class="bg-transparent border-0 p-0 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0 w-full" placeholder="ابحث عن نموذج، وثيقة، موكل... (Ctrl K)" type="text"/>
+<kbd class="border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-code-num text-[11px] px-1.5 py-0.5 rounded shadow-xs">⌘K</kbd>
+</div>
+</div>
+<!-- Left Side: Portal Bridge Status & Operational Actions -->
+<div class="flex items-center gap-space-md">
+<!-- Status indicator: Mahakim Portal -->
+<div class="flex items-center gap-2 px-2.5 py-1 rounded bg-[#F0F6F2] border border-[#3D7A55]/30">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3D7A55] opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-[#3D7A55]"></span>
+</span>
+<span class="text-[12px] font-medium text-[#2E5E41]">بوابة محاكم: متصل ومُحدّث</span>
+</div>
+<div class="h-4 w-px bg-outline-variant"></div>
+<!-- Notification Bell -->
+<button class="relative p-1.5 text-on-surface-variant hover:text-primary rounded-lg transition-colors" title="الإشعارات القضائية">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 left-1 w-2 h-2 bg-secondary rounded-full"></span>
+</button>
+<!-- Quick Help & Documentation -->
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg transition-colors" title="دليل الصياغة القانونية">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+</div>
+</header>
+<!-- STEP / CONTEXT BAR (Case Linking & Template Selector) -->
+<section class="bg-surface-container-lowest border-b border-outline-variant px-space-lg py-2.5 flex flex-wrap items-center justify-between gap-space-md shrink-0">
+<!-- Right: Model Template & Auto-Linked File Case -->
+<div class="flex items-center flex-wrap gap-3">
+<!-- Template selector dropdown -->
+<div class="flex items-center gap-2 bg-surface-container-low border border-outline-variant px-3 py-1 rounded-lg">
+<span class="material-symbols-outlined text-secondary text-[18px]">history_edu</span>
+<span class="text-label-caps font-label-caps text-on-surface-variant">النموذج:</span>
+<select class="bg-transparent border-0 p-0 pr-1 pl-4 text-body-sm font-semibold text-primary focus:ring-0 cursor-pointer">
+<option selected="">مقال افتتاحي للدعوى (تجاري)</option>
+<option>مذكرة جوابية تعقيبية</option>
+<option>إنذار مباشر بالأداء والإفراغ</option>
+<option>عقد كراء تجاري (ظهير 49.16)</option>
+<option>شكاية مباشرة للنيابة العامة</option>
+</select>
+</div>
+<!-- Case Linking Pill -->
+<div class="flex items-center gap-2 bg-surface-container px-3 py-1 rounded-lg border border-outline-variant">
+<span class="material-symbols-outlined text-primary-container text-[18px]">account_balance</span>
+<span class="font-code-num text-body-sm font-semibold text-on-surface">ملف رقم 4582/8201/2024</span>
+<span class="text-outline-variant">|</span>
+<span class="text-body-sm text-on-surface-variant truncate max-w-xs font-medium">شركة المغرب للمقاولات ضد الوكالة الوطنية للموانئ</span>
+<span class="bg-[#F0F6F2] text-[#3D7A55] text-label-caps font-label-caps px-2 py-0.5 rounded border border-[#3D7A55]/20 flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span>
+            تم جلب معطيات الأطراف والمحكمة تلقائياً
+          </span>
+</div>
+</div>
+<!-- Left: Actions & Official Outputs -->
+<div class="flex items-center gap-2">
+<button class="bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-on-surface text-body-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">print</span>
+          طباعة فورية
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-on-surface text-body-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-secondary">lock</span>
+          حفظ في الخزنة الرقمية
+        </button>
+<button class="bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-on-surface text-body-sm font-medium px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-[#2563EB]">description</span>
+          تصدير وورد DOCX
+        </button>
+<button class="bg-primary-container hover:bg-[#17463D] active:bg-[#123730] text-on-primary text-body-sm font-medium px-4 py-1.5 rounded-lg flex items-center gap-1.5 transition-all shadow-sm">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+          تصدير كشف رسمي PDF
+        </button>
+</div>
+</section>
+<!-- SPLIT WORKSPACE: 50% EDITOR | 50% LIVE A4 PAPER PREVIEW -->
+<main class="flex-1 flex overflow-hidden">
+<!-- ========================================================== -->
+<!-- RIGHT PANE (EDITOR & LEGAL VARIABLES - 50% WIDTH) -->
+<!-- ========================================================== -->
+<div class="w-1/2 flex flex-col border-l border-outline-variant bg-surface-container-lowest h-full overflow-hidden">
+<!-- Typography & Jurisprudence Toolbar -->
+<div class="border-b border-outline-variant bg-surface-container-lowest px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+<div class="flex items-center gap-1">
+<!-- Structural Legal Headings Selector -->
+<select class="bg-surface-container border border-outline-variant text-body-sm text-on-surface font-medium py-1 px-2 rounded-lg focus:ring-1 focus:ring-primary-container">
+<option>الهيكل: تمهيد وتوجيه</option>
+<option>عناوين فقهية</option>
+<option selected="">الوقائع والمساطر</option>
+<option>المناقشة القانونية (في الشكل)</option>
+<option>المناقشة القانونية (في الموضوع)</option>
+<option>مستنتجات وطلبات ختامية</option>
+</select>
+<div class="h-4 w-px bg-outline-variant mx-1"></div>
+<!-- Formatting Actions -->
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="عريض (Ctrl+B)">
+<span class="material-symbols-outlined text-[18px]">format_bold</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="مائل (Ctrl+I)">
+<span class="material-symbols-outlined text-[18px]">format_italic</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="تسطير">
+<span class="material-symbols-outlined text-[18px]">format_underlined</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="اقتباس مادة قانونية">
+<span class="material-symbols-outlined text-[18px]">format_quote</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="قائمة مرقمة للحجج">
+<span class="material-symbols-outlined text-[18px]">format_list_numbered_rtl</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant hover:text-on-surface" title="أرقام و مبالغ معيارية">
+<span class="material-symbols-outlined text-[18px]">pin</span>
+</button>
+</div>
+<!-- Dynamic Variables Injection Toolbar -->
+<div class="flex items-center gap-1.5">
+<span class="text-label-caps font-label-caps text-on-surface-variant">حقول متغيرة:</span>
+<button class="text-label-caps font-code-num bg-surface-container hover:bg-surface-variant text-primary border border-outline-variant px-1.5 py-0.5 rounded transition-colors" title="إدراج اسم الموكل">{الموكل}</button>
+<button class="text-label-caps font-code-num bg-surface-container hover:bg-surface-variant text-primary border border-outline-variant px-1.5 py-0.5 rounded transition-colors" title="إدراج الخصم">{المدعى_عليه}</button>
+<button class="text-label-caps font-code-num bg-surface-container hover:bg-surface-variant text-secondary border border-outline-variant px-1.5 py-0.5 rounded transition-colors" title="إدراج رقم الملف القضائي">{رقم_الملف}</button>
+<button class="text-label-caps font-code-num bg-surface-container hover:bg-surface-variant text-on-surface-variant border border-outline-variant px-1.5 py-0.5 rounded transition-colors" title="إدراج الهيئة القضائية">{المحكمة}</button>
+</div>
+</div>
+<!-- Editable Content Area (Formatted Moroccan Drafting Canvas) -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-6 bg-surface-container-lowest text-on-surface space-y-6">
+<!-- Notice Header Box -->
+<div class="bg-surface-container-low border border-outline-variant p-3.5 rounded-lg flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">verified_user</span>
+<div class="text-body-sm font-body-sm">
+<p class="font-semibold text-primary">تحرير وفق معايير قانون المسطرة المدنية وقضاء محكمة النقض</p>
+<p class="text-on-surface-variant text-[12px] mt-0.5">المستند مرتبط وموثق مباشرة ببطاقة الموكل وسجل القضايا التجارية بالدار البيضاء.</p>
+</div>
+</div>
+<!-- Editable Manuscript Form Field Container -->
+<div class="space-y-5 font-legal-serif text-[16px] leading-relaxed text-[#16191D]" contenteditable="true" spellcheck="false">
+<!-- Recipient Court Authority -->
+<div class="p-3 bg-surface-container-low/50 rounded border border-transparent hover:border-outline-variant transition-colors">
+<p class="font-bold text-headline-sm text-primary mb-1">إلى السيد الأستاذ الرئيس الأول لمحكمة الاستئناف التجارية بالدار البيضاء المحترم؛</p>
+<p class="text-body-md text-on-surface-variant">والسادة المستشارين الأجلاء أعضاء الهيئة القضائية الموقرة بنفس المحكمة.</p>
+</div>
+<!-- Litigants Presentation Blocks -->
+<div class="grid grid-cols-1 gap-3 font-body-md text-[14px]">
+<div class="border-r-2 border-primary-container pr-3 py-1 bg-surface-bright rounded-l">
+<span class="font-bold text-primary">لفائدة:</span>
+<span class="font-medium text-on-surface"> شركة المغرب للمقاولات العامة ش.م.م (MAROC ENTREPRISES S.A.R.L)</span>، في شخص ممثلها القانوني ومسيرها، الكائن مقرها الاجتماعي بـ 42 شارع الزرقطوني، الدار البيضاء.
+                <div class="text-label-caps text-secondary font-medium mt-1">ينوب عنها: الأستاذ علي لمباركي، محام بهيئة الدار البيضاء، والمقبول لدى محكمة النقض.</div>
+</div>
+<div class="border-r-2 border-error/50 pr-3 py-1 bg-surface-bright rounded-l">
+<span class="font-bold text-error">ضد:</span>
+<span class="font-medium text-on-surface"> الوكالة الوطنية للموانئ (ANP)</span>، مؤسسة عمومية في شخص مديرها العام، الكائن مقرها بـ حي الراحة، طريق أنفا، الدار البيضاء، والجاعل محل المخابرة معه بمكاتب الوكالة القضائية للمملكة بالرباط.
+              </div>
+</div>
+<!-- Subject Line -->
+<div class="border-b border-outline-variant pb-2">
+<p class="font-bold text-[17px] text-primary">الموضوع: مذكرة ختامية تعقيبية ومستنتجات بعد إيداع تقرير الخبرة الحسابية التكميلية.</p>
+<p class="text-body-sm font-code-num text-on-surface-variant">المرجع: قرار تمهيدي صادر بتاريخ 18 شتنبر 2024 تحت عدد 249/8201/2024</p>
+</div>
+<!-- Salutation & Facts / Narrative Section -->
+<div class="space-y-4 text-justify">
+<p class="font-semibold text-secondary">سيدي الرئيس، سادتي المستشارين الأجلاء؛</p>
+<p class="leading-8">
+                تتشرف العارضة، بواسطة دفاعها، بأن تعرض على أنظار هيئتكم الموقرة ما يلي:
+              </p>
+<!-- Statutory quote styling -->
+<div class="pr-4 border-r-2 border-secondary bg-surface-container-low/40 p-3 rounded-l font-legal-serif text-[15px] italic text-on-surface">
+                "حيث إنه وتنفيذاً للقرار التمهيدي المومإ إليه أعلاه، قام الخبير المحلف السيد مصطفى الفاسي بإنجاز المأمورية المسندة إليه، وأودع تقريره بكتابة ضبط هذه المحكمة الموقرة بتاريخ 12 أكتوبر 2024، والذي خلص فيه وبصريح العبارة الحسابية إلى ترتب بذمة المدعى عليها مبلغ قدره 2,450,000.00 درهم ناتج عن فواتير التوريد والأشغال البحرية المنجزة والمصادق عليها دون منازعة جدية."
+              </div>
+<!-- Formal procedural arguments -->
+<div class="space-y-2">
+<h4 class="font-bold text-[16px] text-primary underline underline-offset-4 decoration-outline-variant">أولاً: من حيث الشكل والنظام المسطري</h4>
+<p class="leading-8">
+                  حيث إن الاستئناف جاء داخل أجله القانوني المنصوص عليه في الفصل 134 وما يليه من قانون المسطرة المدنية، ومستوفياً لكافة الشروط والشكليات المتطلبة تشريعياً، مما يتعين معه التصريح بقبوله شكلاً.
+                </p>
+</div>
+<div class="space-y-2">
+<h4 class="font-bold text-[16px] text-primary underline underline-offset-4 decoration-outline-variant">ثانياً: من حيث الموضوع والمناقشة الحسابية</h4>
+<p class="leading-8">
+                  حيث إن دفوع المدعى عليها الرامية إلى استبعاد تقرير الخبرة تأتي مجردة من أي سند محاسباتي أو قانوني، طالما أن السيد الخبير وجه استدعاءات نظامية لجميع الأطراف وعاين الدفاتر التجارية طبقاً لأحكام الفصلين 59 و63 من قانون المسطرة المدنية ومقتضيات مدونة التجارة.
+                </p>
+<p class="leading-8">
+                  وحيث إن التماطل الثابت في ذمة المدعى عليها ألحق بالعارضة أضراراً فادحة جراء تجميد خطوط الائتمان البنكية، مما يبرر قانوناً الحكم بالفوائد القانونية وسائر التعويضات التبعية.
+                </p>
+</div>
+<div class="space-y-2">
+<h4 class="font-bold text-[16px] text-primary underline underline-offset-4 decoration-outline-variant">لأجل هـذه الأسبـاب، ومـا تـراه المحكمـة أوفـق:</h4>
+<p class="leading-8 font-medium">
+                  تلتمس العارضة بكل تحفظ واحترام من المحكمة الموقرة:
+                </p>
+<ul class="list-disc list-inside space-y-1.5 text-on-surface pr-2">
+<li><span class="font-bold">في الشكل:</span> قبول الاستئناف والمذكرة الختامية.</li>
+<li><span class="font-bold">في الموضوع:</span> رد كافة الدفوع الاستئنافية المثارة من طرف الوكالة الوطنية للموانئ لعدم ارتكازها على أساس.</li>
+<li>المصادقة التامة على تقرير الخبرة الحسابية المنجز من طرف الخبير مصطفى الفاسي.</li>
+<li>الحكم تبعاً لذلك بإلزام المدعى عليها بأداء مبلغ <span class="font-code-num font-bold">2,450,000.00 درهم</span>، مع الفوائد القانونية من تاريخ المطالبة القضائية، والصائر وتحميلها أتعاب المحاماة.</li>
+</ul>
+</div>
+</div>
+<!-- Closing Signoff in Editor -->
+<div class="pt-6 flex justify-between items-center text-body-sm text-on-surface-variant border-t border-outline-variant">
+<span>تحت سائر التحفظات القانونية والواقعية،</span>
+<span class="font-bold text-primary">عن العارضة / دفاعها: الأستاذ علي لمباركي</span>
+</div>
+</div>
+<!-- Quick Accordion Toggles for Document Enrichments -->
+<div class="pt-4 border-t border-outline-variant space-y-2">
+<details class="group bg-surface-container-low border border-outline-variant rounded-lg">
+<summary class="flex justify-between items-center p-3 cursor-pointer select-none font-medium text-body-sm text-on-surface">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">attach_file</span>
+                  إدراج ملحقات ومستندات الإثبات القضائية (3 وثائق مرفقة)
+                </span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180 text-on-surface-variant">expand_more</span>
+</summary>
+<div class="p-3 pt-0 text-body-sm text-on-surface-variant space-y-2 border-t border-outline-variant/40 mt-1">
+<div class="flex items-center justify-between py-1 border-b border-outline-variant/30">
+<span>1. نسخة من تقرير الخبرة المحاسبية المؤرخ في 12/10/2024</span>
+<span class="text-label-caps font-code-num text-primary bg-primary-fixed px-1.5 rounded">مرفق أ</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-outline-variant/30">
+<span>2. محاضر تسليم الأشغال المؤشر عليها من قطاع الهندسة</span>
+<span class="text-label-caps font-code-num text-primary bg-primary-fixed px-1.5 rounded">مرفق ب</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<span>3. كشف الحساب البنكي المعتمد والمثبت للمديونية</span>
+<span class="text-label-caps font-code-num text-primary bg-primary-fixed px-1.5 rounded">مرفق ج</span>
+</div>
+</div>
+</details>
+<details class="group bg-surface-container-low border border-outline-variant rounded-lg">
+<summary class="flex justify-between items-center p-3 cursor-pointer select-none font-medium text-body-sm text-on-surface">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">request_quote</span>
+                  تذييل بتقدير الأتعاب والمصاريف القضائية
+                </span>
+<span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180 text-on-surface-variant">expand_more</span>
+</summary>
+<div class="p-3 pt-0 text-body-sm text-on-surface-variant space-y-2 mt-1">
+<div class="flex items-center justify-between">
+<span>أتعاب المرافعة والتحرير (المادة 42 من القانون 28.08):</span>
+<span class="font-code-num font-semibold text-primary">35,000.00 درهم مغربي</span>
+</div>
+</div>
+</details>
+</div>
+</div>
+<!-- Editor Status Footer -->
+<div class="h-8 bg-surface-container border-t border-outline-variant px-4 flex items-center justify-between text-label-caps font-label-caps text-on-surface-variant shrink-0">
+<div class="flex items-center gap-3">
+<span>عدد الكلمات: <strong class="font-code-num text-on-surface">438</strong></span>
+<span>الأسطر: <strong class="font-code-num text-on-surface">62</strong></span>
+<span class="flex items-center gap-1 text-[#3D7A55]">
+<span class="material-symbols-outlined text-[13px]">cloud_done</span>
+              حُفظت المسودة تلقائياً
+            </span>
+</div>
+<div class="font-code-num">UTF-8 / Moroccan Arabic Legal Codex</div>
+</div>
+</div>
+<!-- ========================================================== -->
+<!-- LEFT PANE (LIVE A4 MOROCCAN LAW-FIRM LETTERHEAD PREVIEW) -->
+<!-- ========================================================== -->
+<div class="w-1/2 bg-[#ECEEF3] h-full overflow-y-auto custom-scrollbar p-6 flex flex-col items-center">
+<!-- Preview Canvas Controls Bar -->
+<div class="w-full max-w-[595px] flex items-center justify-between mb-3 text-body-sm text-on-surface-variant px-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary-container">preview</span>
+<span class="font-semibold text-on-surface text-[13px]">معاينة الطباعة المعتمدة (قياس A4 رسمي)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-code-num text-[12px] bg-surface-container-lowest px-2 py-0.5 rounded border border-outline-variant">100% (210 × 297 mm)</span>
+<button class="p-1 hover:bg-surface-container rounded" title="تكبير العرض">
+<span class="material-symbols-outlined text-[16px]">zoom_in</span>
+</button>
+<button class="p-1 hover:bg-surface-container rounded" title="تصغير العرض">
+<span class="material-symbols-outlined text-[16px]">zoom_out</span>
+</button>
+</div>
+</div>
+<!-- THE REALISTIC MOROCCAN ADVOCATE A4 LETTERHEAD SHEET -->
+<article class="w-full max-w-[595px] min-h-[842px] bg-white a4-shadow rounded-sm border border-outline-variant p-8 relative flex flex-col justify-between text-[#16191D] select-none">
+<!-- Archival Paper Watermark Texture -->
+<div class="absolute inset-0 watermark-pattern pointer-events-none rounded-sm"></div>
+<!-- Watermark Royal Scales Seal Background (Subtle) -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.035]">
+<span class="material-symbols-outlined text-[280px] text-primary">balance</span>
+</div>
+<!-- A4 SHEET HEADER: Official Moroccan Bar & Advocate Letterhead -->
+<header class="relative z-10 border-b-2 border-primary-container/80 pb-3">
+<div class="flex items-start justify-between">
+<!-- Right Header: Arabic Title -->
+<div class="text-right space-y-0.5">
+<div class="text-[12px] font-bold text-secondary tracking-wide">المملكة المغربية</div>
+<div class="text-[13px] font-bold text-primary">هيئة المحامين بالدار البيضاء</div>
+<h1 class="text-[16px] font-bold text-primary font-headline-sm">ديوان الأستاذ علي لمباركي</h1>
+<p class="text-[11px] font-semibold text-on-surface-variant">محام مقبول لدى محكمة النقض</p>
+</div>
+<!-- Center: Formal Scales & Star Emblem -->
+<div class="flex flex-col items-center px-2">
+<div class="w-11 h-11 rounded-full border border-secondary flex items-center justify-center bg-[#FAF8F5]">
+<span class="material-symbols-outlined text-secondary text-[22px]" style="font-variation-settings: 'FILL' 1;">balance</span>
+</div>
+<span class="text-[9px] font-code-num text-on-surface-variant mt-1 tracking-widest uppercase">Barreau Casa</span>
+</div>
+<!-- Left Header: French Bilingual Title -->
+<div class="text-left font-body-sm space-y-0.5" dir="ltr">
+<div class="text-[10px] font-bold text-secondary tracking-wide uppercase">Royaume du Maroc</div>
+<div class="text-[11px] font-bold text-primary">Ordre des Avocats de Casablanca</div>
+<h2 class="text-[13px] font-bold text-primary">Maître Ali LEMBARKI</h2>
+<p class="text-[10px] text-on-surface-variant font-medium">Avocat Agréé près la Cour de Cassation</p>
+</div>
+</div>
+<!-- Address and Tax Subheader -->
+<div class="mt-2 pt-2 border-t border-outline-variant/40 flex justify-between text-[9.5px] text-on-surface-variant font-code-num" dir="ltr">
+<span>IF: 40291823 | TP: 34821092 | RC: Casa 10492</span>
+<span>Tél: +212 (0) 522 20 44 88 / Fax: +212 (0) 522 20 44 89</span>
+<span dir="rtl">42، شارع أنفا، الطابق 4، الدار البيضاء</span>
+</div>
+</header>
+<!-- A4 SHEET BODY CONTENT (Real-time reflected legal prose) -->
+<div class="relative z-10 my-4 flex-1 space-y-3.5 font-legal-serif text-[12px] leading-relaxed text-[#16191D]">
+<!-- Court references & Dates -->
+<div class="flex items-center justify-between text-[11px] font-body-sm border-b border-outline-variant/30 pb-2">
+<div>
+<span class="font-bold text-primary">الملف التجاري رقم:</span>
+<span class="font-code-num font-semibold text-on-surface"> 4582/8201/2024</span>
+</div>
+<div class="text-left font-medium text-on-surface">
+                الدار البيضاء في: <span class="font-code-num font-semibold">06 نونبر 2025</span>
+<span class="text-[10px] text-on-surface-variant block">الموافق لـ 15 جمادى الأولى 1447 هـ</span>
+</div>
+</div>
+<!-- Court Jurisdiction Header -->
+<div class="text-center py-1">
+<p class="font-bold text-[13px] text-primary">إلى السيد الأستاذ الرئيس الأول لمحكمة الاستئناف التجارية بالدار البيضاء المحترم؛</p>
+<p class="text-[11px] text-on-surface-variant font-medium">والسادة المستشارين الأجلاء أعضاء الهيئة القضائية الموقرة</p>
+</div>
+<!-- Parties Dossier Preview -->
+<div class="bg-[#FAF9F6] border border-outline-variant/60 rounded p-2 text-[10.5px] font-body-sm space-y-1">
+<p><strong class="text-primary">لفائدة:</strong> شركة المغرب للمقاولات ش.م.م، ينوب عنها الأستاذ علي لمباركي.</p>
+<p><strong class="text-error">ضد:</strong> الوكالة الوطنية للموانئ (ANP) في شخص مديرها وممثليها القانونيين.</p>
+<p class="font-semibold text-primary pt-0.5 border-t border-outline-variant/30">الموضوع: مذكرة ختامية تعقيبية ومستنتجات بعد إيداع تقرير الخبرة الحسابية التكميلية.</p>
+</div>
+<!-- Legal Argument Excerpt on Paper -->
+<div class="space-y-2 text-justify text-[11.5px] leading-6">
+<p class="font-semibold text-secondary">سيدي الرئيس، سادتي المستشارين الأجلاء؛</p>
+<p>
+                تتشرف العارضة، بواسطة دفاعها، بأن تذكر محكمتكم الموقرة بأنه وتنفيذاً للقرار التمهيدي التكميلي، قام الخبير المحلف السيد مصطفى الفاسي بإيداع تقريره الحسابي المنجز بنزاهة علمية، مؤكداً استحقاق العارضة لمبلغ <strong>2,450,000.00 درهم</strong>، الثابت قانوناً بموجب فواتير الأشغال المطابقة لدفتر الشروط والتحملات.
+              </p>
+<p>
+                وحيث إن كافة الدفوع المضادة للجهة المستأنف ضدها جاءت مرسلة ودون سند من نصوص القانون أو المعطيات المحاسبية، فإنه يلتمس التصريح بردها جملة وتفصيلاً.
+              </p>
+<p class="font-bold text-primary pt-1">
+                لأجل هـذه الأسبـاب:
+              </p>
+<p class="pr-2">
+                تلتمس العارضة القبول في الشكل، وفي الموضوع المصادقة على تقرير الخبرة والحكم بالاستجابة لكافة الطلبات والتعويضات مع الصائر والفوائد القانونية.
+              </p>
+</div>
+</div>
+<!-- A4 SHEET FOOTER ZONE: Legal Brass Seal, Signature & Sovereign Verification QR -->
+<footer class="relative z-10 pt-3 border-t border-outline-variant">
+<div class="flex items-end justify-between">
+<!-- Sovereign Verification QR Code -->
+<div class="flex items-center gap-2">
+<div class="w-14 h-14 bg-surface-container-low border border-outline-variant p-1 flex items-center justify-center">
+<!-- Vector QR Mockup -->
+<div class="w-full h-full grid grid-cols-4 grid-rows-4 gap-0.5 p-0.5 bg-white">
+<div class="bg-primary"></div><div class="bg-primary"></div><div class="bg-white"></div><div class="bg-primary"></div>
+<div class="bg-primary"></div><div class="bg-white"></div><div class="bg-primary"></div><div class="bg-primary"></div>
+<div class="bg-white"></div><div class="bg-primary"></div><div class="bg-primary"></div><div class="bg-white"></div>
+<div class="bg-primary"></div><div class="bg-primary"></div><div class="bg-white"></div><div class="bg-primary"></div>
+</div>
+</div>
+<div class="text-[9px] text-on-surface-variant font-code-num leading-tight">
+<span class="block font-bold text-primary">NIBRAS ARCHIVE VERIFIED</span>
+<span>وثيقة مسجلة رقمياً</span>
+<span class="block text-[8px] text-outline">HASH: 8A9F-2024-CASA-MBR</span>
+</div>
+</div>
+<!-- Official Lawyer Brass Seal & Stamp Simulation -->
+<div class="flex flex-col items-center">
+<div class="w-20 h-20 rounded-full border-2 border-secondary/60 flex flex-col items-center justify-center text-center p-1 text-secondary relative rotate-[-6deg]">
+<span class="text-[7.5px] font-bold">هيئة المحامين بالدار البيضاء</span>
+<span class="material-symbols-outlined text-[18px] my-0.5" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<span class="text-[8px] font-bold">ذ. علي لمباركي</span>
+<span class="text-[6.5px]">محام لدى النقض</span>
+<span class="absolute inset-0 rounded-full border border-dashed border-secondary/40"></span>
+</div>
+<span class="text-[9px] font-medium text-secondary mt-1">الخاتم والتوقيع الرسمي</span>
+</div>
+<!-- Signature line and Advocate Signoff -->
+<div class="text-left font-body-sm text-[10px] space-y-1">
+<div class="font-bold text-primary text-[11px]">عن العارضة / دفاعها</div>
+<div class="font-serif italic text-primary text-[13px] tracking-wide pt-1">Maître Ali Lembarki</div>
+<div class="w-28 border-b border-primary-container/40 pt-2"></div>
+</div>
+</div>
+<!-- Gazette Archive Legal Disclaimer Bar -->
+<div class="mt-3 pt-1 border-t border-outline-variant/30 text-center text-[8.5px] text-outline font-body-sm">
+              تحرر هذا المقال بدار المحاماة بالدار البيضاء - وثيقة ذات حجية رسمية طبقا للقانون رقم 28.08 المنظم لمهنة المحاماة بالمملكة المغربية.
+            </div>
+</footer>
+</article>
+<!-- Preview Document Meta Information Card below A4 sheet -->
+<div class="w-full max-w-[595px] mt-4 bg-surface-container-lowest rounded-lg border border-outline-variant p-3 flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+<span class="text-[12px] text-on-surface">التوقيع الإلكتروني المؤهل (Token Barreau) جاهز للاعتماد التلقائي.</span>
+</div>
+<button class="text-label-caps font-semibold text-primary hover:underline flex items-center gap-1">
+            فحص المطابقة
+            <span class="material-symbols-outlined text-[14px]">arrow_back</span>
+</button>
+</div>
+</div>
+</main>
+</div>
+<!-- ========================================================================= -->
+<!-- DASHBOARD SHELL: RIGHT SIDEBAR (248px target - Arabic RTL Anchor) -->
+<!-- ========================================================================= -->
+<aside class="w-[248px] bg-surface-container-low border-r border-outline-variant flex flex-col justify-between h-screen shrink-0 z-40">
+<!-- Top: Sovereign Logo & Advocate Chamber Identity -->
+<div class="p-4 border-b border-outline-variant">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">balance</span>
+</div>
+<div>
+<div class="font-headline-sm text-[16px] font-bold text-primary tracking-tight">نِبراس | NIBRAS</div>
+<div class="text-[10.5px] font-medium text-secondary">ديوان المحاماة والاستشارات</div>
+</div>
+</div>
+</div>
+<!-- Navigation Groups -->
+<nav class="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-4">
+<!-- Group 1: التسيير القضائي -->
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider px-3 mb-1">إدارة القضايا والملفات</div>
+<ul class="space-y-0.5">
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">dashboard</span>
+              لوحة التحكم العامة
+            </a>
+</li>
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">folder_special</span>
+              سجل الملفات القضائية
+              <span class="mr-auto font-code-num text-[11px] bg-surface-container px-1.5 py-0.2 rounded text-outline">142</span>
+</a>
+</li>
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">event_repeat</span>
+              جلسات المحاكم والآجال
+              <span class="mr-auto font-code-num text-[11px] bg-secondary/15 text-secondary px-1.5 py-0.2 rounded font-bold">8 غداً</span>
+</a>
+</li>
+</ul>
+</div>
+<!-- Group 2: المالية والوثائق (ACTIVE CATEGORY) -->
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider px-3 mb-1">المالية والوثائق</div>
+<ul class="space-y-0.5">
+<!-- ACTIVE ITEM WITH 2PX ATLAS GREEN BAR ON RIGHT EDGE -->
+<li>
+<a class="relative flex items-center gap-2.5 px-3 py-2 text-body-sm font-semibold text-primary bg-surface-container-lowest rounded-lg border border-outline-variant shadow-xs" href="#">
+<!-- Active Indicator Bar -->
+<span class="absolute right-0 top-1 bottom-1 w-[3px] bg-primary-container rounded-l"></span>
+<span class="material-symbols-outlined text-[19px] text-primary-container" style="font-variation-settings: 'FILL' 1;">post_add</span>
+              الوثائق والعقود
+            </a>
+</li>
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">payments</span>
+              أتعاب الموكلين والمصاريف
+            </a>
+</li>
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">receipt_long</span>
+              الفواتير والامتثال الضريبي
+            </a>
+</li>
+</ul>
+</div>
+<!-- Group 3: الأبحاث والاجتهاد القضائي -->
+<div>
+<div class="text-[10px] font-bold text-outline uppercase tracking-wider px-3 mb-1">البحث والاجتهاد</div>
+<ul class="space-y-0.5">
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">menu_book</span>
+              اجتهادات محكمة النقض
+            </a>
+</li>
+<li>
+<a class="flex items-center gap-2.5 px-3 py-2 text-body-sm font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container rounded-lg transition-colors" href="#">
+<span class="material-symbols-outlined text-[19px]">assured_workload</span>
+              نصوص الجريدة الرسمية
+            </a>
+</li>
+</ul>
+</div>
+</nav>
+<!-- Bottom: User Profile Pill & Firm Signature -->
+<div class="p-3 border-t border-outline-variant bg-surface-container-lowest">
+<div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-surface-container-low border border-outline-variant/60">
+<div class="flex items-center gap-2 min-w-0">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold text-[12px] shrink-0">
+            عم
+          </div>
+<div class="min-w-0">
+<div class="text-[12px] font-bold text-on-surface truncate">ذ. علي لمباركي</div>
+<div class="text-[10px] text-on-surface-variant truncate">مدير المكتب - محام مقيد</div>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary p-1 rounded transition-colors" title="إعدادات الحساب">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</div>
+</aside>
+</body></html>

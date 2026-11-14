@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" dir="ltr" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NIBRAS | Cabinet &amp; Conseil Juridique — Doctrine &amp; Intelligence Juridique</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with Forms and Container Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "on-error-container": "#93000a",
+            "secondary-container": "#ffd07e",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "surface-dim": "#d8dadf",
+            "surface-variant": "#e1e2e8",
+            "surface-bright": "#f8f9ff",
+            "surface-container-highest": "#e1e2e8",
+            "primary-fixed": "#b3eede",
+            "outline": "#707976",
+            "surface-tint": "#2f685b",
+            "tertiary": "#5c2d21",
+            "on-primary-container": "#95cfc0",
+            "inverse-on-surface": "#eff0f6",
+            "surface-container": "#eceef3",
+            "primary-fixed-dim": "#98d2c3",
+            "surface-container-low": "#f2f3f9",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "on-secondary-container": "#795710",
+            "on-primary-fixed": "#00201a",
+            "error": "#ba1a1a",
+            "primary": "#004237",
+            "error-container": "#ffdad6",
+            "primary-container": "#1f5a4e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#115044",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "on-tertiary-fixed": "#350f06",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "inverse-primary": "#98d2c3",
+            "secondary": "#7a5911",
+            "on-background": "#191c20"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "code-num": ["IBM Plex Sans"],
+            "headline-lg": ["IBM Plex Serif"],
+            "display-hero-mobile": ["IBM Plex Serif"],
+            "headline-md": ["IBM Plex Serif"],
+            "body-lg": ["IBM Plex Sans"],
+            "display-hero": ["IBM Plex Serif"],
+            "body-md": ["IBM Plex Sans"],
+            "label-caps": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "label-md": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Serif"],
+            "headline-lg-mobile": ["IBM Plex Serif"]
+          },
+          "fontSize": {
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .archival-hairline {
+      border: 1px solid #E3DFD6;
+    }
+    .archival-hairline-b {
+      border-bottom: 1px solid #E3DFD6;
+    }
+    .archival-hairline-t {
+      border-top: 1px solid #E3DFD6;
+    }
+    .archival-hairline-r {
+      border-right: 1px solid #E3DFD6;
+    }
+    .archival-paper-bg {
+      background-color: #F6F4EF;
+    }
+    .brass-edge-border {
+      border-left: 2px solid #A47E35;
+    }
+    .archival-shadow {
+      box-shadow: 0 4px 16px -2px rgba(22, 25, 29, 0.06);
+    }
+  </style>
+</head>
+<body class="bg-[#F6F4EF] text-on-surface antialiased font-body-md text-body-md selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- ========================================================================= -->
+<!-- 1. TOP NAVIGATION BAR (Shared Web Editorial Component)                   -->
+<!-- ========================================================================= -->
+<header class="bg-surface-container-lowest dark:bg-surface sticky top-0 z-50 archival-hairline-b">
+<div class="flex justify-between items-center w-full px-gutter md:px-margin max-w-7xl mx-auto h-16">
+<!-- Left: Brand Identity & Nav Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2 group cursor-pointer" href="#">
+<div class="w-8 h-8 rounded bg-primary-container text-surface-container-lowest flex items-center justify-center transition-transform group-hover:scale-95 duration-150">
+<span class="material-symbols-outlined text-lg" data-icon="account_balance">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm font-semibold text-primary dark:text-inverse-primary tracking-tight">NIBRAS</span>
+<span class="font-label-caps text-[9px] uppercase tracking-widest text-on-surface-variant font-medium">Cabinet &amp; Conseil</span>
+</div>
+</a>
+<!-- Desktop Navigation Items -->
+<nav class="hidden lg:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-dim font-medium hover:text-on-surface dark:hover:text-surface-bright transition-colors cursor-pointer text-body-sm font-body-sm" href="#articles">Articles &amp; Doctrine</a>
+<a class="text-on-surface-variant dark:text-surface-dim font-medium hover:text-on-surface dark:hover:text-surface-bright transition-colors cursor-pointer text-body-sm font-body-sm" href="#bareme">Barème des Dépens</a>
+<a class="text-on-surface-variant dark:text-surface-dim font-medium hover:text-on-surface dark:hover:text-surface-bright transition-colors cursor-pointer text-body-sm font-body-sm" href="#carte">Carte Judiciaire</a>
+<a class="text-primary dark:text-inverse-primary font-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 cursor-pointer text-body-sm font-body-sm" href="#jurisprudence">Jurisprudence</a>
+<a class="text-on-surface-variant dark:text-surface-dim font-medium hover:text-on-surface dark:hover:text-surface-bright transition-colors cursor-pointer text-body-sm font-body-sm" href="#propos">À propos</a>
+</nav>
+</div>
+<!-- Right: Switcher, Search icon, and Espace Avocats CTA -->
+<div class="flex items-center gap-4">
+<!-- Language Switcher -->
+<button class="px-2.5 py-1 text-code-num font-code-num border border-outline-variant hover:bg-surface-container-low transition-colors duration-150 text-on-surface rounded cursor-pointer flex items-center gap-1.5" title="Changer de langue" type="button">
+<span class="text-primary font-semibold">FR</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface-variant font-normal">AR</span>
+</button>
+<!-- Search Icon Trigger -->
+<button aria-label="Recherche" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded transition-colors duration-150 cursor-pointer" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="search">search</span>
+</button>
+<!-- Trailing Primary Action -->
+<a class="hidden sm:inline-flex items-center justify-center px-4 py-2 bg-primary-container hover:bg-[#17463D] active:bg-[#123730] text-on-primary font-label-md text-label-md rounded transition-colors duration-150 cursor-pointer gap-2" href="#espace-avocats">
+<span class="material-symbols-outlined text-base" data-icon="lock">lock</span>
+<span>Espace Avocats</span>
+</a>
+</div>
+</div>
+</header>
+<!-- ========================================================================= -->
+<!-- 2. HERO SECTION (Editorial Archival Split Layout)                        -->
+<!-- ========================================================================= -->
+<section class="max-w-7xl mx-auto px-gutter md:px-margin pt-10 pb-16 lg:py-20">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+<!-- Hero Left Column: Editorial Sovereign Headline & Search -->
+<div class="lg:col-span-7 flex flex-col justify-center">
+<!-- Archival Docket Tag -->
+<div class="inline-flex items-center gap-2 mb-4 w-fit px-2.5 py-1 bg-[#FBF6EE] border border-[#E3DFD6] rounded">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="font-code-num text-code-num text-secondary">ARCHIVES DU ROYAUME DU MAROC — CONSEIL SUPÉRIEURS &amp; COURS D'APPEL</span>
+</div>
+<!-- Main Title in IBM Plex Serif -->
+<h1 class="font-display-hero text-[34px] sm:text-[42px] lg:text-display-hero text-primary tracking-tight mb-5 leading-tight">
+          La doctrine et l'intelligence juridique au service du Barreau marocain.
+        </h1>
+<!-- Subtitle -->
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-8 max-w-2xl leading-relaxed">
+          Plateforme souveraine d'analyse jurisprudentielle, de codification doctrinale et de veille procédurale continue conforme aux réformes du Code de Procédure Civile et du Droit Commercial.
+        </p>
+<!-- Command Search Bar Container -->
+<div class="bg-surface-container-lowest archival-hairline rounded-lg p-2.5 archival-shadow max-w-2xl mb-5">
+<form action="#search" class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant pl-2" data-icon="search">search</span>
+<input class="w-full border-none focus:ring-0 text-body-md font-body-md text-on-surface placeholder:text-on-surface-variant bg-transparent px-1 py-1" placeholder="Rechercher un arrêt, mot-clé, article du DOC, ou numéro de pourvoi..." type="text"/>
+<div class="hidden sm:flex items-center gap-1 font-code-num text-code-num bg-[#F6F4EF] archival-hairline px-2 py-0.5 rounded text-on-surface-variant">
+<span>⌘</span><span>K</span>
+</div>
+<button class="bg-primary hover:bg-[#17463D] text-on-primary font-label-md text-label-md px-4 py-2 rounded transition-colors duration-150 shrink-0" type="submit">
+              Rechercher
+            </button>
+</form>
+</div>
+<!-- Search Quick Filter Chips -->
+<div class="flex flex-wrap items-center gap-2 mb-8">
+<span class="text-label-caps font-label-caps text-on-surface-variant tracking-wider">FILTRES COURANTS:</span>
+<a class="px-2.5 py-1 bg-surface-container-lowest hover:bg-surface-container border border-[#E3DFD6] rounded text-body-sm font-body-sm text-on-surface transition-colors" href="#">
+            Droit commercial
+          </a>
+<a class="px-2.5 py-1 bg-surface-container-lowest hover:bg-surface-container border border-[#E3DFD6] rounded text-body-sm font-body-sm text-on-surface transition-colors" href="#">
+            Procédure civile
+          </a>
+<a class="px-2.5 py-1 bg-surface-container-lowest hover:bg-surface-container border border-[#E3DFD6] rounded text-body-sm font-body-sm text-on-surface transition-colors" href="#">
+            Code de la famille
+          </a>
+<a class="px-2.5 py-1 bg-surface-container-lowest hover:bg-surface-container border border-[#E3DFD6] rounded text-body-sm font-body-sm text-on-surface transition-colors flex items-center gap-1" href="#">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Arrêts de Cassation
+          </a>
+</div>
+<!-- Action CTAs -->
+<div class="flex flex-wrap items-center gap-4">
+<a class="px-5 py-2.5 bg-primary-container hover:bg-[#17463D] text-on-primary font-label-md text-label-md rounded flex items-center gap-2 transition-colors cursor-pointer" href="#articles">
+<span class="material-symbols-outlined text-base" data-icon="menu_book">menu_book</span>
+<span>Accéder aux ressources</span>
+</a>
+<a class="px-5 py-2.5 bg-surface-container-lowest hover:bg-surface-container archival-hairline text-on-surface font-label-md text-label-md rounded flex items-center gap-2 transition-colors cursor-pointer" href="#demo">
+<span class="material-symbols-outlined text-base" data-icon="desktop_windows">desktop_windows</span>
+<span>Démonstration cabinet</span>
+</a>
+<div class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-1.5 pl-2">
+<span class="material-symbols-outlined text-base text-secondary" data-icon="verified">verified</span>
+<span>Certifié conforme Cour de Cassation</span>
+</div>
+</div>
+</div>
+<!-- Hero Right Column: Archival Photography & Dossier Visual -->
+<div class="lg:col-span-5">
+<div class="relative">
+<!-- Tactile Framed Photo Container -->
+<div class="bg-surface-container-lowest p-3 rounded-lg archival-hairline archival-shadow">
+<div class="overflow-hidden rounded border border-[#E3DFD6] relative">
+<img class="w-full h-80 sm:h-96 object-cover object-center filter saturate-[0.85] contrast-[1.05]" data-alt="A distinguished archival Moroccan law library filled with classical leather-bound jurisprudence codices, legal parchment dossiers on a rich walnut desk with brass fountain pen, warm editorial amber lighting reflecting off unbleached rag paper, authoritative institutional ambiance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYHYcjXRd4CNVse3DAz5cxQeOjh4SIsobzMW75I99NFTRECuruii6p7l8wUzeUWjjOtGBZYae-zXxET1RfxF_4gGAVonmQVRZnFbRT1LUiFx5v1HQNHUJeslrB_ZrvjyvC35TOcmhcJChbcTLjukv7D19e63buBrl14IV82FddLV8PNW88rpsR6QUCCe9atiGG32tp09Z-HlIYoRdi_t3mU15Ct3t6kiygqWuM4DY"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/60 via-transparent to-transparent"></div>
+<!-- Inlaid Institutional Badge -->
+<div class="absolute bottom-3 left-3 right-3 p-3 bg-surface-container-lowest/95 backdrop-blur-none archival-hairline rounded flex items-center justify-between">
+<div>
+<div class="font-code-num text-[11px] text-primary uppercase font-semibold">BULLETIN DES ARRÊTS RÉCENTS</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Chambre Commerciale &amp; Fiscale</div>
+</div>
+<div class="text-right">
+<span class="inline-flex px-2 py-0.5 text-code-num text-xs bg-[#F0F6F2] text-[#3D7A55] border border-[rgba(61,122,85,0.25)] rounded font-semibold">
+                    Publié B.O. N° 7291
+                  </span>
+</div>
+</div>
+</div>
+<!-- Mini Statutory Citation Footnote -->
+<div class="mt-3 px-1 py-1 flex items-center justify-between text-body-sm text-on-surface-variant font-code-num">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="folder_open">folder_open</span>
+                Recueil Général de Droit Marocain
+              </span>
+<span class="text-xs text-secondary font-medium">Session Ordinaire 2024–2025</span>
+</div>
+</div>
+<!-- Decorative Archival Geometric Seal (Corner Stamp) -->
+<div class="absolute -top-3 -right-3 w-12 h-12 bg-surface-container-lowest archival-hairline rounded-full flex items-center justify-center text-primary shadow-sm">
+<span class="material-symbols-outlined text-2xl" data-icon="gavel">gavel</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 3. PILLARS / FEATURES GRID (3 COLUMNS)                                    -->
+<!-- ========================================================================= -->
+<section class="bg-surface-container-lowest py-16 archival-hairline-t archival-hairline-b" id="articles">
+<div class="max-w-7xl mx-auto px-gutter md:px-margin">
+<!-- Section Header -->
+<div class="max-w-3xl mb-12">
+<div class="font-label-caps text-label-caps text-secondary uppercase tracking-widest mb-2 font-semibold">
+          PILLIERS D'EXCELLENCE JURIDIQUE
+        </div>
+<h2 class="font-headline-lg text-headline-lg text-primary tracking-tight mb-3">
+          Trois fondations pour la pratique moderne du droit.
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Chaque module de NIBRAS est pensé pour reproduire la rigueur documentaire des traités de référence tout en décuplant la vélocité opérationnelle de votre cabinet d'avocats.
+        </p>
+</div>
+<!-- 3 Columns Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Pillar 1: Doctrine & Veille Juridique -->
+<div class="bg-[#FFFFFF] p-6 rounded-lg archival-hairline hover:border-primary transition-colors flex flex-col justify-between group">
+<div>
+<div class="w-10 h-10 rounded bg-[#FBF6EE] border border-[#E3DFD6] flex items-center justify-center text-secondary mb-5">
+<span class="material-symbols-outlined text-xl" data-icon="menu_book">menu_book</span>
+</div>
+<div class="font-code-num text-xs text-on-surface-variant mb-1">MODULE I • BIBLIOTHÈQUE SOUVERAINE</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-3 group-hover:text-primary-container transition-colors">
+              Doctrine &amp; Veille Juridique
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 leading-relaxed">
+              Analyse doctrinale annotée, jurisprudence de la Cour de Cassation et publications au Bulletin Officiel indexées avec métadonnées exhaustives.
+            </p>
+<ul class="space-y-2 mb-6 text-body-sm font-body-sm text-on-surface border-t border-[#E3DFD6] pt-4">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Arrêts de principe bilingues (FR / AR)</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Chroniques de doctrine par les Professeurs agrégés</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Alertes de parution du Bulletin Officiel</span>
+</li>
+</ul>
+</div>
+<a class="text-primary font-label-md text-label-md flex items-center gap-1.5 group-hover:translate-x-1 transition-transform" href="#jurisprudence">
+<span>Explorer la jurisprudence</span>
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+<!-- Pillar 2: Gestion Intégrée de Cabinet -->
+<div class="bg-[#FFFFFF] p-6 rounded-lg archival-hairline hover:border-primary transition-colors flex flex-col justify-between group">
+<div>
+<div class="w-10 h-10 rounded bg-[#F0F6F2] border border-[rgba(61,122,85,0.25)] flex items-center justify-center text-primary mb-5">
+<span class="material-symbols-outlined text-xl" data-icon="folder_open">folder_open</span>
+</div>
+<div class="font-code-num text-xs text-on-surface-variant mb-1">MODULE II • GESTION CONTENTIEUSE</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-3 group-hover:text-primary-container transition-colors">
+              Gestion Intégrée de Cabinet
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 leading-relaxed">
+              Registre d'audiences, calcul des délais de forclusion, synchronisation automatique Portail Mahakim et suivi chronologique des notifications de jugement.
+            </p>
+<ul class="space-y-2 mb-6 text-body-sm font-body-sm text-on-surface border-t border-[#E3DFD6] pt-4">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Passerelle de synchronisation Mahakim</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Décompte automatique des recours d'appel</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Registre certifié des audiences hebdomadaires</span>
+</li>
+</ul>
+</div>
+<a class="text-primary font-label-md text-label-md flex items-center gap-1.5 group-hover:translate-x-1 transition-transform" href="#dossiers">
+<span>Découvrir l'espace dossier</span>
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+<!-- Pillar 3: Outils & Barèmes -->
+<div class="bg-[#FFFFFF] p-6 rounded-lg archival-hairline hover:border-primary transition-colors flex flex-col justify-between group" id="bareme">
+<div>
+<div class="w-10 h-10 rounded bg-[#FAF0EF] border border-[rgba(168,68,59,0.25)] flex items-center justify-center text-tertiary mb-5">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+</div>
+<div class="font-code-num text-xs text-on-surface-variant mb-1">MODULE III • COMPUT &amp; SIMULATION</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-3 group-hover:text-primary-container transition-colors">
+              Outils &amp; Barèmes
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-6 leading-relaxed">
+              Calculateur des dépens et taxes judiciaires, simulateur d'indemnités d'accidents de travail (Dahir 1963/2014) et modèles d'assignation certifiés.
+            </p>
+<ul class="space-y-2 mb-6 text-body-sm font-body-sm text-on-surface border-t border-[#E3DFD6] pt-4">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Barème des dépens et droits de plaidoirie</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Moteur de calcul Dahir 1984 (Accidents corporels)</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="check_circle">check_circle</span>
+<span>Modèles d'actes d'avocat prêts à l'homologation</span>
+</li>
+</ul>
+</div>
+<a class="text-primary font-label-md text-label-md flex items-center gap-1.5 group-hover:translate-x-1 transition-transform" href="#calculateurs">
+<span>Accéder aux calculateurs</span>
+<span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 4. LIVE INTERACTIVE SPOTLIGHT: AGENDA & JURISPRUDENCE BENTO              -->
+<!-- ========================================================================= -->
+<section class="max-w-7xl mx-auto px-gutter md:px-margin py-16">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+<!-- Left Column (7 cols): Moroccan Case Law Spotlight Card -->
+<div class="lg:col-span-7 bg-[#FFFFFF] archival-hairline rounded-lg p-6 archival-shadow" id="jurisprudence">
+<div class="flex items-center justify-between pb-4 border-b border-[#E3DFD6] mb-5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="gavel">gavel</span>
+<h3 class="font-headline-md text-headline-md text-primary">Arrêt de Principe à la Une</h3>
+</div>
+<span class="font-code-num text-xs bg-[#FBF6EE] text-[#B7832F] border border-[rgba(183,131,47,0.25)] px-2 py-0.5 rounded font-semibold">
+            Dossier N° 4582/1/2023
+          </span>
+</div>
+<!-- Court Docket Breadcrumb -->
+<nav class="flex items-center gap-2 font-code-num text-xs text-on-surface-variant mb-4 flex-wrap">
+<span>Cour de Cassation</span>
+<span class="text-outline-variant">/</span>
+<span>Chambre Commerciale</span>
+<span class="text-outline-variant">/</span>
+<span class="text-primary font-semibold">Arrêt N° 124/2024</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface-variant">Rabat (Royaume du Maroc)</span>
+</nav>
+<!-- Statutory Holding Quote Block -->
+<div class="brass-edge-border pl-4 my-4 bg-[#FAF9F6] p-3 rounded-r">
+<p class="font-headline-sm text-[16px] text-on-surface italic leading-relaxed">
+            « La clause compromissoire stipulée dans un contrat commercial international lie les parties même en présence d'une procédure de redressement judiciaire ouverte postérieurement devant le Tribunal de Commerce marocain, dès lors que la créance litigieuse ne relève pas de la masse des créanciers chirographaires. »
+          </p>
+</div>
+<!-- Commentary & Meta Data -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#E3DFD6] text-body-sm font-body-sm">
+<div>
+<span class="block font-label-caps text-label-caps text-on-surface-variant uppercase">RAPPORTEUR</span>
+<span class="font-medium text-on-surface">M. le Conseiller Benjelloun</span>
+</div>
+<div>
+<span class="block font-label-caps text-label-caps text-on-surface-variant uppercase">BASE LÉGALE</span>
+<span class="font-medium text-on-surface">Art. 306-1 C. Com. &amp; DOC</span>
+</div>
+<div>
+<span class="block font-label-caps text-label-caps text-on-surface-variant uppercase">STATUT</span>
+<span class="inline-flex items-center gap-1 font-semibold text-[#3D7A55]">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3D7A55]"></span> Force de chose jugée
+            </span>
+</div>
+</div>
+<div class="mt-6 pt-4 border-t border-[#E3DFD6] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button class="text-body-sm text-on-surface-variant hover:text-primary flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-base" data-icon="description">description</span>
+<span>Texte intégral (PDF Officiel)</span>
+</button>
+<button class="text-body-sm text-on-surface-variant hover:text-primary flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-base" data-icon="bookmark">bookmark</span>
+<span>Classer au dossier</span>
+</button>
+</div>
+<a class="px-3 py-1.5 bg-primary-container text-on-primary text-body-sm rounded hover:bg-[#17463D] transition-colors" href="#">
+            Lire l'analyse doctrinale
+          </a>
+</div>
+</div>
+<!-- Right Column (5 cols): Live Judicial Agenda Widget -->
+<div class="lg:col-span-5 bg-[#FFFFFF] archival-hairline rounded-lg p-6 archival-shadow flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3 border-b border-[#E3DFD6] mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="calendar_month">calendar_month</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Rôle d'Audiences du Cabinet</h3>
+</div>
+<span class="text-label-caps font-label-caps px-2 py-0.5 bg-[#F0F6F2] text-[#3D7A55] border border-[rgba(61,122,85,0.25)] rounded font-semibold">
+              SYNCHRO MAHAKIM OK
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+            Sessions programmées ce jour au Tribunal de Première Instance et Cour d'Appel de Casablanca.
+          </p>
+<!-- Agenda Items Stack -->
+<div class="space-y-3">
+<!-- Row 1 -->
+<div class="p-3 rounded border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-code-num text-xs font-semibold text-primary">09:30</span>
+<span class="text-label-caps text-[10px] bg-surface-container px-1.5 py-0.5 rounded text-on-surface">SALLE 3</span>
+</div>
+<div class="font-medium text-body-sm text-on-surface mt-1">Affaire Sté SOMACAP c/ BCP</div>
+<div class="text-xs text-on-surface-variant">TPI Casablanca • Référé provision n° 102/2025</div>
+</div>
+<span class="text-label-caps text-xs text-[#B7832F] font-semibold bg-[#FBF6EE] px-1.5 py-0.5 rounded">Plaidoirie</span>
+</div>
+<!-- Row 2 -->
+<div class="p-3 rounded border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-code-num text-xs font-semibold text-primary">11:15</span>
+<span class="text-label-caps text-[10px] bg-surface-container px-1.5 py-0.5 rounded text-on-surface">SALLE 7</span>
+</div>
+<div class="font-medium text-body-sm text-on-surface mt-1">Consorts El Fassi c/ Conservation Foncière</div>
+<div class="text-xs text-on-surface-variant">Cour d'Appel • Chambre Immobilière n° 884</div>
+</div>
+<span class="text-label-caps text-xs text-[#3D7A55] font-semibold bg-[#F0F6F2] px-1.5 py-0.5 rounded">Rapport d'Expert</span>
+</div>
+<!-- Row 3 -->
+<div class="p-3 rounded border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors flex items-start justify-between">
+<div>
+<div class="flex items-center gap-2">
+<span class="font-code-num text-xs font-semibold text-primary">14:00</span>
+<span class="text-label-caps text-[10px] bg-surface-container px-1.5 py-0.5 rounded text-on-surface">CHAMBRE CONSEIL</span>
+</div>
+<div class="font-medium text-body-sm text-on-surface mt-1">Contentieux Social — Arbitrage &amp; Transaction</div>
+<div class="text-xs text-on-surface-variant">Tribunal Social • Audience d'homologation</div>
+</div>
+<span class="text-label-caps text-xs text-on-surface-variant font-medium bg-surface-container px-1.5 py-0.5 rounded">En délibéré</span>
+</div>
+</div>
+</div>
+<div class="pt-4 mt-4 border-t border-[#E3DFD6] flex items-center justify-between">
+<span class="text-body-sm text-on-surface-variant font-code-num">Total: 8 audiences cette semaine</span>
+<a class="text-primary font-label-md text-label-md flex items-center gap-1 hover:underline" href="#agenda">
+<span>Voir l'agenda complet</span>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 5. JURISPRUDENCE DATA TABLE (Editorial Archival Style)                    -->
+<!-- ========================================================================= -->
+<section class="max-w-7xl mx-auto px-gutter md:px-margin pb-16">
+<div class="bg-[#FFFFFF] archival-hairline rounded-lg p-6">
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-[#E3DFD6] gap-3">
+<div>
+<h3 class="font-headline-md text-headline-md text-primary">Dernières publications judiciaires indexées</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Veille permanente des juridictions du Royaume — Taux d'indexation en temps réel.</p>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 text-body-sm border border-[#E3DFD6] rounded bg-[#FAF9F6] text-on-surface hover:bg-surface-container flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="filter_list">filter_list</span>
+<span>Filtrer par Juridiction</span>
+</button>
+<button class="px-3 py-1.5 text-body-sm border border-[#E3DFD6] rounded bg-[#FAF9F6] text-on-surface hover:bg-surface-container flex items-center gap-1.5" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="download">download</span>
+<span>Export Recueil</span>
+</button>
+</div>
+</div>
+<!-- Table Container -->
+<div class="overflow-x-auto mt-4">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-[#F6F4EF] border-b border-[#E3DFD6]">
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase">RÉFÉRENCE DOCKET</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase">JURIDICTION</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase">MATIÈRE &amp; OBJET</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase">DATE PRONONCÉ</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase">STATUT</th>
+<th class="py-3 px-4 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">ACTION</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#E3DFD6] text-body-sm font-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors">
+<td class="py-3.5 px-4 font-code-num text-code-num text-primary font-semibold">CASS-CIV-2024-891</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Cour de Cassation (1re Ch.)</td>
+<td class="py-3.5 px-4 text-on-surface">Résolution bail commercial — Délai de préavis art. 26 loi 49-16</td>
+<td class="py-3.5 px-4 font-code-num text-on-surface-variant">14 Janvier 2025</td>
+<td class="py-3.5 px-4">
+<span class="inline-block px-2 py-0.5 text-code-num text-xs bg-[#F0F6F2] text-[#3D7A55] border border-[rgba(61,122,85,0.25)] rounded font-semibold">
+                  Ratifié / نافذ
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<a class="text-primary hover:underline font-label-md text-label-md" href="#">Consulter</a>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors">
+<td class="py-3.5 px-4 font-code-num text-code-num text-primary font-semibold">CA-COMM-CASA-412</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Cour d'Appel de Commerce (Casa)</td>
+<td class="py-3.5 px-4 text-on-surface">Responsabilité du banquier dispensateur de crédit sans garantie</td>
+<td class="py-3.5 px-4 font-code-num text-on-surface-variant">08 Janvier 2025</td>
+<td class="py-3.5 px-4">
+<span class="inline-block px-2 py-0.5 text-code-num text-xs bg-[#FBF6EE] text-[#B7832F] border border-[rgba(183,131,47,0.25)] rounded font-semibold">
+                  Pourvoi formé
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<a class="text-primary hover:underline font-label-md text-label-md" href="#">Consulter</a>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors">
+<td class="py-3.5 px-4 font-code-num text-code-num text-primary font-semibold">TPI-RABAT-REF-309</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">TPI Rabat (Référés)</td>
+<td class="py-3.5 px-4 text-on-surface">Suspension de saisie-conservatoire sur compte bancaire d'entreprise</td>
+<td class="py-3.5 px-4 font-code-num text-on-surface-variant">22 Décembre 2024</td>
+<td class="py-3.5 px-4">
+<span class="inline-block px-2 py-0.5 text-code-num text-xs bg-[#F0F6F2] text-[#3D7A55] border border-[rgba(61,122,85,0.25)] rounded font-semibold">
+                  Exécutoire
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<a class="text-primary hover:underline font-label-md text-label-md" href="#">Consulter</a>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors">
+<td class="py-3.5 px-4 font-code-num text-code-num text-primary font-semibold">CASS-SOC-2024-511</td>
+<td class="py-3.5 px-4 font-medium text-on-surface">Cour de Cassation (Ch. Sociale)</td>
+<td class="py-3.5 px-4 text-on-surface">Calcul de l'indemnité de licenciement abusif et clause de non-concurrence</td>
+<td class="py-3.5 px-4 font-code-num text-on-surface-variant">19 Décembre 2024</td>
+<td class="py-3.5 px-4">
+<span class="inline-block px-2 py-0.5 text-code-num text-xs bg-[#FAF0EF] text-[#A8443B] border border-[rgba(168,68,59,0.25)] rounded font-semibold">
+                  Cassation avec renvoi
+                </span>
+</td>
+<td class="py-3.5 px-4 text-right">
+<a class="text-primary hover:underline font-label-md text-label-md" href="#">Consulter</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 6. TESTIMONIAL & BARREAU ENDORSEMENT SECTION                              -->
+<!-- ========================================================================= -->
+<section class="bg-surface-container-low py-16 archival-hairline-t archival-hairline-b" id="propos">
+<div class="max-w-5xl mx-auto px-gutter md:px-margin text-center">
+<!-- Architectural Graphic Icon -->
+<div class="w-12 h-12 mx-auto rounded-full bg-surface-container-lowest archival-hairline flex items-center justify-center text-secondary mb-6 shadow-sm">
+<span class="material-symbols-outlined text-2xl" data-icon="format_quote">format_quote</span>
+</div>
+<!-- Quoted Testimonial -->
+<blockquote class="font-headline-lg text-[22px] sm:text-headline-lg text-primary tracking-tight mb-6 max-w-3xl mx-auto leading-relaxed">
+        « NIBRAS réconcilie la majesté séculaire des archives judiciaires chérifiennes avec l'exigence d'immédiateté que réclame aujourd'hui la défense des justiciables devant les tribunaux marocains. »
+      </blockquote>
+<!-- Signatory Details -->
+<div class="flex flex-col items-center justify-center">
+<div class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+          Maître Ali Lembarki
+        </div>
+<div class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mt-1">
+          Avocat Agréé près la Cour de Cassation • Ancien Membre du Conseil de l'Ordre du Barreau de Casablanca
+        </div>
+<div class="mt-4 flex items-center gap-4 text-code-num text-xs text-on-surface-variant">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary" data-icon="verified_user">verified_user</span>
+            Ordre National des Avocats
+          </span>
+<span>•</span>
+<span>Cabinet fondé en 1994</span>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================================================= -->
+<!-- 7. EDITORIAL FOOTER (Shared Footnote Component)                           -->
+<!-- ========================================================================= -->
+<footer class="bg-surface-container-low dark:bg-surface-container archival-hairline-t">
+<div class="w-full py-12 px-gutter md:px-margin max-w-7xl mx-auto flex flex-col gap-8">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+<!-- Brand & Mission Column (5 cols) -->
+<div class="md:col-span-5 flex flex-col gap-4">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded bg-primary-container text-surface-container-lowest flex items-center justify-center">
+<span class="material-symbols-outlined text-base" data-icon="account_balance">account_balance</span>
+</div>
+<span class="text-headline-md font-headline-md font-bold text-primary dark:text-inverse-primary tracking-tight">
+              NIBRAS
+            </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm leading-relaxed">
+            Plateforme souveraine d'analyse jurisprudentielle et de recherche juridique au Royaume du Maroc. Conçue pour les magistrats, avocats agréés, notaires et juristes d'entreprises.
+          </p>
+<div class="flex items-center gap-2 text-xs font-code-num text-on-surface-variant">
+<span class="w-2 h-2 rounded-full bg-[#3D7A55]"></span>
+<span>Serveurs souverains hébergés à Casablanca (Data center Tier III)</span>
+</div>
+</div>
+<!-- Links Columns (7 cols split in 3) -->
+<div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6">
+<!-- Column 1: Portails Institutionnels -->
+<div>
+<div class="font-label-caps text-label-caps text-primary uppercase font-bold tracking-wider mb-3">
+              INSTITUTIONS
+            </div>
+<ul class="space-y-2 text-body-sm font-body-sm">
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="http://www.sgg.gov.ma" rel="noopener noreferrer" target="_blank">
+                  Bulletin Officiel du Royaume
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="https://www.courdecassation.ma" rel="noopener noreferrer" target="_blank">
+                  Cour de Cassation
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="https://www.justice.gov.ma" rel="noopener noreferrer" target="_blank">
+                  Ministère de la Justice
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="https://www.mahakim.ma" rel="noopener noreferrer" target="_blank">
+                  Portail Mahakim
+                </a>
+</li>
+</ul>
+</div>
+<!-- Column 2: Barreaux & Conseils -->
+<div>
+<div class="font-label-caps text-label-caps text-primary uppercase font-bold tracking-wider mb-3">
+              BARREAUX
+            </div>
+<ul class="space-y-2 text-body-sm font-body-sm">
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Barreau de Casablanca
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Barreau de Rabat
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Barreau de Tanger
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Barreau de Marrakech
+                </a>
+</li>
+</ul>
+</div>
+<!-- Column 3: Légal & Conformité -->
+<div>
+<div class="font-label-caps text-label-caps text-primary uppercase font-bold tracking-wider mb-3">
+              LÉGAL &amp; ACCÈS
+            </div>
+<ul class="space-y-2 text-body-sm font-body-sm">
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Conditions Générales
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Secret Professionnel
+                </a>
+</li>
+<li>
+<a class="text-on-surface-variant dark:text-surface-dim hover:text-on-surface dark:hover:text-surface-bright transition-colors" href="#">
+                  Protection des Données (CNDP)
+                </a>
+</li>
+<li>
+<a class="text-primary font-medium hover:underline" href="#espace-avocats">
+                  Espace Avocats Sécurisé
+                </a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<!-- Bottom Copyright & Sovereign Statement -->
+<div class="pt-6 border-t border-[#E3DFD6] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-code-num text-on-surface-variant">
+<div>
+          © 2025 NIBRAS. Tous droits réservés. Plateforme de doctrine et d'intelligence juridique souveraine au Maroc.
+        </div>
+<div class="flex items-center gap-4">
+<span class="text-on-surface-variant">Royaume du Maroc — المملكة المغربية</span>
+<span class="text-[#E3DFD6]">|</span>
+<span class="hover:text-primary cursor-pointer transition-colors">Norme ISO 27001</span>
+</div>
+</div>
+</div>
+</footer>
+</body></html>

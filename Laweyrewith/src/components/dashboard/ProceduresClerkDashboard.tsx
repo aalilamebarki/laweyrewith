@@ -15,6 +15,7 @@ import { CalendarDays, ClipboardList, ChevronRight, Clock, ListChecks, Plus, Pen
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber, formatSessionDate } from '@/lib/formatters';
 
 interface ProcedureRow {
   id: string;
@@ -179,7 +180,7 @@ const ProceduresClerkDashboard = () => {
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
     if (isToday(d)) return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-blue-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: t('غداً', 'Demain'), cls: 'bg-amber-100 text-amber-700 border-amber-300' };
+    if (isTomorrow(d)) return { text: t('غدا', 'Demain'), cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
     if (diff <= 7) return { text: lang === 'ar' ? `${diff} ي` : `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
@@ -244,7 +245,7 @@ const ProceduresClerkDashboard = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold text-foreground truncate">{p.action_type}</p>
                       <p className="text-[10px] text-muted-foreground truncate">
-                        {p.cases?.title || (p.cases?.case_number && <span>{p.cases.case_number}</span>) || '—'} {p.action_date && `· ${p.action_date}`}
+                        {p.cases?.title || (p.cases?.case_number && <span className="case-number-ltr">{displayCaseNumber(p.cases.case_number, lang)}</span>) || '—'} {p.action_date && `· ${formatSessionDate(p.action_date, lang, 'numeric')}`}
                       </p>
                     </div>
                     {p.decision && (
@@ -331,7 +332,7 @@ const ProceduresClerkDashboard = () => {
                 <option value="">{t('اختر الملف…', 'Sélectionner le dossier…')}</option>
                 {cases.map((c: CaseOption) => (
                   <option key={c.id} value={c.id}>
-                    {c.title} {c.case_number ? `(${c.case_number})` : ''}
+                    {c.title} {c.case_number ? `(${displayCaseNumber(c.case_number, lang)})` : ''}
                   </option>
                 ))}
               </select>
@@ -380,7 +381,7 @@ const ProceduresClerkDashboard = () => {
               <Button variant="outline" size="sm">{t('إلغاء', 'Annuler')}</Button>
             </DialogClose>
             <Button size="sm" onClick={handleSubmit} disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? t('جارٍ الحفظ…', 'Enregistrement…') : editingId ? t('تحديث', 'Mettre à jour') : t('إضافة', 'Ajouter')}
+              {saveMutation.isPending ? t('جاري الحفظ…', 'Enregistrement…') : editingId ? t('تحديث', 'Mettre à jour') : t('إضافة', 'Ajouter')}
             </Button>
           </DialogFooter>
         </DialogContent>

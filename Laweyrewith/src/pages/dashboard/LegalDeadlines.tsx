@@ -22,6 +22,7 @@ import { fr } from 'date-fns/locale';
 import { ar } from 'date-fns/locale/ar';
 import { getAuthToken } from '@/lib/authClient';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber, formatSessionDate } from '@/lib/formatters';
 
 const API_BASE = '/api/tasks';
 
@@ -62,13 +63,14 @@ const LegalDeadlines = () => {
   const [formNotes, setFormNotes] = useState('');
 
   const deadlineTypes: Record<string, { label: string; days: number; description: string }> = {
-    appeal: { label: t('استئناف', 'Appel'), days: 30, description: t('30 يوماً من تاريخ التبليغ', '30 jours à compter de la notification') },
-    cassation: { label: t('نقض', 'Cassation'), days: 30, description: t('30 يوماً من تاريخ التبليغ', '30 jours à compter de la notification') },
+    procedural: { label: t('مهلة إجرائية قضائية', 'Délai procédural judiciaire'), days: 28, description: t('مهلة قضائية للإدلاء بالوثائق أو التقييد الاحتياطي قبل الجلسة', 'Délai accordé par le tribunal avant audience') },
+    appeal: { label: t('استئناف', 'Appel'), days: 30, description: t('30 يوما من تاريخ التبليغ', '30 jours à compter de la notification') },
+    cassation: { label: t('نقض', 'Cassation'), days: 30, description: t('30 يوما من تاريخ التبليغ', '30 jours à compter de la notification') },
     opposition: { label: t('تعرض', 'Opposition'), days: 10, description: t('10 أيام من تاريخ التبليغ', '10 jours à compter de la notification') },
-    retrial: { label: t('إعادة النظر', 'Révision'), days: 30, description: t('30 يوماً من تاريخ العلم', '30 jours à compter de la prise de connaissance') },
-    third_party_opposition: { label: t('تعرض الغير الخارج عن الخصومة', 'Tierce opposition'), days: 15, description: t('15 يوماً', '15 jours') },
-    notice: { label: t('إنذار', 'Mise en demeure'), days: 15, description: t('15 يوماً من تاريخ التوصل بالإنذار', '15 jours à compter de la réception de la mise en demeure') },
-    conciliation: { label: t('صلح', 'Conciliation'), days: 30, description: t('30 يوماً من تاريخ إرسال رسالة الصلح', '30 jours à compter de l\'envoi de la lettre de conciliation') },
+    retrial: { label: t('إعادة النظر', 'Révision'), days: 30, description: t('30 يوما من تاريخ العلم', '30 jours à compter de la prise de connaissance') },
+    third_party_opposition: { label: t('تعرض الغير الخارج عن الخصومة', 'Tierce opposition'), days: 15, description: t('15 يوما', '15 jours') },
+    notice: { label: t('إنذار وتبليغ', 'Mise en demeure / Notification'), days: 15, description: t('15 يوما من تاريخ التوصل بالإنذار', '15 jours à compter de la réception de la mise en demeure') },
+    conciliation: { label: t('صلح', 'Conciliation'), days: 30, description: t('30 يوما من تاريخ إرسال رسالة الصلح', '30 jours à compter de l\'envoi de la lettre de conciliation') },
   };
 
   const { data: deadlines = [], isLoading } = useQuery({
@@ -140,8 +142,8 @@ const LegalDeadlines = () => {
     if (days < 0) return { text: t('منتهي', 'Expiré'), cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
     if (days <= 3) return { text: lang === 'ar' ? `${days} أيام متبقية` : `${days} jours restants`, cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400', icon: AlertTriangle };
     if (days <= 7) return { text: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: Clock };
-    if (days <= 15) return { text: lang === 'ar' ? `${days} يوماً` : `${days} jours`, cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Timer };
-    return { text: lang === 'ar' ? `${days} يوماً` : `${days} jours`, cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Calendar };
+    if (days <= 15) return { text: lang === 'ar' ? `${days} يوما` : `${days} jours`, cls: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400', icon: Timer };
+    return { text: lang === 'ar' ? `${days} يوما` : `${days} jours`, cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400', icon: Calendar };
   }
 
   function getProgressPercent(notifDate: string, deadlineDate: string) {
@@ -227,7 +229,7 @@ const LegalDeadlines = () => {
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <Scale className="h-4 w-4 text-indigo-500 shrink-0" />
                                     <p className="text-sm font-semibold text-foreground truncate">{row.case_title}</p>
-                                    {row.case_number && <span className="text-[10px] text-muted-foreground font-mono case-number-ltr">#{row.case_number}</span>}
+                                    {row.case_number && <span className="text-[10px] text-muted-foreground font-mono case-number-ltr">#{displayCaseNumber(row.case_number, lang)}</span>}
                                   </div>
                                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                                     <Badge variant="outline" className="text-[10px]">{dType.label}</Badge>
@@ -238,9 +240,9 @@ const LegalDeadlines = () => {
                                     {row.court && <span className="text-[10px] text-muted-foreground">{row.court}</span>}
                                   </div>
                                   <div className="flex items-center gap-4 mt-2 text-[11px] text-muted-foreground">
-                                    <span>{t('تاريخ التبليغ:', 'Date de notification :')} {dl.notification_date}</span>
-                                    <span>{t('ينتهي في:', 'Expire le :')} {dl.deadline_date}</span>
-                                    <span>{t('المدة:', 'Durée :')} {lang === 'ar' ? `${dl.days_total} يوماً` : `${dl.days_total} jours`}</span>
+                                    <span>{t('تاريخ القرار/التبليغ:', 'Date de notification :')} <span className="font-mono">{formatSessionDate(dl.notification_date, lang, 'numeric')}</span></span>
+                                    <span>{t('ينتهي في:', 'Expire le :')} <span className="font-mono">{formatSessionDate(dl.deadline_date, lang, 'numeric')}</span></span>
+                                    <span>{t('المدة:', 'Durée :')} {lang === 'ar' ? `${dl.days_total} يوما` : `${dl.days_total} jours`}</span>
                                   </div>
                                   {dl.notes && <p className="text-[11px] text-muted-foreground mt-1.5 italic">{dl.notes}</p>}
                                 </div>
@@ -290,7 +292,7 @@ const LegalDeadlines = () => {
                         <div key={dl.id} className="flex items-center gap-3 px-3 py-2 rounded-xl border border-border/40 bg-muted/20">
                           <div className={cn('h-2 w-2 rounded-full', dl.status === 'completed' ? 'bg-emerald-500' : 'bg-red-400')} />
                           <p className="text-xs font-medium text-muted-foreground flex-1 truncate">{row.case_title} — {dType.label}</p>
-                          <span className="text-[10px] text-muted-foreground">{dl.deadline_date}</span>
+                          <span className="text-[10px] text-muted-foreground font-mono" dir="ltr">{String(dl.deadline_date || '').slice(0, 10)}</span>
                           <Badge variant="outline" className="text-[10px]">{dl.status === 'completed' ? t('تم الطعن', 'Recours exercé') : t('منتهي', 'Expiré')}</Badge>
                           <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => deleteMutation.mutate(dl.id)}>
                             <Trash2 className="h-3 w-3 text-muted-foreground" />
@@ -319,7 +321,7 @@ const LegalDeadlines = () => {
                 <SelectContent>
                   {casesList.map((c: any) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.title} {c.case_number ? `(${c.case_number})` : ''} {c.court ? `— ${c.court}` : ''}
+                      {c.title} {c.case_number ? `(${displayCaseNumber(c.case_number, lang)})` : ''} {c.court ? `— ${c.court}` : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -332,7 +334,7 @@ const LegalDeadlines = () => {
                 <SelectContent>
                   {Object.entries(deadlineTypes).map(([key, val]) => (
                     <SelectItem key={key} value={key}>
-                      {val.label} ({lang === 'ar' ? `${val.days} يوماً` : `${val.days} jours`})
+                      {val.label} ({lang === 'ar' ? `${val.days} يوما` : `${val.days} jours`})
                     </SelectItem>
                   ))}
                 </SelectContent>

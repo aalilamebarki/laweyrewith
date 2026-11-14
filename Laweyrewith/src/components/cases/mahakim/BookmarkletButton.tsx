@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Bookmark, Copy, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface BookmarkletButtonProps {
   caseNumber: string;
@@ -69,7 +70,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
       toast.success(t('تم نسخ الكود — الصقه كرابط في مفضلة جديدة', 'Code copié — collez-le comme URL dans un nouveau favori'));
       setTimeout(() => setCopied(false), 3000);
     } catch {
-      toast.error(t('فشل النسخ — حاول يدوياً', 'Échec de la copie — essayez manuellement'));
+      toast.error(t('فشل النسخ — حاول يدويا', 'Échec de la copie — essayez manuellement'));
     }
   };
 
@@ -106,7 +107,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
                   {t('افتح', 'Ouvrez le')} <a href="https://www.mahakim.ma/#/suivi/dossier-suivi" target="_blank" rel="noopener" className="text-primary underline">{t('بوابة محاكم', 'portail Mahakim')}</a> {t('وابحث عن ملفك', 'et recherchez votre dossier')}
                 </li>
                 <li>{t('عندما تظهر بيانات الملف، انقر على المفضلة التي أضفتها', 'Lorsque les données du dossier apparaissent, cliquez sur le favori que vous avez ajouté')}</li>
-                <li>{t('سيتم إرسال البيانات تلقائياً وستظهر رسالة تأكيد ✅', 'Les données seront envoyées automatiquement et un message de confirmation apparaîtra ✅')}</li>
+                <li>{t('سيتم إرسال البيانات تلقائيا وستظهر رسالة تأكيد ✅', 'Les données seront envoyées automatiquement et un message de confirmation apparaîtra ✅')}</li>
               </ol>
             </div>
 
@@ -122,7 +123,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
                 {t('استرجاع الملف', 'Récupérer dossier')} {caseNumber}
               </a>
               <p className="text-[10px] text-muted-foreground">
-                {t('أو انسخ الكود يدوياً وأنشئ مفضلة جديدة بهذا الرابط', 'Ou copiez le code manuellement et créez un nouveau favori avec cette URL')}
+                {t('أو انسخ الكود يدويا وأنشئ مفضلة جديدة بهذا الرابط', 'Ou copiez le code manuellement et créez un nouveau favori avec cette URL')}
               </p>
             </div>
 
@@ -137,7 +138,7 @@ export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
             </Button>
 
             <p className="text-[10px] text-muted-foreground bg-amber-50 dark:bg-amber-950/30 rounded p-2">
-              💡 {t('رقم الملف المدمج:', 'Numéro de dossier intégré :')} <strong className="case-number-rtl">{caseNumber}</strong> — {t('سيبحث تلقائياً عن هذا الملف في قاعدة البيانات', 'recherchera automatiquement ce dossier dans la base de données')}
+              💡 {t('رقم الملف المدمج:', 'Numéro de dossier intégré :')} <strong className="case-number-ltr">{displayCaseNumber(caseNumber, lang)}</strong> — {t('سيبحث تلقائيا عن هذا الملف في قاعدة البيانات', 'recherchera automatiquement ce dossier dans la base de données')}
             </p>
           </div>
         </DialogContent>

@@ -24,7 +24,7 @@ import { useLiquidationStatements, type LiquidationStatementRecord } from '@/hoo
 import { useAccountingEntries } from '@/hooks/useAccounting';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/context/LanguageContext';
-import { formatDateShort, fmtMoney } from '@/lib/formatters';
+import { displayCaseNumber, formatCaseNumbersInText, formatDateShort, fmtMoney } from '@/lib/formatters';
 import CreateInvoiceDialog from '@/components/invoices/CreateInvoiceDialog';
 import CreateFeeStatementDialog from '@/components/invoices/CreateFeeStatementDialog';
 import CreateLiquidationDialog from '@/components/liquidation/CreateLiquidationDialog';
@@ -53,10 +53,10 @@ class BillingErrorBoundary extends Component<{ children: ReactNode }, { error: s
 
 const PAYMENT_META = PAYMENT_METHOD_META;
 
-const getCaseNums = (s: FeeStatementRecord) => {
+const getCaseNums = (s: FeeStatementRecord, lang?: 'ar' | 'fr') => {
   if (s.fee_statement_cases && s.fee_statement_cases.length > 0)
-    return s.fee_statement_cases.map(fc => fc.cases?.case_number).filter(Boolean).join(' / ');
-  return s.cases?.case_number || null;
+    return s.fee_statement_cases.map(fc => fc.cases?.case_number ? displayCaseNumber(fc.cases.case_number, lang) : null).filter(Boolean).join(' / ');
+  return s.cases?.case_number ? displayCaseNumber(s.cases.case_number, lang) : null;
 };
 
 const currentYear = new Date().getFullYear();
@@ -86,7 +86,7 @@ const Billing = () => {
   const { statements: liqStatements, loading: liqLoading, refetch: refetchLiq } = useLiquidationStatements();
   const letterheads = useLetterheadOptions();
   const { toast } = useToast();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const ENTRY_TYPE_META: Record<string, { label: string; dot: string }> = {
     invoice:       { label: t('billing.receiptPayment'), dot: 'bg-emerald-500' },
@@ -434,7 +434,9 @@ const Billing = () => {
           ) : (
             <div className="space-y-2">
               {filteredInvoices.map(inv => {
-                const pm = PAYMENT_META[inv.payment_method] || { label: inv.payment_method, className: '' };
+                const pm = PAYMENT_META[inv.payment_method];
+                const pmLabel = pm ? (lang === 'ar' ? pm.label.ar : pm.label.fr) : inv.payment_method;
+                const pmClass = pm ? pm.className : '';
                 return (
                   <Card key={inv.id} className="border border-border hover:shadow-sm transition-shadow">
                     <CardContent className="p-0">
@@ -450,7 +452,7 @@ const Billing = () => {
                           <div className="flex-1 min-w-[120px]">
                             <p className="text-[10px] text-muted-foreground flex items-center gap-1"><User className="h-3 w-3" /> {t('billing.client')}</p>
                             <p className="text-sm font-semibold">{inv.clients?.full_name || '—'}</p>
-                            {inv.cases?.title && <p className="text-[10px] text-muted-foreground truncate max-w-[180px]">{inv.cases.title}</p>}
+                            {inv.cases?.title && <p className="text-[10px] text-muted-foreground truncate max-w-[180px]">{formatCaseNumbersInText(inv.cases.title, lang)}</p>}
                           </div>
 
                           <div className="min-w-[100px]">
@@ -461,7 +463,7 @@ const Billing = () => {
                           </div>
 
                           <div className="flex flex-col gap-1">
-                            <Badge variant="outline" className={`text-xs ${pm.className}`}>{pm.label}</Badge>
+                            <Badge variant="outline" className={`text-xs ${pmClass}`}>{pmLabel}</Badge>
                             <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                               <CalendarDays className="h-3 w-3" />{formatDateShort(inv.created_at)}
                             </span>
@@ -558,7 +560,7 @@ const Billing = () => {
           ) : (
             <div className="space-y-3">
               {filteredStatements.map(s => {
-                const caseNums  = getCaseNums(s);
+                const caseNums  = getCaseNums(s, lang);
                 const expTotal  = (s.fee_statement_items || []).reduce((acc, i) => acc + Number(i.amount), 0);
                 const caseCount = s.fee_statement_cases?.length || (s.case_id ? 1 : 0);
 
@@ -604,7 +606,7 @@ const Billing = () => {
                               <div className="space-y-0.5">
                                 {s.fee_statement_cases.slice(0, 3).map(fc => (
                                   <p key={fc.id} className="text-xs font-medium case-number-ltr">
-                                    {fc.cases?.case_number || '—'}
+                                    {displayCaseNumber(fc.cases?.case_number, lang) || '—'}
                                     {fc.cases?.court && <span className="text-muted-foreground text-[10px] ms-1">— {fc.cases.court}</span>}
                                   </p>
                                 ))}
@@ -834,7 +836,7 @@ const Billing = () => {
                               headers: { Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}` },
                             });
                             if (!res.ok) throw new Error('Delete failed');
-                            toast({ title: 'تم الحذف', description: `بيان ${ls.statement_number} حُذف` });
+                            toast({ title: 'تم الحذف', description: `بيان ${ls.statement_number} حذف` });
                             refetchLiq();
                           } catch (err: unknown) {
                             toast({ title: t('billing.error'), description: err instanceof Error ? err.message : 'فشل الحذف', variant: 'destructive' });
@@ -1086,7 +1088,8 @@ const Billing = () => {
                     <TableBody>
                       {entries.map((entry, idx) => {
                         const meta = ENTRY_TYPE_META[entry.entry_type] || { label: entry.entry_type, dot: 'bg-gray-400' };
-                        const pmLabel = PAYMENT_META[entry.payment_method || '']?.label || entry.payment_method || '—';
+                        const pmEntry = PAYMENT_META[entry.payment_method || ''];
+                        const pmLabel = pmEntry ? (lang === 'ar' ? pmEntry.label.ar : pmEntry.label.fr) : (entry.payment_method || '—');
                         return (
                           <TableRow key={entry.id} className="hover:bg-muted/30">
                             <TableCell className="text-xs text-muted-foreground py-2.5">{idx + 1}</TableCell>

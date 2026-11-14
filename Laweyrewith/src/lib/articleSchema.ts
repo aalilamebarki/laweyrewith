@@ -7,7 +7,7 @@
 
 import type { Article } from './contentService';
 
-const SITE_NAME = 'نِـبـراس - الخبير القانوني';
+const SITE_NAME = 'نبراس - الخبير القانوني';
 const SITE_URL = typeof window !== 'undefined' ? window.location.origin : '';
 const SITE_LOGO = `${SITE_URL}/og-image.png`;
 
@@ -27,7 +27,7 @@ const buildOrganization = () => ({
     'https://www.facebook.com/mohamatazakia',
     'https://twitter.com/mohamatazakia',
   ],
-  description: 'منصة قانونية مغربية متخصصة في تبسيط القانون وتقديم المحتوى القانوني الموثّق.',
+  description: 'منصة قانونية مغربية متخصصة في تبسيط القانون وتقديم المحتوى القانوني الموثق.',
   areaServed: { '@type': 'Country', name: 'Morocco' },
   knowsAbout: ['القانون المغربي', 'مدونة الأسرة', 'قانون الشغل', 'القانون التجاري', 'القانون الإداري'],
 });

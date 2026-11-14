@@ -514,7 +514,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                 <Card key={block.caseId} className="border-primary/20">
                   <div className="px-3 py-2 bg-muted/30 rounded-t-lg flex items-center gap-2">
                     <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary">{t('ملف', 'Dossier')} {blockIdx + 1}</Badge>
-                    <span className="text-xs font-semibold">{caseInfo?.title} — <span className="font-mono case-number-rtl">{displayCaseNumber(caseInfo?.case_number)}</span></span>
+                    <span className="text-xs font-semibold">{caseInfo?.title} — <span className="font-mono case-number-ltr">{displayCaseNumber(caseInfo?.case_number, lang)}</span></span>
                     {caseInfo?.court && <span className="text-[10px] text-muted-foreground ms-auto">({caseInfo.court})</span>}
                   </div>
                   <CardContent className="pt-3 space-y-2">
@@ -638,11 +638,11 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                     options={availableCases.map(c => ({
                       value: c.id,
                       label: c.title,
-                      sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${c.case_number}` : lang === 'ar' ? '⚠️ بدون رقم' : '⚠️ Sans numéro',
+                      sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${displayCaseNumber(c.case_number, lang)}` : lang === 'ar' ? '⚠️ بدون رقم' : '⚠️ Sans numéro',
                     }))}
                     value={caseSelectValue}
                     onValueChange={addCase}
-                    placeholder={t('اختر ملفاً لإضافته', 'Choisir un dossier à ajouter')}
+                    placeholder={t('اختر ملفا لإضافته', 'Choisir un dossier à ajouter')}
                     searchPlaceholder={t('ابحث بعنوان الملف أو رقمه...', 'Rechercher par titre ou numéro...')}
                     triggerClassName="text-sm"
                   />
@@ -677,7 +677,7 @@ const CreateFeeStatementDialog = ({ open, onOpenChange, onCreated, editData }: P
                         {t('ملف', 'Dossier')} {blockIdx + 1}
                       </Badge>
                       <span className="text-xs font-semibold truncate">
-                        {caseInfo?.title} — <span className="font-mono case-number-rtl">{displayCaseNumber(caseInfo?.case_number)}</span>
+                        {caseInfo?.title} — <span className="font-mono case-number-ltr">{displayCaseNumber(caseInfo?.case_number, lang)}</span>
                       </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

@@ -1,6 +1,6 @@
 /**
  * generate-fee-statement-html.ts
- * بيان الأتعاب والمصاريف — نفس تصميم وصل الأداء حرفياً
+ * بيان الأتعاب والمصاريف — نفس تصميم وصل الأداء حرفيا
  *
  * Identical palette, header, guilloche, security bar as generate-receipt-html.ts.
  * The key difference: fees & expenses are shown in a detailed per-case table
@@ -119,7 +119,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
   const frDate    = dateFr(stmt.created_at);
 
   // ── Legal text ────────────────────────────────────────────────────────────
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدّم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهماً مغربياً (${tafkeet})، ويُعتبر هذا البيان سنداً نهائياً بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه تقدم بخدماته القانونية إلى السيد(ة) ${clientName} وأن مبلغ الأتعاب والمصاريف القضائية المستحقة يبلغ ${fmtAmt(totalAmount)} درهما مغربيا (${tafkeet})، ويعتبر هذا البيان سندا نهائيا بهذا المبلغ.`.replace(/\s+/g, ' ').trim();
 
   const legalFr = `Maître ${lawyerFr || lawyerAr || "l'Avocat"}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir fourni ses services juridiques à M./Mme ${clientName} pour un montant d'honoraires et de débours de ${fmtAmt(totalAmount)} dirhams marocains (${tafkeetFr}). La présente note d'honoraires vaut titre définitif dudit montant.`.replace(/\s+/g, ' ').trim();
 
@@ -139,7 +139,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
 
   // ── Info table rows ────────────────────────────────────────────────────────
   const rows: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
-  if (clientName)                  rows.push({ ar: 'الموكِّل',         fr: 'Client',              val: clientName, bold: true });
+  if (clientName)                  rows.push({ ar: 'الموكل',         fr: 'Client',              val: clientName, bold: true });
   if (clientCin)                   rows.push({ ar: 'بطاقة التعريف',    fr: 'CIN',                 val: clientCin });
   if (stmt.power_of_attorney_date) rows.push({ ar: 'تاريخ الوكالة',    fr: 'Date de procuration', val: formatDateArabic(stmt.power_of_attorney_date, { year: 'numeric', month: 'long', day: 'numeric' }) });
 
@@ -396,7 +396,7 @@ export async function generateFeeStatementHtml(stmt: FeeStatementRecord): Promis
     <tr style="background:${NAVY};">
       <td colspan="2" style="padding:10px 12px; color:${WHITE}; font-weight:700; font-size:13px;
                              text-align:right; direction:rtl;">
-        المجموع الإجمالي شاملاً الضريبة
+        المجموع الإجمالي شاملا الضريبة
         <span style="display:inline-block; direction:ltr; font-size:11px; font-weight:400;
                      opacity:0.8; margin-right:8px;">Total TTC</span>
       </td>
@@ -641,7 +641,7 @@ ${stmt.notes ? `
           <div class="seal-code" style="font-size:8.5px;">${seal}</div>
           <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
           <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
-            وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+            وثيقة صادرة إلكترونيا — Document authentifié électroniquement
           </div>
         </td>
 

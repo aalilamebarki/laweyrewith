@@ -79,7 +79,7 @@ const GoogleCalendarQuickAction = () => {
 
     if (callbackStatus === 'error') {
       setConnecting(false);
-      toast.error(t('تعذّر ربط Google Calendar', 'Impossible de connecter Google Calendar'));
+      toast.error(t('تعذر ربط Google Calendar', 'Impossible de connecter Google Calendar'));
       url.searchParams.delete(CALLBACK_STATUS_PARAM);
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     }
@@ -95,7 +95,7 @@ const GoogleCalendarQuickAction = () => {
 
       if (event.data?.type === 'google-calendar-error') {
         setConnecting(false);
-        toast.error(t('تعذّر ربط Google Calendar', 'Impossible de connecter Google Calendar'));
+        toast.error(t('تعذر ربط Google Calendar', 'Impossible de connecter Google Calendar'));
       }
     };
 
@@ -108,7 +108,7 @@ const GoogleCalendarQuickAction = () => {
     try {
       const token = getAuthToken();
       if (!token) {
-        toast.error(t('يرجى تسجيل الدخول أولاً', 'Veuillez vous connecter d\'abord'));
+        toast.error(t('يرجى تسجيل الدخول أولا', 'Veuillez vous connecter d\'abord'));
         setConnecting(false);
         return;
       }
@@ -131,7 +131,7 @@ const GoogleCalendarQuickAction = () => {
 
       if (!authWindow) {
         setConnecting(false);
-        toast.error(t('تعذّر فتح صفحة Google. فعّل النوافذ المنبثقة ثم أعد المحاولة', 'Impossible d\'ouvrir la page Google. Autorisez les pop-ups puis réessayez'));
+        toast.error(t('تعذر فتح صفحة Google. فعل النوافذ المنبثقة ثم أعد المحاولة', 'Impossible d\'ouvrir la page Google. Autorisez les pop-ups puis réessayez'));
         return;
       }
 
@@ -264,7 +264,7 @@ const GoogleCalendarQuickAction = () => {
             ) : (
               <>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  {t('ستُفتح صفحة Google في تبويب جديد ثم ستعود تلقائياً بعد الربط', 'Google s\'ouvrira dans un nouvel onglet puis reviendra automatiquement après la connexion')}
+                  {t('ستفتح صفحة Google في تبويب جديد ثم ستعود تلقائيا بعد الربط', 'Google s\'ouvrira dans un nouvel onglet puis reviendra automatiquement après la connexion')}
                 </p>
                 <Button
                   size="sm"

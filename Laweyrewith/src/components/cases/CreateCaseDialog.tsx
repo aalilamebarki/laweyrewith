@@ -305,7 +305,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       const msg = err?.body?.error || err?.message || '';
       const existing = err?.body?.existing_client;
       if (existing) {
-        toast.error(t(`موكّل بنفس الهاتف/البطاقة موجود فعلاً: ${existing.full_name}`, `Client existant : ${existing.full_name}`));
+        toast.error(t(`موكل بنفس الهاتف/البطاقة موجود فعلا: ${existing.full_name}`, `Client existant : ${existing.full_name}`));
         // Auto-select the existing client to avoid creating a duplicate.
         if (!clients.some(c => c.id === existing.id)) {
           setClients(prev => [...prev, existing].sort((a, b) => a.full_name.localeCompare(b.full_name)));
@@ -411,7 +411,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t('حدث خطأ غير متوقع', 'Une erreur inattendue est survenue');
-      if (msg.includes('موجود فعلاً')) {
+      if (msg.includes('موجود فعلا')) {
         toast.error(msg, {
           duration: 7000,
           description: t('لا يمكن إضافة نفس رقم الملف مرتين في المحكمة ذاتها.', 'Impossible d\'ajouter le même numéro de dossier deux fois dans le même tribunal.'),
@@ -482,10 +482,10 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         }
       }
     } catch {
-      toast.warning(t('تعذّر الاتصال بخدمة المحاكم — يمكنك المزامنة لاحقاً من صفحة الملف', 'Connexion au service Mahakim impossible — vous pourrez synchroniser plus tard depuis la page du dossier'), { duration: 8000 });
+      toast.warning(t('تعذر الاتصال بخدمة المحاكم — يمكنك المزامنة لاحقا من صفحة الملف', 'Connexion au service Mahakim impossible — vous pourrez synchroniser plus tard depuis la page du dossier'), { duration: 8000 });
     } finally {
       // ── تحديث تلقائي للقائمة بعد اكتمال الجلب من بوابة محاكم ──
-      // (سواء نجح الجلب أو فشل، نُحدِّث القائمة لإظهار آخر حالة دون تدخّل يدوي)
+      // (سواء نجح الجلب أو فشل، نحدث القائمة لإظهار آخر حالة دون تدخل يدوي)
       try {
         onCreated(caseId);
       } catch {
@@ -565,11 +565,11 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                 placeholder={t('رقم/رمز/سنة — مثال: 1/1401/2025', 'numéro/code/année — ex : 1/1401/2025')}
               />
               <p className="text-[10px] text-muted-foreground">
-                {t('اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يُضاف تلقائياً بعد الرمز', 'Saisissez le numéro puis / puis le code (4 chiffres) puis l\'année — le slash s\'ajoute automatiquement après le code')}
+                {t('اكتب الرقم ثم / ثم الرمز (4 أرقام) ثم السنة — السلاش يضاف تلقائيا بعد الرمز', 'Saisissez le numéro puis / puis le code (4 chiffres) puis l\'année — le slash s\'ajoute automatiquement après le code')}
               </p>
               {codeCategory && (
                 <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                  {categoryLabels[codeCategory]} — {t('سيتم تصفية المحاكم تلقائياً', 'Les tribunaux seront filtrés automatiquement')}
+                  {categoryLabels[codeCategory]} — {t('سيتم تصفية المحاكم تلقائيا', 'Les tribunaux seront filtrés automatiquement')}
                 </Badge>
               )}
             </div>
@@ -772,7 +772,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
 
               {form.court && selectedAppellate && courtLevel === 'ابتدائية' && (
                 <p className="text-[10px] text-muted-foreground">
-                  📍 {t('تابعة لـ', 'Rattaché à')} <strong>{selectedAppellate.label}</strong> {t('(يُستخدم تلقائياً للجلب من البوابة)', '(utilisé automatiquement pour la récupération depuis le portail)')}
+                  📍 {t('تابعة لـ', 'Rattaché à')} <strong>{selectedAppellate.label}</strong> {t('(يستخدم تلقائيا للجلب من البوابة)', '(utilisé automatiquement pour la récupération depuis le portail)')}
                 </p>
               )}
 
@@ -803,7 +803,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
           <DialogHeader>
             <DialogTitle>{t('إضافة موكل جديد', 'Ajouter un nouveau client')}</DialogTitle>
             <DialogDescription>
-              {t('أدخل بيانات الموكل — سنمنع التكرار تلقائياً عبر الهاتف أو البطاقة الوطنية',
+              {t('أدخل بيانات الموكل — سنمنع التكرار تلقائيا عبر الهاتف أو البطاقة الوطنية',
                  'Saisissez les données du client — les doublons (téléphone / CIN) sont détectés automatiquement')}
             </DialogDescription>
           </DialogHeader>
@@ -847,14 +847,14 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
               />
             </div>
             {duplicateChecking && (
-              <p className="text-[11px] text-muted-foreground">{t('جارٍ التحقق من التكرار...', 'Vérification en cours...')}</p>
+              <p className="text-[11px] text-muted-foreground">{t('جاري التحقق من التكرار...', 'Vérification en cours...')}</p>
             )}
             {duplicateHint && (
               <div className="flex items-start gap-2 p-2.5 rounded-md bg-amber-100 dark:bg-amber-900/30 border border-amber-300 dark:border-amber-700">
                 <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div className="text-xs flex-1">
                   <p className="font-medium text-amber-900 dark:text-amber-200">
-                    {t(`موكل موجود فعلاً: ${duplicateHint.full_name}`, `Client déjà existant : ${duplicateHint.full_name}`)}
+                    {t(`موكل موجود فعلا: ${duplicateHint.full_name}`, `Client déjà existant : ${duplicateHint.full_name}`)}
                   </p>
                   <Button
                     variant="link"

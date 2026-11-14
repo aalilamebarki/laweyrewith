@@ -1,7 +1,7 @@
 /**
  * /api/requests
  *
- * GET  /prefill/:caseId  — إرجاع البيانات المُعبَّأة مسبقاً من الملف
+ * GET  /prefill/:caseId  — إرجاع البيانات المعبأة مسبقا من الملف
  * POST /preview          — معاينة HTML
  * POST /generate         — إنشاء ملف Word (docx)
  */
@@ -167,7 +167,7 @@ function buildSecurityFooterXml(caseNumber: string, seal: string, qrRelId: strin
           <w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:b/><w:bCs/><w:color w:val="${BLK}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(seal)}</w:t></w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="10"/></w:pPr>
-          <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>وثيقة صادرة إلكترونياً</w:t></w:r>
+          <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>وثيقة صادرة إلكترونيا</w:t></w:r>
         </w:p>
         <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="40"/></w:pPr>
           <w:r><w:rPr><w:rtl/><w:color w:val="${LTGRAY}"/><w:sz w:val="10"/><w:szCs w:val="10"/></w:rPr><w:t>محاماة ذكية</w:t></w:r>
@@ -899,7 +899,7 @@ async function mergeWithLetterhead(
     lhDocXml = lhDocXml.replace(
       /(<w:body>)([\s\S]*?)(<w:sectPr[\s\S]*?<\/w:sectPr>\s*<\/w:body>|<\/w:body>)/,
       (_full, bodyOpen, existingBody, tail) => {
-        // نُبقي محتوى الرأسية الأصلي ونُلحق محتوى الطلب بعده
+        // نبقي محتوى الرأسية الأصلي ونلحق محتوى الطلب بعده
         const existing = existingBody.replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, "").trim();
         const separator = '<w:p><w:pPr><w:bidi/></w:pPr></w:p>';
         const combined = existing
@@ -1077,7 +1077,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const oppInl = opponentInline(opponents);
       lines.push(`<p>في إطار الدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف المشار إلى مراجعه أعلاه${oppInl}.</p>`);
       lines.push(`<p>لأجله نلتمس منكم بكل احترام وتقدير العمل على <strong>تسجيل نيابتنا في الملف مع مهلة قصد الاطلاع وإعداد الدفاع.</strong></p>`);
-      lines.push(`<p>وإعلامنا بكل ما يصح قانوناً.</p>`);
+      lines.push(`<p>وإعلامنا بكل ما يصح قانونا.</p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
       lines.push(`<p>في انتظار ذلك تقبلوا سيدي المحترم فائق التقدير والاحترام.</p>`);
       return lines.join("\n");
@@ -1096,7 +1096,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const oppInl = opponentInline(opponents);
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تبليغ الحكم المذكور إلى المحكوم عليه وفق المسطرة القانونية المعمول بها.</p>`);
       if (extras.includeExecution === 'true') {
@@ -1139,7 +1139,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const oppInl = opponentInline(opponents);
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>${oppInl}، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تنفيذ الحكم أعلاه :</p>`);
       lines.push(`<br/>`);
@@ -1173,10 +1173,10 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const { propertyRef, notes } = extras;
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي المحافظ أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي المحافظ أن أحيطكم علما أننا كلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
       lines.push(
-        `<p>لذلك نلتمس منكم سيدي المحافظ بكل احترام وتقدير العمل على <strong>إجراء تقييد احتياطي على الملف المذكور${propertyRef ? ` ذي المرجع <strong>${propertyRef}</strong>` : ""} حفاظاً على حقوق موكلي(تي).</strong></p>`
+        `<p>لذلك نلتمس منكم سيدي المحافظ بكل احترام وتقدير العمل على <strong>إجراء تقييد احتياطي على الملف المذكور${propertyRef ? ` ذي المرجع <strong>${propertyRef}</strong>` : ""} حفاظا على حقوق موكلي(تي).</strong></p>`
       );
       if (notes) lines.push(`<p>${escXml(notes)}</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي المحافظ فائق التقدير والاحترام!</p>`);
@@ -1196,7 +1196,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
         : "";
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا من قبل السيد(ة) <strong>${clientDisplay(d)}</strong> للدفاع عنه(ها) بالملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
       lines.push(
         `<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير <strong>منحنا مهلة إضافية قصد الاطلاع على وثائق الملف وإعداد الدفاع</strong>${sessionPart}.</p>`
@@ -1224,7 +1224,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
 
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على <strong>تمكيننا من ${escXml(copyTypes.join(" و"))} من الحكم المذكور.</strong></p>`);
       if (extras.notes) lines.push(`<p><strong>ملاحظة:</strong> ${escXml(extras.notes)}</p>`);
@@ -1244,7 +1244,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const isCriminal = /جنح|جنائ|زجر/i.test(d.caseType || '');
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم الطعن بالتعرض أو الاستئناف في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
@@ -1272,7 +1272,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const isCriminal = /جنح|جنائ|زجر/i.test(d.caseType || '');
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة بعدم التعرض أو النقض في الحكم المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
@@ -1300,7 +1300,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const jNum = d.lastJudgmentNumber || '';
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بمنطوق الحكم الصادر في الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
@@ -1317,7 +1317,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
     bodyTemplate(d, extras) {
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
@@ -1336,7 +1336,7 @@ const REQUEST_META: Record<RequestType, RequestMeta> = {
       const jNum = d.lastJudgmentNumber || '';
       const lines: string[] = [];
       lines.push(
-        `<p>يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
+        `<p>يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة) <strong>${clientDisplay(d)}</strong> في الملف <strong>${escXml(d.caseType || '—')}</strong> عدد <strong>${escXml(d.caseNumber || '—')}</strong>، والذي صدر فيه حكم رقم <strong>${escXml(jNum || '—')}</strong> بتاريخ <strong>${escXml(jDate || '—')}</strong>.</p>`
       );
       lines.push(`<p>لذلك نلتمس منكم سيدي الرئيس بكل احترام وتقدير العمل على تسليمنا شهادة ضبطية بوضعية استئنافات الملف المذكور.</p>`);
       lines.push(`<p>وفي انتظار ذلك تقبلوا سيدي الرئيس فائق التقدير والاحترام!</p>`);
@@ -1553,7 +1553,7 @@ router.post("/generate", async (req, res) => {
       duplicate: true,
       seal_code: existingSeal.seal_code,
       created_at: existingSeal.created_at,
-      message: `هذا الطلب موجود مسبقاً (تم إنشاؤه بتاريخ ${new Date(existingSeal.created_at).toLocaleDateString("ar-MA", { timeZone: "Africa/Casablanca" })}). هل تريد إعادة التوليد؟`
+      message: `هذا الطلب موجود مسبقا (تم إنشاؤه بتاريخ ${new Date(existingSeal.created_at).toLocaleDateString("ar-MA", { timeZone: "Africa/Casablanca" })}). هل تريد إعادة التوليد؟`
     });
   }
 
@@ -1578,7 +1578,7 @@ router.post("/generate", async (req, res) => {
       }
     }
 
-    // القالب المُرسَل من الواجهة (من Supabase Storage) كـ base64
+    // القالب المرسل من الواجهة (من Supabase Storage) كـ base64
     const templateBuf: Buffer | null = templateBase64
       ? Buffer.from(templateBase64, "base64")
       : null;
@@ -1604,7 +1604,7 @@ router.post("/generate", async (req, res) => {
           const allSectPr = [...docXml.matchAll(/<w:sectPr[\s\S]*?<\/w:sectPr>/g)];
           const sectPr = allSectPr.length ? allSectPr[allSectPr.length - 1][0] : "";
 
-          // ── بناء مربع نص المعلومات المخصَّص لنوع الطلب ──────────────────────────
+          // ── بناء مربع نص المعلومات المخصص لنوع الطلب ──────────────────────────
           const infoTable = buildInfoTextBox(finalPrefill, extras, requestType);
           const titleXml = buildRequestTitleXml(meta.recipientTitle, finalPrefill.court || "");
 
@@ -1761,7 +1761,7 @@ router.post("/generate", async (req, res) => {
             }
           }
 
-          // ── الجدول عائم يميناً + العنوان يساراً + الموضوع + نجوم + فقرات ────
+          // ── الجدول عائم يمينا + العنوان يسارا + الموضوع + نجوم + فقرات ────
           docXml = docXml.replace(
             /(<w:body\b[^>]*>)[\s\S]*?(<\/w:body>)/,
             `$1${infoTable}${titleXml}${subjectXml}${starLine}${bodyXml}${emptyPara}${finalSectPr}$2`
@@ -1852,9 +1852,9 @@ router.post("/generate", async (req, res) => {
     }
 
     // ── إدراج الطلب في سجل الوثائق (generated_documents) ──
-    // يظهر تلقائياً في تبويب «الوثائق» للملف بعد التوليد.
+    // يظهر تلقائيا في تبويب «الوثائق» للملف بعد التوليد.
     try {
-      // نُحدّث إذا وُجد سجل سابق بنفس الختم لتفادي التكرار، وإلا نُدرج جديداً.
+      // نحدث إذا وجد سجل سابق بنفس الختم لتفادي التكرار، وإلا ندرج جديدا.
       const existingDoc = await dbSelectOne<any>(
         `SELECT id FROM generated_documents
          WHERE user_id = $1 AND case_id = $2 AND doc_type = 'legal_request'

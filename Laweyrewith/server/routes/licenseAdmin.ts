@@ -1,5 +1,5 @@
 /**
- * مسار إدارة التراخيص — يستخدمه المطوّر فقط لإصدار وإلغاء المفاتيح
+ * مسار إدارة التراخيص — يستخدمه المطور فقط لإصدار وإلغاء المفاتيح
  * محمي بـ requireAuth + requireDirector + ADMIN_SECRET header
  */
 import { Router, Request, Response } from "express";
@@ -13,9 +13,9 @@ const LICENSE_SECRET = process.env.LICENSE_SECRET || (
 );
 const ADMIN_SECRET = process.env.ADMIN_SECRET || null;
 
-/** التحقق من المفتاح الإداري إذا كان مُعيَّناً */
+/** التحقق من المفتاح الإداري إذا كان معينا */
 function checkAdminSecret(req: Request, res: Response, next: () => void) {
-  if (!ADMIN_SECRET) return next(); // إذا لم يُعيَّن، يكفي requireAuth
+  if (!ADMIN_SECRET) return next(); // إذا لم يعين، يكفي requireAuth
   const provided = req.headers["x-admin-secret"] || req.body?.admin_secret;
   if (provided !== ADMIN_SECRET) {
     return res.status(403).json({ error: "مرفوض: مفتاح الإدارة غير صحيح" });
@@ -23,7 +23,7 @@ function checkAdminSecret(req: Request, res: Response, next: () => void) {
   next();
 }
 
-/** توليد مفتاح ترخيص آمن ومُوقَّع */
+/** توليد مفتاح ترخيص آمن وموقع */
 function generateLicenseKey(
   plan: string,
   holderName: string,
@@ -88,7 +88,7 @@ router.post("/generate", requireAuth, checkAdminSecret, async (req, res) => {
     return res.status(400).json({ error: "الباقة غير صالحة (starter/professional/enterprise)" });
   }
   if (days_valid < 1 || days_valid > 3650) {
-    return res.status(400).json({ error: "المدة يجب أن تكون بين 1 و 3650 يوماً" });
+    return res.status(400).json({ error: "المدة يجب أن تكون بين 1 و 3650 يوما" });
   }
 
   const { key, payload } = generateLicenseKey(

@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-background" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dossiers en cours — NIBRAS | Cabinet &amp; Conseil Juridique</title>
+<!-- Typography: IBM Plex Serif & IBM Plex Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "on-error-container": "#93000a",
+            "secondary-container": "#ffd07e",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "surface-dim": "#d8dadf",
+            "surface-variant": "#e1e2e8",
+            "surface-bright": "#f8f9ff",
+            "surface-container-highest": "#e1e2e8",
+            "primary-fixed": "#b3eede",
+            "outline": "#707976",
+            "surface-tint": "#2f685b",
+            "tertiary": "#5c2d21",
+            "on-primary-container": "#95cfc0",
+            "inverse-on-surface": "#eff0f6",
+            "surface-container": "#eceef3",
+            "primary-fixed-dim": "#98d2c3",
+            "surface-container-low": "#f2f3f9",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "on-secondary-container": "#795710",
+            "on-primary-fixed": "#00201a",
+            "error": "#ba1a1a",
+            "primary": "#004237",
+            "error-container": "#ffdad6",
+            "primary-container": "#1f5a4e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#115044",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "on-tertiary-fixed": "#350f06",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "inverse-primary": "#98d2c3",
+            "secondary": "#7a5911",
+            "on-background": "#191c20"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "code-num": ["IBM Plex Sans", "monospace"],
+            "headline-lg": ["IBM Plex Serif", "serif"],
+            "display-hero-mobile": ["IBM Plex Serif", "serif"],
+            "headline-md": ["IBM Plex Serif", "serif"],
+            "body-lg": ["IBM Plex Sans", "sans-serif"],
+            "display-hero": ["IBM Plex Serif", "serif"],
+            "body-md": ["IBM Plex Sans", "sans-serif"],
+            "label-caps": ["IBM Plex Sans", "sans-serif"],
+            "body-sm": ["IBM Plex Sans", "sans-serif"],
+            "label-md": ["IBM Plex Sans", "sans-serif"],
+            "headline-sm": ["IBM Plex Serif", "serif"],
+            "headline-lg-mobile": ["IBM Plex Serif", "serif"]
+          },
+          "fontSize": {
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .material-symbols-outlined.fill-icon {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Tabular figures for legal docket numbers & dates */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8f9ff;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #bfc9c4;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="h-full bg-background text-on-surface antialiased flex overflow-hidden font-body-md text-body-md">
+<!-- ========================================================================= -->
+<!-- 1. LEFT-DOCKED SIDEBAR (Shared Component: SideNavBar, archival_workspace_rail) -->
+<!-- ========================================================================= -->
+<aside class="w-64 h-full bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between shrink-0 select-none z-20">
+<!-- Top Branding & Navigation Rail -->
+<div class="flex flex-col">
+<!-- Seal / Header -->
+<div class="p-4 border-b border-outline-variant flex items-center gap-3">
+<div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center font-headline-sm text-headline-sm font-semibold tracking-tight shadow-sm shrink-0">
+<span class="material-symbols-outlined" data-icon="account_balance">account_balance</span>
+</div>
+<div class="flex flex-col overflow-hidden">
+<span class="font-headline-sm text-headline-sm font-semibold text-primary tracking-tight truncate leading-tight">NIBRAS</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant truncate">Cabinet Me Ali Lembarki — Cassation</span>
+</div>
+</div>
+<!-- Quick Action CTA inside Sidebar -->
+<div class="p-3 border-b border-outline-variant">
+<button class="w-full h-9 bg-primary-container hover:bg-primary text-on-primary text-label-md font-label-md rounded flex items-center justify-center gap-2 transition-colors duration-150">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>Nouveau Dossier</span>
+</button>
+</div>
+<!-- Main Navigation Tabs -->
+<nav class="p-2 space-y-1">
+<!-- 1. Accueil (Inactive) -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="dashboard">dashboard</span>
+<span class="text-body-sm font-body-sm">Accueil</span>
+</a>
+<!-- 2. Dossiers en cours (ACTIVE: exact border-l-2 and bg-surface-container-low) -->
+<a class="bg-surface-container-low text-primary font-semibold border-l-2 border-primary pl-3 py-2 flex items-center gap-2 rounded-r transition-colors duration-100" href="#">
+<span class="material-symbols-outlined text-primary fill-icon" data-icon="folder_open">folder_open</span>
+<span class="text-body-sm font-body-sm font-semibold flex-1">Dossiers en cours</span>
+<span class="font-code-num text-code-num text-primary bg-primary-fixed/40 px-1.5 py-0.5 rounded text-[11px] tabular-nums">128</span>
+</a>
+<!-- 3. Première Instance -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="gavel">gavel</span>
+<span class="text-body-sm font-body-sm">Première Instance</span>
+</a>
+<!-- 4. Facturation & Honoraires -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="receipt_long">receipt_long</span>
+<span class="text-body-sm font-body-sm">Facturation &amp; Honoraires</span>
+</a>
+<!-- 5. Articles -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="menu_book">menu_book</span>
+<span class="text-body-sm font-body-sm">Articles</span>
+</a>
+<!-- 6. Statistiques -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="query_stats">query_stats</span>
+<span class="text-body-sm font-body-sm">Statistiques</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer -->
+<div class="p-2 border-t border-outline-variant space-y-1">
+<div class="flex items-center gap-2.5 p-2 rounded hover:bg-surface-container-low transition-colors cursor-pointer">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]" data-icon="account_circle">account_circle</span>
+<div class="flex flex-col truncate">
+<span class="text-body-sm font-body-sm font-medium text-on-surface truncate">Me Ali Lembarki - Avocat Associé</span>
+<span class="text-label-caps font-label-caps text-outline truncate">Barreau de Casablanca</span>
+</div>
+</div>
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors duration-100 rounded" href="#">
+<span class="material-symbols-outlined text-outline" data-icon="settings">settings</span>
+<span class="text-body-sm font-body-sm">Paramètres</span>
+</a>
+</div>
+</aside>
+<!-- ========================================================================= -->
+<!-- MAIN WORKSPACE & CONTENT CANVAS -->
+<!-- ========================================================================= -->
+<div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-background">
+<!-- Top Navigation Bar (Shared Component: TopNavBar dashboard_appbar) -->
+<header class="h-14 bg-surface-container-lowest border-b border-outline-variant px-6 flex items-center justify-between shrink-0 z-10">
+<!-- Left: Breadcrumb Navigation -->
+<div class="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">Accueil</a>
+<span class="text-outline-variant font-code-num text-xs">/</span>
+<span class="hover:text-primary transition-colors">Contentieux</span>
+<span class="text-outline-variant font-code-num text-xs">/</span>
+<span class="text-primary font-semibold">Dossiers en cours</span>
+</div>
+<!-- Center: Quick Command Palette Search -->
+<div class="w-96 max-w-md">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px] pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-8 pl-9 pr-14 bg-surface-container-low border border-outline-variant rounded text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Rechercher dossier, décret, jurisprudence..." type="text"/>
+<kbd class="absolute right-2.5 px-1.5 py-0.5 text-[10px] font-code-num text-on-surface-variant bg-surface-container-lowest border border-outline-variant rounded">Ctrl K</kbd>
+</div>
+</div>
+<!-- Right: Mahakim Sync & Status Pill -->
+<div class="flex items-center gap-4">
+<!-- Live Sync Status Pill -->
+<div class="flex items-center gap-2 px-2.5 py-1 bg-surface-container-low border border-outline-variant rounded">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-code-num text-[11px] text-primary font-medium tracking-tight">Mahakim.ma : Connecté &amp; Synchronisé</span>
+<span class="material-symbols-outlined text-[15px] text-primary cursor-pointer hover:rotate-180 transition-transform duration-300" data-icon="sync" title="Actualiser la synchronisation">sync</span>
+</div>
+<!-- Trailing action icons -->
+<div class="flex items-center gap-1">
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-[19px]" data-icon="notifications">notifications</span>
+</button>
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" title="Paramètres">
+<span class="material-symbols-outlined text-[19px]" data-icon="settings">settings</span>
+</button>
+<button class="w-8 h-8 rounded flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" title="Profil">
+<span class="material-symbols-outlined text-[19px]" data-icon="person">person</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Scrollable Workspace Body -->
+<main class="flex-1 overflow-y-auto px-8 py-6 space-y-6">
+<!-- ========================================================================= -->
+<!-- PAGE HEADER -->
+<!-- ========================================================================= -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-outline-variant">
+<div>
+<div class="flex items-center gap-3 mb-1">
+<h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">Dossiers Judiciaires en Cours</h1>
+<span class="px-2 py-0.5 bg-primary-fixed/50 text-on-primary-fixed border border-primary-fixed-dim rounded font-label-caps text-label-caps uppercase">
+              128 dossiers actifs
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Gestion et suivi des procédures contentieuses pendantes devant les juridictions du Royaume.
+          </p>
+</div>
+<!-- Header Actions -->
+<div class="flex items-center gap-3 shrink-0">
+<button class="h-9 px-3.5 bg-surface-container-lowest hover:bg-surface-container border border-outline-variant text-on-surface rounded font-label-md text-label-md flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="download">download</span>
+<span>Exporter le rôle (Excel/PDF)</span>
+</button>
+<button class="h-9 px-4 bg-primary-container hover:bg-primary text-on-primary rounded font-label-md text-label-md flex items-center gap-2 transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>+ Nouveau Dossier</span>
+</button>
+</div>
+</div>
+<!-- ========================================================================= -->
+<!-- METRIC SUMMARY CARDS (4-Column Bento Row) -->
+<!-- ========================================================================= -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Card 1: Total inscrits -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between hover:border-primary/40 transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant mb-2">
+<span class="font-label-caps text-label-caps uppercase text-outline">Total des dossiers inscrits</span>
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="folder_shared">folder_shared</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-code-num text-3xl font-semibold text-on-surface tabular-nums">128</span>
+<span class="font-label-caps text-xs text-primary font-medium">100% de l'actif</span>
+</div>
+<p class="font-body-sm text-xs text-on-surface-variant mt-2 border-t border-outline-variant pt-2 flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Exercice 2024-2025
+          </p>
+</div>
+<!-- Card 2: En délibéré -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between hover:border-secondary/60 transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant mb-2">
+<span class="font-label-caps text-label-caps uppercase text-outline">En cours de délibéré</span>
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="hourglass_top">hourglass_top</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-code-num text-3xl font-semibold text-secondary tabular-nums">42</span>
+<span class="font-label-caps text-xs text-secondary font-medium">32.8%</span>
+</div>
+<p class="font-body-sm text-xs text-on-surface-variant mt-2 border-t border-outline-variant pt-2 flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-secondary"></span>
+            Décisions attendues ce mois
+          </p>
+</div>
+<!-- Card 3: Prêts pour plaidoirie -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between hover:border-primary-container/60 transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant mb-2">
+<span class="font-label-caps text-label-caps uppercase text-outline">Prêts pour plaidoirie</span>
+<span class="material-symbols-outlined text-primary-container text-[20px]" data-icon="gavel">gavel</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-code-num text-3xl font-semibold text-primary-container tabular-nums">35</span>
+<span class="font-label-caps text-xs text-primary-container font-medium">27.3%</span>
+</div>
+<p class="font-body-sm text-xs text-on-surface-variant mt-2 border-t border-outline-variant pt-2 flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+            Mémoires conclusifs déposés
+          </p>
+</div>
+<!-- Card 4: En cours de notification -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between hover:border-tertiary-container/60 transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant mb-2">
+<span class="font-label-caps text-label-caps uppercase text-outline">En cours de notification</span>
+<span class="material-symbols-outlined text-tertiary-container text-[20px]" data-icon="mark_email_read">mark_email_read</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-code-num text-3xl font-semibold text-on-surface tabular-nums">51</span>
+<span class="font-label-caps text-xs text-on-surface-variant font-medium">39.8%</span>
+</div>
+<p class="font-body-sm text-xs text-on-surface-variant mt-2 border-t border-outline-variant pt-2 flex items-center gap-1.5">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>
+            Auprès des huissiers de justice
+          </p>
+</div>
+</div>
+<!-- ========================================================================= -->
+<!-- FILTER & SEARCH TOOLBAR -->
+<!-- ========================================================================= -->
+<div class="bg-surface-container-lowest border border-outline-variant p-3.5 rounded-lg flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+<!-- Search bar -->
+<div class="relative flex-1 min-w-[320px]">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[19px] pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-9 pl-9 pr-4 bg-background border border-outline-variant rounded text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary" placeholder="Rechercher par N° dossier, nom client ou partie adverse (Ctrl K)..." type="text"/>
+</div>
+<!-- Dropdowns and active tags -->
+<div class="flex flex-wrap items-center gap-2">
+<!-- Juridiction -->
+<div class="relative">
+<select class="h-9 pl-3 pr-8 bg-background border border-outline-variant rounded text-body-sm font-body-sm text-on-surface appearance-none focus:outline-none focus:border-primary cursor-pointer">
+<option>Juridiction (Toutes)</option>
+<option>Cour de Cassation</option>
+<option>Cour d'Appel de Casablanca</option>
+<option>TPI Casablanca</option>
+<option>Tribunal Administratif de Rabat</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2.5 text-outline text-[16px] pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Nature du litige -->
+<div class="relative">
+<select class="h-9 pl-3 pr-8 bg-background border border-outline-variant rounded text-body-sm font-body-sm text-on-surface appearance-none focus:outline-none focus:border-primary cursor-pointer">
+<option>Nature du litige (Toutes)</option>
+<option>Commercial</option>
+<option>Foncier &amp; Immobilier</option>
+<option>Droit Social</option>
+<option>Contentieux Administratif</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2.5 text-outline text-[16px] pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- État procédural -->
+<div class="relative">
+<select class="h-9 pl-3 pr-8 bg-background border border-outline-variant rounded text-body-sm font-body-sm text-on-surface appearance-none focus:outline-none focus:border-primary cursor-pointer">
+<option>État procédural (Tous)</option>
+<option>Prêt pour plaidoirie</option>
+<option>En délibéré</option>
+<option>Notification en cours</option>
+<option>Expertise ordonnée</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2.5 text-outline text-[16px] pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Avocat traitant -->
+<div class="relative">
+<select class="h-9 pl-3 pr-8 bg-background border border-outline-variant rounded text-body-sm font-body-sm text-on-surface appearance-none focus:outline-none focus:border-primary cursor-pointer">
+<option>Avocat traitant (Tous)</option>
+<option>Me Ali Lembarki</option>
+<option>Me Yasmine Berrada</option>
+<option>Me Omar Tazi</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2.5 text-outline text-[16px] pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+<!-- Tag Année 2025 -->
+<div class="h-9 px-2.5 bg-primary-fixed/40 border border-primary-fixed-dim rounded flex items-center gap-1.5 text-body-sm font-body-sm text-primary">
+<span>Année 2025</span>
+<button class="hover:text-error transition-colors leading-none" title="Supprimer le filtre">
+<span class="material-symbols-outlined text-[15px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Reset Filters -->
+<button class="h-9 px-2.5 text-body-sm font-body-sm text-outline hover:text-error transition-colors flex items-center gap-1" title="Réinitialiser tous les filtres">
+<span class="material-symbols-outlined text-[16px]" data-icon="restart_alt">restart_alt</span>
+<span>Réinitialiser les filtres</span>
+</button>
+</div>
+</div>
+<!-- ========================================================================= -->
+<!-- DENSE ELEGANT LEGAL DATA TABLE -->
+<!-- ========================================================================= -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<!-- Table Header -->
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant font-label-caps text-label-caps text-outline uppercase select-none">
+<th class="py-3 px-4 w-10 text-center">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+</th>
+<th class="py-3 px-3 min-w-[170px]">N° DOSSIER JUDICIAIRE</th>
+<th class="py-3 px-3 min-w-[220px]">OBJET DU LITIGE</th>
+<th class="py-3 px-3 min-w-[180px]">CLIENT</th>
+<th class="py-3 px-3 min-w-[180px]">PARTIE ADVERSE</th>
+<th class="py-3 px-3 min-w-[240px]">JURIDICTION &amp; CHAMBRE</th>
+<th class="py-3 px-3 min-w-[210px]">PROCHAINE AUDIENCE</th>
+<th class="py-3 px-3 min-w-[150px]">STATUT PROCÉDURAL</th>
+<th class="py-3 px-3 min-w-[120px]">DERNIÈRE SYNCHRO</th>
+<th class="py-3 px-3 w-16 text-right pr-4">ACTIONS</th>
+</tr>
+</thead>
+<!-- Table Body -->
+<tbody class="divide-y divide-outline-variant text-body-sm font-body-sm">
+<!-- ROW 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col gap-1">
+<span class="font-code-num text-code-num font-semibold text-primary tracking-tight tabular-nums">4582/8201/2024</span>
+<span class="inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-label-caps bg-primary-fixed/40 text-primary border border-primary-fixed-dim">
+                      Commercial
+                    </span>
+</div>
+</td>
+<td class="py-3 px-3">
+<p class="font-medium text-on-surface line-clamp-1">Paiement de marché public et indemnités</p>
+<span class="text-xs text-on-surface-variant font-code-num">Réf. Interne: REC-MAR-89</span>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface block">Maroc Entreprises SARL</span>
+<span class="text-xs text-outline block">Me Lembarki (Principal)</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface block">Agence Nationale des Ports (ANP)</span>
+<span class="text-xs text-outline">Conseil: Cabinet Cherkaoui</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface font-medium block">Cour d'Appel de Casablanca</span>
+<span class="text-xs text-on-surface-variant">4e Ch. Commerciale</span>
+</td>
+<td class="py-3 px-3">
+<!-- Highlighted Atlas Green Audience Pill -->
+<div class="inline-flex flex-col bg-primary-fixed/30 border border-primary px-2 py-1 rounded">
+<span class="font-code-num text-xs font-semibold text-primary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="event">event</span>
+                      12 nov. 2025 - Salle 4
+                    </span>
+<span class="text-[11px] text-primary font-medium">(dans 3 jours)</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<!-- Pill: Prêt pour plaidoirie -->
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-caps bg-[#F0F6F2] text-[#3D7A55] border border-[#3D7A55]/30">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3D7A55]"></span>
+                    Prêt pour plaidoirie
+                  </span>
+</td>
+<td class="py-3 px-3">
+<span class="font-code-num text-xs text-on-surface-variant tabular-nums">Il y a 15 min</span>
+</td>
+<td class="py-3 px-3 text-right pr-4">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" title="Options">
+<span class="material-symbols-outlined text-[18px]" data-icon="more_vert">more_vert</span>
+</button>
+<a class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Ouvrir le dossier">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</td>
+</tr>
+<!-- ROW 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col gap-1">
+<span class="font-code-num text-code-num font-semibold text-primary tracking-tight tabular-nums">1204/1102/2024</span>
+<span class="inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-label-caps bg-[#FBF6EE] text-[#B7832F] border border-[#B7832F]/30">
+                      Foncier
+                    </span>
+</div>
+</td>
+<td class="py-3 px-3">
+<p class="font-medium text-on-surface line-clamp-1">Expulsion pour besoin personnel et reprise de possession</p>
+<span class="text-xs text-on-surface-variant font-code-num">Réf. Interne: LIT-FON-24</span>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface block">Consorts El Fassi / BCP</span>
+<span class="text-xs text-outline block">Me Berrada (Associée)</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface block">Sté Al Amane Immobilière</span>
+<span class="text-xs text-outline">Gérance privée</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface font-medium block">TPI Casablanca</span>
+<span class="text-xs text-on-surface-variant">Ch. Immobilière (3)</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col">
+<span class="font-code-num text-xs text-on-surface flex items-center gap-1 tabular-nums">
+<span class="material-symbols-outlined text-[14px] text-outline" data-icon="calendar_today">calendar_today</span>
+                      19 nov. 2025
+                    </span>
+<span class="text-[11px] text-on-surface-variant">Salle 2 - 09:30</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<!-- Pill: En délibéré -->
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-caps bg-[#FBF6EE] text-[#B7832F] border border-[#B7832F]/30">
+<span class="w-1.5 h-1.5 rounded-full bg-[#B7832F]"></span>
+                    En délibéré
+                  </span>
+</td>
+<td class="py-3 px-3">
+<span class="font-code-num text-xs text-on-surface-variant tabular-nums">Aujourd'hui 08:30</span>
+</td>
+<td class="py-3 px-3 text-right pr-4">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" title="Options">
+<span class="material-symbols-outlined text-[18px]" data-icon="more_vert">more_vert</span>
+</button>
+<a class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Ouvrir le dossier">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</td>
+</tr>
+<!-- ROW 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col gap-1">
+<span class="font-code-num text-code-num font-semibold text-primary tracking-tight tabular-nums">892/7103/2024</span>
+<span class="inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-label-caps bg-surface-container text-on-surface-variant border border-outline-variant">
+                      Social
+                    </span>
+</div>
+</td>
+<td class="py-3 px-3">
+<p class="font-medium text-on-surface line-clamp-1">Indemnité de licenciement abusif et préavis</p>
+<span class="text-xs text-on-surface-variant font-code-num">Réf. Interne: PRU-SOC-11</span>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface block">Mme Kenza Lemrabet</span>
+<span class="text-xs text-outline block">Me Tazi (Collaborateur)</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface block">Sté Atlas Logistique</span>
+<span class="text-xs text-outline">DRH Groupe</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface font-medium block">TPI Ain Sebaâ</span>
+<span class="text-xs text-on-surface-variant">Ch. Sociale</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col">
+<span class="font-code-num text-xs text-on-surface flex items-center gap-1 tabular-nums">
+<span class="material-symbols-outlined text-[14px] text-outline" data-icon="calendar_today">calendar_today</span>
+                      24 nov. 2025
+                    </span>
+<span class="text-[11px] text-on-surface-variant">Audience de conciliation</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<!-- Pill: Notification en cours -->
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-caps bg-secondary-fixed/40 text-on-secondary-container border border-secondary-fixed-dim">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    Notification en cours
+                  </span>
+</td>
+<td class="py-3 px-3">
+<span class="font-code-num text-xs text-on-surface-variant tabular-nums">Hier 16:45</span>
+</td>
+<td class="py-3 px-3 text-right pr-4">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" title="Options">
+<span class="material-symbols-outlined text-[18px]" data-icon="more_vert">more_vert</span>
+</button>
+<a class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Ouvrir le dossier">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</td>
+</tr>
+<!-- ROW 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-4 text-center">
+<input class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col gap-1">
+<span class="font-code-num text-code-num font-semibold text-primary tracking-tight tabular-nums">3341/8102/2023</span>
+<span class="inline-flex w-fit items-center px-1.5 py-0.5 rounded text-[10px] font-label-caps bg-surface-variant text-on-surface-variant border border-outline">
+                      Administratif
+                    </span>
+</div>
+</td>
+<td class="py-3 px-3">
+<p class="font-medium text-on-surface line-clamp-1">Recours en annulation pour excès de pouvoir</p>
+<span class="text-xs text-on-surface-variant font-code-num">Réf. Interne: CONT-ADM-04</span>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface block truncate max-w-[170px]" title="Syndicat des Copropriétaires Résidence Ennakhil">Syndicat Coprop. Ennakhil</span>
+<span class="text-xs text-outline block">Me Lembarki (Principal)</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface block">Commune Urbaine de Casablanca</span>
+<span class="text-xs text-outline">Défenseur Judiciaire du Royaume</span>
+</td>
+<td class="py-3 px-3">
+<span class="text-on-surface font-medium block">Tribunal Administratif de Rabat</span>
+<span class="text-xs text-on-surface-variant">1re Ch. Annulation</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex flex-col">
+<span class="font-code-num text-xs text-on-surface flex items-center gap-1 tabular-nums">
+<span class="material-symbols-outlined text-[14px] text-outline" data-icon="calendar_today">calendar_today</span>
+                      03 déc. 2025
+                    </span>
+<span class="text-[11px] text-on-surface-variant">Rapport du Commissaire</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<!-- Pill: Expertise déposée -->
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-label-caps bg-primary-fixed/50 text-on-primary-fixed border border-primary-fixed-dim">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    Expertise déposée
+                  </span>
+</td>
+<td class="py-3 px-3">
+<span class="font-code-num text-xs text-on-surface-variant tabular-nums">28 oct. 2024</span>
+</td>
+<td class="py-3 px-3 text-right pr-4">
+<div class="flex items-center justify-end gap-1">
+<button class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" title="Options">
+<span class="material-symbols-outlined text-[18px]" data-icon="more_vert">more_vert</span>
+</button>
+<a class="p-1 rounded text-outline hover:text-primary hover:bg-surface-container transition-colors" href="#" title="Ouvrir le dossier">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Pagination -->
+<div class="bg-surface-container-low border-t border-outline-variant px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-body-sm font-body-sm">
+<div class="text-on-surface-variant font-code-num text-xs">
+            Affichage de <span class="font-semibold text-on-surface">1</span> à <span class="font-semibold text-on-surface">10</span> sur <span class="font-semibold text-on-surface">128</span> dossiers
+          </div>
+<!-- Pagination Controls -->
+<div class="flex items-center gap-1 select-none">
+<button class="w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-outline hover:text-on-surface flex items-center justify-center disabled:opacity-40" disabled="" title="Page précédente">
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_left">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded bg-primary text-on-primary font-code-num text-xs font-semibold">1</button>
+<button class="w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container font-code-num text-xs">2</button>
+<button class="w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container font-code-num text-xs">3</button>
+<span class="px-1 text-outline font-code-num text-xs">...</span>
+<button class="w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container font-code-num text-xs">13</button>
+<button class="w-8 h-8 rounded border border-outline-variant bg-surface-container-lowest text-outline hover:text-on-surface flex items-center justify-center" title="Page suivante">
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Specialized Legal Note / Archival Codex Callout -->
+<div class="border-l-2 border-secondary bg-surface-container-lowest border-y border-r border-outline-variant p-4 rounded-r-lg flex items-start justify-between gap-4">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary text-[22px] mt-0.5" data-icon="info">info</span>
+<div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Délais de recours et péremption d'instance</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+              Conformément à l'article 379 du Code de Procédure Civile marocain, les dossiers sans diligence des parties depuis plus d'un an font l'objet d'une notification préalable avant radiation d'office du rôle.
+            </p>
+</div>
+</div>
+<button class="text-xs font-label-md text-primary font-medium hover:underline whitespace-nowrap">
+          Consulter le mémento procédural →
+        </button>
+</div>
+</main>
+<!-- Global Footer (Shared Component: Footer) -->
+<footer class="bg-surface-container-low border-t border-outline-variant py-3 px-8 shrink-0">
+<div class="w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
+<p class="font-body-sm">
+          © 2025 NIBRAS. Tous droits réservés. Plateforme de doctrine et d'intelligence juridique souveraine au Maroc.
+        </p>
+<div class="flex items-center gap-4">
+<a class="hover:text-primary transition-colors" href="#">Bulletin Officiel du Royaume</a>
+<span class="text-outline-variant">·</span>
+<a class="hover:text-primary transition-colors" href="#">Cour de Cassation</a>
+<span class="text-outline-variant">·</span>
+<a class="hover:text-primary transition-colors" href="#">Ministère de la Justice</a>
+<span class="text-outline-variant">·</span>
+<a class="hover:text-primary transition-colors" href="#">Barreau de Casablanca</a>
+<span class="text-outline-variant">·</span>
+<a class="hover:text-primary transition-colors" href="#">Conditions Générales</a>
+</div>
+</div>
+</footer>
+</div>
+</body></html>

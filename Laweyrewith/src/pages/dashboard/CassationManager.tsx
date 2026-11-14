@@ -587,11 +587,11 @@ export default function CassationManager() {
               <CardTitle>{t("ملاحظات مهمة", "Notes importantes")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>• {t("يتم الجمع تدريجياً مع فترات توقف عشوائية بين الطلبات", "La collecte s'effectue progressivement avec des pauses aléatoires entre les requêtes")}</p>
+              <p>• {t("يتم الجمع تدريجيا مع فترات توقف عشوائية بين الطلبات", "La collecte s'effectue progressivement avec des pauses aléatoires entre les requêtes")}</p>
               <p>• {t("الحد الأقصى لكل دفعة هو 100 قرار لتجنب الحظر", "Le maximum par lot est de 100 arrêts pour éviter le blocage")}</p>
-              <p>• {t("يتم استخراج النصوص تلقائياً من ملفات PDF", "Les textes sont extraits automatiquement des fichiers PDF")}</p>
-              <p>• {t("القرارات الممسوحة ضوئياً (صور) تُصنَّف كـ OCR", "Les arrêts numérisés (images) sont classés comme OCR")}</p>
-              <p>• {t("يمكن إعادة محاولة القرارات الفاشلة لاحقاً", "Les arrêts en échec peuvent être retentés ultérieurement")}</p>
+              <p>• {t("يتم استخراج النصوص تلقائيا من ملفات PDF", "Les textes sont extraits automatiquement des fichiers PDF")}</p>
+              <p>• {t("القرارات الممسوحة ضوئيا (صور) تصنف كـ OCR", "Les arrêts numérisés (images) sont classés comme OCR")}</p>
+              <p>• {t("يمكن إعادة محاولة القرارات الفاشلة لاحقا", "Les arrêts en échec peuvent être retentés ultérieurement")}</p>
             </CardContent>
           </Card>
         </TabsContent>

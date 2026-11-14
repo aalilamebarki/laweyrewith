@@ -344,8 +344,8 @@ export const CASE_CODE_MAP: Record<string, string> = {
 };
 
 /**
- * الرموز الاستئنافية — تُسمع في محكمة الاستئناف مباشرة.
- * مُجمَّعة بناءً على القائمة الرسمية لبوابة محاكم.
+ * الرموز الاستئنافية — تسمع في محكمة الاستئناف مباشرة.
+ * مجمعة بناء على القائمة الرسمية لبوابة محاكم.
  */
 const APPELLATE_CODES = new Set<string>([
   // مدني مستأنف
@@ -378,7 +378,7 @@ const APPELLATE_CODES = new Set<string>([
 ]);
 
 /**
- * هل الرمز يُسمع في محكمة الاستئناف مباشرة؟
+ * هل الرمز يسمع في محكمة الاستئناف مباشرة؟
  */
 export function isAppellateLevelCode(code: string): boolean {
   if (!code) return false;
@@ -951,10 +951,17 @@ export function isNotificationCode(code: string | number): boolean {
  */
 export function parseCaseNumber(composite: string): { numero: string; code: string; annee: string } {
   const parts = composite.split('/');
+  const p0 = parts[0]?.trim() || '';
+  const p1 = parts[1]?.trim() || '';
+  const p2 = parts[2]?.trim() || '';
+  const isYear = (s: string) => /^\d{4}$/.test(s) && parseInt(s, 10) >= 1990 && parseInt(s, 10) <= 2100;
+  if (isYear(p0) && !isYear(p2)) {
+    return { numero: p2, code: p1, annee: p0 };
+  }
   return {
-    numero: parts[0]?.trim() || '',
-    code: parts[1]?.trim() || '',
-    annee: parts[2]?.trim() || '',
+    numero: p0,
+    code: p1,
+    annee: p2,
   };
 }
 
@@ -1056,7 +1063,7 @@ export const COURT_OF_CASSATION: CourtPageData = {
   childCourts: [],
   siblingCourts: [],
   sameCityCourts: [],
-  jurisdiction: 'أعلى هيئة قضائية في المملكة المغربية — تراقب تطبيق القانون وتوحّد الاجتهاد القضائي',
+  jurisdiction: 'أعلى هيئة قضائية في المملكة المغربية — تراقب تطبيق القانون وتوحد الاجتهاد القضائي',
   caseTypes: ['الطعن بالنقض', 'مراجعة الأحكام', 'تنازع الاختصاص'],
   portalLabel: 'النقض',
 };

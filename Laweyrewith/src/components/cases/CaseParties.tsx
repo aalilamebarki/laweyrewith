@@ -58,9 +58,9 @@ interface Props {
 // صفات الأطراف — المدنية
 // ═══════════════════════════════════════════════════════
 export const PARTY_TYPES = [
-  { value: 'plaintiff',          label: 'مدعٍ / طالب',               icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
+  { value: 'plaintiff',          label: 'مدعي / طالب',               icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
   { value: 'defendant',          label: 'مدعى عليه / مستأنف عليه',   icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
-  { value: 'joined_party',       label: 'مدخَل في الدعوى',            icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
+  { value: 'joined_party',       label: 'مدخل في الدعوى',            icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
   { value: 'intervener',         label: 'متدخل اختياري',              icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
   { value: 'lawyer',             label: 'محامي الطرف الآخر',          icon: '⚖️', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
   { value: 'other',              label: 'طرف آخر',                    icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
@@ -73,7 +73,7 @@ export const CRIMINAL_PARTY_TYPES = [
   { value: 'accused',            label: 'متهم',                        icon: '🔴', color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300' },
   { value: 'civil_party',        label: 'مطالب بالحق المدني',           icon: '🔵', color: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300' },
   { value: 'accused_civil_party',label: 'متهم ومطالب بالحق المدني',     icon: '🟣', color: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300' },
-  { value: 'joined_party',       label: 'مدخَل في الدعوى',              icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
+  { value: 'joined_party',       label: 'مدخل في الدعوى',              icon: '🟠', color: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300' },
   { value: 'intervener',         label: 'متدخل اختياري',                icon: '🟡', color: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300' },
   { value: 'lawyer',             label: 'محامي الطرف الآخر',            icon: '⚖️', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
   { value: 'other',              label: 'طرف آخر',                      icon: '⬜', color: 'bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300' },
@@ -253,7 +253,7 @@ const PARTY_PRESETS: Preset[] = [
 const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة عقارية', 'جماعة ترابية', 'تأمين', 'مؤسسة عمومية'];
 
 // ═══════════════════════════════════════════════════════
-// مكوّن CaseParties
+// مكون CaseParties
 // ═══════════════════════════════════════════════════════
 const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientName, clientRole, currentClientId, onClientPartyIdsChange }: Props) => {
   const caseCode = extractCode(caseNumber);
@@ -273,7 +273,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
   const [formPhone, setFormPhone] = useState('');
   const [formAddress, setFormAddress] = useState('');
 
-  // البحث في القوائم المحددة مسبقاً
+  // البحث في القوائم المحددة مسبقا
   const [presetSearch, setPresetSearch] = useState('');
   const [presetCategory, setPresetCategory] = useState('الكل');
   const [showPresets, setShowPresets] = useState(false);
@@ -348,7 +348,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     setClientPartyIds(ids);
     onClientPartyIdsChange?.(ids, parties);
 
-    // اقتراح: إذا وُجد موكل مطابق ولم يُعيَّن بعد → اعرض تنبيهاً للمستخدم
+    // اقتراح: إذا وجد موكل مطابق ولم يعين بعد → اعرض تنبيها للمستخدم
     if (firstMatch && !currentClientId) {
       setSuggestedMatch(firstMatch);
       setSuggestionDismissed(false);
@@ -360,7 +360,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
 
   const isClient = (p: Party) => clientPartyIds.has(p.id);
 
-  // ── فلترة القوائم المحددة مسبقاً ──
+  // ── فلترة القوائم المحددة مسبقا ──
   const filteredPresets = useMemo(() => {
     const q = presetSearch.trim();
     return PARTY_PRESETS.filter(p =>
@@ -423,7 +423,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientFormName, userClients]);
 
-  // ── إظهار dropdown تلقائياً دائماً عند فتح الديالوج أو تحديث النتائج ──
+  // ── إظهار dropdown تلقائيا دائما عند فتح الديالوج أو تحديث النتائج ──
   useEffect(() => {
     if (clientDialogOpen && clientDialogStage === 'create') {
       setShowClientDropdown(true);
@@ -499,7 +499,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     setFormPhone('');
     setFormAddress('');
     setFormType(criminal ? 'accused' : 'defendant');
-    toast.success('أُضيف الطرف إلى القائمة المؤقتة');
+    toast.success('أضيف الطرف إلى القائمة المؤقتة');
   };
 
   // ── حذف طرف من القائمة المؤقتة ──
@@ -543,7 +543,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     setClientFormCin('');
     setClientFormAddress(party.address || '');
 
-    // دائماً افتح في مرحلة 'create' — المطابقة تحدث تلقائياً عبر clientSearchMatches useMemo
+    // دائما افتح في مرحلة 'create' — المطابقة تحدث تلقائيا عبر clientSearchMatches useMemo
     setMatchedClient(null);
     setClientDialogStage('create');
     setShowClientDropdown(true);
@@ -568,11 +568,11 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
       .trim()
       .toLowerCase();
 
-    // فصل الجسيمات المتصلة بالكلمة التالية مباشرةً
+    // فصل الجسيمات المتصلة بالكلمة التالية مباشرة
     // مثال: بنمحمد → بن محمد ، ابنشريف → ابن شريف
     const ATTACHED = ['بنت', 'بن', 'ابن', 'ابو', 'ابي', 'ام'];
     for (const p of ATTACHED) {
-      // الجسيم متبوعاً بحرف عربي (بدون مسافة)
+      // الجسيم متبوعا بحرف عربي (بدون مسافة)
       t = t.replace(new RegExp(`${p}(?=[\\u0600-\\u06FF])`, 'g'), `${p} `);
     }
 
@@ -639,12 +639,12 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     return matched / shorter.length;
   }
 
-  // normalize مبسّطة للتوافق مع الاستدعاءات الأخرى
+  // normalize مبسطة للتوافق مع الاستدعاءات الأخرى
   function normalize(s: string): string { return normalizeAr(s); }
 
   /**
    * يبني عنوان الملف من اسم الموكل الرئيسي.
-   * "ومن معه/ها" تُضاف فقط إذا كان عدد موكلي الطرف أكثر من واحد.
+   * "ومن معه/ها" تضاف فقط إذا كان عدد موكلي الطرف أكثر من واحد.
    */
   function buildClientTitle(primaryClientName: string, totalClientCount: number): string {
     if (!primaryClientName.trim()) return '';
@@ -653,10 +653,10 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
   }
 
   function buildOpposingLabel(allParties: Party[], clientIds: Set<string>): string {
-    // الصفة القانونية للموكل المعيَّن
+    // الصفة القانونية للموكل المعين
     const clientParty = allParties.find(p => clientIds.has(p.id));
     const clientType = clientParty?.party_type;
-    // الصفة المقابلة: إذا كان الموكل مدعى عليه → الخصم مدعٍ، والعكس
+    // الصفة المقابلة: إذا كان الموكل مدعى عليه → الخصم مدعي، والعكس
     const opposingType: Party['party_type'] = clientType === 'plaintiff' ? 'defendant' : 'plaintiff';
     const opponents = allParties.filter(p => p.party_type === opposingType && p.name.trim());
     if (opponents.length === 0) return '';
@@ -769,7 +769,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     setBatchSaving(true);
     try {
       if (role === 'client') {
-        // نظام الربط الذكي: إنشاء سجلات الموكلين تلقائياً مع منع التكرار
+        // نظام الربط الذكي: إنشاء سجلات الموكلين تلقائيا مع منع التكرار
         const result = await apiPut<{
           success: boolean;
           assigned: number;
@@ -785,7 +785,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
         if (result.linked_clients > 0) parts.push(`${result.linked_clients} مرتبط بسجل موجود`);
 
         if (result.assigned === 0 && result.skipped > 0) {
-          toast.warning(`جميع الأطراف المحددة (${result.skipped}) موجودون مسبقاً كموكلين في هذا الملف`);
+          toast.warning(`جميع الأطراف المحددة (${result.skipped}) موجودون مسبقا كموكلين في هذا الملف`);
         } else if (parts.length > 0) {
           toast.success(
             `✓ تم تعيين ${parts.join(' | ')}` +
@@ -836,7 +836,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
         ...(caseTitle ? { title: caseTitle } : {}),
       });
-      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديما بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && matchedClient.phone || !selectedPartyForClient.address && matchedClient.address) {
         apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || matchedClient.phone || null,
@@ -864,7 +864,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
         ...(caseTitle ? { title: caseTitle } : {}),
       });
-      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديما بعد مزامنة محاكم)
       if ((!selectedPartyForClient.phone && client.phone) || (!selectedPartyForClient.address && client.address)) {
         apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: selectedPartyForClient.phone || client.phone || null,
@@ -885,14 +885,14 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
     if (!clientFormName.trim()) { toast.error('اسم الموكل مطلوب'); return; }
     if (!selectedPartyForClient) return;
 
-    // ── حماية من التكرار: إذا وُجد موكل بنفس الاسم أو قريب منه → امنع الحفظ ──
+    // ── حماية من التكرار: إذا وجد موكل بنفس الاسم أو قريب منه → امنع الحفظ ──
     const normInput = normalize(clientFormName);
     const exactOrStrong = userClients.find(c => {
       const n = normalize(c.full_name);
       return n === normInput || n.includes(normInput) || normInput.includes(n);
     });
     if (exactOrStrong) {
-      toast.error(`الموكل "${exactOrStrong.full_name}" موجود مسبقاً — اختره من القائمة أعلاه`, { duration: 4000 });
+      toast.error(`الموكل "${exactOrStrong.full_name}" موجود مسبقا — اختره من القائمة أعلاه`, { duration: 4000 });
       setShowClientDropdown(true);
       return;
     }
@@ -913,7 +913,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
         ...(opposingLabel ? { opposing_party: opposingLabel } : {}),
         ...(caseTitle ? { title: caseTitle } : {}),
       });
-      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديماً بعد مزامنة محاكم)
+      // تحديث هاتف/عنوان الطرف (غير حرج — قد يكون ID قديما بعد مزامنة محاكم)
       if (!selectedPartyForClient.phone && clientFormPhone.trim() || !selectedPartyForClient.address && clientFormAddress.trim()) {
         apiPut(`/api/crud/case-opponents/${selectedPartyForClient.id}`, {
           phone: clientFormPhone.trim() || selectedPartyForClient.phone || null,
@@ -1039,7 +1039,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
             <div className="text-center py-8 space-y-2">
               <Scale className="h-8 w-8 text-muted-foreground/30 mx-auto" />
               <p className="text-sm text-muted-foreground">لم يتم استيراد أطراف القضية بعد</p>
-              <p className="text-xs text-muted-foreground">ستظهر الأطراف تلقائياً عند المزامنة مع بوابة محاكم، أو يمكنك إضافتها يدوياً</p>
+              <p className="text-xs text-muted-foreground">ستظهر الأطراف تلقائيا عند المزامنة مع بوابة محاكم، أو يمكنك إضافتها يدويا</p>
             </div>
           ) : grouped.length === 0 && searchQuery ? (
             <div className="text-center py-8 space-y-2">
@@ -1336,7 +1336,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                   {/* نتائج */}
                   <div className="max-h-48 overflow-y-auto space-y-1">
                     {filteredPresets.length === 0 ? (
-                      <p className="text-xs text-muted-foreground text-center py-3">لا توجد نتائج — يمكنك الإدخال يدوياً أدناه</p>
+                      <p className="text-xs text-muted-foreground text-center py-3">لا توجد نتائج — يمكنك الإدخال يدويا أدناه</p>
                     ) : (
                       filteredPresets.map((preset, i) => (
                         <button
@@ -1400,7 +1400,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               </Select>
               {formType === 'joined_party' && (
                 <p className="text-[11px] text-muted-foreground bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded px-2 py-1">
-                  ⚖️ المدخَل في الدعوى: طرف تتم مطالبته بالانضمام للدعوى جبراً (شركات التأمين، الوكيل القضائي، المحافظون العقاريون...)
+                  ⚖️ المدخل في الدعوى: طرف تتم مطالبته بالانضمام للدعوى جبرا (شركات التأمين، الوكيل القضائي، المحافظون العقاريون...)
                 </p>
               )}
             </div>
@@ -1512,7 +1512,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                   <Input
                     value={clientFormName}
                     autoFocus
-                    placeholder="اسم الموكل... (سيظهر اقتراح إن وُجد)"
+                    placeholder="اسم الموكل... (سيظهر اقتراح إن وجد)"
                     onChange={e => {
                       setClientFormName(e.target.value);
                       setShowClientDropdown(true);
@@ -1532,10 +1532,10 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                   )}>
                     <span className="font-bold">
                       {userClients.length === 0
-                        ? `⚠ 0 موكل محمَّل — تعذَّر جلب القائمة`
+                        ? `⚠ 0 موكل محمل — تعذر جلب القائمة`
                         : clientSearchMatches.length > 0
                           ? `✓ ${userClients.length} موكل | ${clientSearchMatches.length} نتيجة — اختر من القائمة`
-                          : `${userClients.length} موكل محمَّل | 0 نتيجة — الاسم غير مطابق`
+                          : `${userClients.length} موكل محمل | 0 نتيجة — الاسم غير مطابق`
                       }
                     </span>
                   </div>
@@ -1746,7 +1746,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               هل تريد إلغاء تعيين <strong>{partyToUnlink?.name}</strong> كموكل لهذا الملف؟
               <br />
               <span className="text-xs text-muted-foreground">
-                لن تُحذف بياناته من قائمة الموكلين — ستُزال الرابطة بينه وبين هذا الملف فقط.
+                لن تحذف بياناته من قائمة الموكلين — ستزال الرابطة بينه وبين هذا الملف فقط.
               </span>
             </AlertDialogDescription>
           </AlertDialogHeader>

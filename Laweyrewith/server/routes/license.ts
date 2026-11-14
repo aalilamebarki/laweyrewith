@@ -55,7 +55,7 @@ router.post("/activate", requireAuth, async (req, res) => {
     } catch {
       return res
         .status(503)
-        .json({ error: "تعذّر الوصول إلى خادم التحقق. تحقق من الاتصال." });
+        .json({ error: "تعذر الوصول إلى خادم التحقق. تحقق من الاتصال." });
     }
   } else {
     licenseData = {
@@ -100,7 +100,7 @@ router.get("/status", async (_req, res) => {
       `SELECT * FROM license_keys WHERE status='active' ORDER BY activated_at DESC LIMIT 1`
     );
     if (r.rows.length === 0) {
-      return res.json({ active: false, message: "لا يوجد ترخيص مفعّل" });
+      return res.json({ active: false, message: "لا يوجد ترخيص مفعل" });
     }
     const lic = r.rows[0];
     const expired = lic.expires_at && new Date(lic.expires_at) < new Date();

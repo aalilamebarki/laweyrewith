@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+
+<html class="h-full" dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نبراس | NIBRAS - قائمة الملفات القضائية</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&amp;family=IBM+Plex+Serif:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-background": "#191c20",
+            "on-tertiary-fixed": "#350f06",
+            "surface-tint": "#2f685b",
+            "tertiary-fixed": "#ffdad2",
+            "primary-fixed": "#b3eede",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "surface-variant": "#e1e2e8",
+            "on-primary-fixed": "#00201a",
+            "secondary": "#7a5911",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#404946",
+            "surface-dim": "#d8dadf",
+            "surface-container-low": "#f2f3f9",
+            "inverse-primary": "#98d2c3",
+            "on-secondary-container": "#795710",
+            "outline-variant": "#bfc9c4",
+            "background": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "primary": "#004237",
+            "surface-bright": "#f8f9ff",
+            "on-secondary-fixed": "#271900",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-container": "#eceef3",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "outline": "#707976",
+            "on-surface": "#191c20",
+            "on-tertiary": "#ffffff",
+            "surface": "#f8f9ff",
+            "primary-container": "#1f5a4e",
+            "primary-fixed-dim": "#98d2c3",
+            "tertiary": "#5c2d21",
+            "inverse-on-surface": "#eff0f6",
+            "on-primary-container": "#95cfc0",
+            "surface-container-highest": "#e1e2e8",
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "secondary-container": "#ffd07e",
+            "on-error": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-primary-fixed-variant": "#115044",
+            "paper": "#FBF9F5",
+            "hairline": "#E5E2DA",
+            "heritage-brass": "#A47E35"
+          },
+          borderRadius: {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          spacing: {
+            "space-xl": "2.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "gutter-sm": "1rem",
+            "margin-sm": "1rem",
+            "margin": "2rem"
+          },
+          fontFamily: {
+            "display-hero": ["IBM Plex Serif", "serif"],
+            "headline-lg": ["IBM Plex Serif", "serif"],
+            "headline-md": ["IBM Plex Serif", "serif"],
+            "headline-sm": ["IBM Plex Serif", "serif"],
+            "body-lg": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "body-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "body-sm": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "label-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "label-caps": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "code-num": ["IBM Plex Sans", "monospace"]
+          },
+          fontSize: {
+            "headline-md": ["24px", { lineHeight: "34px", letterSpacing: "-0.005em", fontWeight: "500" }],
+            "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "0em", fontWeight: "500" }],
+            "body-lg": ["18px", { lineHeight: "32px", letterSpacing: "0em", fontWeight: "400" }],
+            "body-md": ["15px", { lineHeight: "26px", letterSpacing: "0em", fontWeight: "400" }],
+            "body-sm": ["13px", { lineHeight: "22px", letterSpacing: "0.01em", fontWeight: "400" }],
+            "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0.02em", fontWeight: "500" }],
+            "label-caps": ["11px", { lineHeight: "16px", letterSpacing: "0.08em", fontWeight: "600" }],
+            "code-num": ["13px", { lineHeight: "18px", letterSpacing: "0.02em", fontWeight: "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+      display: inline-block;
+      line-height: 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #F6F4EF;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #D8D4C8;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="h-full bg-[#F6F4EF] text-on-surface font-body-md antialiased flex flex-row overflow-hidden selection:bg-primary selection:text-white">
+<!-- ========================================================================= -->
+<!-- RIGHT SIDEBAR (248px, Moroccan Archival Paper Demeanor) -->
+<!-- ========================================================================= -->
+<aside class="w-[248px] h-full bg-[#FBF9F5] border-l border-hairline flex flex-col justify-between shrink-0 select-none z-30">
+<!-- Top Branding & Navigation Tree -->
+<div class="flex flex-col h-full overflow-hidden">
+<!-- Firm Brand & Seal -->
+<div class="h-16 px-4 flex items-center justify-between border-b border-hairline bg-[#FAF7F1]">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-[4px] bg-primary flex items-center justify-center text-white shadow-sm border border-primary/20">
+<span class="material-symbols-outlined text-[20px]" data-icon="balance">balance</span>
+</div>
+<div class="flex flex-col text-right">
+<span class="font-headline-sm text-[16px] text-primary font-bold tracking-tight">نبراس | NIBRAS</span>
+<span class="text-[10px] text-on-surface-variant font-medium">ديوان المحاماة والاستشارات</span>
+</div>
+</div>
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-600 ring-2 ring-emerald-100" title="النظام متصل ومؤمن"></span>
+</div>
+<!-- Navigation Tree Items (Scrollable) -->
+<nav class="flex-1 overflow-y-auto custom-scrollbar px-2.5 py-3 space-y-4">
+<!-- Section: الرئيسية -->
+<div>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="dashboard">dashboard</span>
+<span>الرئيسية</span>
+</a>
+</div>
+<!-- Section: القضايا (Active Domain) -->
+<div>
+<div class="px-3 pb-1 text-[10px] font-semibold text-[#8C887E] tracking-wider uppercase font-label-caps">القضايا والنزاعات</div>
+<div class="space-y-0.5">
+<!-- ACTIVE TAB: الملفات -->
+<a class="relative flex items-center gap-2.5 px-3 py-2 rounded-l-[4px] bg-[#E9F1EE] text-primary-container font-semibold text-label-md" href="#">
+<span class="absolute right-0 top-0 bottom-0 w-[3px] bg-primary-container rounded-r"></span>
+<span class="material-symbols-outlined text-[19px] text-primary-container" data-icon="folder_open" style="font-variation-settings: 'FILL' 1;">folder_open</span>
+<span class="text-[13.5px]">الملفات القضائية</span>
+<span class="mr-auto text-[11px] font-code-num bg-primary/10 text-primary px-1.5 py-0.5 rounded-[3px] font-semibold">128</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="gavel">gavel</span>
+<span>الجلسات والمحاكمات</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="group">group</span>
+<span>الموكلون والشركاء</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="task_alt">task_alt</span>
+<span>المهام والمذكرات</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="hourglass_top">hourglass_top</span>
+<span>الآجال القانونية</span>
+<span class="mr-auto text-[10px] font-code-num bg-amber-100 text-amber-800 px-1 rounded">3</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="request_quote">request_quote</span>
+<span>الطلبات والشكايات</span>
+</a>
+</div>
+</div>
+<!-- Section: الأرشيف القضائي -->
+<div>
+<div class="px-3 pb-1 text-[10px] font-semibold text-[#8C887E] tracking-wider uppercase font-label-caps">الأرشيف والدورات</div>
+<div class="space-y-0.5">
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="account_balance">account_balance</span>
+<span>الابتدائي والاستئناف</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="assured_workload">assured_workload</span>
+<span>محكمة النقض</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="inventory_2">inventory_2</span>
+<span>الأرشيف المركزي والودائع</span>
+</a>
+</div>
+</div>
+<!-- Section: المالية والوثائق -->
+<div>
+<div class="px-3 pb-1 text-[10px] font-semibold text-[#8C887E] tracking-wider uppercase font-label-caps">المالية والوثائق</div>
+<div class="space-y-0.5">
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="receipt_long">receipt_long</span>
+<span>الفوترة والأتعاب</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="payments">payments</span>
+<span>بيانات التصفية والمصاريف</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="description">description</span>
+<span>الوثائق والعقود</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="verified">verified</span>
+<span>الأوراق الرسمية والتباليغ</span>
+</a>
+</div>
+</div>
+<!-- Section: المعرفة والاجتهاد -->
+<div>
+<div class="px-3 pb-1 text-[10px] font-semibold text-[#8C887E] tracking-wider uppercase font-label-caps">المعرفة والاجتهاد</div>
+<div class="space-y-0.5">
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="menu_book">menu_book</span>
+<span>المقالات القانونية</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="auto_stories">auto_stories</span>
+<span>قرارات محكمة النقض</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="manage_search">manage_search</span>
+<span>البحث في الاجتهاد القضائي</span>
+</a>
+</div>
+</div>
+<!-- Section: الإدارة -->
+<div>
+<div class="px-3 pb-1 text-[10px] font-semibold text-[#8C887E] tracking-wider uppercase font-label-caps">إدارة المكتب</div>
+<div class="space-y-0.5">
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="insights">insights</span>
+<span>الإحصائيات والتقارير</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="badge">badge</span>
+<span>طاقم المكتب والمساعدون</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="history_toggle_off">history_toggle_off</span>
+<span>سجل العمليات والتدقيق</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-1.5 rounded-[4px] text-on-surface-variant hover:text-primary hover:bg-[#F2EFE8] transition-colors text-label-md" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+<span>إعدادات النظام</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- Bottom User Block -->
+<div class="p-3 border-t border-hairline bg-[#FAF7F1] flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 text-primary font-bold text-[12px] flex items-center justify-center">
+            ع.ل
+          </div>
+<div class="flex flex-col text-right">
+<span class="text-body-sm font-semibold text-on-surface leading-tight">ذ. علي لمباركي</span>
+<span class="text-[11px] text-[#707976]">مدير المكتب - نقابة الدار البيضاء</span>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-primary transition-colors p-1" title="تسجيل الخروج">
+<span class="material-symbols-outlined text-[18px]" data-icon="logout">logout</span>
+</button>
+</div>
+</div>
+</aside>
+<!-- ========================================================================= -->
+<!-- MAIN WORKSPACE CANVAS -->
+<!-- ========================================================================= -->
+<main class="flex-1 flex flex-col h-full overflow-hidden bg-[#F6F4EF]">
+<!-- TOP BAR (RTL Navigation Header) -->
+<header class="h-16 px-6 bg-surface-container-lowest border-b border-hairline flex items-center justify-between shrink-0 z-20">
+<!-- Right: Breadcrumb & Contextual Identity -->
+<div class="flex items-center gap-2 text-label-md text-on-surface-variant">
+<span class="hover:text-primary cursor-pointer transition-colors">الرئيسية</span>
+<span class="text-outline-variant font-code-num">/</span>
+<span class="hover:text-primary cursor-pointer transition-colors">القضايا</span>
+<span class="text-outline-variant font-code-num">/</span>
+<span class="text-primary font-semibold">الملفات القضائية</span>
+</div>
+<!-- Center: Universal Mahakim & Case Quick Command Bar -->
+<div class="w-full max-w-md mx-6">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute right-3 text-outline text-[18px] pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-9 pr-9 pl-14 text-body-sm bg-[#F6F4EF] hover:bg-[#F2EFE8] focus:bg-white text-on-surface placeholder:text-outline border border-hairline rounded-[6px] focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="ابحث عن ملف، موكل، جلسة، أو رقم حكم... (Ctrl K)" type="text"/>
+<div class="absolute left-2.5 flex items-center gap-1">
+<kbd class="px-1.5 py-0.5 text-[10px] font-code-num text-outline border border-hairline rounded bg-white shadow-2xs">Ctrl</kbd>
+<kbd class="px-1 py-0.5 text-[10px] font-code-num text-outline border border-hairline rounded bg-white shadow-2xs">K</kbd>
+</div>
+</div>
+</div>
+<!-- Left: State Gateway Synchronizer, Alert Center, Help -->
+<div class="flex items-center gap-3">
+<!-- Live Mahakim Status Indicator -->
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 border border-emerald-200/60 rounded-[4px] text-emerald-800 text-[11px] font-medium" title="آخر مزامنة قبل 3 دقائق">
+<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+<span>بوابة محاكم: متصل ومُحدّث</span>
+</div>
+<div class="h-4 w-px bg-hairline"></div>
+<!-- Notification Bell with Docket Badge -->
+<button class="relative p-1.5 text-on-surface-variant hover:text-primary hover:bg-[#F6F4EF] rounded-[4px] transition-colors" title="التنبيهات القضائية">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error border-2 border-white"></span>
+</button>
+<!-- Help Documentation -->
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-[#F6F4EF] rounded-[4px] transition-colors" title="دليل الاستخدام والمساعدة">
+<span class="material-symbols-outlined text-[20px]" data-icon="help_outline">help_outline</span>
+</button>
+</div>
+</header>
+<!-- WORKSPACE SCROLL AREA -->
+<div class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5">
+<!-- PAGE TITLE & HERO ACTIONS -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1">
+<div class="flex flex-col">
+<div class="flex items-center gap-3">
+<h1 class="font-headline-md text-headline-md text-primary font-bold">الملفات القضائية الجارية</h1>
+<span class="px-2 py-0.5 text-[12px] font-semibold bg-[#EAE6DB] text-[#4F4B41] rounded-[4px] border border-hairline font-code-num">
+              128 ملفاً نشطاً
+            </span>
+</div>
+<p class="text-body-sm text-on-surface-variant mt-0.5">إدارة ومتابعة القضايا والملفات الرائجة بمختلف محاكم المملكة وفق السجلات الرقمية المحينة.</p>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-2.5 self-start md:self-auto">
+<!-- Secondary Action: Export Register -->
+<button class="h-9 px-3.5 bg-white border border-hairline text-on-surface hover:border-on-surface rounded-[6px] text-label-md font-medium flex items-center gap-1.5 transition-all shadow-2xs">
+<span class="material-symbols-outlined text-[17px] text-on-surface-variant" data-icon="file_download">file_download</span>
+<span>تصدير الكشف (Excel/PDF)</span>
+</button>
+<!-- Primary Action: Create Docket Case -->
+<button class="h-9 px-4 bg-primary-container hover:bg-[#17463D] active:bg-[#123730] text-white rounded-[6px] text-label-md font-medium flex items-center gap-1.5 transition-all shadow-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>تسجيل ملف جديد</span>
+</button>
+</div>
+</div>
+<!-- METRIC STATUS STRIP (4 Strategic Analytical Counters) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+<!-- Metric 1: Total Docket -->
+<div class="bg-white border border-hairline rounded-[8px] p-3.5 flex items-center justify-between hover:border-outline-variant transition-colors">
+<div class="flex flex-col">
+<span class="text-[11px] font-label-caps text-[#707976]">كل الملفات المسجلة</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-bold font-code-num text-primary">128</span>
+<span class="text-[11px] text-emerald-700 font-medium">سنة 2024-2025</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-[6px] bg-[#F4F2EC] flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]" data-icon="folder_copy">folder_copy</span>
+</div>
+</div>
+<!-- Metric 2: Under Deliberation -->
+<div class="bg-white border border-hairline rounded-[8px] p-3.5 flex items-center justify-between hover:border-outline-variant transition-colors">
+<div class="flex flex-col">
+<span class="text-[11px] font-label-caps text-[#707976]">قيد المداولة والتأمل</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-bold font-code-num text-[#9C6D12]">42</span>
+<span class="text-[11px] text-[#9C6D12] font-medium">أحكام مرتقبة هذا الشهر</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-[6px] bg-[#FCF8EE] flex items-center justify-center text-[#9C6D12]">
+<span class="material-symbols-outlined text-[22px]" data-icon="balance">balance</span>
+</div>
+</div>
+<!-- Metric 3: Ready for Pleading -->
+<div class="bg-white border border-hairline rounded-[8px] p-3.5 flex items-center justify-between hover:border-outline-variant transition-colors">
+<div class="flex flex-col">
+<span class="text-[11px] font-label-caps text-[#707976]">جاهزة للمرافعة والتقرير</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-bold font-code-num text-primary-container">35</span>
+<span class="text-[11px] text-primary-container font-medium">مذكرات الرد منجزة</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-[6px] bg-[#EBF3F0] flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[22px]" data-icon="gavel">gavel</span>
+</div>
+</div>
+<!-- Metric 4: In Notification / Execution Phase -->
+<div class="bg-white border border-hairline rounded-[8px] p-3.5 flex items-center justify-between hover:border-outline-variant transition-colors">
+<div class="flex flex-col">
+<span class="text-[11px] font-label-caps text-[#707976]">في طور التبليغ أو التنفيذ</span>
+<div class="flex items-baseline gap-2 mt-1">
+<span class="text-2xl font-bold font-code-num text-[#3F5063]">51</span>
+<span class="text-[11px] text-[#3F5063] font-medium">لدى المفوضين القضائيين</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-[6px] bg-[#F0F3F6] flex items-center justify-center text-[#3F5063]">
+<span class="material-symbols-outlined text-[22px]" data-icon="outgoing_mail">outgoing_mail</span>
+</div>
+</div>
+</div>
+<!-- FILTER CONTROLS BAR -->
+<div class="bg-white border border-hairline rounded-[8px] p-3 shadow-2xs space-y-3">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+<!-- Search in Register -->
+<div class="md:col-span-4 relative">
+<span class="material-symbols-outlined absolute right-3 top-2.5 text-outline text-[18px] pointer-events-none" data-icon="search">search</span>
+<input class="w-full h-[38px] pr-9 pl-3 text-body-sm bg-white border border-hairline rounded-[6px] focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="بحث برقم الملف، اسم الموكل أو الخصم..." type="text"/>
+</div>
+<!-- Select 1: المحكمة -->
+<div class="md:col-span-2">
+<select class="w-full h-[38px] px-2.5 text-body-sm bg-white border border-hairline rounded-[6px] text-on-surface focus:outline-none focus:border-primary-container">
+<option value="">المحكمة (الكل)</option>
+<option value="1">محكمة الاستئناف بالدار البيضاء</option>
+<option value="2">المحكمة الابتدائية المدنية</option>
+<option value="3">المحكمة الابتدائية الزجرية</option>
+<option value="4">المحكمة الإدارية بالرباط</option>
+<option value="5">المحكمة التجارية بالدار البيضاء</option>
+</select>
+</div>
+<!-- Select 2: نوع القضية -->
+<div class="md:col-span-2">
+<select class="w-full h-[38px] px-2.5 text-body-sm bg-white border border-hairline rounded-[6px] text-on-surface focus:outline-none focus:border-primary-container">
+<option value="">نوع القضية (الكل)</option>
+<option value="civil">مدني عقاري</option>
+<option value="comm">تجاري وشركات</option>
+<option value="penal">جنحي وسير</option>
+<option value="labor">نزاعات الشغل</option>
+<option value="admin">إداري وإلغاء</option>
+</select>
+</div>
+<!-- Select 3: الحالة الإجرائية -->
+<div class="md:col-span-2">
+<select class="w-full h-[38px] px-2.5 text-body-sm bg-white border border-hairline rounded-[6px] text-on-surface focus:outline-none focus:border-primary-container">
+<option value="">الحالة الإجرائية (الكل)</option>
+<option value="active">رائجة</option>
+<option value="interim">محكومة تمهيدياً</option>
+<option value="delib">محجوزة للتأمل</option>
+<option value="appeal">استئناف</option>
+</select>
+</div>
+<!-- Select 4: المحامي المكلف -->
+<div class="md:col-span-2">
+<select class="w-full h-[38px] px-2.5 text-body-sm bg-white border border-hairline rounded-[6px] text-on-surface focus:outline-none focus:border-primary-container">
+<option value="">المحامي المكلّف (الكل)</option>
+<option value="ali">ذ. علي لمباركي</option>
+<option value="meryem">ذة. مريم التازي</option>
+<option value="youssef">ذ. يوسف العلمي</option>
+</select>
+</div>
+</div>
+<!-- Filter Sub-Row (Tags, Year, Reset) -->
+<div class="flex items-center justify-between pt-2 border-t border-hairline/80 text-label-md">
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-label-caps text-[#707976]">السنة القضائية:</span>
+<div class="inline-flex rounded-[4px] border border-hairline p-0.5 bg-[#FAF7F1] text-[12px] font-code-num">
+<button class="px-2 py-0.5 rounded-[3px] bg-white text-primary font-semibold shadow-2xs">2025</button>
+<button class="px-2 py-0.5 rounded-[3px] text-on-surface-variant hover:text-primary">2024</button>
+<button class="px-2 py-0.5 rounded-[3px] text-on-surface-variant hover:text-primary">2023</button>
+</div>
+<div class="h-3 w-px bg-hairline mx-1"></div>
+<span class="text-[12px] text-on-surface-variant">المرشحات النشطة:</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F4F2EC] text-[11px] text-on-surface border border-hairline">
+              السنة 2025
+              <span class="material-symbols-outlined text-[13px] cursor-pointer hover:text-error" data-icon="close">close</span>
+</span>
+</div>
+<!-- Reset Filter -->
+<button class="text-[12px] text-on-surface-variant hover:text-error flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[15px]" data-icon="restart_alt">restart_alt</span>
+<span>إعادة ضبط المرشحات</span>
+</button>
+</div>
+</div>
+<!-- DENSE ELEGANT JURISPRUDENCE DATA TABLE -->
+<div class="bg-white border border-hairline rounded-[8px] shadow-2xs overflow-hidden">
+<div class="overflow-x-auto custom-scrollbar">
+<table class="w-full text-right border-collapse min-w-[1100px]">
+<!-- THEAD (Archival Law Review Cadence) -->
+<thead>
+<tr class="bg-[#F6F4EF] border-b border-hairline text-on-surface-variant text-[11px] font-semibold tracking-wide font-label-caps select-none">
+<th class="py-3 px-3.5 w-10 text-center" scope="col">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</th>
+<th class="py-3 px-3 text-right" scope="col">رقم الملف القضائي</th>
+<th class="py-3 px-3 text-right" scope="col">موضوع النزاع</th>
+<th class="py-3 px-3 text-right" scope="col">الموكل</th>
+<th class="py-3 px-3 text-right" scope="col">الخصم</th>
+<th class="py-3 px-3 text-right" scope="col">المحكمة والهيئة</th>
+<th class="py-3 px-3 text-right" scope="col">الجلسة المقبلة</th>
+<th class="py-3 px-3 text-right" scope="col">الحالة الإجرائية</th>
+<th class="py-3 px-3 text-right" scope="col">آخر مزامنة</th>
+<th class="py-3 px-3 text-center w-28" scope="col">الإجراءات</th>
+</tr>
+</thead>
+<!-- TBODY (High Velocity Table Rows) -->
+<tbody class="divide-y divide-hairline text-body-sm font-normal">
+<!-- ROW 1 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors group">
+<td class="py-3 px-3.5 text-center">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<a class="font-code-num text-[13px] font-semibold text-primary hover:underline hover:text-primary-container flex items-center gap-1" href="#">
+                      4582/8201/2024
+                    </a>
+<span class="px-1 py-0.2 text-[9px] font-code-num bg-[#F0EDE4] text-[#6A665A] rounded border border-hairline">تجاري</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface">أداء مستحقات صفقة عمومية ومطالب بالتعويض</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="domain">domain</span>
+<span class="font-medium text-on-surface">شركة المغرب للمقاولات (ش.م)</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#5B6169]">الوكالة الوطنية للموانئ (ANP)</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-on-surface">استئناف الدار البيضاء</div>
+<div class="text-[11px] text-outline">الغرفة التجارية الرابعة</div>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1 text-primary-container font-semibold">
+<span class="material-symbols-outlined text-[15px]" data-icon="event">event</span>
+<span class="font-code-num">12 نونبر 2025</span>
+</div>
+<span class="inline-block mt-0.5 px-1.5 py-0.2 text-[10px] bg-red-50 text-red-700 border border-red-200 rounded font-medium">خلال 3 أيام (قاعة 4)</span>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#EBF3F0] text-primary-container border border-primary-container/20">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    جاهزة للمرافعة
+                  </span>
+</td>
+<td class="py-3 px-3 text-outline text-[12px] font-code-num">منذ 15 دقيقة</td>
+<td class="py-3 px-3 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="معاينة الملف">
+<span class="material-symbols-outlined text-[17px]" data-icon="visibility">visibility</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="فتح في بوابة محاكم الرسمية">
+<span class="material-symbols-outlined text-[17px]" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[17px]" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 2 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors group">
+<td class="py-3 px-3.5 text-center">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<a class="font-code-num text-[13px] font-semibold text-primary hover:underline hover:text-primary-container flex items-center gap-1" href="#">
+                      1204/1102/2024
+                    </a>
+<span class="px-1 py-0.2 text-[9px] font-code-num bg-[#F0EDE4] text-[#6A665A] rounded border border-hairline">عقاري</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface">إفراغ للاحتياج والسكنى واسترداد حيازة</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="person">person</span>
+<span class="font-medium text-on-surface">ورثة المرحوم الحاج التازي</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#5B6169]">شركة الأمان العقارية ش.م.م</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-on-surface">ابتدائية الدار البيضاء المدنية</div>
+<div class="text-[11px] text-outline">غرفة قضايا الأكرية (3)</div>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="event">event</span>
+<span class="font-code-num">19 نونبر 2025</span>
+</div>
+<span class="text-[11px] text-outline">قاعة 2 (جلسة علنية)</span>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#FCF8EE] text-[#9C6D12] border border-[#9C6D12]/20">
+<span class="w-1.5 h-1.5 rounded-full bg-[#9C6D12]"></span>
+                    مدرجة للتأمل
+                  </span>
+</td>
+<td class="py-3 px-3 text-outline text-[12px] font-code-num">اليوم 08:30</td>
+<td class="py-3 px-3 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="معاينة الملف">
+<span class="material-symbols-outlined text-[17px]" data-icon="visibility">visibility</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="فتح في بوابة محاكم الرسمية">
+<span class="material-symbols-outlined text-[17px]" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[17px]" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 3 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors group">
+<td class="py-3 px-3.5 text-center">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<a class="font-code-num text-[13px] font-semibold text-primary hover:underline hover:text-primary-container flex items-center gap-1" href="#">
+                      892/7103/2024
+                    </a>
+<span class="px-1 py-0.2 text-[9px] font-code-num bg-[#F0EDE4] text-[#6A665A] rounded border border-hairline">اجتماعي</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface">تعويض عن الطرد التعسفي ومستحقات الأقدمية</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="person">person</span>
+<span class="font-medium text-on-surface">السيدة كنزة المرابط</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#5B6169]">مؤسسة أطلس للخدمات اللوجستية</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-on-surface">ابتدائية عين السبع</div>
+<div class="text-[11px] text-outline">غرفة نزاعات الشغل</div>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="event">event</span>
+<span class="font-code-num">24 نونبر 2025</span>
+</div>
+<span class="text-[11px] text-outline">قاعة 6</span>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#F0F3F6] text-[#3F5063] border border-[#3F5063]/20">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3F5063]"></span>
+                    تبليغ الخصم
+                  </span>
+</td>
+<td class="py-3 px-3 text-outline text-[12px] font-code-num">أمس 16:45</td>
+<td class="py-3 px-3 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="معاينة الملف">
+<span class="material-symbols-outlined text-[17px]" data-icon="visibility">visibility</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="فتح في بوابة محاكم الرسمية">
+<span class="material-symbols-outlined text-[17px]" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[17px]" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 4 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors group">
+<td class="py-3 px-3.5 text-center">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<a class="font-code-num text-[13px] font-semibold text-primary hover:underline hover:text-primary-container flex items-center gap-1" href="#">
+                      3341/8102/2023
+                    </a>
+<span class="px-1 py-0.2 text-[9px] font-code-num bg-[#F0EDE4] text-[#6A665A] rounded border border-hairline">إداري</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface">دعوى إلغاء قرار إداري مشوب بتجاوز السلطة</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="domain">domain</span>
+<span class="font-medium text-on-surface">اتحاد ملاك إقامة النخيل</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#5B6169]">جماعة الدار البيضاء / الوكالة الحضرية</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-on-surface">المحكمة الإدارية بالرباط</div>
+<div class="text-[11px] text-outline">غرفة قضاء الإلغاء</div>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="event">event</span>
+<span class="font-code-num">03 دجنبر 2025</span>
+</div>
+<span class="text-[11px] text-outline">قاعة 1 (جلسة المرافعة)</span>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#E6F4F1] text-[#1B675A] border border-[#1B675A]/20">
+<span class="w-1.5 h-1.5 rounded-full bg-[#1B675A]"></span>
+                    خبرة منجزة
+                  </span>
+</td>
+<td class="py-3 px-3 text-outline text-[12px] font-code-num">28 أكتوبر 2024</td>
+<td class="py-3 px-3 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="معاينة الملف">
+<span class="material-symbols-outlined text-[17px]" data-icon="visibility">visibility</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="فتح في بوابة محاكم الرسمية">
+<span class="material-symbols-outlined text-[17px]" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[17px]" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 5 -->
+<tr class="hover:bg-[#FAF9F6] transition-colors group">
+<td class="py-3 px-3.5 text-center">
+<input class="w-3.5 h-3.5 rounded-[3px] border-[#8C887E] text-primary focus:ring-0" type="checkbox"/>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<a class="font-code-num text-[13px] font-semibold text-primary hover:underline hover:text-primary-container flex items-center gap-1" href="#">
+                      7812/9101/2024
+                    </a>
+<span class="px-1 py-0.2 text-[9px] font-code-num bg-[#F0EDE4] text-[#6A665A] rounded border border-hairline">مدني</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<span class="font-medium text-on-surface">بطلان عقد رهن رسمي وتطهير الرسم العقاري</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="person">person</span>
+<span class="font-medium text-on-surface">السيد عبد الرحيم الصنهاجي</span>
+</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-[#5B6169]">البنك المغربي للتجارة والتمويل</div>
+</td>
+<td class="py-3 px-3">
+<div class="text-on-surface">استئناف الدار البيضاء</div>
+<div class="text-[11px] text-outline">الغرفة المدنية الأولى</div>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1 text-on-surface">
+<span class="material-symbols-outlined text-[15px] text-outline" data-icon="event">event</span>
+<span class="font-code-num">10 دجنبر 2025</span>
+</div>
+<span class="text-[11px] text-outline">قاعة 5</span>
+</td>
+<td class="py-3 px-3">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#EBF3F0] text-primary-container border border-primary-container/20">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                    جاهزة للمرافعة
+                  </span>
+</td>
+<td class="py-3 px-3 text-outline text-[12px] font-code-num">منذ ساعتين</td>
+<td class="py-3 px-3 text-center">
+<div class="flex items-center justify-center gap-1 text-on-surface-variant">
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="معاينة الملف">
+<span class="material-symbols-outlined text-[17px]" data-icon="visibility">visibility</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="فتح في بوابة محاكم الرسمية">
+<span class="material-symbols-outlined text-[17px]" data-icon="open_in_new">open_in_new</span>
+</button>
+<button class="p-1 hover:text-primary hover:bg-[#F2EFE8] rounded" title="خيارات إضافية">
+<span class="material-symbols-outlined text-[17px]" data-icon="more_vert">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- TABLE FOOTER & PAGINATION -->
+<div class="px-4 py-3 bg-[#FAF7F1] border-t border-hairline flex flex-col sm:flex-row items-center justify-between gap-3 text-label-md">
+<!-- Item Count Display -->
+<div class="text-on-surface-variant text-[12px]">
+            عرض <span class="font-semibold font-code-num text-on-surface">1</span> إلى <span class="font-semibold font-code-num text-on-surface">10</span> من أصل <span class="font-semibold font-code-num text-on-surface">128</span> ملفاً قضائياً مسجلاً
+          </div>
+<!-- Pagination Flow Controls -->
+<div class="flex items-center gap-1">
+<button class="h-8 px-2.5 bg-white border border-hairline rounded-[4px] text-on-surface-variant hover:text-primary hover:border-outline text-[12px] flex items-center gap-1 disabled:opacity-40" disabled="">
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_forward">arrow_forward</span>
+<span>السابق</span>
+</button>
+<div class="flex items-center gap-1 font-code-num text-[12px]">
+<button class="w-8 h-8 rounded-[4px] bg-primary-container text-white font-semibold">1</button>
+<button class="w-8 h-8 rounded-[4px] bg-white border border-hairline text-on-surface hover:bg-[#F2EFE8]">2</button>
+<button class="w-8 h-8 rounded-[4px] bg-white border border-hairline text-on-surface hover:bg-[#F2EFE8]">3</button>
+<span class="px-1 text-outline">...</span>
+<button class="w-8 h-8 rounded-[4px] bg-white border border-hairline text-on-surface hover:bg-[#F2EFE8]">13</button>
+</div>
+<button class="h-8 px-2.5 bg-white border border-hairline rounded-[4px] text-on-surface-variant hover:text-primary hover:border-outline text-[12px] flex items-center gap-1">
+<span>التالي</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_back">arrow_back</span>
+</button>
+</div>
+</div>
+</div>
+<!-- MOROCCAN LEGAL PROCEDURAL NOTICE (Tactile Footnote) -->
+<div class="p-3.5 bg-[#FAF7F1] border border-hairline rounded-[6px] flex items-start gap-3 text-body-sm">
+<span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5" data-icon="info">info</span>
+<div class="text-[12px] text-on-surface-variant leading-relaxed">
+<strong class="text-on-surface font-semibold">تنبيه المزامنة مع منصة وزارة العدل:</strong> يتم تحديث أرقام التبليغ ومآلات الجلسات بصورة دورية ومؤتمتة مع السجل الوطني للملفات القضائية. في حال وجود تأخر في إدراج منطوق حكم تمهيدي، يرجى الاستعانة بخاصية «طلب تحيين فوري» عبر بوابة محاكم المدمجة.
+        </div>
+</div>
+</div>
+<!-- PERSISTENT EDITORIAL FOOTER (Shared Component Anchor) -->
+<footer class="bg-surface-container-low border-t border-hairline py-2 px-6 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+<div>
+        © 2024 نِـبْـرَاس للتوثيق والاجتهاد القضائي المغربي. جميع الحقوق محفوظة طبقاً للتشريع الجاري به العمل.
+      </div>
+<div class="flex items-center gap-4">
+<a class="hover:text-primary transition-colors" href="#">الجريدة الرسمية</a>
+<a class="hover:text-primary transition-colors" href="#">محكمة النقض</a>
+<a class="hover:text-primary transition-colors" href="#">وزارة العدل</a>
+<a class="hover:text-primary transition-colors" href="#">ميثاق النشر القانوني</a>
+<a class="hover:text-primary transition-colors" href="#">الاتصال بالديوان التحريري</a>
+</div>
+</footer>
+</main>
+</body></html>

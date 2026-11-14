@@ -125,14 +125,18 @@ const DashboardHome = () => {
     }
   };
 
+  const isDirectorOrPartner = role === 'director' || role === 'partner';
+
   return (
     <div className="space-y-0" data-testid="dashboard-home">
-      <GreetingHeader
-        role={role}
-        userName={userName}
-        summaryData={summaryData ?? null}
-        onNewCase={() => navigate('/dashboard/cases')}
-      />
+      {!isDirectorOrPartner && (
+        <GreetingHeader
+          role={role}
+          userName={userName}
+          summaryData={summaryData ?? null}
+          onNewCase={() => navigate('/dashboard/cases')}
+        />
+      )}
       {renderRoleDashboard()}
     </div>
   );

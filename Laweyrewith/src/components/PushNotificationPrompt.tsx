@@ -51,16 +51,16 @@ const PushNotificationPrompt = () => {
           <p className="text-sm font-semibold text-foreground">{t('تفعيل إشعارات الدفع', 'Activer les notifications push')}</p>
           <p className="text-xs text-muted-foreground mt-1">
             {t(
-              'تلقَّ تنبيهات بمواعيد الجلسات وتحديثات الملفات حتى عند إغلاق المتصفح',
+              'تلق تنبيهات بمواعيد الجلسات وتحديثات الملفات حتى عند إغلاق المتصفح',
               'Recevez des alertes pour les dates d\'audiences et les mises à jour des dossiers même lorsque le navigateur est fermé'
             )}
           </p>
           <div className="flex gap-2 mt-3">
             <Button size="sm" onClick={handleEnable} disabled={loading} className="text-xs h-8">
-              {loading ? t('جارٍ التفعيل...', 'Activation...') : t('تفعيل', 'Activer')}
+              {loading ? t('جاري التفعيل...', 'Activation...') : t('تفعيل', 'Activer')}
             </Button>
             <Button size="sm" variant="ghost" onClick={handleDismiss} className="text-xs h-8 text-muted-foreground">
-              {t('لاحقاً', 'Plus tard')}
+              {t('لاحقا', 'Plus tard')}
             </Button>
           </div>
         </div>

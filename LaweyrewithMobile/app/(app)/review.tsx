@@ -106,7 +106,7 @@ export default function ReviewScreen() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(pdfUri, { mimeType: "application/pdf", dialogTitle: "معاينة المستند" });
       } else {
-        Alert.alert("تعذّر المعاينة", "مشاركة الملفات غير متاحة على هذا الجهاز");
+        Alert.alert("تعذر المعاينة", "مشاركة الملفات غير متاحة على هذا الجهاز");
       }
     } catch (err: any) {
       Alert.alert("خطأ", "فشل إنشاء معاينة PDF: " + err.message);
@@ -303,12 +303,12 @@ export default function ReviewScreen() {
             </View>
             <View style={[styles.securityPreviewBadge, { backgroundColor: c.white }]}>
               <Text style={[styles.securityPreviewBadgeText, { color: c.black, fontFamily: fonts.bold }]}>
-                مُضمَّن
+                مضمن
               </Text>
             </View>
           </View>
           <Text style={[styles.securityPreviewHint, { color: c.textMuted, fontFamily: fonts.regular }]}>
-            يُضاف هذا الشريط تلقائياً في أسفل كل صفحة من الـ PDF
+            يضاف هذا الشريط تلقائيا في أسفل كل صفحة من الـ PDF
           </Text>
         </View>
 
@@ -416,7 +416,7 @@ export default function ReviewScreen() {
             value={ocrText}
             onChangeText={setOcrText}
             multiline
-            placeholder="سيتم استخراج النص تلقائياً عند الرفع..."
+            placeholder="سيتم استخراج النص تلقائيا عند الرفع..."
             placeholderTextColor={c.textMuted}
             textAlign="right"
             textAlignVertical="top"
@@ -435,7 +435,7 @@ export default function ReviewScreen() {
               <View style={[styles.progressFill, { backgroundColor: c.white, width: `${progress}%` as any }]} />
             </View>
             <Text style={[styles.progressSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
-              شريط الأمان + QR Code مضمَّن تلقائياً في كل صفحة
+              شريط الأمان + QR Code مضمن تلقائيا في كل صفحة
             </Text>
           </View>
         )}
@@ -465,7 +465,7 @@ export default function ReviewScreen() {
               </Text>
               <Text style={[styles.secIdValue, { color: c.white }]}>{displaySecId}</Text>
               <Text style={[styles.secIdNote, { color: c.textMuted, fontFamily: fonts.regular }]}>
-                هذا الرمز مطابق لما هو مضمَّن في شريط أمان الـ PDF
+                هذا الرمز مطابق لما هو مضمن في شريط أمان الـ PDF
               </Text>
             </View>
 

@@ -314,7 +314,7 @@ export const drawFooter = (doc: jsPDF, pageNum?: number, totalPages?: number) =>
   doc.setFont('IBMPlex', 'normal');
   doc.setFontSize(5.5);
   doc.setTextColor(...TEXT3);
-  doc.text('وثيقة صادرة إلكترونياً — Document généré électroniquement', CX, FOOTER_Y, { align: 'center' });
+  doc.text('وثيقة صادرة إلكترونيا — Document généré électroniquement', CX, FOOTER_Y, { align: 'center' });
   
   if (pageNum && totalPages && totalPages > 1) {
     doc.text(`${pageNum} / ${totalPages}`, MARGIN + 5, FOOTER_Y, { align: 'left' });

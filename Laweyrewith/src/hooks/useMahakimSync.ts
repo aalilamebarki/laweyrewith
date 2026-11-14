@@ -193,7 +193,7 @@ export const useMahakimSync = (
           error_message: data.message || 'مجدول لساعات العمل',
           error_type: null,
         } : prev);
-        toast.info(data.message || 'سيُجدَوَل الجلب في ساعات العمل');
+        toast.info(data.message || 'سيجدول الجلب في ساعات العمل');
         return;
       }
 
@@ -233,7 +233,7 @@ export const useMahakimSync = (
     await startSync(caseNumber, appealCourt, firstInstanceCourt, 'auto', true);
   }, [startSync]);
 
-  /* ── فتح البوابة يدوياً ── */
+  /* ── فتح البوابة يدويا ── */
   const openPortal = useCallback(async (caseNumber: string) => {
     try { await navigator.clipboard.writeText(caseNumber); } catch { /* noop */ }
     toast.info('تم نسخ رقم الملف — سيتم فتح بوابة محاكم');
@@ -248,14 +248,14 @@ export function getFriendlyError(msg?: string | null, type?: ErrorType | string 
   const t = type as ErrorType;
   if (t === 'COURT')     return 'اسم المحكمة غير معروف — تحقق من محكمة الاستئناف المختصة';
   if (t === 'NOT_FOUND') return 'الملف غير موجود في بوابة محاكم — تحقق من رقم الملف والسنة';
-  if (t === 'NETWORK')   return 'تعذر الاتصال ببوابة محاكم — سيُعاد المحاولة تلقائياً';
+  if (t === 'NETWORK')   return 'تعذر الاتصال ببوابة محاكم — سيعاد المحاولة تلقائيا';
 
-  if (!msg) return 'حدث خطأ غير متوقع — أعد المحاولة لاحقاً';
+  if (!msg) return 'حدث خطأ غير متوقع — أعد المحاولة لاحقا';
   const m = msg.toLowerCase();
   if (m.includes('timeout') || m.includes('timed out')) return 'انتهت مهلة الاتصال ببوابة محاكم';
   if (m.includes('econn') || m.includes('socket'))       return 'تعذر الاتصال ببوابة محاكم';
   if (m.includes('لم يتم العثور على الملف'))             return 'الملف غير موجود في بوابة محاكم — تحقق من رقم الملف والسنة';
   if (m.includes('لم يتم العثور على محكمة'))             return 'اسم المحكمة غير معروف في بوابة محاكم';
-  if (m.includes('502') || m.includes('503') || m.includes('504')) return 'البوابة غير متاحة مؤقتاً';
-  return msg.length < 120 ? msg : 'حدث خطأ — أعد المحاولة لاحقاً';
+  if (m.includes('502') || m.includes('503') || m.includes('504')) return 'البوابة غير متاحة مؤقتا';
+  return msg.length < 120 ? msg : 'حدث خطأ — أعد المحاولة لاحقا';
 }

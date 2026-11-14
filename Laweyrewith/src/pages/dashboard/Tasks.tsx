@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/context/LanguageContext';
+import { displayCaseNumber } from '@/lib/formatters';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -371,7 +372,7 @@ const Tasks = () => {
     const days = differenceInDays(new Date(dueDate), new Date());
     if (days < 0) return { text: lang === 'ar' ? `متأخر بـ ${Math.abs(days)} يوم` : `En retard de ${Math.abs(days)} jour(s)`, cls: 'text-red-600 dark:text-red-400' };
     if (days === 0) return { text: t('اليوم', 'Aujourd\'hui'), cls: 'text-amber-600 dark:text-amber-400' };
-    if (days === 1) return { text: t('غداً', 'Demain'), cls: 'text-amber-500' };
+    if (days === 1) return { text: t('غدا', 'Demain'), cls: 'text-amber-500' };
     if (days <= 3) return { text: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'text-orange-500' };
     return { text: lang === 'ar' ? `${days} يوم` : `${days} jours`, cls: 'text-muted-foreground' };
   }
@@ -509,7 +510,7 @@ const Tasks = () => {
                   <SelectItem value="none">{t('بدون ملف', 'Sans dossier')}</SelectItem>
                   {casesList.map((c: any) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.title} {c.case_number ? <span className="case-number-ltr">({c.case_number})</span> : ''}
+                      {c.title} {c.case_number ? <span className="case-number-ltr">({displayCaseNumber(c.case_number, lang)})</span> : ''}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -659,7 +660,7 @@ const Tasks = () => {
         </Select>
         <Select value={filterAssignee} onValueChange={setFilterAssignee}>
           <SelectTrigger className="w-auto h-8 text-xs">
-            <SelectValue placeholder={t('مُعيَّنة إلى', 'Attribuée à')} />
+            <SelectValue placeholder={t('معينة إلى', 'Attribuée à')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('كل الفريق', 'Toute l\'équipe')}</SelectItem>
@@ -776,7 +777,7 @@ const Tasks = () => {
                     {t('قواعد الأتمتة', 'Règles d\'automatisation')}
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {t('إنشاء مهام تلقائياً عند وقوع أحداث معينة في النظام', 'Créent automatiquement des tâches lors d\'événements spécifiques dans le système')}
+                    {t('إنشاء مهام تلقائيا عند وقوع أحداث معينة في النظام', 'Créent automatiquement des tâches lors d\'événements spécifiques dans le système')}
                   </p>
                 </div>
               </div>
@@ -794,7 +795,7 @@ const Tasks = () => {
                   <div>
                     <p className="text-sm font-semibold text-foreground">{t('لا توجد قواعد أتمتة', 'Aucune règle d\'automatisation')}</p>
                     <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-                      {t('أنشئ قاعدة لإسناد المهام تلقائياً عند إضافة جلسة أو حكم أو أي حدث آخر', 'Créez une règle pour attribuer automatiquement des tâches lors de l\'ajout d\'une audience, d\'un jugement ou de tout autre événement')}
+                      {t('أنشئ قاعدة لإسناد المهام تلقائيا عند إضافة جلسة أو حكم أو أي حدث آخر', 'Créez une règle pour attribuer automatiquement des tâches lors de l\'ajout d\'une audience, d\'un jugement ou de tout autre événement')}
                     </p>
                   </div>
                   <Button size="sm" className="gap-1.5 mt-1" onClick={() => { resetRuleForm(); setShowRuleDialog(true); }}>
@@ -860,7 +861,7 @@ const Tasks = () => {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs font-medium">{t('الحدث المُفعِّل *', 'Événement déclencheur *')}</Label>
+                  <Label className="text-xs font-medium">{t('الحدث المفعل *', 'Événement déclencheur *')}</Label>
                   <Select value={ruleTrigger} onValueChange={setRuleTrigger}>
                     <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                     <SelectContent>

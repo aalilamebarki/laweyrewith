@@ -84,7 +84,7 @@ const SettingsPage = () => {
 
   const saveOfficeSettings = async () => {
     if (!officeId) {
-      toast.error(t('معرّف المكتب غير موجود', 'Identifiant du cabinet introuvable'));
+      toast.error(t('معرف المكتب غير موجود', 'Identifiant du cabinet introuvable'));
       return;
     }
     setSavingOffice(true);
@@ -123,13 +123,13 @@ const SettingsPage = () => {
 
   const sendTestEmail = async () => {
     if (!senderEmail && !officeEmail) {
-      toast.error(t('يرجى إدخال بريد المرسل أولاً', 'Veuillez d\'abord saisir l\'e-mail de l\'expéditeur'));
+      toast.error(t('يرجى إدخال بريد المرسل أولا', 'Veuillez d\'abord saisir l\'e-mail de l\'expéditeur'));
       return;
     }
     setTestingEmail(true);
     try {
       await new Promise(r => setTimeout(r, 1500));
-      toast.info(t('لإرسال بريد تجريبي، يجب أولاً ربط نطاق مخصص. انتقل إلى إعدادات النطاق أدناه.', 'Pour envoyer un e-mail de test, vous devez d\'abord connecter un domaine personnalisé. Allez dans les paramètres de domaine ci-dessous.'));
+      toast.info(t('لإرسال بريد تجريبي، يجب أولا ربط نطاق مخصص. انتقل إلى إعدادات النطاق أدناه.', 'Pour envoyer un e-mail de test, vous devez d\'abord connecter un domaine personnalisé. Allez dans les paramètres de domaine ci-dessous.'));
     } catch {
       toast.error(t('فشل إرسال البريد التجريبي', 'Échec de l\'envoi de l\'e-mail de test'));
     }
@@ -197,7 +197,7 @@ const SettingsPage = () => {
           </div>
           {role && ['director', 'partner'].includes(role) && (
             <Button onClick={saveOfficeSettings} disabled={savingOffice}>
-              {savingOffice ? t('جارٍ الحفظ...', 'Enregistrement...') : t('حفظ التعديلات', 'Enregistrer les modifications')}
+              {savingOffice ? t('جاري الحفظ...', 'Enregistrement...') : t('حفظ التعديلات', 'Enregistrer les modifications')}
             </Button>
           )}
         </CardContent>
@@ -248,7 +248,7 @@ const SettingsPage = () => {
               </div>
               {domainVerified ? (
                 <Badge className="bg-green-100 text-green-800 gap-1">
-                  <CheckCircle2 className="h-3 w-3" /> {t('مفعّل', 'Activé')}
+                  <CheckCircle2 className="h-3 w-3" /> {t('مفعل', 'Activé')}
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="gap-1">
@@ -274,7 +274,7 @@ const SettingsPage = () => {
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium">{t('النطاق غير متصل بعد', 'Domaine non encore connecté')}</p>
-                  <p>{t('لتفعيل الإرسال من نطاقك، يجب أولاً ربطه. حالياً يتم الإرسال من البريد الافتراضي للنظام.', 'Pour activer l\'envoi depuis votre domaine, vous devez d\'abord le connecter. Actuellement, les envois se font depuis l\'e-mail par défaut du système.')}</p>
+                  <p>{t('لتفعيل الإرسال من نطاقك، يجب أولا ربطه. حاليا يتم الإرسال من البريد الافتراضي للنظام.', 'Pour activer l\'envoi depuis votre domaine, vous devez d\'abord le connecter. Actuellement, les envois se font depuis l\'e-mail par défaut du système.')}</p>
                 </div>
               </div>
             )}
@@ -316,11 +316,11 @@ const SettingsPage = () => {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={saveEmailSettings} disabled={savingEmail}>
-              {savingEmail ? t('جارٍ الحفظ...', 'Enregistrement...') : t('حفظ إعدادات البريد', 'Enregistrer les paramètres e-mail')}
+              {savingEmail ? t('جاري الحفظ...', 'Enregistrement...') : t('حفظ إعدادات البريد', 'Enregistrer les paramètres e-mail')}
             </Button>
             <Button variant="outline" onClick={sendTestEmail} disabled={testingEmail} className="gap-2">
               <Send className="h-4 w-4" />
-              {testingEmail ? t('جارٍ الإرسال...', 'Envoi en cours...') : t('إرسال بريد تجريبي', 'Envoyer un e-mail de test')}
+              {testingEmail ? t('جاري الإرسال...', 'Envoi en cours...') : t('إرسال بريد تجريبي', 'Envoyer un e-mail de test')}
             </Button>
           </div>
         </CardContent>
@@ -342,14 +342,14 @@ const SettingsPage = () => {
                 <span className="text-sm font-medium">{t('حالة الإشعارات:', 'État des notifications :')}</span>
                 {push.isSubscribed ? (
                   <Badge className="bg-green-100 text-green-800 gap-1">
-                    <CheckCircle2 className="h-3 w-3" /> {t('مفعّلة', 'Activées')}
+                    <CheckCircle2 className="h-3 w-3" /> {t('مفعلة', 'Activées')}
                   </Badge>
                 ) : push.permission === 'denied' ? (
                   <Badge variant="destructive" className="gap-1">
                     <BellOff className="h-3 w-3" /> {t('محظورة', 'Bloquées')}
                   </Badge>
                 ) : (
-                  <Badge variant="secondary">{t('غير مفعّلة', 'Non activées')}</Badge>
+                  <Badge variant="secondary">{t('غير مفعلة', 'Non activées')}</Badge>
                 )}
               </div>
             </div>
@@ -375,12 +375,12 @@ const SettingsPage = () => {
                 className="gap-2 text-destructive hover:text-destructive"
               >
                 <BellOff className="h-4 w-4" />
-                {push.loading ? t('جارٍ التعطيل...', 'Désactivation...') : t('تعطيل الإشعارات الفورية', 'Désactiver les notifications push')}
+                {push.loading ? t('جاري التعطيل...', 'Désactivation...') : t('تعطيل الإشعارات الفورية', 'Désactiver les notifications push')}
               </Button>
             ) : push.permission !== 'denied' ? (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
-                  {t('فعّل الإشعارات الفورية لاستلام تذكيرات الجلسات (24 ساعة وساعة واحدة قبل) وتحديثات القضايا من بوابة المحاكم.', 'Activez les notifications push pour recevoir des rappels d\'audiences (24h et 1h avant) et les mises à jour des affaires depuis le portail des tribunaux.')}
+                  {t('فعل الإشعارات الفورية لاستلام تذكيرات الجلسات (24 ساعة وساعة واحدة قبل) وتحديثات القضايا من بوابة المحاكم.', 'Activez les notifications push pour recevoir des rappels d\'audiences (24h et 1h avant) et les mises à jour des affaires depuis le portail des tribunaux.')}
                 </p>
                 <Button
                   onClick={async () => {
@@ -391,7 +391,7 @@ const SettingsPage = () => {
                   className="gap-2"
                 >
                   <Bell className="h-4 w-4" />
-                  {push.loading ? t('جارٍ التفعيل...', 'Activation...') : t('تفعيل الإشعارات الفورية', 'Activer les notifications push')}
+                  {push.loading ? t('جاري التفعيل...', 'Activation...') : t('تفعيل الإشعارات الفورية', 'Activer les notifications push')}
                 </Button>
               </div>
             ) : null}

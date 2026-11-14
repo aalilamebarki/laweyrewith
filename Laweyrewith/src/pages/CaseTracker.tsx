@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Scale, Search, ArrowLeft, FileText, Clock, AlertCircle, Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiPublicGet } from '@/lib/api';
+import { displayCaseNumber, normalizeCaseNumberForStorage } from '@/lib/formatters';
 
 interface CaseResult {
   id: string;
@@ -40,8 +41,9 @@ const CaseTracker = () => {
     setSearched(true);
 
     try {
+      const q = normalizeCaseNumberForStorage(caseNumber.trim()) || caseNumber.trim();
       const res = await apiPublicGet<{ data: CaseResult[] }>(
-        `/api/crud/public-cases?search=${encodeURIComponent(caseNumber)}`
+        `/api/crud/public-cases?search=${encodeURIComponent(q)}`
       );
       setResults(res?.data || []);
     } catch (err) {
@@ -95,7 +97,7 @@ const CaseTracker = () => {
                       className="flex-1 pr-11 h-12 rounded-xl font-mono" />
                   </div>
                   <Button type="submit" disabled={loading} className="h-12 rounded-xl px-6 shadow-md shadow-primary/20">
-                    {loading ? 'جارٍ البحث...' : 'بحث'}
+                    {loading ? 'جاري البحث...' : 'بحث'}
                   </Button>
                 </form>
               </CardContent>
@@ -109,7 +111,7 @@ const CaseTracker = () => {
                 <div className="w-20 h-20 rounded-3xl bg-muted/50 flex items-center justify-center mx-auto">
                   <AlertCircle className="h-10 w-10 text-muted-foreground/50" />
                 </div>
-                <p className="text-lg font-semibold text-foreground">لم يُعثر على أي نتيجة</p>
+                <p className="text-lg font-semibold text-foreground">لم يعثر على أي نتيجة</p>
                 <p className="text-sm text-muted-foreground">تحقق من رقم الملف وأعد المحاولة</p>
               </motion.div>
             )}
@@ -126,7 +128,7 @@ const CaseTracker = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
                         <p className="font-bold text-foreground truncate">{c.title}</p>
-                        <p className="text-xs text-muted-foreground">رقم الملف: <span className="case-number-rtl">{c.case_number}</span></p>
+                        <p className="text-xs text-muted-foreground">رقم الملف: <span className="case-number-ltr">{displayCaseNumber(c.case_number, 'ar')}</span></p>
                       </div>
                       <Badge className={`shrink-0 text-[10px] rounded-full px-3 border-0 ${
                         statusConfig[c.status]?.bg || 'bg-muted'

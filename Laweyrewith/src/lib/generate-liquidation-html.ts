@@ -240,7 +240,7 @@ export async function generateLiquidationHtml(stmt: LiquidationStatementRecord):
 <!-- ══ INTRO ══ -->
 <div style="text-align:right; font-size:12.5px; color:${DARK}; line-height:1.9;
             margin-bottom:8px; direction:rtl;">
-  إنّ مكتب الأستاذ <span style="font-weight:700; color:${NAVY};">${esc(lawyerAr || lawyerFr || '')}</span>
+  إن مكتب الأستاذ <span style="font-weight:700; color:${NAVY};">${esc(lawyerAr || lawyerFr || '')}</span>
   ${cityInAr ? `، المحامي بهيئة المحامين بـ${esc(cityInAr)}،` : ''}
   يحدد مصاريف وأتعاب الملف المشار إليه أعلاه كما يلي:
 </div>
@@ -351,8 +351,8 @@ ${stmt.notes ? `
   يشهد السيد(ة) <span style="font-weight:700; color:${NAVY};">${stmt.signatory_name ? esc(stmt.signatory_name) : '…………………………………'}</span>
   الحامل(ة) لبطاقة التعريف الوطنية عدد <span style="font-weight:700; color:${NAVY}; direction:ltr; unicode-bidi:embed; display:inline-block;">${stmt.signatory_cin ? esc(stmt.signatory_cin) : '…………………'}</span>،
   بصفته صاحب الوديعة موضوع الملف المشار إليه أعلاه، بأنه بعد إطلاعه على بيان التصفية المشار إليه أعلاه
-  والمسلَّم له من طرف الأستاذ <span style="font-weight:700; color:${NAVY};">${esc(lawyerAr || lawyerFr || '')}</span>،
-  أنّه وافق عليه دون أيّ تحفظ.
+  والمسلم له من طرف الأستاذ <span style="font-weight:700; color:${NAVY};">${esc(lawyerAr || lawyerFr || '')}</span>،
+  أنه وافق عليه دون أي تحفظ.
 </div>
 
 <!-- ══ SIGNATURES ══ -->
@@ -417,7 +417,7 @@ ${stmt.notes ? `
           <div class="seal-code" style="font-size:8.5px;">${seal}</div>
           <div style="width:100%; height:1px; background:${BORDER}; margin:4px 0;"></div>
           <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
-            وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+            وثيقة صادرة إلكترونيا — Document authentifié électroniquement
           </div>
         </td>
         <td width="80" style="text-align:center; padding:8px 10px;

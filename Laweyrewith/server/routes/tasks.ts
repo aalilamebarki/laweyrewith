@@ -148,6 +148,7 @@ router.post("/deadlines", async (req, res) => {
       third_party_opposition: 15,
       notice: 15,
       conciliation: 30,
+      procedural: 28,
     };
 
     const days = deadlineDays[deadline_type] || 30;
@@ -160,8 +161,8 @@ router.post("/deadlines", async (req, res) => {
     if (!officeId) return res.status(403).json({ error: "No office found" });
 
     const caseRow = await dbSelectOne(
-      "SELECT id FROM cases WHERE id=$1 AND office_id=$2 LIMIT 1",
-      [case_id, officeId]
+      "SELECT id FROM cases WHERE id=$1 AND (office_id=$2 OR assigned_to=$3) LIMIT 1",
+      [case_id, officeId, userId]
     );
     if (!caseRow) return res.status(400).json({ error: "Case not found in your office" });
 
@@ -307,8 +308,8 @@ router.post("/", async (req, res) => {
 
     if (case_id) {
       const caseRow = await dbSelectOne(
-        "SELECT id FROM cases WHERE id=$1 AND office_id=$2 LIMIT 1",
-        [case_id, officeId]
+        "SELECT id FROM cases WHERE id=$1 AND (office_id=$2 OR assigned_to=$3) LIMIT 1",
+        [case_id, officeId, userId]
       );
       if (!caseRow) return res.status(400).json({ error: "Case not found in your office" });
     }

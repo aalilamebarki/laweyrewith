@@ -708,7 +708,7 @@ const DocumentGenerator = () => {
     const lh = selectedLetterhead;
 
     if (!lh) {
-      toast({ title: 'يرجى اختيار ترويسة أولاً قبل تحميل المستند', variant: 'destructive' });
+      toast({ title: 'يرجى اختيار ترويسة أولا قبل تحميل المستند', variant: 'destructive' });
       return;
     }
 
@@ -1053,7 +1053,7 @@ const DocumentGenerator = () => {
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mx-auto">
                 <FileUp className="h-6 w-6 text-primary" />
               </div>
-              <p className="text-sm font-semibold text-foreground">أضف وثائق الملف أولاً</p>
+              <p className="text-sm font-semibold text-foreground">أضف وثائق الملف أولا</p>
               <p className="text-xs text-muted-foreground">يجب رفع الوثائق والمستندات التي سيبني عليها الذكاء الاصطناعي (مذكرة الخصم، أحكام، عقود، محاضر...)</p>
             </div>
             <label className="flex items-center justify-center gap-2 border-2 border-dashed border-primary/40 rounded-xl px-4 py-4 text-sm text-primary hover:bg-primary/5 cursor-pointer transition-colors font-medium">
@@ -1077,7 +1077,7 @@ const DocumentGenerator = () => {
                   {[
                     'مقال افتتاحي بسبب عدم أداء الكراء',
                     'إنذار بالإفراغ',
-                    'الخصم رد بمذكرة، عقّب عليها',
+                    'الخصم رد بمذكرة، عقب عليها',
                     'شكاية إلى وكيل الملك',
                     'مقال استئنافي ضد الحكم',
                   ].map((s, i) => (
@@ -1154,7 +1154,7 @@ const DocumentGenerator = () => {
         <div className="border-t border-border pt-2">
           {!activeDocType ? (
             <div className="text-center py-3">
-              <p className="text-xs text-muted-foreground">⬆️ اختر نوع المستند أولاً</p>
+              <p className="text-xs text-muted-foreground">⬆️ اختر نوع المستند أولا</p>
             </div>
           ) : caseDocs.length === 0 && !DOCS_NOT_REQUIRED_TYPES.includes(activeDocType) ? (
             <div className="text-center py-3">
@@ -1279,7 +1279,7 @@ const DocumentGenerator = () => {
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">عنوان الملف</label>
               <Input
-                placeholder="يُملأ تلقائياً"
+                placeholder="يملأ تلقائيا"
                 value={newCase.title}
                 onChange={e => setNewCase(prev => ({ ...prev, title: e.target.value }))}
                 className="h-10"
@@ -1420,9 +1420,9 @@ const DocumentGenerator = () => {
       <div>
         <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" />
-          مولّد المستندات القانونية
+          مولد المستندات القانونية
         </h1>
-        <p className="text-muted-foreground text-xs mt-1">اختر موكلاً ثم أنشئ أو افتح ملفاً لبدء الصياغة</p>
+        <p className="text-muted-foreground text-xs mt-1">اختر موكلا ثم أنشئ أو افتح ملفا لبدء الصياغة</p>
       </div>
 
       {/* Client search */}

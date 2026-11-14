@@ -199,8 +199,8 @@ const KnowledgeBase = () => {
         if (error) { addFcLog(`❌ خطأ: ${error.message}`, 'error'); await new Promise(r => setTimeout(r, 5000)); continue; }
         if (data?.results) {
           for (const r of data.results) {
-            if (r.status === 'done') addFcLog(`✅ صفحة ${r.page_id}: وُجد ${r.found} رابط، حُفظ ${r.saved}`, 'success');
-            else if (r.status === 'skipped') addFcLog(`⏭️ صفحة ${r.page_id}: تم جلبها مسبقاً`, 'warning');
+            if (r.status === 'done') addFcLog(`✅ صفحة ${r.page_id}: وجد ${r.found} رابط، حفظ ${r.saved}`, 'success');
+            else if (r.status === 'skipped') addFcLog(`⏭️ صفحة ${r.page_id}: تم جلبها مسبقا`, 'warning');
             else if (r.status === 'firecrawl_error') addFcLog(`⚠️ صفحة ${r.page_id}: خطأ Firecrawl (${r.code})`, 'error');
             else addFcLog(`⚠️ صفحة ${r.page_id}: ${r.status}`, 'warning');
           }
@@ -229,7 +229,7 @@ const KnowledgeBase = () => {
         body: { action: 'scrape_page', page_id: fcStartPage },
       });
       if (error) addFcLog(`❌ خطأ: ${error.message}`, 'error');
-      else if (data?.skipped) addFcLog(`⏭️ الصفحة مجلوبة مسبقاً`, 'warning');
+      else if (data?.skipped) addFcLog(`⏭️ الصفحة مجلوبة مسبقا`, 'warning');
       else {
         addFcLog(`✅ نتيجة: ${data?.count || 0} وثيقة`, 'success');
         if (data?.results) for (const r of data.results) addFcLog(`   ${r.status} - ${r.title}`, r.status.includes('✅') ? 'success' : 'info');
@@ -255,7 +255,7 @@ const KnowledgeBase = () => {
         setPdfDownloadLog(prev => [...prev, `📥 الدفعة ${round + 1}: تحميل ${data.downloaded}، فشل ${data.failed}`]);
       } catch (e: unknown) { setPdfDownloadLog(prev => [...prev, `❌ خطأ: ${e.message}`]); break; }
     }
-    setPdfDownloadLog(prev => [...prev, `📊 الإجمالي: ${totalDownloaded} محمّل، ${totalFailed} فشل`]);
+    setPdfDownloadLog(prev => [...prev, `📊 الإجمالي: ${totalDownloaded} محمل، ${totalFailed} فشل`]);
     setPdfDownloading(false);
     if (totalDownloaded > 0) toast.success(`تم تحميل ${totalDownloaded} ملف PDF`);
   };
@@ -392,7 +392,7 @@ const KnowledgeBase = () => {
         await new Promise(r => setTimeout(r, 500));
       } catch (err: unknown) { setAutoIngestLog(prev => [...prev, `❌ خطأ: ${err.message}`]); break; }
     }
-    setAutoIngestLog(prev => [...prev, `🎉 تم الانتهاء! أُضيف ${totalDocsAdded} مستند جديد`]);
+    setAutoIngestLog(prev => [...prev, `🎉 تم الانتهاء! أضيف ${totalDocsAdded} مستند جديد`]);
     setAutoIngesting(false); fetchDocuments(); fetchStats();
     toast.success(`تم إضافة ${totalDocsAdded} مستند جديد`);
   };
@@ -408,9 +408,9 @@ const KnowledgeBase = () => {
       if (!data?.success) throw new Error(data?.error || 'فشل الاكتشاف');
       setSggNewUrls(data.urls || []);
       setSggStats({ found: data.lawLinks || 0, new: data.newLinks || 0, alreadyScraped: data.alreadyScraped || 0 });
-      setSggLog(prev => [...prev, `📊 إجمالي الروابط: ${data.totalFound}`, `📄 روابط القوانين: ${data.lawLinks}`, `✅ تم جلبها مسبقاً: ${data.alreadyScraped}`, `🆕 روابط جديدة: ${data.newLinks}`]);
+      setSggLog(prev => [...prev, `📊 إجمالي الروابط: ${data.totalFound}`, `📄 روابط القوانين: ${data.lawLinks}`, `✅ تم جلبها مسبقا: ${data.alreadyScraped}`, `🆕 روابط جديدة: ${data.newLinks}`]);
       setSggStep('idle');
-      if (data.newLinks === 0) toast.info('جميع القوانين المتوفرة تم جلبها مسبقاً');
+      if (data.newLinks === 0) toast.info('جميع القوانين المتوفرة تم جلبها مسبقا');
       else toast.success(`تم اكتشاف ${data.newLinks} قانون جديد`);
     } catch (e: unknown) { toast.error(e.message); setSggLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setSggStep('idle'); }
     setSggScraping(false);
@@ -429,7 +429,7 @@ const KnowledgeBase = () => {
         if (data?.results) {
           for (const r of data.results) {
             if (r.success) { const typeLabel = DOC_TYPES.find(t => t.value === r.doc_type)?.label || r.doc_type || 'نص'; setSggLog(prev => [...prev, `✅ [${typeLabel}] ${r.title} [${r.category}] (${r.ingested} أجزاء)`]); }
-            else if (r.skipped) setSggLog(prev => [...prev, `⏭️ موجود مسبقاً`]);
+            else if (r.skipped) setSggLog(prev => [...prev, `⏭️ موجود مسبقا`]);
             else setSggLog(prev => [...prev, `⚠️ ${r.error}`]);
           }
           totalIngested += data.totalIngested || 0; setSggTotalIngested(totalIngested);
@@ -460,7 +460,7 @@ const KnowledgeBase = () => {
       setAdalaAllUrls(urls);
       setAdalaLog(prev => [...prev, `📊 تم العثور على ${urls.length} رابط PDF`]);
       setAdalaStep('checking');
-      setAdalaLog(prev => [...prev, '🔍 جاري فحص الروابط الموجودة مسبقاً...']);
+      setAdalaLog(prev => [...prev, '🔍 جاري فحص الروابط الموجودة مسبقا...']);
       const cleanedUrls = urls.map(u => u.split('#')[0]);
       const CHUNK = 200; const allNew: string[] = []; let existingCount = 0;
       for (let i = 0; i < urls.length; i += CHUNK) {
@@ -476,9 +476,9 @@ const KnowledgeBase = () => {
       }
       setAdalaNewUrls(allNew);
       setAdalaStats({ total: urls.length, existing: existingCount, newCount: allNew.length });
-      setAdalaLog(prev => [...prev, `📊 إجمالي الروابط: ${urls.length}`, `✅ موجود مسبقاً: ${existingCount}`, `🆕 روابط جديدة: ${allNew.length}`]);
+      setAdalaLog(prev => [...prev, `📊 إجمالي الروابط: ${urls.length}`, `✅ موجود مسبقا: ${existingCount}`, `🆕 روابط جديدة: ${allNew.length}`]);
       setAdalaStep('idle');
-      if (allNew.length === 0) toast.info('جميع روابط PDF تم جلبها مسبقاً');
+      if (allNew.length === 0) toast.info('جميع روابط PDF تم جلبها مسبقا');
       else toast.success(`تم اكتشاف ${allNew.length} رابط PDF جديد`);
     } catch (e: unknown) { toast.error(e.message); setAdalaLog(prev => [...prev, `❌ خطأ: ${e.message}`]); setAdalaStep('idle'); }
     setAdalaScraping(false);
@@ -778,7 +778,7 @@ const KnowledgeBase = () => {
                         </div>
                       )}
                       <div className="space-y-1"><Label>المصدر</Label><Input value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} placeholder="مثال: الجريدة الرسمية عدد 7050" /></div>
-                      <div className="space-y-1"><Label>المحتوى *</Label><Textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} placeholder="الصق هنا النص القانوني كاملاً..." rows={12} /></div>
+                      <div className="space-y-1"><Label>المحتوى *</Label><Textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} placeholder="الصق هنا النص القانوني كاملا..." rows={12} /></div>
                       <Button onClick={handleAddDocument} disabled={submitting} className="w-full">{submitting ? 'جاري الإضافة...' : 'إضافة المستند'}</Button>
                     </div>
                   </DialogContent>
@@ -945,8 +945,8 @@ const KnowledgeBase = () => {
               <CardContent className="p-4 flex items-center gap-3">
                 <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0"><Download className="h-5 w-5 text-emerald-600" /></div>
                 <div>
-                  <h3 className="font-semibold text-sm">تحميل PDF محلياً</h3>
-                  <p className="text-xs text-muted-foreground">حفظ الملفات الخارجية محلياً</p>
+                  <h3 className="font-semibold text-sm">تحميل PDF محليا</h3>
+                  <p className="text-xs text-muted-foreground">حفظ الملفات الخارجية محليا</p>
                 </div>
               </CardContent>
             </Card>
@@ -996,7 +996,7 @@ const KnowledgeBase = () => {
                   {sggStats.found > 0 && <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold">{sggStats.found}</p><p className="text-[10px] text-muted-foreground">رابط قانوني</p></div>
                     <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-primary">{sggStats.new}</p><p className="text-[10px] text-muted-foreground">جديد</p></div>
-                    <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-muted-foreground">{sggStats.alreadyScraped}</p><p className="text-[10px] text-muted-foreground">موجود مسبقاً</p></div>
+                    <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-muted-foreground">{sggStats.alreadyScraped}</p><p className="text-[10px] text-muted-foreground">موجود مسبقا</p></div>
                   </div>}
                 </div>
                 {sggNewUrls.length > 0 && <div className="border rounded-lg p-4 space-y-3">
@@ -1025,7 +1025,7 @@ const KnowledgeBase = () => {
                   {adalaStats.total > 0 && <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold">{adalaStats.total}</p><p className="text-[10px] text-muted-foreground">إجمالي PDF</p></div>
                     <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-primary">{adalaStats.newCount}</p><p className="text-[10px] text-muted-foreground">جديد</p></div>
-                    <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-muted-foreground">{adalaStats.existing}</p><p className="text-[10px] text-muted-foreground">موجود مسبقاً</p></div>
+                    <div className="bg-muted/50 rounded p-2"><p className="text-lg font-bold text-muted-foreground">{adalaStats.existing}</p><p className="text-[10px] text-muted-foreground">موجود مسبقا</p></div>
                   </div>}
                 </div>
                 {adalaNewUrls.length > 0 && <div className="border rounded-lg p-4 space-y-3">
@@ -1045,7 +1045,7 @@ const KnowledgeBase = () => {
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader><DialogTitle className="flex items-center gap-2"><Scale className="h-5 w-5 text-primary" /> جلب قرارات محكمة النقض</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-sm text-muted-foreground">يتم جلب القرارات مع استخراج: رقم القرار، رقم الملف، الغرفة، التاريخ، الموضوع تلقائياً.</p>
+                <p className="text-sm text-muted-foreground">يتم جلب القرارات مع استخراج: رقم القرار، رقم الملف، الغرفة، التاريخ، الموضوع تلقائيا.</p>
                 <div className="space-y-2"><Label>المصدر</Label><Input value={scrapeUrl} onChange={e => setScrapeUrl(e.target.value)} placeholder="https://..." dir="ltr" /></div>
                 <Button onClick={handleMapWebsite} disabled={scraping} variant="outline" className="w-full gap-2">
                   {scrapeStep === 'mapping' ? <><Loader2 className="h-4 w-4 animate-spin" /> جاري الاكتشاف...</> : <><Search className="h-4 w-4" /> اكتشاف روابط القرارات</>}
@@ -1065,7 +1065,7 @@ const KnowledgeBase = () => {
             <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
               <DialogHeader><DialogTitle className="flex items-center gap-2"><Download className="h-5 w-5 text-emerald-600" /> تحميل ملفات PDF وحفظها</DialogTitle></DialogHeader>
               <div className="space-y-4 mt-4">
-                <p className="text-sm text-muted-foreground">يقوم بتحميل ملفات PDF من المصادر الخارجية وحفظها محلياً.</p>
+                <p className="text-sm text-muted-foreground">يقوم بتحميل ملفات PDF من المصادر الخارجية وحفظها محليا.</p>
                 <Button onClick={handleDownloadPdfs} disabled={pdfDownloading} className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700">
                   {pdfDownloading ? <><Loader2 className="h-4 w-4 animate-spin" /> جاري التحميل...</> : <><Download className="h-4 w-4" /> بدء تحميل PDF</>}
                 </Button>

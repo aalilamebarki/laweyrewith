@@ -163,7 +163,7 @@ const UpdateNotifier = () => {
                 ) : deployState === 'deploying' ? (
                   <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300 font-medium">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {t('جارٍ التحديث...', 'Mise à jour en cours...')}
+                    {t('جاري التحديث...', 'Mise à jour en cours...')}
                   </div>
                 ) : showKeyInput ? (
                   <div className="flex items-center gap-2">
@@ -205,7 +205,7 @@ const UpdateNotifier = () => {
                       if (!update.deployEnabled) {
                         toast.error(
                           t(
-                            'لا يوجد ترخيص نشط — يرجى تفعيل مفتاح الترخيص في الإعدادات أولاً',
+                            'لا يوجد ترخيص نشط — يرجى تفعيل مفتاح الترخيص في الإعدادات أولا',
                             "Aucune licence active — veuillez d'abord activer la clé de licence dans les paramètres"
                           )
                         );

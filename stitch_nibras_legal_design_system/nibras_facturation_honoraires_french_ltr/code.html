@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NIBRAS | Facturation, Honoraires &amp; Éditeur A4</title>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Google Fonts: IBM Plex Sans & IBM Plex Serif -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Playfair+Display:ital@1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "on-error-container": "#93000a",
+            "secondary-container": "#ffd07e",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "surface-dim": "#d8dadf",
+            "surface-variant": "#e1e2e8",
+            "surface-bright": "#f8f9ff",
+            "surface-container-highest": "#e1e2e8",
+            "primary-fixed": "#b3eede",
+            "outline": "#707976",
+            "surface-tint": "#2f685b",
+            "tertiary": "#5c2d21",
+            "on-primary-container": "#95cfc0",
+            "inverse-on-surface": "#eff0f6",
+            "surface-container": "#eceef3",
+            "primary-fixed-dim": "#98d2c3",
+            "surface-container-low": "#f2f3f9",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "on-secondary-container": "#795710",
+            "on-primary-fixed": "#00201a",
+            "error": "#ba1a1a",
+            "primary": "#004237",
+            "error-container": "#ffdad6",
+            "primary-container": "#1f5a4e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#115044",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "on-tertiary-fixed": "#350f06",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "inverse-primary": "#98d2c3",
+            "secondary": "#7a5911",
+            "on-background": "#191c20"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "code-num": ["IBM Plex Sans"],
+            "headline-lg": ["IBM Plex Serif"],
+            "display-hero-mobile": ["IBM Plex Serif"],
+            "headline-md": ["IBM Plex Serif"],
+            "body-lg": ["IBM Plex Sans"],
+            "display-hero": ["IBM Plex Serif"],
+            "body-md": ["IBM Plex Sans"],
+            "label-caps": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "label-md": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Serif"],
+            "headline-lg-mobile": ["IBM Plex Serif"]
+          },
+          "fontSize": {
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .sig-font {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface h-full flex flex-col antialiased selection:bg-primary-fixed selection:text-primary">
+<div class="flex h-screen w-full overflow-hidden">
+<!-- LEFT SIDEBAR DOCKED (248px / w-64) from Shared Components JSON -->
+<aside class="w-64 h-full flex flex-col justify-between p-4 bg-surface-container-lowest border-r border-outline-variant flex-shrink-0 z-30 overflow-y-auto">
+<div class="flex flex-col gap-6">
+<!-- Brand / Seal Header -->
+<div class="flex items-center gap-3 px-1 pt-1">
+<div class="w-10 h-10 rounded border border-outline-variant bg-surface-container-low flex items-center justify-center text-primary font-headline-md font-bold">
+<span class="material-symbols-outlined text-primary" data-icon="account_balance">account_balance</span>
+</div>
+<div class="flex flex-col">
+<span class="text-headline-sm font-headline-sm font-semibold text-primary tracking-tight">NIBRAS</span>
+<span class="text-label-caps font-label-caps text-on-surface-variant text-[10px] leading-tight">Cabinet Me Ali Lembarki — Cassation</span>
+</div>
+</div>
+<!-- Main Workspace CTA -->
+<button class="w-full h-9 bg-primary hover:bg-primary-container text-on-primary rounded text-body-sm font-body-sm font-medium flex items-center justify-center gap-2 transition-colors duration-150">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span>
+<span>Nouveau Dossier</span>
+</button>
+<!-- Navigation Tabs: Exact match to JSON with 'Facturation & Honoraires' ACTIVE -->
+<nav class="flex flex-col gap-1">
+<!-- 1: Accueil -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="dashboard">dashboard</span>
+<span>Accueil</span>
+</a>
+<!-- 2: Dossiers en cours -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="folder_open">folder_open</span>
+<span>Dossiers en cours</span>
+</a>
+<!-- 3: Première Instance -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="gavel">gavel</span>
+<span>Première Instance</span>
+</a>
+<!-- 4: Facturation & Honoraires (ACTIVE STATE from JSON: style_active_navigation) -->
+<a class="bg-surface-container-low text-primary font-semibold border-l-2 border-primary pl-3 py-2 flex items-center gap-2 text-body-sm font-body-sm rounded-r" href="#">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="receipt_long">receipt_long</span>
+<span>Facturation &amp; Honoraires</span>
+</a>
+<!-- 5: Articles -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="menu_book">menu_book</span>
+<span>Articles</span>
+</a>
+<!-- 6: Statistiques -->
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="query_stats">query_stats</span>
+<span>Statistiques</span>
+</a>
+</nav>
+</div>
+<!-- Footer Rail Tabs from JSON -->
+<div class="flex flex-col gap-1 border-t border-outline-variant pt-3">
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="account_circle">account_circle</span>
+<span class="truncate">Me Ali Lembarki - Avocat Associé</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3.5 py-2 flex items-center gap-2 hover:bg-surface-container-low transition-colors rounded text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+<span>Paramètres</span>
+</a>
+</div>
+</aside>
+<!-- MAIN APP CANVAS COLUMN -->
+<div class="flex-1 flex flex-col h-full overflow-hidden bg-background">
+<!-- TopBar Dashboard Appbar -->
+<header class="h-14 bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-gutter flex-shrink-0 z-20">
+<!-- Breadcrumbs left -->
+<div class="flex items-center gap-2 text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Accueil</span>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface-variant">Finances</span>
+<span class="text-outline-variant">/</span>
+<span class="font-medium text-primary">Facturation &amp; Honoraires</span>
+</div>
+<!-- Center Search Bar with Ctrl K Command bar -->
+<div class="hidden md:flex items-center w-80 h-9 bg-surface rounded border border-outline-variant px-3 gap-2">
+<span class="material-symbols-outlined text-outline text-[18px]" data-icon="search">search</span>
+<input class="bg-transparent border-none text-body-sm font-body-sm text-on-surface placeholder:text-outline focus:ring-0 p-0 w-full outline-none" placeholder="Rechercher facture, client, dossier..." type="text"/>
+<span class="text-[10px] text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded border border-outline-variant font-code-num">⌘K</span>
+</div>
+<!-- Right Trailing Status & Actions -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F0F6F2] border border-[#3D7A55]/25 text-[#3D7A55]">
+<span class="w-2 h-2 rounded-full bg-[#3D7A55] animate-pulse"></span>
+<span class="text-label-caps font-label-caps text-[11px]">Portail Mahakim: Connecté</span>
+</div>
+<div class="h-4 w-px bg-outline-variant"></div>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface rounded hover:bg-surface-container-low transition-colors" title="Notifications">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-on-surface rounded hover:bg-surface-container-low transition-colors" title="Configuration cabinet">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- Scrollable Main Viewport -->
+<main class="flex-1 overflow-y-auto px-margin py-6 flex flex-col gap-6">
+<!-- PAGE HEADER (LTR) -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-primary tracking-tight">Facturation &amp; Honoraires du Cabinet</h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-0.5">Gestion des notes d'honoraires, provisions, débours et états de liquidation.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-9 px-3.5 bg-surface-container-lowest border border-outline-variant hover:border-on-surface text-on-surface text-body-sm font-body-sm font-medium rounded flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="download">download</span>
+<span>Export Comptable (FEC / Sage / Excel)</span>
+</button>
+<button class="h-9 px-4 bg-primary hover:bg-primary-container text-on-primary text-body-sm font-body-sm font-medium rounded flex items-center gap-2 transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="add_circle">add_circle</span>
+<span>+ Émettre une Note d'Honoraires</span>
+</button>
+</div>
+</div>
+<!-- TABS ROW (Left to Right) -->
+<div class="border-b border-outline-variant flex items-center gap-6 -mt-2">
+<!-- Active Tab -->
+<button class="text-primary font-semibold border-b-2 border-primary pb-2.5 pt-1 text-body-sm font-body-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="receipt">receipt</span>
+<span>Notes d'honoraires</span>
+</button>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors pb-2.5 pt-1 text-body-sm font-body-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="payments">payments</span>
+<span>Provisions &amp; Dépens</span>
+</button>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors pb-2.5 pt-1 text-body-sm font-body-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="balance">balance</span>
+<span>États de liquidation</span>
+</button>
+<button class="text-on-surface-variant hover:text-on-surface transition-colors pb-2.5 pt-1 text-body-sm font-body-sm flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="calculate">calculate</span>
+<span>Comptabilité &amp; TVA</span>
+</button>
+</div>
+<!-- TOP KPI SUMMARY ROW (4 Metric Cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- KPI 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-label-caps font-label-caps uppercase text-[11px]">Chiffre d'affaires facturé</span>
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="trending_up">trending_up</span>
+</div>
+<div class="mt-2">
+<span class="text-headline-md font-headline-md font-semibold text-on-surface font-code-num">428 500,00 MAD</span>
+</div>
+<div class="mt-2 flex items-center gap-1 text-[11px] font-label-caps text-[#3D7A55]">
+<span class="material-symbols-outlined text-sm" data-icon="arrow_upward">arrow_upward</span>
+<span>+12% vs N-1</span>
+</div>
+</div>
+<!-- KPI 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-label-caps font-label-caps uppercase text-[11px]">Honoraires recouvrés</span>
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="check_circle">check_circle</span>
+</div>
+<div class="mt-2">
+<span class="text-headline-md font-headline-md font-semibold text-on-surface font-code-num">382 200,00 MAD</span>
+</div>
+<div class="mt-2 text-[11px] font-label-caps text-on-surface-variant">
+              Taux d'encaissement: <span class="text-primary font-semibold">89,2%</span>
+</div>
+</div>
+<!-- KPI 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-label-caps font-label-caps uppercase text-[11px]">En attente de règlement</span>
+<span class="material-symbols-outlined text-[18px] text-secondary" data-icon="hourglass_top">hourglass_top</span>
+</div>
+<div class="mt-2">
+<span class="text-headline-md font-headline-md font-semibold text-on-surface font-code-num">46 300,00 MAD</span>
+</div>
+<div class="mt-2 text-[11px] font-label-caps text-[#B7832F]">
+              7 factures en cours
+            </div>
+</div>
+<!-- KPI 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant p-4 rounded-xl flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="text-label-caps font-label-caps uppercase text-[11px]">Créances en souffrance (&gt; 60j)</span>
+<span class="material-symbols-outlined text-[18px] text-error" data-icon="warning">warning</span>
+</div>
+<div class="mt-2">
+<span class="text-headline-md font-headline-md font-semibold text-error font-code-num">14 500,00 MAD</span>
+</div>
+<div class="mt-2 text-[11px] font-label-caps text-error">
+              2 relances émises
+            </div>
+</div>
+</div>
+<!-- SPLIT WORKSPACE: INVOICE FORM (50%) & LIVE A4 PREVIEW (50%) -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start pb-12">
+<!-- LEFT COLUMN: ÉDITEUR DE NOTE D'HONORAIRES -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-5">
+<div class="flex items-center justify-between border-b border-outline-variant pb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="edit_document">edit_document</span>
+<h2 class="text-headline-sm font-headline-sm font-semibold text-primary">ÉDITEUR DE NOTE D'HONORAIRES</h2>
+</div>
+<span class="px-2 py-0.5 rounded text-[11px] font-code-num bg-[#FBF6EE] text-[#B7832F] border border-[#B7832F]/25 font-semibold">
+                Brouillon FAC-2025-084
+              </span>
+</div>
+<!-- Context Bridge Inputs -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Client Selector -->
+<div class="flex flex-col gap-1">
+<label class="text-label-caps font-label-caps text-on-surface-variant uppercase text-[11px]">Client &amp; Débiteur</label>
+<div class="relative">
+<select class="w-full h-10 px-3 pr-8 bg-surface-container-lowest border border-outline-variant rounded text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary appearance-none outline-none">
+<option selected="">Maroc Entreprises SARL</option>
+<option>Banque Populaire Régionale</option>
+<option>Atlas Logistics SA</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-on-surface-variant pointer-events-none text-[18px]" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<!-- Dossier Lié -->
+<div class="flex flex-col gap-1">
+<label class="text-label-caps font-label-caps text-on-surface-variant uppercase text-[11px]">Dossier Juridique Lié</label>
+<div class="relative">
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none" type="text" value="N° 4582/8201/2024 - Réfractaire ANP"/>
+<span class="material-symbols-outlined absolute right-2.5 top-2.5 text-on-surface-variant text-[18px]" data-icon="link">link</span>
+</div>
+</div>
+<!-- Date d'émission -->
+<div class="flex flex-col gap-1">
+<label class="text-label-caps font-label-caps text-on-surface-variant uppercase text-[11px]">Date d'émission</label>
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none" type="text" value="jeudi 6 novembre 2025"/>
+</div>
+<!-- Échéance -->
+<div class="flex flex-col gap-1">
+<label class="text-label-caps font-label-caps text-on-surface-variant uppercase text-[11px]">Modalités &amp; Échéance</label>
+<input class="w-full h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded text-body-sm font-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none" type="text" value="30 jours - 6 décembre 2025"/>
+</div>
+</div>
+<!-- Prestation Line Items Table -->
+<div class="flex flex-col gap-2 mt-2">
+<div class="flex items-center justify-between">
+<label class="text-label-caps font-label-caps text-on-surface-variant uppercase text-[11px]">Détail des diligences, honoraires &amp; débours</label>
+<span class="text-body-sm font-body-sm text-on-surface-variant text-[12px]">TVA applicable : 10%</span>
+</div>
+<div class="border border-outline-variant rounded-lg overflow-hidden">
+<table class="w-full text-left text-body-sm font-body-sm border-collapse">
+<thead class="bg-surface-container-low border-b border-outline-variant">
+<tr>
+<th class="py-2.5 px-3 text-label-caps font-label-caps text-on-surface-variant uppercase text-[10px] w-1/2">Désignation de la diligence</th>
+<th class="py-2.5 px-2 text-label-caps font-label-caps text-on-surface-variant uppercase text-[10px] text-center w-12">Qté</th>
+<th class="py-2.5 px-2 text-label-caps font-label-caps text-on-surface-variant uppercase text-[10px] text-right">Tarif HT</th>
+<th class="py-2.5 px-3 text-label-caps font-label-caps text-on-surface-variant uppercase text-[10px] text-right">Total HT</th>
+<th class="w-8"></th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant bg-surface-container-lowest">
+<!-- Line 1 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-2.5">
+<textarea class="w-full p-1.5 text-body-sm font-body-sm border border-outline-variant rounded resize-none bg-surface-container-lowest focus:border-primary outline-none" rows="2">Étude du dossier, rédaction de la requête d'appel et conclusions récapitulatives</textarea>
+</td>
+<td class="p-2 text-center">
+<input class="w-12 text-center p-1 border border-outline-variant rounded text-code-num font-code-num" type="number" value="1"/>
+</td>
+<td class="p-2 text-right">
+<input class="w-24 text-right p-1 border border-outline-variant rounded text-code-num font-code-num" type="text" value="25 000,00"/>
+</td>
+<td class="p-3 text-right font-code-num text-on-surface font-semibold text-[13px]">
+                        25 000,00
+                      </td>
+<td class="pr-2 text-center">
+<button class="text-outline hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</td>
+</tr>
+<!-- Line 2 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-2.5">
+<textarea class="w-full p-1.5 text-body-sm font-body-sm border border-outline-variant rounded resize-none bg-surface-container-lowest focus:border-primary outline-none" rows="2">Assistance et plaidoiries aux audiences devant la 4e Ch. Commerciale</textarea>
+</td>
+<td class="p-2 text-center">
+<input class="w-12 text-center p-1 border border-outline-variant rounded text-code-num font-code-num" type="number" value="3"/>
+</td>
+<td class="p-2 text-right">
+<input class="w-24 text-right p-1 border border-outline-variant rounded text-code-num font-code-num" type="text" value="3 000,00"/>
+</td>
+<td class="p-3 text-right font-code-num text-on-surface font-semibold text-[13px]">
+                        9 000,00
+                      </td>
+<td class="pr-2 text-center">
+<button class="text-outline hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</td>
+</tr>
+<!-- Line 3 -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="p-2.5">
+<textarea class="w-full p-1.5 text-body-sm font-body-sm border border-outline-variant rounded resize-none bg-surface-container-lowest focus:border-primary outline-none" rows="2">Débours &amp; frais d'huissier de justice (constats &amp; notifications)</textarea>
+</td>
+<td class="p-2 text-center">
+<input class="w-12 text-center p-1 border border-outline-variant rounded text-code-num font-code-num" type="number" value="1"/>
+</td>
+<td class="p-2 text-right">
+<input class="w-24 text-right p-1 border border-outline-variant rounded text-code-num font-code-num" type="text" value="4 500,00"/>
+</td>
+<td class="p-3 text-right font-code-num text-on-surface font-semibold text-[13px]">
+                        4 500,00
+                      </td>
+<td class="pr-2 text-center">
+<button class="text-outline hover:text-error transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Add Line Button -->
+<button class="mt-1 h-9 px-3 border border-dashed border-outline-variant hover:border-primary text-primary text-body-sm font-body-sm rounded flex items-center justify-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="add">add</span>
+<span>+ Ajouter une ligne de prestation</span>
+</button>
+</div>
+<!-- Financial Summary Box -->
+<div class="bg-surface-container-low border border-outline-variant rounded-lg p-4 flex flex-col gap-2 mt-2">
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Total HT des honoraires &amp; débours :</span>
+<span class="font-code-num text-on-surface font-medium">38 500,00 MAD</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-on-surface-variant">TVA (10% Droit des affaires) :</span>
+<span class="font-code-num text-on-surface font-medium">3 850,00 MAD</span>
+</div>
+<div class="flex justify-between items-center text-body-sm font-body-sm">
+<span class="text-on-surface-variant">Dépens &amp; Timbres judiciaires :</span>
+<span class="font-code-num text-on-surface font-medium">500,00 MAD</span>
+</div>
+<div class="h-px bg-outline-variant my-1"></div>
+<div class="flex justify-between items-center text-body-md font-body-md">
+<span class="font-semibold text-primary">Net à payer (TTC) :</span>
+<span class="font-code-num text-headline-sm font-headline-sm font-bold text-primary">42 850,00 MAD</span>
+</div>
+</div>
+<!-- Action Buttons Footer -->
+<div class="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-outline-variant">
+<button class="h-9 px-3.5 border border-outline-variant hover:border-on-surface text-on-surface rounded text-body-sm font-body-sm font-medium transition-colors">
+                Enregistrer le brouillon
+              </button>
+<button class="h-9 px-3.5 border border-outline-variant hover:border-on-surface text-on-surface rounded text-body-sm font-body-sm font-medium flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="picture_as_pdf">picture_as_pdf</span>
+<span>Télécharger PDF certifié</span>
+</button>
+<button class="h-9 px-4 bg-primary hover:bg-primary-container text-on-primary rounded text-body-sm font-body-sm font-medium flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="draw">draw</span>
+<span>Signer &amp; Envoyer au client</span>
+</button>
+</div>
+</div>
+<!-- RIGHT COLUMN: APERÇU D'IMPRESSION CONFORME (FORMAT A4) -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between px-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="preview">preview</span>
+<h2 class="text-headline-sm font-headline-sm font-semibold text-on-surface uppercase tracking-tight text-sm">
+                  APERÇU D'IMPRESSION CONFORME (FORMAT A4)
+                </h2>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[11px] font-label-caps text-on-surface-variant">Échelle: 100% (210 × 297 mm)</span>
+<button class="p-1 text-on-surface-variant hover:text-on-surface rounded hover:bg-surface-container" title="Plein écran">
+<span class="material-symbols-outlined text-[18px]" data-icon="fullscreen">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- Slate Canvas containing authentic paper A4 sheet -->
+<div class="bg-[#ECEEF3] p-4 sm:p-6 rounded-xl border border-outline-variant flex justify-center items-center overflow-x-auto shadow-inner">
+<!-- A4 SHEET -->
+<div class="w-full max-w-[560px] bg-white text-[#16191D] p-8 shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-[#E3DFD6] rounded-sm flex flex-col justify-between" style="min-height: 792px; font-family: 'IBM Plex Serif', serif;">
+<!-- TOP LETTERHEAD -->
+<div>
+<div class="text-center pb-4 border-b border-[#E3DFD6]">
+<div class="text-[9px] font-label-caps uppercase tracking-wider font-semibold text-[#5B6169] mb-1">
+                      ROYAUME DU MAROC | ORDRE DES AVOCATS DE CASABLANCA
+                    </div>
+<div class="text-[13px] font-headline-sm font-bold text-[#004237] tracking-tight">
+                      MAÎTRE ALI LEMBARKI — AVOCAT AGRÉÉ PRÈS LA COUR DE CASSATION
+                    </div>
+<div class="text-[9px] text-[#5B6169] mt-1 font-body-sm leading-tight">
+                      42, Boulevard d'Anfa, 4e étage, Casablanca | Tél: +212 (0) 522 20 44 88<br/>
+                      IF: 40291823 | TP: 34821092 | RC: 10492 | Compte CARPA N°: 011 780 0001824900
+                    </div>
+</div>
+<!-- DOCUMENT TITLE & METADATA -->
+<div class="mt-6 flex justify-between items-start">
+<div class="flex flex-col">
+<div class="text-[14px] font-headline-md font-bold text-[#004237] tracking-normal">
+                        NOTE D'HONORAIRES &amp; DÉBOURS
+                      </div>
+<div class="text-[11px] font-code-num text-[#5B6169] font-medium mt-0.5">
+                        N° FAC-2025-084
+                      </div>
+<div class="text-[10px] text-[#5B6169] mt-2 font-body-sm">
+                        Date d'émission : <span class="font-medium text-[#16191D]">06/11/2025</span><br/>
+                        Dossier : <span class="font-medium text-[#16191D]">N° 4582/8201/2024</span><br/>
+                        Instance : <span class="font-medium text-[#16191D]">Cour d'Appel de Commerce</span>
+</div>
+</div>
+<!-- Client Address Box -->
+<div class="border border-[#E3DFD6] bg-[#FAF9F6] p-3 rounded w-52 text-right">
+<div class="text-[9px] font-label-caps uppercase font-semibold text-[#5B6169]">Destinataire :</div>
+<div class="text-[11px] font-headline-sm font-bold text-[#16191D] mt-0.5">Maroc Entreprises SARL</div>
+<div class="text-[9px] text-[#5B6169] font-body-sm mt-0.5 leading-snug">
+                        42 Bd Zerktouni, 5e étage<br/>
+                        Casablanca, Maroc<br/>
+                        RC: 349102 — IF: 28491038
+                      </div>
+</div>
+</div>
+<!-- ITEMIZED BREAKDOWN TABLE -->
+<div class="mt-6 border border-[#E3DFD6]">
+<table class="w-full text-left text-[10px] border-collapse font-body-sm">
+<thead class="bg-[#FAF9F6] border-b border-[#E3DFD6] text-[#5B6169] font-label-caps uppercase text-[9px]">
+<tr>
+<th class="p-2">Désignation des prestations et frais</th>
+<th class="p-2 text-center w-8">Qté</th>
+<th class="p-2 text-right w-20">Montant HT</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-[#E3DFD6] text-[#16191D]">
+<tr>
+<td class="p-2 leading-relaxed">
+<span class="font-medium">Étude approfondie du dossier, rédaction de la requête d'appel</span> et dépôt des conclusions récapitulatives en réplique.
+                          </td>
+<td class="p-2 text-center font-code-num">1</td>
+<td class="p-2 text-right font-code-num">25 000,00</td>
+</tr>
+<tr>
+<td class="p-2 leading-relaxed">
+<span class="font-medium">Assistance, représentations et plaidoiries</span> aux audiences collégiales devant la 4e Chambre Commerciale (3 vacations).
+                          </td>
+<td class="p-2 text-center font-code-num">3</td>
+<td class="p-2 text-right font-code-num">9 000,00</td>
+</tr>
+<tr>
+<td class="p-2 leading-relaxed">
+<span class="font-medium">Débours légaux &amp; frais d'huissier de justice</span> : sommations interpellatives, significations d'actes et enrôlements.
+                          </td>
+<td class="p-2 text-center font-code-num">1</td>
+<td class="p-2 text-right font-code-num">4 500,00</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- TOTALS AND RECAP -->
+<div class="mt-4 flex justify-end">
+<div class="w-56 text-[10px] flex flex-col gap-1 font-body-sm">
+<div class="flex justify-between text-[#5B6169]">
+<span>Total Honoraires HT :</span>
+<span class="font-code-num text-[#16191D]">38 500,00 MAD</span>
+</div>
+<div class="flex justify-between text-[#5B6169]">
+<span>TVA légale (10%) :</span>
+<span class="font-code-num text-[#16191D]">3 850,00 MAD</span>
+</div>
+<div class="flex justify-between text-[#5B6169]">
+<span>Dépens &amp; Timbres :</span>
+<span class="font-code-num text-[#16191D]">500,00 MAD</span>
+</div>
+<div class="border-t border-[#004237] pt-1 flex justify-between font-bold text-[#004237] text-[11px]">
+<span>NET À PAYER :</span>
+<span class="font-code-num">42 850,00 MAD</span>
+</div>
+</div>
+</div>
+<!-- SPELLED OUT AMOUNT IN FULL FRENCH -->
+<div class="mt-4 p-2.5 bg-[#FAF9F6] border-l-2 border-[#A47E35] text-[10px] italic text-[#16191D] leading-relaxed">
+                    « Arrêtée la présente note d'honoraires à la somme de <strong>quarante-deux mille huit cent cinquante Dirhams marocains</strong>. »
+                  </div>
+</div>
+<!-- BOTTOM STAMP, SIGNATURE & LEGAL CLAUSE -->
+<div class="mt-8 pt-4 border-t border-[#E3DFD6]">
+<div class="flex justify-between items-end">
+<!-- Bank details -->
+<div class="text-[8px] text-[#5B6169] leading-tight">
+<strong>Règlement par virement bancaire :</strong><br/>
+                      Banque : Attijariwafa Bank - Agence Anfa Elite<br/>
+                      RIB : 007 780 0004581290348210 44<br/>
+                      Bénéficiaire : Cabinet Me Ali Lembarki (CARPA)
+                    </div>
+<!-- Seal & Signature -->
+<div class="relative flex flex-col items-center">
+<!-- Official Stamp Circle Graphic -->
+<div class="w-24 h-24 rounded-full border-2 border-dashed border-[#004237]/60 flex flex-col items-center justify-center p-1 text-center rotate-[-6deg] select-none pointer-events-none">
+<span class="text-[6.5px] uppercase font-bold text-[#004237] tracking-tighter">★ ORDRE DES AVOCATS ★</span>
+<span class="text-[7.5px] font-bold text-[#004237] leading-none my-0.5">Me ALI LEMBARKI</span>
+<span class="text-[6px] text-[#004237]">Casablanca - Cassation</span>
+<span class="material-symbols-outlined text-[#004237]/40 text-[14px]" data-icon="gavel">gavel</span>
+</div>
+<!-- Handwritten Signature Overlay -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<span class="sig-font text-2xl text-[#123730] rotate-[-12deg] font-bold tracking-widest opacity-90 drop-shadow-sm">
+                          A. Lembarki
+                        </span>
+</div>
+<div class="text-[8px] font-label-caps text-[#5B6169] mt-1 uppercase">Signature &amp; Sceau officiel</div>
+</div>
+</div>
+<!-- Legal Notice Dahir -->
+<div class="mt-4 text-[7.5px] text-center text-[#5B6169] border-t border-[#E3DFD6]/60 pt-2 font-body-sm leading-tight">
+                    Document certifié conforme émis en application des dispositions de la loi n° 28-08 régissant la profession d'avocat au Royaume du Maroc et du Dahir n° 1-08-101. Dispensé de timbre d'enregistrement au titre des diligences judiciaires.
+                  </div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Standard Editorial Platform Footer from Shared Components JSON -->
+<footer class="bg-surface-container-low border-t border-outline-variant px-margin py-3 text-body-sm font-body-sm flex flex-col sm:flex-row items-center justify-between text-on-surface-variant flex-shrink-0">
+<div class="text-xs">
+          © 2025 NIBRAS. Tous droits réservés. Plateforme de doctrine et d'intelligence juridique souveraine au Maroc.
+        </div>
+<div class="flex items-center gap-4 text-xs mt-2 sm:mt-0">
+<a class="hover:text-primary transition-colors" href="#">Bulletin Officiel du Royaume</a>
+<a class="hover:text-primary transition-colors" href="#">Cour de Cassation</a>
+<a class="hover:text-primary transition-colors" href="#">Ministère de la Justice</a>
+<a class="hover:text-primary transition-colors" href="#">Barreau de Casablanca</a>
+<a class="hover:text-primary transition-colors" href="#">Conditions Générales</a>
+</div>
+</footer>
+</div>
+</div>
+</body></html>

@@ -59,7 +59,7 @@ const CaseTypeCodesSection = () => {
       );
       setRows(data || []);
     } catch (err: any) {
-      toast.error(err?.body?.error || t('تعذّر تحميل رموز الملفات', 'Impossible de charger les codes'));
+      toast.error(err?.body?.error || t('تعذر تحميل رموز الملفات', 'Impossible de charger les codes'));
     } finally {
       setLoading(false);
     }
@@ -153,7 +153,7 @@ const CaseTypeCodesSection = () => {
       toast.success(t('تم الحفظ', 'Enregistré'));
       closeDialog();
     } catch (err: any) {
-      toast.error(err?.body?.error || err?.message || t('تعذّر الحفظ', 'Échec de l\'enregistrement'));
+      toast.error(err?.body?.error || err?.message || t('تعذر الحفظ', 'Échec de l\'enregistrement'));
     } finally {
       setSaving(false);
     }
@@ -167,7 +167,7 @@ const CaseTypeCodesSection = () => {
       });
       upsertLocal(res.data);
     } catch (err: any) {
-      toast.error(err?.body?.error || t('تعذّر تعديل الحالة', 'Impossible de modifier le statut'));
+      toast.error(err?.body?.error || t('تعذر تعديل الحالة', 'Impossible de modifier le statut'));
     }
   };
 
@@ -189,7 +189,7 @@ const CaseTypeCodesSection = () => {
         </CardTitle>
         <CardDescription>
           {t(
-            'إدارة الكتالوج الموحّد للرموز الرسمية. يُستخدم في إنشاء الملفات وفي تطبيق الجوّال.',
+            'إدارة الكتالوج الموحد للرموز الرسمية. يستخدم في إنشاء الملفات وفي تطبيق الجوال.',
             'Gérez le catalogue unifié des codes officiels. Utilisé lors de la création de dossiers et dans l\'application mobile.'
           )}
         </CardDescription>
@@ -235,7 +235,7 @@ const CaseTypeCodesSection = () => {
           <div className="flex items-center gap-2 pb-1">
             <Switch checked={showInactive} onCheckedChange={setShowInactive} id="show-inactive" />
             <Label htmlFor="show-inactive" className="text-xs cursor-pointer">
-              {t('عرض غير المفعّلة', 'Afficher les inactifs')}
+              {t('عرض غير المفعلة', 'Afficher les inactifs')}
             </Label>
           </div>
           <Button onClick={openCreate} className="gap-2">
@@ -246,7 +246,7 @@ const CaseTypeCodesSection = () => {
 
         <div className="text-xs text-muted-foreground">
           {loading
-            ? t('جارٍ التحميل...', 'Chargement...')
+            ? t('جاري التحميل...', 'Chargement...')
             : t(`عدد النتائج: ${filtered.length} من أصل ${rows.length}`, `${filtered.length} résultats sur ${rows.length}`)}
         </div>
 
@@ -259,7 +259,7 @@ const CaseTypeCodesSection = () => {
                 <TableHead>{t('التسمية بالفرنسية', 'Libellé (FR)')}</TableHead>
                 <TableHead className="w-32">{t('الدرجة', 'Niveau')}</TableHead>
                 <TableHead className="w-40">{t('النوع', 'Type')}</TableHead>
-                <TableHead className="w-24 text-center">{t('مفعّل', 'Actif')}</TableHead>
+                <TableHead className="w-24 text-center">{t('مفعل', 'Actif')}</TableHead>
                 <TableHead className="w-20"></TableHead>
               </TableRow>
             </TableHeader>
@@ -322,8 +322,8 @@ const CaseTypeCodesSection = () => {
             </DialogTitle>
             <DialogDescription>
               {creating
-                ? t('أدخل رمزاً مكوّناً من 4 أرقام مع تسميته الرسمية', 'Saisissez un code à 4 chiffres avec son libellé officiel')
-                : t('عدّل بيانات الرمز', 'Modifiez les informations du code')}
+                ? t('أدخل رمزا مكونا من 4 أرقام مع تسميته الرسمية', 'Saisissez un code à 4 chiffres avec son libellé officiel')
+                : t('عدل بيانات الرمز', 'Modifiez les informations du code')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -387,7 +387,7 @@ const CaseTypeCodesSection = () => {
             </div>
             <div className="flex items-center justify-between rounded-md border p-3">
               <div>
-                <Label className="text-sm">{t('مفعّل', 'Actif')}</Label>
+                <Label className="text-sm">{t('مفعل', 'Actif')}</Label>
                 <p className="text-xs text-muted-foreground">
                   {t('عند التعطيل لن يظهر الرمز في اقتراحات إنشاء الملفات', 'Lorsqu\'il est désactivé, le code n\'apparaît pas dans les suggestions de création de dossier')}
                 </p>

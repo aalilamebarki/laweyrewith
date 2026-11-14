@@ -270,7 +270,7 @@ const CourtMap = () => {
     dateModified: new Date().toISOString().split('T')[0],
     publisher: {
       '@type': 'Organization',
-      name: 'نِـبـراس - الخبير القانوني',
+      name: 'نبراس - الخبير القانوني',
       url: origin,
       logo: { '@type': 'ImageObject', url: `${origin}/logo.png` },
     },
@@ -344,7 +344,7 @@ const CourtMap = () => {
         name: 'أين تقع محكمة الاستئناف بالرباط؟',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'تقع محكمة الاستئناف بالرباط في شارع النخيل، حسان، الرباط، الرمز البريدي 10000. الإحداثيات: 34.0209 شمالاً، -6.8369 غرباً.',
+          text: 'تقع محكمة الاستئناف بالرباط في شارع النخيل، حسان، الرباط، الرمز البريدي 10000. الإحداثيات: 34.0209 شمالا، -6.8369 غربا.',
         },
       },
       {
@@ -360,7 +360,7 @@ const CourtMap = () => {
         name: 'كيف أبحث عن قضية في موقع محاكم.ما؟',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'يمكنك البحث عن قضيتك عبر موقع mahakim.ma باستخدام رقم الملف المكوّن من ثلاثة أجزاء: الرقم/الرمز/السنة. الرمز المكوّن من 4 أرقام يحدد نوع القضية والمحكمة المختصة.',
+          text: 'يمكنك البحث عن قضيتك عبر موقع mahakim.ma باستخدام رقم الملف المكون من ثلاثة أجزاء: الرقم/الرمز/السنة. الرمز المكون من 4 أرقام يحدد نوع القضية والمحكمة المختصة.',
         },
       },
       {
@@ -705,7 +705,7 @@ const CourtMap = () => {
                 <div className="text-center py-16 space-y-4">
                   <Search className="h-12 w-12 text-muted-foreground/30 mx-auto" />
                   <p className="text-lg font-semibold">لا توجد نتائج</p>
-                  <p className="text-sm text-muted-foreground">جرّب تغيير معايير البحث</p>
+                  <p className="text-sm text-muted-foreground">جرب تغيير معايير البحث</p>
                   <Button variant="outline" size="sm" className="rounded-full" onClick={clearFilters}>مسح التصفية</Button>
                 </div>
               ) : viewMode === 'tree' ? (
@@ -786,7 +786,7 @@ const CourtMap = () => {
                     </div>
                   </div>
                   <h3 className="text-xl font-bold text-foreground mb-1">محكمة النقض</h3>
-                  <p className="text-xs text-muted-foreground mb-3">أعلى هيئة قضائية — تراقب تطبيق القانون وتوحّد الاجتهاد القضائي</p>
+                  <p className="text-xs text-muted-foreground mb-3">أعلى هيئة قضائية — تراقب تطبيق القانون وتوحد الاجتهاد القضائي</p>
                   <Link to="/court-map/محكمة-النقض" className="text-xs text-primary hover:underline">
                     عرض التفاصيل ←
                   </Link>
@@ -889,7 +889,7 @@ const CourtMap = () => {
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
                   يرتكز التنظيم القضائي المغربي على الدستور والظهير الشريف 1.21.95 بتنفيذ القانون التنظيمي رقم 38.15،
-                  ضماناً للاستقلالية والنزاهة والوصول المتساوي للعدالة
+                  ضمانا للاستقلالية والنزاهة والوصول المتساوي للعدالة
                 </p>
               </div>
 
@@ -909,7 +909,7 @@ const CourtMap = () => {
                     ref: 'المادة 1',
                     law: 'ق.ت. 38.15',
                     title: 'التنظيم الهرمي',
-                    text: 'تتشكل المحاكم من محكمة النقض ومحاكم الاستئناف والمحاكم الابتدائية، وفق درجات التقاضي المقررة قانوناً.',
+                    text: 'تتشكل المحاكم من محكمة النقض ومحاكم الاستئناف والمحاكم الابتدائية، وفق درجات التقاضي المقررة قانونا.',
                     color: 'border-primary/30 bg-primary/[0.03]',
                     badge: 'bg-primary/10 text-primary',
                     icon: Building2,
@@ -1028,7 +1028,7 @@ const CourtMap = () => {
                   {[
                     { icon: '⚖️', title: 'الاستقلالية', desc: 'القضاء مستقل عن السلطتين التشريعية والتنفيذية' },
                     { icon: '🆓', title: 'المجانية', desc: 'التقاضي مجاني مع المساعدة القضائية للعاجزين' },
-                    { icon: '👁️', title: 'العلنية', desc: 'الجلسات علنية إلا ما استثناه القانون صراحةً' },
+                    { icon: '👁️', title: 'العلنية', desc: 'الجلسات علنية إلا ما استثناه القانون صراحة' },
                     { icon: '🔄', title: 'التقاضي على درجتين', desc: 'حق الطعن والاستئناف أمام درجة أعلى مضمون' },
                   ].map(p => (
                     <div key={p.title} className="text-center space-y-2">
@@ -1049,10 +1049,10 @@ const CourtMap = () => {
                   </h2>
                   <ol className="space-y-2.5">
                     {[
-                      { num: '1', text: 'حدّد طبيعة قضيتك: مدنية / تجارية / إدارية / جنائية' },
+                      { num: '1', text: 'حدد طبيعة قضيتك: مدنية / تجارية / إدارية / جنائية' },
                       { num: '2', text: 'ابحث عن المحكمة في مدينتك حسب النوع باستخدام الخريطة أعلاه' },
                       { num: '3', text: 'تحقق من الاختصاص المكاني: موطن المدعى عليه أو مكان وقوع الفعل' },
-                      { num: '4', text: 'تواصل مع محامٍ أو استشر مستشارنا الذكي لتأكيد الاختصاص' },
+                      { num: '4', text: 'تواصل مع محامي أو استشر مستشارنا الذكي لتأكيد الاختصاص' },
                     ].map(step => (
                       <li key={step.num} className="flex items-start gap-3 text-sm text-muted-foreground">
                         <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
@@ -1073,7 +1073,7 @@ const CourtMap = () => {
                       { label: 'أيام العمل', value: 'الاثنين — الجمعة' },
                       { label: 'الصباح', value: '08:30 — 12:00' },
                       { label: 'المساء', value: '14:00 — 16:30' },
-                      { label: 'رمضان', value: 'ساعات مخفضة رسمياً' },
+                      { label: 'رمضان', value: 'ساعات مخفضة رسميا' },
                     ].map(row => (
                       <div key={row.label} className="flex items-center justify-between py-2 border-b border-border/30 last:border-0">
                         <span className="text-xs text-muted-foreground">{row.label}</span>
@@ -1101,7 +1101,7 @@ const CourtMap = () => {
                 </Badge>
                 <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">الإطار الدستوري للقضاء</h2>
                 <p className="text-sm text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                  يُرسي دستور 2011 مبادئ استقلال السلطة القضائية وضمانات المتقاضين في الفصول 107 إلى 128
+                  يرسي دستور 2011 مبادئ استقلال السلطة القضائية وضمانات المتقاضين في الفصول 107 إلى 128
                 </p>
               </div>
 
@@ -1109,15 +1109,15 @@ const CourtMap = () => {
                 {[
                   { num: '107', title: 'استقلالية القضاء', text: 'السلطة القضائية مستقلة عن السلطة التشريعية والتنفيذية. الملك هو الضامن لاستقلال القضاء.', color: 'border-red-500/25 bg-red-500/[0.03]', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
                   { num: '108', title: 'حظر الضغط على القضاء', text: 'لا يتلقى القضاة في ممارسة مهامهم أوامر أو تعليمات، ولا يخضعون إلا لسلطة القانون.', color: 'border-orange-500/25 bg-orange-500/[0.03]', badge: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' },
-                  { num: '109', title: 'عدم التأثير في القرار القضائي', text: 'يُحظر على كل طرف في قضية ما أن يتدخل في سير إجراءات القضية أو في صدور الحكم.', color: 'border-amber-500/25 bg-amber-500/[0.03]', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+                  { num: '109', title: 'عدم التأثير في القرار القضائي', text: 'يحظر على كل طرف في قضية ما أن يتدخل في سير إجراءات القضية أو في صدور الحكم.', color: 'border-amber-500/25 bg-amber-500/[0.03]', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
                   { num: '110', title: 'مبادئ التأديب والمسؤولية', text: 'يجب على القضاة الامتناع عن كل ما من شأنه المساس بنزاهة وظيفتهم أو إخلال باستقلاليتهم.', color: 'border-yellow-500/25 bg-yellow-500/[0.03]', badge: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300' },
                   { num: '113', title: 'المجلس الأعلى للسلطة القضائية', text: 'يسهر المجلس الأعلى للسلطة القضائية على تطبيق الضمانات الممنوحة للقضاة، وعلى استقلال السلطة القضائية.', color: 'border-lime-500/25 bg-lime-500/[0.03]', badge: 'bg-lime-100 text-lime-700 dark:bg-lime-900/40 dark:text-lime-300' },
                   { num: '116', title: 'تركيبة المجلس الأعلى', text: 'يتألف المجلس الأعلى للسلطة القضائية من قضاة منتخبين وشخصيات معينة وممثلين للمجتمع المدني.', color: 'border-green-500/25 bg-green-500/[0.03]', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
                   { num: '117', title: 'مهام القاضي', text: 'يتولى القاضي حماية حقوق الأشخاص والجماعات وحرياتهم وأمنهم القضائي، وتطبيق القانون.', color: 'border-teal-500/25 bg-teal-500/[0.03]', badge: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300' },
                   { num: '118', title: 'حق التقاضي', text: 'حق التقاضي مضمون لكل شخص، والقانون يحدد شروط وإجراءات التقاضي وفق مبدأ المساواة أمام القضاء.', color: 'border-cyan-500/25 bg-cyan-500/[0.03]', badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300' },
                   { num: '120', title: 'حق المحاكمة العادلة', text: 'لكل شخص الحق في محاكمة عادلة وفي آجال معقولة، مع ضمان حق الدفاع أمام القضاء.', color: 'border-blue-500/25 bg-blue-500/[0.03]', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' },
-                  { num: '122', title: 'التعويض عن الخطأ القضائي', text: 'الضرر الناجم عن خطأ قضائي يخوّل الحق في التعويض على نفقة الدولة وفق أحكام القانون.', color: 'border-indigo-500/25 bg-indigo-500/[0.03]', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
-                  { num: '124', title: 'علنية الأحكام', text: 'تُصدر الأحكام ويتم تنفيذها باسم الملك وطبقاً للقانون، ويجب تعليل الأحكام.', color: 'border-violet-500/25 bg-violet-500/[0.03]', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
+                  { num: '122', title: 'التعويض عن الخطأ القضائي', text: 'الضرر الناجم عن خطأ قضائي يخول الحق في التعويض على نفقة الدولة وفق أحكام القانون.', color: 'border-indigo-500/25 bg-indigo-500/[0.03]', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' },
+                  { num: '124', title: 'علنية الأحكام', text: 'تصدر الأحكام ويتم تنفيذها باسم الملك وطبقا للقانون، ويجب تعليل الأحكام.', color: 'border-violet-500/25 bg-violet-500/[0.03]', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' },
                   { num: '128', title: 'تنفيذ الأحكام', text: 'السلطات العمومية ملزمة بتنفيذ الأحكام القضائية، ويعاقب القانون على كل تعطيل لتنفيذها.', color: 'border-purple-500/25 bg-purple-500/[0.03]', badge: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300' },
                 ].map((art, i) => (
                   <motion.div key={art.num} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
@@ -1150,7 +1150,7 @@ const CourtMap = () => {
                 </Badge>
                 <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">القانون التنظيمي رقم 38.15</h2>
                 <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-                  المتعلق بالتنظيم القضائي — يُحدد هيكل المنظومة القضائية واختصاصات كل درجة ومرفق قضائي
+                  المتعلق بالتنظيم القضائي — يحدد هيكل المنظومة القضائية واختصاصات كل درجة ومرفق قضائي
                 </p>
               </div>
 
@@ -1176,10 +1176,10 @@ const CourtMap = () => {
                     headerBg: 'from-violet-500/10 to-violet-500/5',
                     icon: Building2,
                     articles: [
-                      { ref: 'المادة 17', text: 'تُحدث المحاكم الابتدائية بمرسوم ويُعيَّن دائرة نفوذها وعدد قضاتها.' },
-                      { ref: 'المادة 18', text: 'تختص المحاكم الابتدائية بالنظر ابتدائياً في جميع القضايا المدنية والجنائية والأسرية.' },
+                      { ref: 'المادة 17', text: 'تحدث المحاكم الابتدائية بمرسوم ويعين دائرة نفوذها وعدد قضاتها.' },
+                      { ref: 'المادة 18', text: 'تختص المحاكم الابتدائية بالنظر ابتدائيا في جميع القضايا المدنية والجنائية والأسرية.' },
                       { ref: 'المادة 19', text: 'تشتمل المحاكم الابتدائية على غرفة مدنية وغرفة جنائية وغرفة الأسرة وغرف متخصصة.' },
-                      { ref: 'المادة 20', text: 'تُحدث داخل المحاكم الابتدائية أقسام لقضاء القرب للنظر في القضايا البسيطة.' },
+                      { ref: 'المادة 20', text: 'تحدث داخل المحاكم الابتدائية أقسام لقضاء القرب للنظر في القضايا البسيطة.' },
                     ],
                   },
                   {
@@ -1191,7 +1191,7 @@ const CourtMap = () => {
                     articles: [
                       { ref: 'المادة 24', text: 'تختص محاكم الاستئناف بالنظر في الاستئنافات المرفوعة ضد أحكام المحاكم الابتدائية.' },
                       { ref: 'المادة 25', text: 'تشتمل محاكم الاستئناف على غرف متخصصة حسب طبيعة القضايا.' },
-                      { ref: 'المادة 26', text: 'يرأس محكمة الاستئناف رئيس أول يُعيَّن بمرسوم بناءً على مقرر للمجلس الأعلى للسلطة القضائية.' },
+                      { ref: 'المادة 26', text: 'يرأس محكمة الاستئناف رئيس أول يعين بمرسوم بناء على مقرر للمجلس الأعلى للسلطة القضائية.' },
                       { ref: 'المادة 27', text: 'تنعقد محاكم الاستئناف بثلاثة قضاة في الغالب مع النيابة العامة والكتابة.' },
                     ],
                   },
@@ -1454,7 +1454,7 @@ const CourtMap = () => {
                   {[
                     { year: '1913', title: 'ظهير التنظيم القضائي', desc: 'أول تقنين حديث للمنظومة القضائية المغربية في عهد الحماية.', color: 'bg-slate-500', badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', icon: '📜' },
                     { year: '1956', title: 'الاستقلال وإعادة الهيكلة', desc: 'إعادة هيكلة الجهاز القضائي بعد الاستقلال وإحداث أول وزارة عدل مغربية.', color: 'bg-green-600', badge: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300', icon: '🇲🇦' },
-                    { year: '1974', title: 'ظهير التنظيم القضائي الموحد', desc: 'إصدار ظهير التنظيم القضائي الذي وحّد المحاكم وأرسى هيكلاً واضحاً للقضاء المغربي.', color: 'bg-blue-600', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', icon: '⚖️' },
+                    { year: '1974', title: 'ظهير التنظيم القضائي الموحد', desc: 'إصدار ظهير التنظيم القضائي الذي وحد المحاكم وأرسى هيكلا واضحا للقضاء المغربي.', color: 'bg-blue-600', badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300', icon: '⚖️' },
                     { year: '1993', title: 'إحداث المحاكم الإدارية', desc: 'إنشاء المحاكم الإدارية المتخصصة بمقتضى القانون رقم 41.90 لضمان مراقبة أعمال الإدارة.', color: 'bg-emerald-600', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300', icon: '🏛️' },
                     { year: '1997', title: 'إحداث المحاكم التجارية', desc: 'إنشاء المحاكم التجارية المتخصصة بمقتضى القانون رقم 53.95 لتيسير الفصل في النزاعات التجارية.', color: 'bg-amber-600', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', icon: '🏢' },
                     { year: '2011', title: 'دستور المملكة الجديد', desc: 'دسترة استقلالية القضاء في الفصول 107-128 وإحداث المجلس الأعلى للسلطة القضائية.', color: 'bg-red-600', badge: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300', icon: '📖' },
@@ -1493,7 +1493,7 @@ const CourtMap = () => {
                 </Badge>
                 <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">مسار التقاضي في المغرب</h2>
                 <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-                  من رفع الدعوى إلى النقض — درجات التقاضي الثلاث ومدد الطعن المقررة قانوناً
+                  من رفع الدعوى إلى النقض — درجات التقاضي الثلاث ومدد الطعن المقررة قانونا
                 </p>
               </div>
 
@@ -1501,7 +1501,7 @@ const CourtMap = () => {
                 {[
                   { degree: 'الدرجة الأولى', court: 'المحكمة الابتدائية', icon: Building2, color: 'from-violet-500 to-purple-700', shadow: 'shadow-violet-500/20', desc: 'النظر الأول في القضية — الإثبات وسماع الشهود — صدور الحكم الابتدائي', deadline: 'أجل الطعن: 30 يوم', tip: 'يبدأ الأجل من تاريخ التبليغ الصحيح للحكم' },
                   { degree: 'الدرجة الثانية', court: 'محكمة الاستئناف', icon: Layers, color: 'from-blue-500 to-blue-700', shadow: 'shadow-blue-500/20', desc: 'مراجعة الحكم الابتدائي من حيث الوقائع والقانون — يمكن إلغاء الحكم أو تعديله', deadline: 'أجل الطعن: 30 يوم', tip: 'الاستئناف يوقف تنفيذ الحكم إلا في حالات المقررات المشمولة بالنفاذ المعجل' },
-                  { degree: 'الدرجة الثالثة', court: 'محكمة النقض', icon: Scale, color: 'from-red-500 to-rose-700', shadow: 'shadow-red-500/20', desc: 'مراقبة تطبيق القانون فقط — لا تعيد النظر في الوقائع — قد تنقض الحكم وتحيل', deadline: 'أجل النقض: 30 يوم', tip: 'النقض لا يوقف التنفيذ إلا استثناءً بأمر رئيس محكمة النقض' },
+                  { degree: 'الدرجة الثالثة', court: 'محكمة النقض', icon: Scale, color: 'from-red-500 to-rose-700', shadow: 'shadow-red-500/20', desc: 'مراقبة تطبيق القانون فقط — لا تعيد النظر في الوقائع — قد تنقض الحكم وتحيل', deadline: 'أجل النقض: 30 يوم', tip: 'النقض لا يوقف التنفيذ إلا استثناء بأمر رئيس محكمة النقض' },
                 ].map((deg, i) => (
                   <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.12 }}
                     className={`rounded-2xl border border-border/30 bg-card overflow-hidden shadow-md ${deg.shadow}`}>
@@ -1590,7 +1590,7 @@ const CourtMap = () => {
                 <div className="relative flex-1">
                   <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="ابحث برقم الكود (مثلاً: 1601) أو باسم نوع القضية..."
+                    placeholder="ابحث برقم الكود (مثلا: 1601) أو باسم نوع القضية..."
                     value={codeSearch}
                     onChange={e => setCodeSearch(e.target.value)}
                     className="pr-9 h-10 text-sm"
@@ -1697,10 +1697,10 @@ const CourtMap = () => {
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
                 className="space-y-3">
                 <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
-                  أنت تعرف المحاكم — الآن تحتاج من يُدير ملفاتك فيها
+                  أنت تعرف المحاكم — الآن تحتاج من يدير ملفاتك فيها
                 </h2>
                 <p className="text-white/75 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-                  منصة <strong className="text-white">نِـبـراس - الخبير القانوني</strong> تُتيح لك تتبع قضاياك وجلساتك وآجالك الإجرائية
+                  منصة <strong className="text-white">نبراس - الخبير القانوني</strong> تتيح لك تتبع قضاياك وجلساتك وآجالك الإجرائية
                   أمام أي محكمة من محاكم المملكة — مع تنبيهات ذكية وتقارير فورية
                 </p>
               </motion.div>
@@ -1726,7 +1726,7 @@ const CourtMap = () => {
                 <Link to="/auth">
                   <Button size="lg"
                     className="rounded-full px-8 gap-2 bg-white text-legal-navy hover:bg-white/90 shadow-2xl font-bold text-sm">
-                    ابدأ الآن مجاناً
+                    ابدأ الآن مجانا
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -1749,14 +1749,14 @@ const CourtMap = () => {
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-3.5 w-3.5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-foreground text-sm">نِـبـراس - الخبير القانوني</span>
+              <span className="font-bold text-foreground text-sm">نبراس - الخبير القانوني</span>
             </div>
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
               <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
               <Link to="/blog" className="hover:text-foreground transition-colors">المقالات</Link>
               <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
             </div>
-            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نِـبـراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
+            <p className="text-[11px] text-muted-foreground/50">© {new Date().getFullYear()} نبراس - الخبير القانوني. جميع الحقوق محفوظة.</p>
           </div>
         </footer>
       </div>
@@ -1794,7 +1794,7 @@ const TreeView = ({ courts, expandedCourts, toggleExpand, onSelectCourt, selecte
               isSelected ? 'border-primary/40 bg-primary/[0.03]' : 'border-border/30 bg-card'
             )}>
             <div className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
-              {/* الأيقونة — تُوسِّع عند النقر */}
+              {/* الأيقونة — توسع عند النقر */}
               <button
                 onClick={() => toggleExpand(ac._idx)}
                 className={cn('p-1.5 rounded-lg shrink-0', categoryBadgeColor[ac.category])}

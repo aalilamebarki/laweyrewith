@@ -157,7 +157,7 @@ function ServerSection({ devKey }: { devKey: string }) {
           )}
           {serverInfo.has_pending_update && (
             <Badge className="text-xs bg-amber-900/50 text-amber-300 border border-amber-700 gap-1">
-              <AlertTriangle className="h-3 w-3" />تحديث معلّق: v{serverInfo.latest_release}
+              <AlertTriangle className="h-3 w-3" />تحديث معلق: v{serverInfo.latest_release}
             </Badge>
           )}
           <span className="text-zinc-500 text-xs flex-1 truncate">{serverInfo.last_commit}</span>
@@ -279,7 +279,7 @@ function ReleaseSection({ devKey }: { devKey: string }) {
             className="bg-zinc-800 border-zinc-600 text-white placeholder:text-zinc-500 resize-none" />
           <p className="text-[10px] text-amber-400/80 flex items-start gap-1 mt-1">
             <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
-            اذكر فقط ميزات إدارة المكتب القانوني (ملفات، جلسات، موكلون، فواتير، مستندات...) — لا تُدرج روابط لوحة المطور أو الاستشارة الذكية في سجل التغييرات
+            اذكر فقط ميزات إدارة المكتب القانوني (ملفات، جلسات، موكلون، فواتير، مستندات...) — لا تدرج روابط لوحة المطور أو الاستشارة الذكية في سجل التغييرات
           </p>
         </div>
         <Button onClick={publish} disabled={publishing || !version.trim() || !title.trim()}
@@ -418,16 +418,16 @@ function LicenseSection() {
 
   const STATUS: Record<string, { label: string; color: string }> = {
     active: { label: 'نشط', color: 'bg-emerald-900/40 text-emerald-300 border-emerald-700' },
-    pending: { label: 'معلَّق', color: 'bg-yellow-900/40 text-yellow-300 border-yellow-700' },
+    pending: { label: 'معلق', color: 'bg-yellow-900/40 text-yellow-300 border-yellow-700' },
     revoked: { label: 'ملغى', color: 'bg-red-900/40 text-red-300 border-red-700' },
-    expired: { label: 'منتهٍ', color: 'bg-zinc-800 text-zinc-400 border-zinc-600' },
+    expired: { label: 'منتهي', color: 'bg-zinc-800 text-zinc-400 border-zinc-600' },
   };
   const PLANS: Record<string, string> = { starter: 'مبتدئ', professional: 'احترافي', enterprise: 'مؤسسي', developer: 'مطور' };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <span className="text-sm text-zinc-400">{licenses.length} ترخيص مسجّل</span>
+        <span className="text-sm text-zinc-400">{licenses.length} ترخيص مسجل</span>
         <Button size="sm" onClick={() => setShowGen(v => !v)}
           className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs">
           <Plus className="h-3.5 w-3.5" />{showGen ? 'إلغاء' : 'إنشاء ترخيص'}
@@ -465,7 +465,7 @@ function LicenseSection() {
 
           {/* Plan Features Preview */}
           <div className="rounded-md border border-zinc-700 bg-zinc-900/60 p-3 space-y-2">
-            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">الميزات المضمّنة في هذه الخطة</p>
+            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wide">الميزات المضمنة في هذه الخطة</p>
             {plan === 'starter' && (
               <div className="space-y-1">
                 <div className="flex flex-wrap gap-1.5">

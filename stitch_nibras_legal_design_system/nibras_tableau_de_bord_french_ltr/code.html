@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NIBRAS | Tableau de bord — Cabinet Me Ali Lembarki</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "on-error-container": "#93000a",
+            "secondary-container": "#ffd07e",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "surface-dim": "#d8dadf",
+            "surface-variant": "#e1e2e8",
+            "surface-bright": "#f8f9ff",
+            "surface-container-highest": "#e1e2e8",
+            "primary-fixed": "#b3eede",
+            "outline": "#707976",
+            "surface-tint": "#2f685b",
+            "tertiary": "#5c2d21",
+            "on-primary-container": "#95cfc0",
+            "inverse-on-surface": "#eff0f6",
+            "surface-container": "#eceef3",
+            "primary-fixed-dim": "#98d2c3",
+            "surface-container-low": "#f2f3f9",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "on-secondary-container": "#795710",
+            "on-primary-fixed": "#00201a",
+            "error": "#ba1a1a",
+            "primary": "#004237",
+            "error-container": "#ffdad6",
+            "primary-container": "#1f5a4e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#115044",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "on-tertiary-fixed": "#350f06",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "inverse-primary": "#98d2c3",
+            "secondary": "#7a5911",
+            "on-background": "#191c20"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "code-num": ["IBM Plex Sans"],
+            "headline-lg": ["IBM Plex Serif"],
+            "display-hero-mobile": ["IBM Plex Serif"],
+            "headline-md": ["IBM Plex Serif"],
+            "body-lg": ["IBM Plex Sans"],
+            "display-hero": ["IBM Plex Serif"],
+            "body-md": ["IBM Plex Sans"],
+            "label-caps": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "label-md": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Serif"],
+            "headline-lg-mobile": ["IBM Plex Serif"]
+          },
+          "fontSize": {
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md h-full flex overflow-hidden antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- LEFT-DOCKED SIDEBAR RAIL (248px) -->
+<aside class="w-[248px] h-full bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between shrink-0 select-none z-20">
+<!-- Top Branding & Navigation Items -->
+<div class="flex flex-col h-[calc(100vh-76px)] overflow-hidden">
+<!-- Firm Identity Header -->
+<div class="h-16 px-space-md border-b border-outline-variant flex items-center justify-between shrink-0">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center font-headline-md text-headline-md font-semibold tracking-tighter">
+            N
+          </div>
+<div class="flex flex-col leading-tight">
+<span class="font-headline-sm text-headline-sm font-semibold text-primary tracking-tight">NIBRAS</span>
+<span class="font-label-caps text-[10px] text-on-surface-variant truncate max-w-[150px]">Cabinet Me Ali Lembarki</span>
+</div>
+</div>
+<span class="material-symbols-outlined text-outline text-lg cursor-pointer hover:text-primary transition-colors">unfold_more</span>
+</div>
+<!-- Action Button (Shared Component CTA: Nouveau Dossier) -->
+<div class="p-3 shrink-0">
+<button class="w-full flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary py-2 px-3 rounded text-label-md font-label-md transition-all active:scale-[0.99]">
+<span class="material-symbols-outlined text-base">add</span>
+<span>Nouveau Dossier</span>
+</button>
+</div>
+<!-- Scrollable Nav Groups -->
+<div class="flex-1 overflow-y-auto px-2 space-y-4 pb-4">
+<!-- Group: VUE GÉNÉRALE -->
+<div>
+<div class="px-2.5 pb-1 pt-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            VUE GÉNÉRALE
+          </div>
+<nav class="space-y-0.5">
+<!-- Active item with exact style_active_navigation: border-l-2 border-primary and background tint -->
+<a class="bg-surface-container-low text-primary font-semibold border-l-2 border-primary pl-2.5 py-1.5 flex items-center justify-between text-body-sm font-body-sm transition-colors rounded-r" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[19px] text-primary" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span>Tableau de bord</span>
+</div>
+<span class="w-1.5 h-1.5 rounded-full bg-primary mr-1"></span>
+</a>
+</nav>
+</div>
+<!-- Group: CONTENTIEUX -->
+<div>
+<div class="px-2.5 pb-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            CONTENTIEUX
+          </div>
+<nav class="space-y-0.5">
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center justify-between text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+<span>Dossiers en cours</span>
+</div>
+<span class="font-code-num text-code-num text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">128</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center justify-between text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[19px]">gavel</span>
+<span>Audiences &amp; Délais</span>
+</div>
+<span class="font-code-num text-code-num text-on-surface-variant bg-surface-container px-1.5 py-0.2 rounded">14</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">groups</span>
+<span>Clients &amp; Parties</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">task_alt</span>
+<span>Tâches</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center justify-between text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[19px] text-secondary">warning</span>
+<span>Délais légaux</span>
+</div>
+<span class="font-code-num text-code-num font-semibold text-secondary bg-secondary-container/30 border border-secondary/20 px-1.5 py-0.2 rounded">3</span>
+</a>
+</nav>
+</div>
+<!-- Group: ARCHIVES -->
+<div>
+<div class="px-2.5 pb-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            ARCHIVES
+          </div>
+<nav class="space-y-0.5">
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">account_balance</span>
+<span>Première Instance</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">balance</span>
+<span>Cour d'Appel</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">assured_workload</span>
+<span>Cour de Cassation</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">inventory_2</span>
+<span>Archives Générales</span>
+</a>
+</nav>
+</div>
+<!-- Group: FINANCES -->
+<div>
+<div class="px-2.5 pb-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            FINANCES
+          </div>
+<nav class="space-y-0.5">
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">receipt_long</span>
+<span>Facturation &amp; Honoraires</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">calculate</span>
+<span>États de liquidation</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">article</span>
+<span>Modèles d'actes</span>
+</a>
+</nav>
+</div>
+<!-- Group: RECHERCHE -->
+<div>
+<div class="px-2.5 pb-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            RECHERCHE
+          </div>
+<nav class="space-y-0.5">
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">menu_book</span>
+<span>Doctrine &amp; Articles</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">history_edu</span>
+<span>Arrêts de Cassation</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">hub</span>
+<span>Portail Mahakim</span>
+</a>
+</nav>
+</div>
+<!-- Group: CABINET -->
+<div>
+<div class="px-2.5 pb-1 font-label-caps text-label-caps text-outline uppercase tracking-wider">
+            CABINET
+          </div>
+<nav class="space-y-0.5">
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">query_stats</span>
+<span>Statistiques</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">badge</span>
+<span>Équipe</span>
+</a>
+<a class="text-on-surface-variant font-normal pl-3 py-1.5 flex items-center gap-2.5 text-body-sm font-body-sm hover:bg-surface-container-low hover:text-on-surface transition-colors rounded" href="#">
+<span class="material-symbols-outlined text-[19px]">settings</span>
+<span>Paramètres</span>
+</a>
+</nav>
+</div>
+</div>
+</div>
+<!-- Bottom User Profile Card (As defined in blueprint) -->
+<div class="h-[76px] p-3 border-t border-outline-variant flex items-center justify-between bg-surface-container-lowest">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md font-bold shrink-0">
+          AL
+        </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-md text-label-md font-semibold text-on-surface truncate">Me Ali Lembarki</span>
+<span class="font-body-sm text-[11px] text-on-surface-variant truncate">Avocat Associé - Barreau de Casablanca</span>
+</div>
+</div>
+<button class="text-on-surface-variant hover:text-on-surface p-1 rounded transition-colors" title="Paramètres du compte">
+<span class="material-symbols-outlined text-lg">more_vert</span>
+</button>
+</div>
+</aside>
+<!-- MAIN WORKSPACE APPARATUS -->
+<div class="flex-1 flex flex-col h-full overflow-hidden bg-surface">
+<!-- TOP BAR (Dashboard AppBar Shared Spec) -->
+<header class="h-14 px-gutter bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between shrink-0 z-10">
+<!-- Left: Breadcrumb Navigation -->
+<div class="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+<a class="hover:text-primary transition-colors flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[18px]">home</span>
+<span>Accueil</span>
+</a>
+<span class="text-outline-variant">/</span>
+<span class="text-on-surface font-medium">Tableau de bord général</span>
+</div>
+<!-- Center: Omnibar Command Search Field -->
+<div class="w-full max-w-md mx-6">
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline text-[18px]">search</span>
+<input class="w-full h-9 pl-9 pr-14 text-body-sm font-body-sm bg-surface border border-outline-variant rounded focus:border-primary focus:ring-1 focus:ring-primary text-on-surface placeholder:text-outline transition-colors outline-none" placeholder="Rechercher un dossier, client, audience... (Ctrl K)" type="text"/>
+<kbd class="absolute right-2.5 px-1.5 py-0.5 text-[10px] font-code-num text-outline border border-outline-variant rounded bg-surface-container-low">Ctrl K</kbd>
+</div>
+</div>
+<!-- Right: Mahakim Status & Actions -->
+<div class="flex items-center gap-3 shrink-0">
+<!-- Portail Mahakim Badge -->
+<div class="hidden lg:flex items-center gap-2 px-2.5 py-1 bg-surface-container-low border border-outline-variant rounded">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<span class="font-label-caps text-label-caps text-primary">Portail Mahakim: Connecté &amp; Synchronisé</span>
+</div>
+<div class="h-4 w-[1px] bg-outline-variant mx-1 hidden lg:block"></div>
+<!-- Notifications Bell -->
+<button class="relative p-1.5 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container-low transition-colors" title="Notifications judiciaires">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full ring-2 ring-surface-container-lowest"></span>
+</button>
+<!-- Quick Help / Support -->
+<button class="p-1.5 text-on-surface-variant hover:text-primary rounded hover:bg-surface-container-low transition-colors" title="Documentation doctrinale">
+<span class="material-symbols-outlined text-[20px]">help_outline</span>
+</button>
+<!-- Current User Avatar Icon -->
+<div class="p-1 text-on-surface-variant hover:text-primary cursor-pointer rounded transition-colors" title="Profil connecté">
+<span class="material-symbols-outlined text-[24px]">account_circle</span>
+</div>
+</div>
+</header>
+<!-- WORKSPACE CANVAS CONTENT (Scrollable) -->
+<main class="flex-1 overflow-y-auto p-gutter space-y-6">
+<!-- Greeting and Procedural Header -->
+<div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-1 border-b border-outline-variant">
+<div>
+<h1 class="font-headline-lg text-headline-lg font-semibold text-on-surface tracking-tight">
+            Bonjour, Maître Ali
+          </h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant capitalize">
+            jeudi 6 novembre 2025 <span class="text-outline-variant px-1.5">|</span> Cour de Cassation &amp; Barreau de Casablanca
+          </p>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-label-md font-label-md hover:border-on-surface transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">print</span>
+<span>Rôle d'audience du jour</span>
+</button>
+<button class="h-8 px-3 rounded bg-primary text-on-primary text-label-md font-label-md hover:bg-primary-container transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-base">sync</span>
+<span>Actualiser Mahakim</span>
+</button>
+</div>
+</div>
+<!-- STAT CARDS ROW (4 Quiet Cards, strict left to right) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+<!-- Card 1: Dossiers en cours -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4 flex flex-col justify-between hover:border-outline transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-caps text-label-caps uppercase tracking-wider">Dossiers en cours</span>
+<span class="material-symbols-outlined text-[20px] text-primary">folder_open</span>
+</div>
+<div class="mt-3 flex items-baseline justify-between">
+<span class="font-code-num text-3xl font-semibold text-on-surface tracking-tight">128</span>
+<span class="font-label-caps text-label-caps px-1.5 py-0.5 bg-surface-container-low text-primary border border-primary/20 rounded">
+              +4 ce mois
+            </span>
+</div>
+<div class="mt-2 text-body-sm text-[12px] text-on-surface-variant flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+<span>82 contentieux, 46 conseils</span>
+</div>
+</div>
+<!-- Card 2: Audiences de la semaine -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4 flex flex-col justify-between hover:border-outline transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-caps text-label-caps uppercase tracking-wider">Audiences de la semaine</span>
+<span class="material-symbols-outlined text-[20px] text-primary">gavel</span>
+</div>
+<div class="mt-3 flex items-baseline justify-between">
+<span class="font-code-num text-3xl font-semibold text-on-surface tracking-tight">14</span>
+<span class="font-label-caps text-label-caps px-1.5 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline-variant rounded">
+              Semaine 45
+            </span>
+</div>
+<div class="mt-2 text-body-sm text-[12px] text-on-surface-variant flex items-center gap-1">
+<span class="font-medium text-primary">dont 3 plaidoiries</span>
+<span class="text-outline-variant">•</span>
+<span>11 mises en état</span>
+</div>
+</div>
+<!-- Card 3: Délais sous 3 jours -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4 flex flex-col justify-between hover:border-secondary transition-colors relative overflow-hidden">
+<div class="absolute top-0 left-0 bottom-0 w-1 bg-secondary"></div>
+<div class="flex items-center justify-between text-on-surface-variant pl-1">
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-secondary">Délais sous 3 jours</span>
+<span class="material-symbols-outlined text-[20px] text-secondary">timer</span>
+</div>
+<div class="mt-3 flex items-baseline justify-between pl-1">
+<span class="font-code-num text-3xl font-semibold text-secondary tracking-tight">3</span>
+<span class="font-label-caps text-label-caps px-2 py-0.5 bg-secondary-container/40 text-on-secondary-container border border-secondary/30 rounded font-semibold">
+              Forclusion imminente
+            </span>
+</div>
+<div class="mt-2 text-body-sm text-[12px] text-on-surface-variant pl-1 flex items-center gap-1">
+<span>2 mémoires + 1 déclaration d'appel</span>
+</div>
+</div>
+<!-- Card 4: Honoraires à recouvrer -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4 flex flex-col justify-between hover:border-outline transition-colors">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-caps text-label-caps uppercase tracking-wider">Honoraires à recouvrer</span>
+<span class="material-symbols-outlined text-[20px] text-primary">payments</span>
+</div>
+<div class="mt-3 flex items-baseline justify-between">
+<div class="font-code-num text-2xl lg:text-[23px] font-semibold text-on-surface tracking-tight tabular-nums">
+              46 300,00 <span class="text-xs font-normal text-on-surface-variant">MAD</span>
+</div>
+<span class="font-label-caps text-label-caps px-1.5 py-0.5 bg-surface-container-low text-on-surface-variant border border-outline-variant rounded">
+              7 factures
+            </span>
+</div>
+<div class="mt-2 text-body-sm text-[12px] text-on-surface-variant flex items-center gap-1">
+<span class="text-primary font-medium">92%</span>
+<span>du budget trimestriel atteint</span>
+</div>
+</div>
+</div>
+<!-- MAIN SPLIT WORKSPACE: 2/3 and 1/3 -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT 2/3 COLUMN (8 cols): Audiences Table + Recouvrement Chart -->
+<div class="lg:col-span-8 space-y-6">
+<!-- Audiences du jour Section -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded">
+<!-- Table Panel Header -->
+<div class="p-4 border-b border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_today</span>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">
+                  Audiences du jour
+                </h2>
+<span class="ml-2 font-code-num text-xs px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
+                  3 programmées aujourd'hui
+                </span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Casablanca</span>
+<span class="text-outline-variant">•</span>
+<a class="font-label-md text-label-md text-primary hover:underline flex items-center gap-0.5" href="#">
+<span>Calendrier complet</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Jurisprudence Data Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant font-label-caps text-label-caps text-outline uppercase">
+<th class="py-2.5 px-4 w-20">Heure</th>
+<th class="py-2.5 px-4">Tribunal / Chambre</th>
+<th class="py-2.5 px-4">Dossier N°</th>
+<th class="py-2.5 px-4">Client</th>
+<th class="py-2.5 px-4">Nature</th>
+<th class="py-2.5 px-4 text-right">Statut</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-sm text-body-sm">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-4 font-code-num font-semibold text-primary tabular-nums">09:30</td>
+<td class="py-3 px-4 text-on-surface">
+<div class="font-medium">Cour d'Appel de Casablanca</div>
+<div class="text-[12px] text-on-surface-variant">4e Ch. Commerciale</div>
+</td>
+<td class="py-3 px-4 font-code-num text-code-num text-on-surface-variant">
+<a class="hover:text-primary underline decoration-outline-variant underline-offset-2" href="#">4582/8201/2024</a>
+</td>
+<td class="py-3 px-4 text-on-surface font-medium">Maroc Entreprises SARL</td>
+<td class="py-3 px-4 text-on-surface-variant">Conclusions après expertise</td>
+<td class="py-3 px-4 text-right">
+<span class="inline-flex items-center gap-1 font-label-caps text-label-caps px-2 py-0.5 bg-[#FAF6EE] text-secondary border border-secondary/25 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                        En délibéré
+                      </span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-4 font-code-num font-semibold text-primary tabular-nums">10:15</td>
+<td class="py-3 px-4 text-on-surface">
+<div class="font-medium">Tribunal de Commerce</div>
+<div class="text-[12px] text-on-surface-variant">Chambre Bancaire &amp; Crédit</div>
+</td>
+<td class="py-3 px-4 font-code-num text-code-num text-on-surface-variant">
+<a class="hover:text-primary underline decoration-outline-variant underline-offset-2" href="#">1289/8103/2024</a>
+</td>
+<td class="py-3 px-4 text-on-surface font-medium">Banque Populaire Régionale</td>
+<td class="py-3 px-4 text-on-surface-variant">Plaidoirie au fond</td>
+<td class="py-3 px-4 text-right">
+<span class="inline-flex items-center gap-1 font-label-caps text-label-caps px-2 py-0.5 bg-[#F0F6F2] text-primary border border-primary/25 rounded font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                        Plaidoirie
+                      </span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/70 transition-colors">
+<td class="py-3 px-4 font-code-num font-semibold text-primary tabular-nums">11:00</td>
+<td class="py-3 px-4 text-on-surface">
+<div class="font-medium">Tribunal de Première Instance</div>
+<div class="text-[12px] text-on-surface-variant">Chambre Civile et Immobilière</div>
+</td>
+<td class="py-3 px-4 font-code-num text-code-num text-on-surface-variant">
+<a class="hover:text-primary underline decoration-outline-variant underline-offset-2" href="#">3411/1102/2024</a>
+</td>
+<td class="py-3 px-4 text-on-surface font-medium">Héritiers Benjelloun</td>
+<td class="py-3 px-4 text-on-surface-variant">Communication de pièces justificatives</td>
+<td class="py-3 px-4 text-right">
+<span class="inline-flex items-center gap-1 font-label-caps text-label-caps px-2 py-0.5 bg-surface-container text-on-surface-variant border border-outline-variant rounded">
+                        Mise en état
+                      </span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer Note -->
+<div class="px-4 py-2.5 bg-surface-container-lowest border-t border-outline-variant flex items-center justify-between text-[12px] text-on-surface-variant">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+                Audience synchronisée en direct avec la base de données du Ministère de la Justice
+              </span>
+<span class="font-code-num tabular-nums">Dernière mise à jour: 08:45</span>
+</div>
+</div>
+<!-- Évolution des Recouvrements d'Honoraires Section -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-5">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-outline-variant gap-2">
+<div>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">
+                  Évolution des Recouvrements d'Honoraires
+                </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                  Encaissements et facturations mensuels de l'exercice 2025 (en MAD)
+                </p>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
+<span class="w-3 h-3 bg-primary rounded-sm"></span>
+<span>Recouvré</span>
+</div>
+<div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
+<span class="w-3 h-3 bg-outline-variant rounded-sm"></span>
+<span>Facturé</span>
+</div>
+<span class="font-code-num text-xs bg-surface-container px-2 py-1 rounded text-on-surface font-medium">YTD: 524 800 MAD</span>
+</div>
+</div>
+<!-- CSS Bar Chart (Jan to Nov LTR) -->
+<div class="pt-6">
+<div class="h-44 w-full flex items-end justify-between gap-2 px-2 border-b border-outline-variant">
+<!-- Jan -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">38k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 55%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Jan</span>
+</div>
+<!-- Fév -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">44k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 64%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Fév</span>
+</div>
+<!-- Mar -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">52k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 75%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Mar</span>
+</div>
+<!-- Avr -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">41k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 60%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Avr</span>
+</div>
+<!-- Mai -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">60k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 88%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Mai</span>
+</div>
+<!-- Juin -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">68k</div>
+<div class="w-full max-w-[28px] bg-primary/90 hover:bg-primary transition-all rounded-t" style="height: 96%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Juin</span>
+</div>
+<!-- Juil -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">48k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 70%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Juil</span>
+</div>
+<!-- Aoû -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">22k</div>
+<div class="w-full max-w-[28px] bg-outline-variant hover:bg-primary/50 transition-all rounded-t" style="height: 32%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Aoû</span>
+</div>
+<!-- Sep -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">54k</div>
+<div class="w-full max-w-[28px] bg-primary/80 hover:bg-primary transition-all rounded-t" style="height: 78%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Sep</span>
+</div>
+<!-- Oct -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num text-outline opacity-0 group-hover:opacity-100 transition-opacity">62k</div>
+<div class="w-full max-w-[28px] bg-primary hover:bg-primary-container transition-all rounded-t" style="height: 90%;"></div>
+<span class="font-code-num text-[11px] text-on-surface-variant">Oct</span>
+</div>
+<!-- Nov (Current Month) -->
+<div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
+<div class="text-[10px] font-code-num font-bold text-secondary opacity-100">46.3k</div>
+<div class="w-full max-w-[28px] bg-secondary hover:bg-secondary/90 transition-all rounded-t relative" style="height: 68%;">
+<div class="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-secondary-container rounded-full"></div>
+</div>
+<span class="font-code-num text-[11px] font-bold text-secondary">Nov</span>
+</div>
+</div>
+<!-- Context Legend Bar -->
+<div class="mt-3 flex items-center justify-between text-body-sm text-[12px] text-on-surface-variant">
+<span>Période judiciaire active — Reprise complète des affaires commerciales</span>
+<span class="font-code-num">Moyenne mensuelle: 47 700 MAD</span>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT 1/3 COLUMN (4 cols): Délais Légaux + Synchronisation Mahakim Logs -->
+<div class="lg:col-span-4 space-y-6">
+<!-- Délais Légaux Imminents Box -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">notification_important</span>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">
+                  Délais légaux imminents
+                </h2>
+</div>
+<span class="font-label-caps text-label-caps bg-secondary-container/40 text-on-secondary-container border border-secondary/25 px-1.5 py-0.5 rounded font-semibold">
+                Urgent
+              </span>
+</div>
+<!-- List with countdown days strictly on the left -->
+<div class="divide-y divide-outline-variant mt-2">
+<!-- Item 1: J-2 -->
+<div class="py-3 flex items-start gap-3">
+<div class="shrink-0 w-11 h-11 rounded bg-[#FAF0EF] border border-[#A8443B]/20 text-[#A8443B] flex flex-col items-center justify-center">
+<span class="font-code-num text-xs font-bold leading-none">J-2</span>
+<span class="text-[9px] uppercase font-semibold">48h</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Délai d'appel formel</div>
+<div class="font-body-sm text-[12px] text-on-surface-variant">Dossier N° 1204/8201/2024</div>
+<div class="text-[11px] text-outline mt-0.5">Jugement TPI notifié le 22/10. Forclusion le 08/11.</div>
+</div>
+</div>
+<!-- Item 2: J-3 -->
+<div class="py-3 flex items-start gap-3">
+<div class="shrink-0 w-11 h-11 rounded bg-[#FBF6EE] border border-secondary/25 text-secondary flex flex-col items-center justify-center">
+<span class="font-code-num text-xs font-bold leading-none">J-3</span>
+<span class="text-[9px] uppercase font-semibold">72h</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Dépôt mémoire en réplique</div>
+<div class="font-body-sm text-[12px] text-on-surface-variant">Dossier N° 892/1/2023 — Cassation</div>
+<div class="text-[11px] text-outline mt-0.5">Chambre Civile. Réplique à l'agent judiciaire.</div>
+</div>
+</div>
+<!-- Item 3: J-5 -->
+<div class="py-3 flex items-start gap-3">
+<div class="shrink-0 w-11 h-11 rounded bg-surface-container border border-outline-variant text-on-surface flex flex-col items-center justify-center">
+<span class="font-code-num text-xs font-bold leading-none">J-5</span>
+<span class="text-[9px] uppercase">120h</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="font-label-md text-label-md font-semibold text-on-surface">Consignation d'expertise</div>
+<div class="font-body-sm text-[12px] text-on-surface-variant">Dossier N° 5112/2024 — C. Commerciale</div>
+<div class="text-[11px] text-outline mt-0.5">Tribunal de Commerce de Casablanca.</div>
+</div>
+</div>
+</div>
+<div class="pt-2">
+<a class="w-full py-1.5 flex items-center justify-center gap-1.5 text-label-md font-label-md text-primary bg-surface-container-low hover:bg-surface-container rounded transition-colors" href="#">
+<span class="material-symbols-outlined text-sm">alarm_on</span>
+<span>Gérer tous les délais de forclusion</span>
+</a>
+</div>
+</div>
+<!-- Dernières synchronisations Portail Mahakim Box -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4">
+<div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">sync</span>
+<h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface">
+                  Synchronisations Mahakim
+                </h2>
+</div>
+<span class="w-2 h-2 rounded-full bg-primary" title="Flux actif"></span>
+</div>
+<!-- Real-time Log Stream -->
+<div class="space-y-3.5 mt-3">
+<!-- Log entry 1 -->
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">check_circle</span>
+<div class="min-w-0 flex-1">
+<div class="text-[13px] text-on-surface leading-tight">
+                    Arrêt rendu disponible en ligne <span class="font-code-num font-semibold text-xs">#3819/2024</span>
+</div>
+<div class="flex items-center justify-between text-[11px] text-outline mt-1 font-code-num">
+<span>Cour d'Appel Casablanca</span>
+<span>Il y a 12 min</span>
+</div>
+</div>
+</div>
+<!-- Log entry 2 -->
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">verified</span>
+<div class="min-w-0 flex-1">
+<div class="text-[13px] text-on-surface leading-tight">
+                    Rôle de la 4e Ch. Commerciale actualisé pour l'audience de 09:30
+                  </div>
+<div class="flex items-center justify-between text-[11px] text-outline mt-1 font-code-num">
+<span>Greffe Central</span>
+<span>Il y a 34 min</span>
+</div>
+</div>
+</div>
+<!-- Log entry 3 -->
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5">receipt</span>
+<div class="min-w-0 flex-1">
+<div class="text-[13px] text-on-surface leading-tight">
+                    Taxe judiciaire enregistrée &amp; quittance générée
+                  </div>
+<div class="flex items-center justify-between text-[11px] text-outline mt-1 font-code-num">
+<span>Réf: QTT-8841-CAS</span>
+<span>07:50</span>
+</div>
+</div>
+</div>
+<!-- Log entry 4 -->
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-outline text-[18px] shrink-0 mt-0.5">schedule</span>
+<div class="min-w-0 flex-1">
+<div class="text-[13px] text-on-surface-variant leading-tight">
+                    Notification d'expertise déposée par l'expert agréé
+                  </div>
+<div class="flex items-center justify-between text-[11px] text-outline mt-1 font-code-num">
+<span>Dossier 4582/8201</span>
+<span>Hier, 18:22</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Action inside Card -->
+<div class="mt-4 pt-3 border-t border-outline-variant flex items-center justify-between">
+<span class="text-[11px] text-on-surface-variant">API v3.2.0 • Sceau numérique valide</span>
+<button class="text-label-caps text-label-caps text-primary hover:underline flex items-center gap-1">
+<span>Journaux complets</span>
+<span class="material-symbols-outlined text-[12px]">open_in_new</span>
+</button>
+</div>
+</div>
+<!-- Statutory Codex Quick Reference (Specialized Legal Component) -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded p-4">
+<div class="text-label-caps text-label-caps text-outline uppercase tracking-wider mb-2">
+              VEILLE JURISPRUDENTIELLE DU MATIN
+            </div>
+<div class="border-l-2 border-[#A47E35] pl-3 py-1 bg-surface-container-low/40 rounded-r">
+<p class="font-headline-sm text-[13px] text-on-surface leading-relaxed italic">
+                « Les délais d'appel en matière commerciale courent à compter de la signification à personne ou à domicile réel... »
+              </p>
+<div class="mt-1.5 flex items-center justify-between text-[11px] text-outline">
+<span class="font-medium text-secondary">Cour de Cassation — Arrêt N° 412/2024</span>
+<a class="text-primary hover:underline" href="#">Consulter</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

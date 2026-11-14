@@ -78,9 +78,9 @@ export default function ClientDetailScreen() {
     const hasCases = cases.length > 0;
     if (hasCases) {
       Alert.alert(
-        "تعذّر حذف الموكل",
-        `هذا الموكل مرتبط بـ ${cases.length} ملف${cases.length === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولاً.`,
-        [{ text: "حسناً" }],
+        "تعذر حذف الموكل",
+        `هذا الموكل مرتبط بـ ${cases.length} ملف${cases.length === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولا.`,
+        [{ text: "حسنا" }],
       );
       return;
     }
@@ -102,7 +102,7 @@ export default function ClientDetailScreen() {
               router.back();
             } catch (err: any) {
               await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              Alert.alert("خطأ", err?.message || "تعذّر حذف الموكل");
+              Alert.alert("خطأ", err?.message || "تعذر حذف الموكل");
             } finally {
               setDeleting(false);
             }
@@ -126,7 +126,7 @@ export default function ClientDetailScreen() {
       ) : isError ? (
         <View style={styles.center}>
           <Ionicons name="cloud-offline-outline" size={48} color={c.textMuted} />
-          <Text style={[styles.emptyTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذّر التحميل</Text>
+          <Text style={[styles.emptyTitle, { color: c.textPrimary, fontFamily: fonts.bold }]}>تعذر التحميل</Text>
           <TouchableOpacity style={[styles.retryBtn, { backgroundColor: c.white }]} onPress={() => refetch()}>
             <Text style={[styles.retryText, { fontFamily: fonts.bold }]}>إعادة المحاولة</Text>
           </TouchableOpacity>

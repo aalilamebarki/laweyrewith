@@ -30,7 +30,7 @@ export default function DatabaseSection() {
       if (data.success) toast.success(t('تم الاتصال بنجاح!', 'Connexion réussie !'));
       else toast.error(data.error || t('فشل الاتصال', 'Échec de la connexion'));
     } catch {
-      setTestResult({ success: false, error: t('تعذّر الوصول إلى الخادم', 'Impossible de joindre le serveur') });
+      setTestResult({ success: false, error: t('تعذر الوصول إلى الخادم', 'Impossible de joindre le serveur') });
     } finally {
       setTesting(false);
     }
@@ -54,7 +54,7 @@ export default function DatabaseSection() {
             <p className="font-medium">{t('استقلالية كاملة للبيانات', 'Indépendance totale des données')}</p>
             <p className="text-xs text-blue-600 mt-0.5">
               {t(
-                'تُخزَّن بياناتك في قاعدة البيانات الخاصة بك. عند إعادة الاتصال، يسترجع النظام تلقائياً جميع الموكلين والملفات والجلسات والوثائق دون أي فقدان.',
+                'تخزن بياناتك في قاعدة البيانات الخاصة بك. عند إعادة الاتصال، يسترجع النظام تلقائيا جميع الموكلين والملفات والجلسات والوثائق دون أي فقدان.',
                 'Vos données sont stockées dans votre propre base de données. Lors d\'une reconnexion, le système récupère automatiquement tous les clients, dossiers, audiences et documents sans aucune perte.'
               )}
             </p>
@@ -108,7 +108,7 @@ export default function DatabaseSection() {
             <li>{t('أنشئ قاعدة بيانات Neon مجانية على', 'Créez une base de données Neon gratuite sur')} <strong>neon.tech</strong></li>
             <li>{t('انسخ رابط الاتصال من لوحة تحكم Neon', 'Copiez l\'URL de connexion depuis le tableau de bord Neon')}</li>
             <li>{t('أضفه في متغير البيئة', 'Ajoutez-la dans la variable d\'environnement')} <code className="bg-muted px-1 rounded">NEON_DATABASE_URL</code></li>
-            <li>{t('شغّل النظام — ستظهر جميع بياناتك فوراً', 'Lancez le système — toutes vos données apparaîtront immédiatement')}</li>
+            <li>{t('شغل النظام — ستظهر جميع بياناتك فورا', 'Lancez le système — toutes vos données apparaîtront immédiatement')}</li>
           </ol>
         </div>
       </CardContent>

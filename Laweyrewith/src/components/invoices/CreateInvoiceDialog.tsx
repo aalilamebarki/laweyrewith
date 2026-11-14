@@ -46,7 +46,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const currencyFull = lang === 'ar' ? 'درهم' : 'DH';
 
   const PAYMENT_METHODS = [
-    { value: 'cash', label: t('نقداً', 'Espèces') },
+    { value: 'cash', label: t('نقدا', 'Espèces') },
     { value: 'check', label: t('شيك', 'Chèque') },
     { value: 'transfer', label: t('تحويل بنكي', 'Virement bancaire') },
     { value: 'card', label: t('بطاقة بنكية', 'Carte bancaire') },
@@ -121,7 +121,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const caseOptions = filteredCases.map(c => ({
     value: c.id,
     label: c.title,
-    sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${c.case_number}` : undefined,
+    sublabel: c.case_number ? `${t('ملف', 'Dossier')}: ${displayCaseNumber(c.case_number, lang)}` : undefined,
   }));
 
   const letterheadOptions = letterheads.map(l => ({
@@ -314,7 +314,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
               {caseItem && (
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">{t('الملف', 'Dossier')}</span>
-                  <span>{caseItem.title} {caseItem.case_number ? <span className="font-mono case-number-rtl">({displayCaseNumber(caseItem.case_number)})</span> : ''}</span>
+                  <span>{caseItem.title} {caseItem.case_number ? <span className="font-mono case-number-ltr">({displayCaseNumber(caseItem.case_number, lang)})</span> : ''}</span>
                 </div>
               )}
               {selectedStatementInfo && (
@@ -338,7 +338,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
                   <span className="font-medium">{formatAmount(selectedStatementInfo.totalAmount)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">{t('المدفوع سابقاً', 'Déjà payé')}</span>
+                  <span className="text-muted-foreground">{t('المدفوع سابقا', 'Déjà payé')}</span>
                   <span className="font-medium">{formatAmount(selectedStatementInfo.paidSoFar)} {currency}</span>
                 </div>
                 <div className="flex justify-between text-xs">

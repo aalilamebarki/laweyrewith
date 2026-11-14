@@ -11,58 +11,110 @@
 
 @layer base {
   :root {
-    /* ── Calm Slate-Blue Palette — easy on the eyes ── */
-    --background: 210 20% 97%;
-    --foreground: 215 25% 17%;
+    /* ── NIBRAS Archival Modernism Palette ── */
+    --background: 43 25% 95%;      /* #F6F4EF Paper */
+    --foreground: 214 14% 10%;     /* #16191D Carbon Ink */
 
-    --card: 210 20% 99%;
-    --card-foreground: 215 25% 17%;
+    --card: 0 0% 100%;             /* #FFFFFF Pure Surface */
+    --card-foreground: 214 14% 10%;
 
-    --popover: 210 20% 99%;
-    --popover-foreground: 215 25% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 14% 10%;
 
-    --primary: 215 55% 44%;
+    --primary: 168 49% 24%;        /* #1F5A4E Atlas Green */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 18% 93%;
-    --secondary-foreground: 215 22% 22%;
+    --secondary: 41 18% 87%;       /* #E3DFD6 Hairline / Low container */
+    --secondary-foreground: 214 14% 10%;
 
-    --muted: 210 16% 93%;
-    --muted-foreground: 215 12% 50%;
+    --muted: 41 15% 91%;
+    --muted-foreground: 216 7% 38%; /* #5B6169 Graphite */
 
-    --accent: 210 18% 91%;
-    --accent-foreground: 215 22% 18%;
+    --accent: 43 20% 92%;
+    --accent-foreground: 214 14% 10%;
 
-    --destructive: 0 65% 51%;
+    --destructive: 6 48% 45%;      /* #A8443B Status Danger */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 14% 88%;
-    --input: 210 14% 88%;
-    --ring: 215 55% 44%;
+    --border: 41 18% 87%;          /* #E3DFD6 Hairline */
+    --input: 41 18% 87%;
+    --ring: 168 49% 24%;           /* #1F5A4E */
 
-    --radius: 0.625rem;
+    --radius: 0.375rem;            /* 6px Micro/Action Radius */
 
-    --sidebar-background: 215 22% 96%;
-    --sidebar-foreground: 215 22% 28%;
-    --sidebar-primary: 215 55% 44%;
+    --sidebar-background: 43 25% 95%;
+    --sidebar-foreground: 214 14% 10%;
+    --sidebar-primary: 168 49% 24%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 18% 91%;
-    --sidebar-accent-foreground: 215 22% 18%;
-    --sidebar-border: 210 14% 89%;
-    --sidebar-ring: 215 55% 44%;
+    --sidebar-accent: 41 18% 87%;
+    --sidebar-accent-foreground: 214 14% 10%;
+    --sidebar-border: 41 18% 87%;
+    --sidebar-ring: 168 49% 24%;
 
-    --success: 152 55% 36%;
+    --success: 144 33% 36%;        /* #3D7A55 Status Success */
     --success-foreground: 0 0% 100%;
-    --warning: 38 82% 48%;
+    --warning: 37 59% 45%;         /* #B7832F Status Warning */
     --warning-foreground: 0 0% 100%;
 
-    --legal-navy: 215 45% 22%;
-    --legal-gold: 38 68% 50%;
-    --legal-emerald: 160 60% 30%;
-    --legal-burgundy: 345 48% 36%;
-    --legal-slate: 215 16% 52%;
-    --legal-cream: 40 24% 96%;
-    --legal-amber: 32 76% 52%;
+    --legal-navy: 168 49% 24%;     /* #1F5A4E Atlas Green */
+    --legal-gold: 39 51% 43%;      /* #A47E35 Heritage Brass */
+    --legal-emerald: 144 33% 36%;   /* #3D7A55 Status Success */
+    --legal-burgundy: 12 47% 24%;  /* #5C2D21 Tertiary */
+    --legal-slate: 216 7% 38%;     /* #5B6169 Graphite */
+    --legal-cream: 43 25% 95%;     /* #F6F4EF Paper */
+    --legal-amber: 37 59% 45%;     /* #B7832F */
+  }
+
+  .dark {
+    --background: 210 10% 8%;      /* #121416 Dark Bg */
+    --foreground: 220 14% 93%;
+
+    --card: 210 10% 11%;           /* #1A1D20 Dark Surface */
+    --card-foreground: 220 14% 93%;
+
+    --popover: 210 10% 11%;
+    --popover-foreground: 220 14% 93%;
+
+    --primary: 166 38% 71%;        /* #98D2C3 Inverse Primary */
+    --primary-foreground: 168 100% 6%;
+
+    --secondary: 215 10% 17%;
+    --secondary-foreground: 220 14% 93%;
+
+    --muted: 215 10% 17%;
+    --muted-foreground: 216 8% 58%;
+
+    --accent: 215 10% 19%;
+    --accent-foreground: 220 14% 93%;
+
+    --destructive: 6 48% 45%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 213 10% 18%;         /* #2A2E33 Hairline Dark */
+    --input: 213 10% 18%;
+    --ring: 166 38% 71%;
+
+    --sidebar-background: 210 10% 7%;
+    --sidebar-foreground: 220 14% 90%;
+    --sidebar-primary: 166 38% 71%;
+    --sidebar-primary-foreground: 168 100% 6%;
+    --sidebar-accent: 215 10% 16%;
+    --sidebar-accent-foreground: 220 14% 90%;
+    --sidebar-border: 213 10% 18%;
+    --sidebar-ring: 166 38% 71%;
+
+    --success: 144 33% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 37 59% 52%;
+    --warning-foreground: 0 0% 100%;
+
+    --legal-navy: 168 49% 24%;
+    --legal-gold: 39 51% 50%;
+    --legal-emerald: 144 33% 45%;
+    --legal-burgundy: 12 47% 35%;
+    --legal-slate: 216 8% 58%;
+    --legal-cream: 210 10% 11%;
+    --legal-amber: 37 59% 52%;
   }
 
   .dark {
@@ -132,15 +184,20 @@
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 
-  /* ── الاتجاه الافتراضي لكل المدخلات: من اليمين إلى اليسار ── */
-  input:not([type="email"]):not([type="url"]):not([type="color"]):not([type="range"]):not([type="date"]):not([type="time"]):not([type="datetime-local"]):not([type="month"]):not([type="week"]),
+  /* ── محاذاة كافة المدخلات في الفورم إلى اليسار دائما (عربي وفرنسي) ── */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
   textarea,
   select {
-    direction: rtl;
-    text-align: right;
+    direction: ltr !important;
+    text-align: left !important;
   }
 
-  /* استثناء صريح: يبقى LTR للبريد الإلكتروني والروابط وأرقام الهاتف والـ CIN */
+  /* البريد وكلمات المرور والروابط وأرقام الهواتف والبيانات المدخلة: LTR ومحاذاة يسار دائما */
+  input[type="email"],
+  input[type="password"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="number"],
   input[dir="ltr"],
   textarea[dir="ltr"],
   select[dir="ltr"] {
@@ -148,24 +205,26 @@
     text-align: left !important;
   }
 
-  /* ── أرقام الملفات: RTL مع الحفاظ على قراءة الرقم بشكل صحيح ── */
+  /* ── أرقام الملفات: LTR مع محاذاة لليسار ── */
   .case-number-rtl,
   .case-number-ltr {
-    direction: rtl;
+    direction: ltr;
     unicode-bidi: isolate;
-    text-align: right;
+    text-align: left;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
 
-  /* Placeholder محاذاة يمين */
+  /* Placeholder محاذاة يسار دائما */
   input::placeholder,
   textarea::placeholder {
-    text-align: right;
+    direction: ltr !important;
+    text-align: left !important;
   }
   input[dir="ltr"]::placeholder,
   textarea[dir="ltr"]::placeholder {
-    text-align: left;
+    direction: ltr !important;
+    text-align: left !important;
   }
 }
 
@@ -962,4 +1021,18 @@ button, a, input, select, textarea {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground) / 0.35);
+}
+
+.font-tabular {
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+.statutory-article {
+  border-inline-start: 2px solid #A47E35;
+  padding-inline-start: 1rem;
+}
+
+.hairline-frame {
+  border: 1px solid #E3DFD6;
+  border-radius: 0.625rem;
 }

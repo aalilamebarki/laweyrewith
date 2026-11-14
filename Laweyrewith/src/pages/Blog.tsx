@@ -77,11 +77,11 @@ const Blog = () => {
   const schemaData = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'المدونة القانونية - نِـبـراس - الخبير القانوني',
+    name: 'المدونة القانونية - نبراس - الخبير القانوني',
     description: 'مقالات قانونية متخصصة في القانون المغربي',
     url: window.location.href,
     inLanguage: 'ar',
-    publisher: { '@type': 'Organization', name: 'نِـبـراس - الخبير القانوني', url: window.location.origin },
+    publisher: { '@type': 'Organization', name: 'نبراس - الخبير القانوني', url: window.location.origin },
   };
 
   return (
@@ -122,7 +122,7 @@ const Blog = () => {
                 المدونة <span className="bg-gradient-to-l from-primary via-legal-gold to-legal-emerald bg-clip-text text-transparent">القانونية</span>
               </h1>
               <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
-                محتوى قانوني مغربي معمّق ومحدّث، مكتوب بأسلوب واضح يساعدك على فهم حقوقك والدفاع عنها
+                محتوى قانوني مغربي معمق ومحدث، مكتوب بأسلوب واضح يساعدك على فهم حقوقك والدفاع عنها
               </p>
 
               {/* Search */}
@@ -232,7 +232,7 @@ const Blog = () => {
               </div>
               <div>
                 <p className="text-lg font-semibold text-foreground">لا توجد نتائج</p>
-                <p className="text-sm text-muted-foreground mt-1">{search ? 'جرّب كلمات مفتاحية مختلفة' : 'لا توجد مقالات في هذا التصنيف بعد'}</p>
+                <p className="text-sm text-muted-foreground mt-1">{search ? 'جرب كلمات مفتاحية مختلفة' : 'لا توجد مقالات في هذا التصنيف بعد'}</p>
               </div>
               <Button variant="outline" size="sm" className="rounded-full" onClick={() => { setSearch(''); setActiveCategory('الكل'); }}>
                 عرض جميع المقالات
@@ -255,7 +255,7 @@ const Blog = () => {
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-foreground/25 via-foreground/5 to-transparent" />
                           <Badge className="absolute top-4 right-4 bg-legal-gold/90 text-primary-foreground border-0 px-3.5 py-1.5 text-[10px] rounded-full shadow-lg gap-1.5 font-semibold">
-                            <TrendingUp className="h-3 w-3" /> مقال مميّز
+                            <TrendingUp className="h-3 w-3" /> مقال مميز
                           </Badge>
                         </div>
                         <div className="p-7 lg:p-10 flex flex-col justify-center space-y-5">
@@ -283,7 +283,7 @@ const Blog = () => {
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-sm text-primary font-medium pt-1 group-hover:gap-3 transition-all">
-                            <span>اقرأ المقال كاملاً</span>
+                            <span>اقرأ المقال كاملا</span>
                             <ArrowLeft className="h-4 w-4" />
                           </div>
                         </div>

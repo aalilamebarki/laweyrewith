@@ -14,7 +14,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useCasesByCourt, useCasesPaginated } from '@/hooks/useCases';
 import type { CaseRecord, CourtSummary } from '@/hooks/useCases';
 import { CaseStatusBadge } from '@/components/shared';
-import { displayCaseNumber, formatDateShort } from '@/lib/formatters';
+import { displayCaseNumber, formatDateShort, formatSessionDate } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 
 type CourtSort = 'count' | 'alpha' | 'session';
@@ -182,7 +182,7 @@ function CourtCardHeader({
               {summary.next_session_date && (
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Calendar className="h-3 w-3" />
-                  {formatDateShort(summary.next_session_date)}
+                  {formatSessionDate(summary.next_session_date, lang, 'numeric')}
                 </span>
               )}
             </div>
@@ -432,6 +432,7 @@ function CaseRow({
   onClick: () => void;
   hideType?: boolean;
 }) {
+  const { lang } = useLanguage();
   const getClientName = (c: CaseRecord) => {
     if (c.clients && typeof c.clients === 'object' && 'full_name' in c.clients) {
       return (c.clients as { full_name: string }).full_name || '—';
@@ -452,7 +453,7 @@ function CaseRow({
       <Scale className={cn("h-3.5 w-3.5 shrink-0", isJoined ? "text-blue-400" : "text-muted-foreground")} />
       <div className="flex-1 min-w-0 flex items-center gap-2">
         <span className="text-xs font-mono font-semibold case-number-ltr shrink-0">
-          {displayCaseNumber(c.case_number) || '—'}
+          {displayCaseNumber(c.case_number, lang) || '—'}
         </span>
         <span className="text-xs text-muted-foreground truncate">
           {getClientName(c)}

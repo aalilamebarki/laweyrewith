@@ -18,6 +18,7 @@ import {
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import UpcomingDeadlinesWidget from '@/components/dashboard/widgets/UpcomingDeadlinesWidget';
+import { displayCaseNumber } from '@/lib/formatters';
 
 interface StatsData {
   activeCases: number;
@@ -157,7 +158,7 @@ const ClerkDashboard = () => {
   const getSessionLabel = (dateStr: string) => {
     const d = new Date(dateStr + 'T00:00:00');
     if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
-    if (isTomorrow(d)) return { text: t('غداً', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
+    if (isTomorrow(d)) return { text: t('غدا', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
     const diff = differenceInDays(d, new Date());
     if (diff <= 7)     return { text: lang === 'ar' ? `${diff}ي` : `${diff}j`, cls: 'bg-muted text-muted-foreground border-border' };
     return null;
@@ -323,7 +324,7 @@ const ClerkDashboard = () => {
                           {s.session_time && <span dir="ltr" className="font-mono bg-muted/60 px-1.5 py-0.5 rounded text-[10px]">{s.session_time}</span>}
                           {s.court_room && <span>· {s.court_room}</span>}
                           {s.cases?.court && <span className="truncate">· {s.cases.court}</span>}
-                          {s.cases?.case_number && <span className="text-[10px] text-muted-foreground/60">#{s.cases.case_number}</span>}
+                          {s.cases?.case_number && <span className="text-[10px] text-muted-foreground/60 case-number-ltr">#{displayCaseNumber(s.cases.case_number, lang)}</span>}
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -360,7 +361,7 @@ const ClerkDashboard = () => {
             ) : recentCases.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
                 <Gavel className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm font-medium text-muted-foreground">{t('لا توجد ملفات حالياً', 'Aucun dossier pour le moment')}</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('لا توجد ملفات حاليا', 'Aucun dossier pour le moment')}</p>
                 <Button size="sm" variant="outline" className="gap-1.5 h-8 text-xs" onClick={() => navigate('/dashboard/cases')}>
                   <Plus className="h-3.5 w-3.5" /> {t('إضافة ملف', 'Ajouter un dossier')}
                 </Button>
@@ -380,7 +381,7 @@ const ClerkDashboard = () => {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-foreground truncate">{c.clients?.full_name ?? c.title}</p>
-                        <p className="text-[10px] text-muted-foreground truncate">{c.case_number ?? c.court ?? '—'}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{c.case_number ? displayCaseNumber(c.case_number, lang) : c.court ?? '—'}</p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Circle className={cn('h-1.5 w-1.5 rounded-full fill-current', s.cls)} />
@@ -436,7 +437,7 @@ const ClerkDashboard = () => {
                             : daysLeft === 0
                               ? t('اليوم', "Aujourd'hui")
                               : daysLeft === 1
-                                ? t('غداً', 'Demain')
+                                ? t('غدا', 'Demain')
                                 : (lang === 'ar' ? `${daysLeft} أيام` : `${daysLeft} jours`)}
                         </p>
                       )}

@@ -190,7 +190,7 @@ router.get("/license-check", requireAuth, async (req: Request, res: Response) =>
       `SELECT plan, features, expires_at FROM license_keys WHERE status='active' ORDER BY activated_at DESC LIMIT 1`
     );
     if (r.rows.length === 0) {
-      return res.json({ allowed: false, reason: "لا يوجد ترخيص مفعّل" });
+      return res.json({ allowed: false, reason: "لا يوجد ترخيص مفعل" });
     }
     const lic = r.rows[0];
     const expired = lic.expires_at && new Date(lic.expires_at) < new Date();
@@ -277,7 +277,7 @@ router.post("/cases", requireAuth, async (req: Request, res: Response) => {
         [userId, case_number, court]
       );
       if (dup) {
-        return res.status(409).json({ error: `هذا الملف موجود فعلاً في ${court} — رقم ${case_number}` });
+        return res.status(409).json({ error: `هذا الملف موجود فعلا في ${court} — رقم ${case_number}` });
       }
     }
 
@@ -469,7 +469,7 @@ router.delete("/clients/:id", requireAuth, async (req: Request, res: Response) =
     const n = Number(casesCount?.count ?? 0);
     if (n > 0) {
       return res.status(409).json({
-        error: `لا يمكن حذف الموكل لأنه مرتبط بـ ${n} ملف${n === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولاً.`,
+        error: `لا يمكن حذف الموكل لأنه مرتبط بـ ${n} ملف${n === 1 ? "" : "ات"}. الرجاء حذف أو نقل الملفات أولا.`,
         cases_count: n,
       });
     }
@@ -481,7 +481,7 @@ router.delete("/clients/:id", requireAuth, async (req: Request, res: Response) =
     } catch (dbErr: any) {
       if (dbErr?.code === "23503") {
         return res.status(409).json({
-          error: "لا يمكن حذف الموكل لأنه مرتبط بسجلات أخرى. الرجاء حذف أو نقل تلك السجلات أولاً.",
+          error: "لا يمكن حذف الموكل لأنه مرتبط بسجلات أخرى. الرجاء حذف أو نقل تلك السجلات أولا.",
         });
       }
       throw dbErr;
@@ -726,7 +726,7 @@ router.put("/cases/:id", requireAuth, async (req: Request, res: Response) => {
         [userId, case_number, court, caseId]
       );
       if (dup) {
-        return res.status(409).json({ error: `هذا الملف موجود فعلاً في ${court} — رقم ${case_number}` });
+        return res.status(409).json({ error: `هذا الملف موجود فعلا في ${court} — رقم ${case_number}` });
       }
     }
 
@@ -808,7 +808,7 @@ router.post("/cases/bulk-delete", requireAuth, async (req: Request, res: Respons
       // in smaller batches or delete the linked rows first.
       if (e?.code === "23503") {
         return res.status(409).json({
-          error: "بعض الملفات مرتبطة بسجلات أخرى ولا يمكن حذفها. حاول حذفها فرديًا.",
+          error: "بعض الملفات مرتبطة بسجلات أخرى ولا يمكن حذفها. حاول حذفها فرديا.",
         });
       }
       throw e;
@@ -1005,7 +1005,7 @@ router.post("/mahakim/preview", requireAuth, async (req: Request, res: Response)
       appealCourts = await getAppealCourts("1101").catch(() => []);
     }
     if (!appealCourts.length) {
-      return res.status(503).json({ error: "تعذّر الاتصال ببوابة محاكم" });
+      return res.status(503).json({ error: "تعذر الاتصال ببوابة محاكم" });
     }
 
     let courtId: string;
@@ -1096,7 +1096,7 @@ router.post("/mahakim/import", requireAuth, async (req: Request, res: Response) 
 
     let appealCourts: any[] = await getAppealCourts(code).catch(() => []);
     if (!appealCourts.length) appealCourts = await getAppealCourts("1101").catch(() => []);
-    if (!appealCourts.length) return res.status(503).json({ error: "تعذّر الاتصال ببوابة محاكم" });
+    if (!appealCourts.length) return res.status(503).json({ error: "تعذر الاتصال ببوابة محاكم" });
 
     const appealCourt = findMobileCourtByName(appealCourts, court);
     if (!appealCourt) return res.status(404).json({ error: `لم يتم العثور على المحكمة: "${court}"` });

@@ -51,7 +51,7 @@ router.get("/status", requireDirector, async (_req: Request, res: Response) => {
       connectionStatus = result.valid ? "connected" : "error";
       errorMessage = result.valid ? "" : result.message;
     } else {
-      errorMessage = "مفتاح API غير مُعيَّن — يرجى إضافته لتفعيل الذكاء الاصطناعي";
+      errorMessage = "مفتاح API غير معين — يرجى إضافته لتفعيل الذكاء الاصطناعي";
     }
 
     const providerLabels: Record<AIProviderType, string> = {

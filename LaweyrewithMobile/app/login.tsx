@@ -34,7 +34,7 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!serverUrl.trim()) {
-      toast.show("يرجى إعداد عنوان الخادم أولاً", "warning");
+      toast.show("يرجى إعداد عنوان الخادم أولا", "warning");
       setShowServerModal(true);
       return;
     }
@@ -94,7 +94,7 @@ export default function LoginScreen() {
                 </View>
               </View>
             </View>
-            <Text style={[styles.appName, { color: c.textPrimary, fontFamily: fonts.bold }]}>نِـبـراس</Text>
+            <Text style={[styles.appName, { color: c.textPrimary, fontFamily: fonts.bold }]}>نبراس</Text>
             <Text style={[styles.appNameFr, { color: c.textSecondary, fontFamily: fonts.light }]}>
               NIBRAS – Elite Juris
             </Text>
@@ -189,7 +189,7 @@ export default function LoginScreen() {
             </View>
 
             <Text style={[styles.modalHint, { color: c.textMuted, fontFamily: fonts.regular }]}>
-              أدخل عنوان خادم نِبراس (Replit أو مجال مخصص)
+              أدخل عنوان خادم نبراس (Replit أو مجال مخصص)
             </Text>
 
             <View style={[styles.inputBox, { backgroundColor: c.background, borderColor: c.border }]}>

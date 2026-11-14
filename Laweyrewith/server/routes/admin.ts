@@ -461,7 +461,7 @@ router.post("/deploy", async (req: Request, res: Response) => {
 
     res.json({
       status: "updated",
-      message: `Mise à jour réussie${latestRelease ? ` vers la version ${latestRelease.version}` : ''} — جارٍ إعادة التشغيل...`,
+      message: `Mise à jour réussie${latestRelease ? ` vers la version ${latestRelease.version}` : ''} — جاري إعادة التشغيل...`,
       version: installedVer,
       restarted: true,
       log,

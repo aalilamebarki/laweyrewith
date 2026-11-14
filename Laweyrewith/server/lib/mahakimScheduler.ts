@@ -22,8 +22,8 @@ import {
 
 // ─── ثوابت ────────────────────────────────────────────────────────────────────
 const MOROCCO_TZ          = "Africa/Casablanca";
-const SYNC_HOUR_START     = 6;    // 06:00 صباحاً
-const SYNC_HOUR_END       = 19;   // 07:00 مساءً
+const SYNC_HOUR_START     = 6;    // 06:00 صباحا
+const SYNC_HOUR_END       = 19;   // 07:00 مساء
 const INTER_CASE_DELAY_MS = 3500; // تأخير بين الملفات لحماية API
 const QUEUE_BATCH_SIZE    = 5;    // أقصى عدد في الدفعة الواحدة
 const MAX_NETWORK_RETRIES = 3;    // أقصى إعادة محاولات الشبكة
@@ -47,7 +47,7 @@ export function isMahakimSyncHours(): boolean {
   return !isWeekend && inHours;
 }
 
-/** حساب أول وقت عمل في اليوم التالي (08:00 صباحاً بتوقيت المغرب) */
+/** حساب أول وقت عمل في اليوم التالي (08:00 صباحا بتوقيت المغرب) */
 export function getNextBusinessMorning(): Date {
   const now     = new Date();
   const parts   = new Intl.DateTimeFormat("en-US", {
@@ -60,7 +60,7 @@ export function getNextBusinessMorning(): Date {
   const hour    = parseInt(parts.find(p => p.type === "hour")?.value   || "0", 10);
   const weekday = parts.find(p => p.type === "weekday")?.value || "";
 
-  // إذا كنا أمام نهاية الأسبوع أو بعد الساعة 7 مساءً → الاثنين/غداً الصباح
+  // إذا كنا أمام نهاية الأسبوع أو بعد الساعة 7 مساء → الاثنين/غدا الصباح
   let daysToAdd = 1;
   if (weekday === "Fri" && hour >= SYNC_HOUR_END) daysToAdd = 3; // الجمعة بعد 7م → الاثنين
   if (weekday === "Sat") daysToAdd = 2; // السبت → الاثنين
@@ -85,7 +85,7 @@ export function classifyError(msg: string | null | undefined): ErrorType {
     m.includes("econnreset") ||
     m.includes("enetunreach") ||
     m.includes("socket") ||
-    m.includes("تعذّر الاتصال") ||
+    m.includes("تعذر الاتصال") ||
     m.includes("الاتصال بموقع") ||
     m.includes("الخادم")
   ) return "NETWORK";
@@ -108,7 +108,7 @@ export function classifyError(msg: string | null | undefined): ErrorType {
   return "UNKNOWN";
 }
 
-/** هل يجب إعادة المحاولة تلقائياً بناءً على نوع الخطأ وعدد المحاولات؟ */
+/** هل يجب إعادة المحاولة تلقائيا بناء على نوع الخطأ وعدد المحاولات؟ */
 function shouldAutoRetry(errorType: ErrorType, retryCount: number): boolean {
   if (errorType === "NOT_FOUND" || errorType === "COURT") return false;
   if (errorType === "NETWORK") return retryCount < MAX_NETWORK_RETRIES;
@@ -264,7 +264,7 @@ const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // معالج قائمة الانتظار الرئيسي
-// يُستدعى كل 5 دقائق خلال ساعات العمل
+// يستدعى كل 5 دقائق خلال ساعات العمل
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function processQueue(): Promise<{
   processed: number; succeeded: number; failed: number; skipped: number;
@@ -325,7 +325,7 @@ export async function processQueue(): Promise<{
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// الجلب الأولي: ملفات لم تُزامَن قط — يُضاف إلى الطابور فقط
+// الجلب الأولي: ملفات لم تزامن قط — يضاف إلى الطابور فقط
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function queueNeverSyncedCases(): Promise<number> {
   // عتبة إعادة المحاولة لأخطاء المحكمة/عدم الوجود: 6 ساعات
@@ -370,13 +370,13 @@ export async function queueNeverSyncedCases(): Promise<number> {
   }
 
   if (queued > 0) {
-    console.log(`[scheduler/queue-new] ➕ ${queued} ملف جديد أُضيف إلى الطابور`);
+    console.log(`[scheduler/queue-new] ➕ ${queued} ملف جديد أضيف إلى الطابور`);
   }
   return queued;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// إعادة مزامنة الملفات القديمة (لم تُحدَّث منذ 24 ساعة أو أكثر)
+// إعادة مزامنة الملفات القديمة (لم تحدث منذ 24 ساعة أو أكثر)
 // يضمن أن جميع الملفات النشطة تحصل على تحديث يومي للجلسات
 // ═══════════════════════════════════════════════════════════════════════════════
 const RESYNC_INTERVAL_HOURS = 24; // إعادة المزامنة كل 24 ساعة
@@ -422,7 +422,7 @@ export async function queueStaleForResync(): Promise<number> {
   }
 
   if (queued > 0) {
-    console.log(`[scheduler/resync] 🔄 ${queued} ملف قديم أُضيف للمزامنة الدورية`);
+    console.log(`[scheduler/resync] 🔄 ${queued} ملف قديم أضيف للمزامنة الدورية`);
   }
   return queued;
 }

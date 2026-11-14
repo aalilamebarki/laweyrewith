@@ -168,7 +168,7 @@ function buildInfoTable(invoice: InvoiceRecord, fonts: Fonts): Table {
   const rows: { labelAr: string; labelFr: string; value: string }[] = [];
 
   if (invoice.clients?.full_name)
-    rows.push({ labelAr: 'الموكِّل', labelFr: 'Client', value: invoice.clients.full_name });
+    rows.push({ labelAr: 'الموكل', labelFr: 'Client', value: invoice.clients.full_name });
   if (invoice.clients?.cin)
     rows.push({ labelAr: 'بطاقة التعريف', labelFr: 'CIN', value: invoice.clients.cin });
   if (invoice.cases?.case_number)
@@ -299,7 +299,7 @@ function buildAmountSection(amount: number, tafkeet: string, fonts: Fonts): (Par
 
 /* ── Payment method ───────────────────────────────────────────────── */
 const PAYMENT_LABELS: Record<string, { ar: string; fr: string }> = {
-  cash:     { ar: 'نقداً',         fr: 'Espèces'        },
+  cash:     { ar: 'نقدا',         fr: 'Espèces'        },
   check:    { ar: 'شيك',           fr: 'Chèque'          },
   transfer: { ar: 'تحويل بنكي',   fr: 'Virement bancaire' },
   card:     { ar: 'بطاقة بنكية',  fr: 'Carte bancaire'  },
@@ -356,7 +356,7 @@ function buildLegalStatement(
 ): Paragraph[] {
   const amtFmt = fmt(amount);
   const barPart = barName ? `بهيئة المحامين ب${barName}` : '';
-  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g, ' ').trim();
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barPart} بأنه استلم من السيد(ة) ${clientName} مبلغا قدره ${amtFmt} درهما مغربيا (${tafkeet})، ويعتبر هذا الوصل مقابل أداء هذا المبلغ.`.replace(/\s+/g, ' ').trim();
 
   const barFr = barName ? `au Barreau de ${barName}` : '';
   const legalFr = `Maître ${lawyerName}, avocat inscrit ${barFr}, atteste avoir reçu de M./Mme ${clientName} la somme de ${amtFmt} MAD (${tafkeet}), et le présent reçu vaut quittance pour le règlement de cette somme.`.replace(/\s+/g, ' ').trim();
@@ -390,7 +390,7 @@ function buildSignatureSection(date: string, city: string, fonts: Fonts): Paragr
       alignment: AlignmentType.RIGHT,
       bidirectional: true,
       spacing: { before: 0, after: 0 },
-      children: [new TextRun({ text: `حُرِّر ب${cityText}  في  ${date}`, font: fonts.ar, size: 20, color: GRAY, rightToLeft: true })],
+      children: [new TextRun({ text: `حرر ب${cityText}  في  ${date}`, font: fonts.ar, size: 20, color: GRAY, rightToLeft: true })],
     }),
     new Paragraph({
       alignment: AlignmentType.LEFT,
@@ -414,7 +414,7 @@ function buildSignatureSection(date: string, city: string, fonts: Fonts): Paragr
       alignment: AlignmentType.CENTER,
       spacing: { before: 40, after: 0 },
       border: { top: { style: BorderStyle.SINGLE, size: 1, color: BORDER } },
-      children: [new TextRun({ text: 'وثيقة صادرة إلكترونياً  —  Document généré électroniquement', font: fonts.fr, size: 14, color: LGRAY })],
+      children: [new TextRun({ text: 'وثيقة صادرة إلكترونيا  —  Document généré électroniquement', font: fonts.fr, size: 14, color: LGRAY })],
     }),
   ];
 }

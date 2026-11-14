@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نِبراس — المنصة القانونية الموحدة للمملكة المغربية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F6F4EF',
+            surface: '#FFFFFF',
+            ink: '#16191D',
+            graphite: '#5B6169',
+            hairline: '#E3DFD6',
+            'hairline-dark': '#2A2E33',
+            'atlas-green': '#1F5A4E',
+            'atlas-hover': '#17473D',
+            brass: '#A47E35',
+            'status-success': '#3D7A55',
+            'status-warning': '#B7832F',
+            'status-danger': '#A8443B',
+            'status-info': '#3F6A8A',
+            'dark-bg': '#121416',
+            'dark-surface': '#1A1D20',
+          },
+          fontFamily: {
+            arabic: ['"IBM Plex Sans Arabic"', 'system-ui', 'sans-serif'],
+            naskh: ['"Noto Naskh Arabic"', 'serif'],
+            serif: ['"IBM Plex Serif"', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F6F4EF;
+      color: #16191D;
+      font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-tabular {
+      font-feature-settings: "tnum" 1, "lnum" 1;
+    }
+    .zellige-pattern {
+      background-image: radial-gradient(#A47E35 0.75px, transparent 0.75px), radial-gradient(#A47E35 0.75px, #16191D 0.75px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink min-h-screen selection:bg-atlas-green selection:text-white">
+
+  <!-- TOP SOVEREIGN BAR / NOTIFICATION -->
+  <div class="border-b border-hairline bg-paper/60 text-graphite text-[13px] py-1.5 px-6 font-tabular">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 text-atlas-green font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-atlas-green"></span>
+          المنظومة القانونية المحيّنة
+        </span>
+        <span class="text-hairline">|</span>
+        <span>المملكة المغربية • نصوص الجريدة الرسمية محيّنة إلى غاية 6 نونبر 2025</span>
+      </div>
+      <div class="flex items-center gap-4 text-xs">
+        <span class="text-brass flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          توثيق رسمي موحد
+        </span>
+        <span class="text-graphite font-tabular">الرمز المرجعي: CAS-2025/MA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="border-b border-hairline bg-paper/95 backdrop-blur-sm sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      
+      <!-- Right: Logo & Primary Nav -->
+      <div class="flex items-center gap-10">
+        <!-- Logo -->
+        <a href="#" class="flex items-center gap-3 group">
+          <div class="w-9 h-9 rounded-[6px] bg-atlas-green flex items-center justify-center text-surface shadow-sm">
+            <!-- Brass Oil Lamp (نبراس) Icon -->
+            <svg class="w-5 h-5 text-brass" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2c.5 1.5 1.5 2.5 1.5 4 0 1.5-.7 2.7-1.5 3.3C11.2 8.7 10.5 7.5 10.5 6c0-1.5 1-2.5 1.5-4z"/>
+              <path fill-rule="evenodd" d="M19 12c0-2-1.5-3.5-3.5-3.5H9C6 8.5 4 10.5 4 13.5c0 2.2 1.5 4.2 3.7 4.8-.4 1.2-1.4 2.2-2.7 2.7h14c-1.8-.7-3-2.1-3-4 1.8-.6 3-2.2 3-5zm-5 1.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" clip-rule="evenodd"/>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-naskh text-2xl font-bold tracking-tight text-ink leading-tight">نِبراس</span>
+            <span class="text-[10px] text-graphite tracking-widest -mt-0.5">NIBRAS LEGAL</span>
+          </div>
+        </a>
+
+        <!-- Navigation Links -->
+        <nav class="hidden md:flex items-center gap-7 text-[15px] font-medium text-graphite">
+          <a href="#articles" class="hover:text-atlas-green transition-colors">المقالات</a>
+          <a href="#tools" class="hover:text-atlas-green transition-colors">الأدوات</a>
+          <a href="#judicial-map" class="hover:text-atlas-green transition-colors">الخريطة القضائية</a>
+          <a href="#templates" class="hover:text-atlas-green transition-colors">النماذج</a>
+          <a href="#about" class="hover:text-atlas-green transition-colors">من نحن</a>
+        </nav>
+      </div>
+
+      <!-- Left: Language Switcher, Lawyer Login & CTA -->
+      <div class="flex items-center gap-5">
+        <!-- Language Switcher -->
+        <div class="flex items-center gap-1.5 text-xs text-graphite bg-surface px-2.5 py-1.5 rounded-[6px] border border-hairline font-tabular">
+          <span class="text-atlas-green font-semibold">العربية</span>
+          <span class="text-hairline">/</span>
+          <a href="#" class="hover:text-ink transition-colors">Français</a>
+        </div>
+
+        <!-- Quiet Login Link -->
+        <a href="#lawyers" class="text-[14px] text-graphite hover:text-ink font-medium px-2 py-1 transition-colors">
+          دخول المحامين
+        </a>
+
+        <!-- Atlas Green Primary CTA -->
+        <a href="#request-demo" class="inline-flex items-center justify-center bg-atlas-green hover:bg-atlas-hover text-surface text-[14px] font-medium px-4 py-2.5 rounded-[6px] transition-all shadow-sm">
+          اطلب عرضاً
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- HERO SECTION: Editorial & Asymmetric -->
+  <section class="max-w-7xl mx-auto px-6 pt-14 pb-16">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      
+      <!-- Right Column: Headline, Narrative, Actions, Search (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col justify-center">
+        
+        <!-- Sovereign Tag -->
+        <div class="inline-flex items-center gap-2 text-xs text-brass font-medium mb-4">
+          <span class="w-4 h-[1px] bg-brass"></span>
+          <span>منصة الإرشاد والاجتهاد القضائي المغربي</span>
+        </div>
+
+        <!-- Naskh Large Editorial Headline (Two lines) -->
+        <h1 class="font-naskh text-[44px] md:text-[50px] leading-[1.3] font-bold text-ink mb-6">
+          افهم القانون،<br>
+          <span class="text-atlas-green">قبل أن يُفهَم عليك.</span>
+        </h1>
+
+        <!-- Calm Editorial Body Paragraph -->
+        <p class="text-[18px] text-graphite leading-[1.8] max-w-2xl mb-8">
+          مرجع رقمي رصين يجمع نصوص التشريع المغربي، قرارات محكمة النقض، ونماذج المقالات القضائية. صُمّم بدقة لحماية حقوق المتقاضين وتسهيل عمل هيئات الدفاع في مسطرة التقاضي المدنية والتجارية.
+        </p>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center gap-5 mb-10">
+          <a href="#articles" class="bg-atlas-green hover:bg-atlas-hover text-surface text-[15px] font-medium px-6 py-3 rounded-[6px] shadow-sm transition-all flex items-center gap-2">
+            <span>ابحث في المقالات</span>
+            <svg class="w-4 h-4 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a href="#track-dossier" class="text-[15px] font-medium text-ink hover:text-atlas-green transition-colors inline-flex items-center gap-1.5 py-3">
+            <span>تتبّع ملفك القضائي</span>
+            <span class="text-atlas-green font-semibold">←</span>
+          </a>
+        </div>
+
+        <!-- Integrated Search Field -->
+        <div class="bg-surface rounded-[6px] border border-hairline p-2 shadow-sm max-w-xl">
+          <div class="relative flex items-center">
+            <input 
+              type="text" 
+              placeholder="عن ماذا تبحث؟ مثال: أجل الاستئناف في القضايا المدنية" 
+              class="w-full bg-transparent text-[15px] text-ink placeholder:text-graphite/70 pr-4 pl-12 py-2.5 focus:outline-none"
+            >
+            <button class="absolute left-1 top-1 bottom-1 px-4 bg-paper hover:bg-hairline text-ink rounded-[4px] border border-hairline flex items-center justify-center transition-colors text-sm">
+              <svg class="w-4 h-4 text-graphite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fast Chips -->
+        <div class="flex items-center gap-2 text-xs text-graphite mt-3">
+          <span>شائع:</span>
+          <a href="#" class="hover:text-atlas-green underline decoration-hairline">مدونة الأسرة</a>
+          <span>•</span>
+          <a href="#" class="hover:text-atlas-green underline decoration-hairline">حوادث الشغل</a>
+          <span>•</span>
+          <a href="#" class="hover:text-atlas-green underline decoration-hairline">التقييد الاحتياطي</a>
+          <span>•</span>
+          <a href="#" class="hover:text-atlas-green underline decoration-hairline">الأمر بالأداء</a>
+        </div>
+
+      </div>
+
+      <!-- Left Column: Tall Documentary Moroccan Archway Photograph (5 Cols) -->
+      <div class="lg:col-span-5 flex justify-center lg:justify-end">
+        <div class="relative w-full max-w-[420px]">
+          <!-- Hairline frame accent -->
+          <div class="absolute -inset-2 border border-hairline rounded-[12px] pointer-events-none"></div>
+          
+          <div class="relative overflow-hidden rounded-[10px] border border-hairline bg-surface shadow-sm">
+            <img 
+              src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZVjBESa7LF3ewCW_lv568unjXSzbmPgRF3m2y-ZlXZIsxokhh0Yg5ugez5p0GSO_JTKohc49yZYNwxBMCCZs04sNejJmdSc43hi_lcT5gHNPj0Uj9l_j-rXmPQf3wt3zYR7xfGkOYnD2iH3TUBFrw-KrlC482NUKu7U-QtoxU7yFl6POzIzwzkH45gqWOPtI73OguHbp0vVcGVHHweF0_2Ehr-loipFAGOOPdC4c" 
+              alt="مدخل المحكمة الابتدائية المغربية — عمارة أندلسية مغربية وأبواب أرز عتيقة" 
+              class="w-full h-[520px] object-cover object-center"
+            >
+            <!-- Brass Seal Caption -->
+            <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-ink/90 via-ink/60 to-transparent p-5 text-surface">
+              <div class="flex items-center justify-between text-xs font-tabular">
+                <span class="text-brass flex items-center gap-1.5 font-medium">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brass"></span>
+                  المحكمة الابتدائية المدنية • الدار البيضاء
+                </span>
+                <span class="text-paper/80 font-mono text-[11px]">مقتطف توثيقي</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SLIM FACTS ROW WITH HAIRLINE SEPARATORS -->
+  <section class="border-y border-hairline bg-surface/60">
+    <div class="max-w-7xl mx-auto px-6 py-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-hairline">
+        
+        <!-- Fact 1 (Right-most) -->
+        <div class="px-6 py-3 text-right">
+          <div class="font-naskh text-2xl md:text-3xl font-bold text-ink font-tabular mb-0.5">
+            +200
+          </div>
+          <div class="text-[14px] text-graphite">مقال قانوني محرّر بدقة</div>
+        </div>
+
+        <!-- Fact 2 -->
+        <div class="px-6 py-3 text-right">
+          <div class="font-naskh text-2xl md:text-3xl font-bold text-ink font-tabular mb-0.5">
+            92
+          </div>
+          <div class="text-[14px] text-graphite">محكمة على الخريطة الوطنية</div>
+        </div>
+
+        <!-- Fact 3 -->
+        <div class="px-6 py-3 text-right">
+          <div class="font-naskh text-2xl md:text-3xl font-bold text-ink font-tabular mb-0.5">
+            +150
+          </div>
+          <div class="text-[14px] text-graphite">نموذج مقال وعقد معتمد</div>
+        </div>
+
+        <!-- Fact 4 (Left-most) -->
+        <div class="px-6 py-3 text-right">
+          <div class="font-naskh text-2xl md:text-3xl font-bold text-atlas-green flex items-center gap-2 mb-0.5">
+            <span class="w-2 h-2 rounded-full bg-atlas-green inline-block animate-pulse"></span>
+            <span>تحديث يومي</span>
+          </div>
+          <div class="text-[14px] text-graphite">متابعة لأحدث نشرات الجريدة الرسمية</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 01: الأدوات (Tools as Editorial Rows) -->
+  <section id="tools" class="max-w-7xl mx-auto px-6 py-20">
+    
+    <!-- Section Header with Numbering -->
+    <div class="flex items-baseline justify-between border-b border-hairline pb-4 mb-8">
+      <div class="flex items-baseline gap-3">
+        <span class="text-xs font-mono text-brass font-bold tracking-wider">01</span>
+        <h2 class="font-naskh text-2xl md:text-3xl font-bold text-ink">الأدوات التوجيهية</h2>
+      </div>
+      <span class="text-xs text-graphite font-tabular">أدوات إجرائية مصممة لتبسيط المساطر وحساب الآجال القانونية</span>
+    </div>
+
+    <!-- Editorial Rows List -->
+    <div class="divide-y divide-hairline border-y border-hairline bg-surface rounded-[8px] overflow-hidden shadow-sm">
+      
+      <!-- Tool Row 1: المساعد القانوني -->
+      <a href="#" class="group p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-paper/50 transition-colors">
+        <div class="flex items-start md:items-center gap-6">
+          <span class="text-sm font-mono text-graphite/70 font-semibold w-8 text-right font-tabular">01</span>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h3 class="text-[18px] font-bold text-ink group-hover:text-atlas-green transition-colors">المساعد القانوني</h3>
+              <span class="text-[11px] bg-paper text-atlas-green px-2 py-0.5 rounded-[4px] border border-hairline font-medium">بحث وتوجيه فوري</span>
+            </div>
+            <p class="text-[14px] text-graphite">استعراض المواد والنصوص التشريعية المقترنة بحالتك القانونية مع إحالات الجريدة الرسمية.</p>
+          </div>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-2 text-atlas-green text-sm font-medium">
+          <span>افتح الأداة</span>
+          <span class="text-lg transform group-hover:-translate-x-1 transition-transform">←</span>
+        </div>
+      </a>
+
+      <!-- Tool Row 2: حاسبة الرسوم القضائية -->
+      <a href="#" class="group p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-paper/50 transition-colors">
+        <div class="flex items-start md:items-center gap-6">
+          <span class="text-sm font-mono text-graphite/70 font-semibold w-8 text-right font-tabular">02</span>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h3 class="text-[18px] font-bold text-ink group-hover:text-atlas-green transition-colors">حاسبة الرسوم القضائية</h3>
+              <span class="text-[11px] bg-paper text-brass px-2 py-0.5 rounded-[4px] border border-hairline font-medium font-tabular">محينة وفق قانون المالية 2025</span>
+            </div>
+            <p class="text-[14px] text-graphite">احتساب دقيق ومطابق لصندوق المحكمة لمصاريف الدعاوى، الإنذارات، والاستئناف بالدرهم المغربي.</p>
+          </div>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-2 text-atlas-green text-sm font-medium">
+          <span>احسب الرسوم</span>
+          <span class="text-lg transform group-hover:-translate-x-1 transition-transform">←</span>
+        </div>
+      </a>
+
+      <!-- Tool Row 3: تتبع الملفات -->
+      <a href="#" class="group p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-paper/50 transition-colors">
+        <div class="flex items-start md:items-center gap-6">
+          <span class="text-sm font-mono text-graphite/70 font-semibold w-8 text-right font-tabular">03</span>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h3 class="text-[18px] font-bold text-ink group-hover:text-atlas-green transition-colors">تتبع الملفات القضائية</h3>
+              <span class="text-[11px] bg-paper text-graphite px-2 py-0.5 rounded-[4px] border border-hairline font-medium">ربط مباشر برقم الملف</span>
+            </div>
+            <p class="text-[14px] text-graphite">متابعة مآل الجلسات ومراحل التبليغ والتنفيذ لدى جميع محاكم الاستئناف والابتدائية.</p>
+          </div>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-2 text-atlas-green text-sm font-medium">
+          <span>استعلم الآن</span>
+          <span class="text-lg transform group-hover:-translate-x-1 transition-transform">←</span>
+        </div>
+      </a>
+
+      <!-- Tool Row 4: الخريطة القضائية -->
+      <a href="#" class="group p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-paper/50 transition-colors">
+        <div class="flex items-start md:items-center gap-6">
+          <span class="text-sm font-mono text-graphite/70 font-semibold w-8 text-right font-tabular">04</span>
+          <div>
+            <div class="flex items-center gap-3 mb-1">
+              <h3 class="text-[18px] font-bold text-ink group-hover:text-atlas-green transition-colors">الخريطة القضائية للمملكة</h3>
+              <span class="text-[11px] bg-paper text-graphite px-2 py-0.5 rounded-[4px] border border-hairline font-medium font-tabular">دليل 92 دائرة نفوذ</span>
+            </div>
+            <p class="text-[14px] text-graphite">تحديد المحكمة المختصة محلياً ونوعياً بحسب عنوان النزاع، وأرقام صناديق وكتابات الضبط.</p>
+          </div>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-2 text-atlas-green text-sm font-medium">
+          <span>استكشف الدوائر</span>
+          <span class="text-lg transform group-hover:-translate-x-1 transition-transform">←</span>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- SECTION 02: أحدث المقالات (Lead Article + 4 Compact Columns) -->
+  <section id="articles" class="max-w-7xl mx-auto px-6 py-12">
+    
+    <!-- Section Header -->
+    <div class="flex items-baseline justify-between border-b border-hairline pb-4 mb-10">
+      <div class="flex items-baseline gap-3">
+        <span class="text-xs font-mono text-brass font-bold tracking-wider">02</span>
+        <h2 class="font-naskh text-2xl md:text-3xl font-bold text-ink">أحدث المقالات والتحليلات القانونية</h2>
+      </div>
+      <a href="#" class="text-sm text-atlas-green hover:underline flex items-center gap-1 font-medium">
+        <span>عرض كامل الأرشيف</span>
+        <span>←</span>
+      </a>
+    </div>
+
+    <!-- Editorial Layout: Lead Right (7 cols) + Compact Left (5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      
+      <!-- Right: Large Lead Article (7 Cols) -->
+      <article class="lg:col-span-7 bg-surface rounded-[8px] border border-hairline p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <!-- Article Image -->
+          <div class="relative rounded-[6px] overflow-hidden border border-hairline mb-5 aspect-[16/9] bg-paper">
+            <img 
+              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAq1Zp3h-IeVqcUmeY1UBDXCrQxOy6aRlSNm4MR1ZvDlJLjT67mP01SgG-o9bSCzEyVSga_SGeX24sM-VLnlAjCARjUovMlZ5tLb17cj_gz4ijLnB2Ym21dhkCyP23nU8UJ3vpuVBSXpHKuy5fJAoceUhxE-aBObj8MHiv6Ggu3n258jodbTdSO6pw1YtkvrXGf_NHGeNKVnDs-YM2QWfuBw2rLniSXwfcfIRn3dl0" 
+              alt="مجلدات ومراجع القانون المغربي في مكتب محاماة" 
+              class="w-full h-full object-cover"
+            >
+            <span class="absolute top-3 right-3 bg-surface/90 backdrop-blur-sm text-atlas-green text-xs font-semibold px-2.5 py-1 rounded-[4px] border border-hairline">
+              المسطرة المدنية
+            </span>
+          </div>
+
+          <!-- Metadata -->
+          <div class="flex items-center gap-3 text-xs text-graphite mb-2 font-tabular">
+            <span>الخميس 6 نونبر 2025</span>
+            <span>•</span>
+            <span>قراءة في 8 دقائق</span>
+            <span>•</span>
+            <span class="text-brass">مقال محكّم</span>
+          </div>
+
+          <!-- Naskh Title -->
+          <h3 class="font-naskh text-[26px] md:text-[30px] font-bold text-ink leading-snug mb-3 hover:text-atlas-green transition-colors">
+            <a href="#">آجال الاستئناف في المادة التجارية: بين صرامة النص والاجتهاد القضائي الحديث لمحكمة النقض</a>
+          </h3>
+
+          <!-- Excerpt -->
+          <p class="text-[15px] text-graphite leading-[1.8] mb-6">
+            قراءة تحليلية في أحدث قرارات الغرفة التجارية بمحكمة النقض الصادرة أواخر 2025 بشأن تاريخ سريان أجل 15 يوماً في مواجهة الأطراف غير المقيمة، وتطبيقات المادة 18 من قانون إحداث المحاكم التجارية.
+          </p>
+        </div>
+
+        <!-- Author & Action -->
+        <div class="border-t border-hairline pt-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-paper border border-hairline flex items-center justify-center font-bold text-xs text-atlas-green">
+              سع
+            </div>
+            <div>
+              <div class="text-xs font-bold text-ink">ذ. يوسف العلوي</div>
+              <div class="text-[11px] text-graphite">محامٍ بهيئة الدار البيضاء ومستشار تحرير «نِبراس»</div>
+            </div>
+          </div>
+          <a href="#" class="text-sm font-medium text-atlas-green hover:underline flex items-center gap-1">
+            <span>قراءة التحليل كاملاً</span>
+            <span>←</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- Left: Column of 4 Compact Headlines (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col justify-between divide-y divide-hairline bg-surface rounded-[8px] border border-hairline p-6 shadow-sm">
+        
+        <!-- Compact 1 -->
+        <article class="pb-4 group">
+          <div class="flex items-center justify-between text-xs text-graphite mb-1.5 font-tabular">
+            <span class="text-atlas-green font-medium">مدونة الأسرة</span>
+            <span>4 نونبر 2025</span>
+          </div>
+          <h4 class="font-naskh text-[17px] font-bold text-ink group-hover:text-atlas-green transition-colors leading-relaxed">
+            <a href="#">إثبات النفقة وتحديات تقدير الدخل عبر كشوفات الحسابات البنكية الرقمية</a>
+          </h4>
+          <p class="text-xs text-graphite mt-1 line-clamp-2">تطور العمل القضائي لدى أقسام قضاء الأسرة بالرباط ومراكش في الركون إلى الخبرة المحاسبية المعجلة.</p>
+        </article>
+
+        <!-- Compact 2 -->
+        <article class="py-4 group">
+          <div class="flex items-center justify-between text-xs text-graphite mb-1.5 font-tabular">
+            <span class="text-atlas-green font-medium">قانون الالتزامات والعقود</span>
+            <span>2 نونبر 2025</span>
+          </div>
+          <h4 class="font-naskh text-[17px] font-bold text-ink group-hover:text-atlas-green transition-colors leading-relaxed">
+            <a href="#">القوة الثبوتية للتوقيع الإلكتروني المؤهل في العقود العقارية والتمويلية</a>
+          </h4>
+          <p class="text-xs text-graphite mt-1 line-clamp-2">قراءة في تطبيقات القانون 43.20 وشروط الشهادة الإلكترونية المسلمة من مقدم خدمة معتمد.</p>
+        </article>
+
+        <!-- Compact 3 -->
+        <article class="py-4 group">
+          <div class="flex items-center justify-between text-xs text-graphite mb-1.5 font-tabular">
+            <span class="text-atlas-green font-medium">القانون الاجتماعي</span>
+            <span>29 أكتوبر 2025</span>
+          </div>
+          <h4 class="font-naskh text-[17px] font-bold text-ink group-hover:text-atlas-green transition-colors leading-relaxed">
+            <a href="#">مسطرة الاستماع للأجير في الفصل التأديبي: أخطاء إجرائية تبطل قرارات المشغل</a>
+          </h4>
+          <p class="text-xs text-graphite mt-1 line-clamp-2">تحليل لحكم الغرفة الاجتماعية بالمحكمة الابتدائية بالرباط حول احترام أجل 8 أيام ومحضر المعاينة.</p>
+        </article>
+
+        <!-- Compact 4 -->
+        <article class="pt-4 group">
+          <div class="flex items-center justify-between text-xs text-graphite mb-1.5 font-tabular">
+            <span class="text-atlas-green font-medium">التحفيظ العقاري</span>
+            <span>26 أكتوبر 2025</span>
+          </div>
+          <h4 class="font-naskh text-[17px] font-bold text-ink group-hover:text-atlas-green transition-colors leading-relaxed">
+            <a href="#">التعرض الكيدي على مطالب التحفيظ: متى يُحكم بالتعويض وفوائد التأخير؟</a>
+          </h4>
+          <p class="text-xs text-graphite mt-1 line-clamp-2">دراسة حالات من محكمة الاستئناف بالقنيطرة مع نماذج لمقالات الطعن وإثبات سوء النية.</p>
+        </article>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SECTION 03: مجالات القانون (Clean Typographic Index in 3 Columns) -->
+  <section class="max-w-7xl mx-auto px-6 py-16">
+    
+    <!-- Section Header -->
+    <div class="flex items-baseline justify-between border-b border-hairline pb-4 mb-10">
+      <div class="flex items-baseline gap-3">
+        <span class="text-xs font-mono text-brass font-bold tracking-wider">03</span>
+        <h2 class="font-naskh text-2xl md:text-3xl font-bold text-ink">مجالات القانون وفهارس الاختصاص</h2>
+      </div>
+      <span class="text-xs text-graphite font-tabular">فهرسة مؤسسية شاملة لجميع فروع التقاضي</span>
+    </div>
+
+    <!-- 3-Column Typographic Index -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- Column 1 -->
+      <div class="bg-surface rounded-[8px] border border-hairline p-6 shadow-sm divide-y divide-hairline">
+        <div class="pb-3 text-xs font-bold text-atlas-green tracking-wider uppercase flex items-center justify-between">
+          <span>قضاء الأسرة والأحوال المدنية</span>
+          <span class="text-hairline">✦</span>
+        </div>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">مدونة الأسرة وقضايا الشقاق</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">34</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">التركات والمواريث والوصايا</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">19</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">الحالة المدنية والجنسية وكفالة الأطفال</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">15</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">إثبات الزوجية والنيابة الشرعية</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">11</span>
+        </a>
+      </div>
+
+      <!-- Column 2 -->
+      <div class="bg-surface rounded-[8px] border border-hairline p-6 shadow-sm divide-y divide-hairline">
+        <div class="pb-3 text-xs font-bold text-atlas-green tracking-wider uppercase flex items-center justify-between">
+          <span>المعاملات والتجارة والعقار</span>
+          <span class="text-hairline">✦</span>
+        </div>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">قانون الالتزامات والعقود المدنية</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">42</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">التحفيظ العقاري والحقوق العينية</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">38</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">صعوبات المقاولة والإنقاذ القضائي</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">23</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">الأوراق التجارية والأوامر بالأداء</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">27</span>
+        </a>
+      </div>
+
+      <!-- Column 3 -->
+      <div class="bg-surface rounded-[8px] border border-hairline p-6 shadow-sm divide-y divide-hairline">
+        <div class="pb-3 text-xs font-bold text-atlas-green tracking-wider uppercase flex items-center justify-between">
+          <span>الجنائي، الإداري والاجتماعي</span>
+          <span class="text-hairline">✦</span>
+        </div>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">القانون الجنائي والمساطر الزجرية</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">28</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">مدونة الشغل ونزاعات العمل الفردية</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">31</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">القضاء الإداري ودعاوى الإلغاء</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">18</span>
+        </a>
+        <a href="#" class="py-3 flex items-center justify-between group hover:text-atlas-green transition-colors">
+          <span class="text-[15px] text-ink group-hover:text-atlas-green font-medium">المنازعات الضريبية والتحصيل العمومي</span>
+          <span class="text-xs font-mono text-graphite font-tabular bg-paper px-2 py-0.5 rounded-[4px] border border-hairline">14</span>
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DARK INK BAND FOR LAWYERS: «مكتبك، منظّماً كما يجب.» -->
+  <section id="lawyers" class="bg-ink text-surface py-20 border-y border-hairline-dark relative overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6">
+      
+      <!-- Brass hairline above the title -->
+      <div class="w-16 h-[2px] bg-brass mb-6"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        
+        <!-- Right: Copy & Features for law firms (6 cols) -->
+        <div class="lg:col-span-6">
+          <div class="text-xs text-brass font-medium mb-3">نظام إدارة مكاتب المحاماة وهيئات الدفاع</div>
+          
+          <h2 class="font-naskh text-[36px] md:text-[42px] font-bold leading-tight mb-6 text-surface">
+            مكتبك، منظّماً كما يجب.
+          </h2>
+
+          <p class="text-[16px] text-paper/80 leading-[1.8] mb-8">
+            صُممت منصة نِبراس الاحترافية خصيصاً لتواكب دفاتر المحامين المغاربة: تتبع جلسات المحاكم، سجل التبليغات والتنفيذ، إدارة حسابات الودائع مع صندوق المحكمة، وأرشفة المقالات الافتتاحية والمذكرات الجوابية في بيئة سحابية سيادية مشفرة.
+          </p>
+
+          <div class="space-y-4 mb-8">
+            <div class="flex items-start gap-3">
+              <span class="text-brass text-lg mt-0.5">✓</span>
+              <div>
+                <strong class="text-surface font-semibold text-sm">مزامنة تلقائية مع جداول الجلسات:</strong>
+                <span class="text-paper/70 text-xs mr-1">تنبيهات مسبقة بمواعيد التأخير والمداولة والنطق بالأحكام في القاعات.</span>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="text-brass text-lg mt-0.5">✓</span>
+              <div>
+                <strong class="text-surface font-semibold text-sm">ملاءمة كاملة لنظام الأداء والرسوم:</strong>
+                <span class="text-paper/70 text-xs mr-1">وصل رقمي وتدقيق للمبالغ المستخلصة مع توافق بنك المغرب.</span>
+              </div>
+            </div>
+            <div class="flex items-start gap-3">
+              <span class="text-brass text-lg mt-0.5">✓</span>
+              <div>
+                <strong class="text-surface font-semibold text-sm">أرشفة المذكرات بصيغة معتمدة:</strong>
+                <span class="text-paper/70 text-xs mr-1">توليد تلقائي للمقالات بصيغ PDF رسمية مع مطابقة الترقيم الوطني.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <a href="#request-demo" class="bg-atlas-green hover:bg-atlas-hover text-surface text-[14px] font-medium px-6 py-3 rounded-[6px] transition-all">
+              طلب فتح حساب هيئة أو مكتب
+            </a>
+            <a href="#" class="text-[14px] text-paper/80 hover:text-surface underline decoration-hairline-dark">
+              دليل الوظائف التقنية للمحامي ←
+            </a>
+          </div>
+        </div>
+
+        <!-- Left: Cropped Real Screenshot of Dashboard (6 cols) -->
+        <div class="lg:col-span-6">
+          <div class="relative rounded-[10px] p-2 bg-dark-surface border border-hairline-dark shadow-2xl">
+            <!-- Brass Seal tag -->
+            <div class="absolute -top-3 right-6 bg-brass text-ink text-[11px] font-bold px-3 py-1 rounded-[4px] shadow font-tabular">
+              واجهة المحامي المرخّصة • V1.4
+            </div>
+
+            <div class="overflow-hidden rounded-[6px] border border-hairline-dark">
+              <img 
+                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtJHSTHB-OzVz8Y0Dq_Dk2jM0mRC5mfQHUN0S6vLxaa5C-6x9lrsvPL8tUfXJT3Mhv3R7B4CYHFCbu2PXJw5O7kNbxTq6_ONjYxq654IYF64EdMmyOXplVHN6NnFV2Fjvnona0zpZeqHVAJudb_btsYOg9JxkQznd3QND8SsNfo4r3udH23xhjv3QHPhJjKJPNUIufFW1NFVA8mKuBddy-ygjF-GTdvy2glR2HQlc" 
+                alt="لقطة واجهة لوحة تحكم مكتب المحاماة في منصة نبراس" 
+                class="w-full h-auto object-cover"
+              >
+            </div>
+
+            <!-- Dashboard Mini Legend -->
+            <div class="mt-3 px-2 flex items-center justify-between text-[12px] text-paper/60 font-tabular">
+              <span>لوحة القيادة: ملفات رائجة، جداول المداولة، ومحاسبة الأتعاب</span>
+              <span class="text-status-success flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+                خوادم مشفرة داخل المملكة
+              </span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FOOTER (Ink Background with Faint Zellige in Corner at 4% Opacity) -->
+  <footer class="bg-ink text-surface pt-16 pb-12 border-t border-hairline-dark relative overflow-hidden">
+    
+    <!-- Faint Zellige Pattern in one corner at 4% opacity -->
+    <div class="absolute bottom-0 left-0 w-80 h-80 zellige-pattern opacity-[0.04] pointer-events-none"></div>
+
+    <div class="max-w-7xl mx-auto px-6 relative z-10">
+      
+      <!-- Top 4 Columns Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 pb-14 border-b border-hairline-dark">
+        
+        <!-- Column 1: Brand & Sovereign Identity -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-[6px] bg-atlas-green flex items-center justify-center text-surface">
+              <svg class="w-4 h-4 text-brass" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2c.5 1.5 1.5 2.5 1.5 4 0 1.5-.7 2.7-1.5 3.3C11.2 8.7 10.5 7.5 10.5 6c0-1.5 1-2.5 1.5-4z"/>
+                <path fill-rule="evenodd" d="M19 12c0-2-1.5-3.5-3.5-3.5H9C6 8.5 4 10.5 4 13.5c0 2.2 1.5 4.2 3.7 4.8-.4 1.2-1.4 2.2-2.7 2.7h14c-1.8-.7-3-2.1-3-4 1.8-.6 3-2.2 3-5zm-5 1.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" clip-rule="evenodd"/>
+              </svg>
+            </div>
+            <span class="font-naskh text-xl font-bold tracking-tight">نِبراس</span>
+          </div>
+          <p class="text-xs text-paper/70 leading-relaxed">
+            المنصة القانونية الرقمية المرجعية في المملكة المغربية. تجمع الفقه، والاجتهاد القضائي، وتيسر المسطرة القضائية لعموم المواطنين والممارسين القانونيين.
+          </p>
+          <div class="text-[11px] text-paper/50 font-mono font-tabular">
+            السجل المهني: NBR-CAS-88402<br>
+            مقرات النشر: الرباط • الدار البيضاء
+          </div>
+        </div>
+
+        <!-- Column 2: Legal Index -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold text-brass uppercase tracking-wider">الفهارس والمراجع</h4>
+          <ul class="space-y-2 text-xs text-paper/80">
+            <li><a href="#" class="hover:text-surface transition-colors">نصوص الجريدة الرسمية</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">قرارات محكمة النقض</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">مجموعة التشريعات العقارية</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">دليل الإجراءات المدنية والتجارية</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">نماذج العقود والمقالات</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Institutional & Tools -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold text-brass uppercase tracking-wider">الخدمات والدوائر</h4>
+          <ul class="space-y-2 text-xs text-paper/80">
+            <li><a href="#" class="hover:text-surface transition-colors">خريطة محاكم المملكة (92 محكمة)</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">حاسبة الرسوم وصناديق المحاكم</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">خدمات كتابة الضبط الرقمية</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">هيئة المحامين وشبكة الدفاع</a></li>
+            <li><a href="#" class="hover:text-surface transition-colors">بوابة المتقاضي الموحدة</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 4: Newsletter & Dispatch -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-bold text-brass uppercase tracking-wider">النشرة القضائية الدورية</h4>
+          <p class="text-xs text-paper/70 leading-relaxed">
+            ملخص أسبوعي موجز بأبرز المراسيم المنشورة والقرارات الصادرة عن محكمة النقض ومحاكم الاستئناف.
+          </p>
+          <form class="space-y-2" onsubmit="event.preventDefault();">
+            <div class="relative flex items-center">
+              <input 
+                type="email" 
+                placeholder="عنوان بريدك الإلكتروني" 
+                class="w-full bg-dark-surface border border-hairline-dark text-xs text-surface placeholder:text-paper/40 px-3 py-2 rounded-[6px] focus:outline-none focus:border-atlas-green"
+              >
+              <button class="absolute left-1 top-1 bottom-1 bg-atlas-green hover:bg-atlas-hover text-surface text-xs px-3 rounded-[4px] transition-colors">
+                اشتراك
+              </button>
+            </div>
+            <div class="text-[10px] text-paper/50">بدون رسائل ترويجية، إشعارات قانونية رسمية فقط.</div>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-paper/60 font-tabular gap-4">
+        <div>
+          جميع الحقوق محفوظة © 2025 نِبراس للمعلومات القانونية. المملكة المغربية.
+        </div>
+        <div class="flex items-center gap-6">
+          <a href="#" class="hover:text-surface transition-colors">سياسة الخصوصية والبيانات الشخصية (CNDP)</a>
+          <a href="#" class="hover:text-surface transition-colors">الشروط العامة للاستخدام</a>
+          <a href="#" class="hover:text-surface transition-colors">إشعار قانوني</a>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+</body>
+</html>

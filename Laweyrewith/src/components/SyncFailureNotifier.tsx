@@ -20,7 +20,7 @@ const useSyncErrorConfig = () => {
       icon: ShieldAlert,
       label: t('حظر مؤقت', 'Blocage temporaire'),
       suggestion: t(
-        'البوابة تحظر الوصول حالياً — سيتم إعادة المحاولة تلقائياً خلال 30 دقيقة',
+        'البوابة تحظر الوصول حاليا — سيتم إعادة المحاولة تلقائيا خلال 30 دقيقة',
         "Le portail bloque l'accès actuellement — une nouvelle tentative sera effectuée automatiquement dans 30 minutes"
       ),
       color: 'text-orange-600 dark:text-orange-400',
@@ -29,7 +29,7 @@ const useSyncErrorConfig = () => {
       icon: Clock,
       label: t('انتهت المهلة', 'Délai expiré'),
       suggestion: t(
-        'البوابة بطيئة — حاول إعادة المزامنة في وقت أقل ازدحاماً (الصباح الباكر)',
+        'البوابة بطيئة — حاول إعادة المزامنة في وقت أقل ازدحاما (الصباح الباكر)',
         'Le portail est lent — essayez de resynchroniser à un moment moins chargé (tôt le matin)'
       ),
       color: 'text-amber-600 dark:text-amber-400',
@@ -56,7 +56,7 @@ const useSyncErrorConfig = () => {
       icon: AlertTriangle,
       label: t('خطأ غير معروف', 'Erreur inconnue'),
       suggestion: t(
-        'حدث خطأ غير متوقع — سيتم إعادة المحاولة تلقائياً',
+        'حدث خطأ غير متوقع — سيتم إعادة المحاولة تلقائيا',
         'Une erreur inattendue est survenue — une nouvelle tentative sera effectuée automatiquement'
       ),
       color: 'text-muted-foreground',
@@ -194,7 +194,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
               }}
             >
               <RefreshCw className="h-3 w-3" />
-              {t('إعادة المحاولة لاحقاً', 'Réessayer plus tard')}
+              {t('إعادة المحاولة لاحقا', 'Réessayer plus tard')}
             </Button>
             <Button
               variant="outline"
@@ -205,7 +205,7 @@ export const SyncFailureNotifier = ({ state, onDismiss }: SyncFailureNotifierPro
               }}
             >
               <ExternalLink className="h-3 w-3" />
-              {t('فتح البوابة يدوياً', 'Ouvrir le portail manuellement')}
+              {t('فتح البوابة يدويا', 'Ouvrir le portail manuellement')}
             </Button>
           </div>
         </div>

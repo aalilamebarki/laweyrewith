@@ -1,70 +1,131 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import {
-  Sparkles, ArrowLeft, ArrowRight, HeartHandshake, Newspaper, Gavel, Siren,
-  ScrollText, Shield, TrendingUp,
-} from 'lucide-react';
-import AnimatedSection from './AnimatedSection';
+import { Gavel, Newspaper, ScrollText, Landmark, ShieldCheck, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const BentoGrid = () => {
   const { t, lang } = useLanguage();
 
   const bentoItems = [
-    { title: t('مدونة الأسرة', 'Code de la famille'), desc: t('أحكام الزواج والطلاق والحضانة والنفقة', 'Dispositions sur le mariage, le divorce, la garde et la pension alimentaire'), icon: HeartHandshake, color: 'from-blue-500/10 to-blue-600/5', iconColor: 'text-blue-600', span: 'col-span-1 row-span-1' },
-    { title: t('المستجدات التشريعية', 'Actualités législatives'), desc: t('آخر التعديلات القانونية والظهائر الجديدة الصادرة', 'Dernières modifications juridiques et nouveaux dahirs publiés'), icon: Newspaper, color: 'from-legal-gold/10 to-legal-gold/5', iconColor: 'text-legal-gold', span: 'col-span-1 sm:col-span-2 row-span-1' },
-    { title: t('القرارات القضائية', 'Jurisprudence'), desc: t('اجتهادات محكمة النقض ومحاكم الاستئناف', 'Jurisprudence de la Cour de cassation et des cours d\'appel'), icon: Gavel, color: 'from-legal-emerald/10 to-legal-emerald/5', iconColor: 'text-legal-emerald', span: 'col-span-1 sm:col-span-2 row-span-1' },
-    { title: t('القانون الجنائي', 'Droit pénal'), desc: t('الجرائم والعقوبات وحقوق المتهم', 'Infractions, peines et droits de l\'accusé'), icon: Siren, color: 'from-destructive/10 to-destructive/5', iconColor: 'text-destructive', span: 'col-span-1 row-span-1' },
-    { title: t('المسطرة المدنية', 'Procédure civile'), desc: t('إجراءات التقاضي والطعون والتنفيذ', 'Procédures de contentieux, recours et exécution'), icon: ScrollText, color: 'from-violet-500/10 to-violet-600/5', iconColor: 'text-violet-600', span: 'col-span-1 row-span-1' },
-    { title: t('الحريات العامة', 'Libertés publiques'), desc: t('حقوق الإنسان والحريات الأساسية في الدستور', 'Droits de l\'homme et libertés fondamentales dans la Constitution'), icon: Shield, color: 'from-cyan-500/10 to-cyan-600/5', iconColor: 'text-cyan-600', span: 'col-span-1 row-span-1' },
-    { title: t('القانون التجاري', 'Droit commercial'), desc: t('تأسيس الشركات والملكية الفكرية والنزاعات', 'Création de sociétés, propriété intellectuelle et litiges'), icon: TrendingUp, color: 'from-amber-500/10 to-amber-600/5', iconColor: 'text-amber-600', span: 'col-span-1 row-span-1' },
+    {
+      title: t('قرارات واجتهادات محكمة النقض', 'Arrêts de la Cour de Cassation'),
+      subtitle: t('غرفة الأحوال الشخصية، المدنية، والتجارية', 'Chambres Civile, Commerciale & Statut Personnel'),
+      desc: t('مستخرجات مبادئ الأحكام الصادرة عن محكمة النقض بالرباط مع أرقام القرارات وتواريخ النشر.', 'Sommaires de jurisprudence de la Cour de Cassation avec numérotation officielle et dates.'),
+      icon: Gavel,
+      refTag: 'CASS-JURIS-2026',
+      link: '/court-map',
+      span: 'lg:col-span-8',
+    },
+    {
+      title: t('نصوص الجريدة الرسمية المحينة', 'Bulletin Officiel du Royaume'),
+      subtitle: t('الظهائر الشريفة والمراسيم التنفيذية', 'Dahirs Royaux & Décrets'),
+      desc: t('رصد فوري لآخر القوانين الصادرة في الجريدة الرسمية للمملكة المغربية.', 'Veille réglementaire et textes publiés au Bulletin Officiel.'),
+      icon: Newspaper,
+      refTag: 'B.O. MAROC',
+      link: '/blog',
+      span: 'lg:col-span-4',
+    },
+    {
+      title: t('الدليل العملي للمساطر والآجال', 'Guide Procédural & Délais'),
+      subtitle: t('حساب مواعيد الطعن والاستئناف بدقة', 'Sécurisation des Délais de Recours'),
+      desc: t('جداول دقيقة لآجال الاستئناف، النقض، والأوامر الاستعجالية وفق قانون المسطرة المدنية.', 'Tableaux des délais impératifs d\'appel, pourvoi et mesures conservatoires.'),
+      icon: ScrollText,
+      refTag: 'CPC-ART-134',
+      link: '/blog',
+      span: 'lg:col-span-4',
+    },
+    {
+      title: t('حاسبة الرسوم والمصاريف القضائية', 'Taxes Judiciaires & Dépens'),
+      subtitle: t('تطبيق جدول الرسوم القضائية المغربية', 'Barème Légal des Taxes'),
+      desc: t('حساب تلقائي للرسم القضائي النسبي والثابت، وصندوق التكافل، ومصاريف الخبرة.', 'Simulation des taxes de plaidoirie, taxes proportionnelles et droits de greffe.'),
+      icon: Landmark,
+      refTag: 'TARIF-JUD-MA',
+      link: '/legal-fee-calculator',
+      span: 'lg:col-span-4',
+    },
+    {
+      title: t('الاستشارة الذكية الموثقة', 'Intelligence Juridique Sourcée'),
+      subtitle: t('إجابات معللة بفصول القانون والاجتهاد', 'Doctrine et Textes à l\'Appui'),
+      desc: t('مستشار قانوني مدرب على التشريع المغربي يمنحك استنتاجات مدعومة بأرقام المواد.', 'Moteur de recherche doctrinal répondant avec rigueur et références aux articles de loi.'),
+      icon: ShieldCheck,
+      refTag: 'AI-LEGAL-ENGINE',
+      link: '/ai-consultation',
+      span: 'lg:col-span-4',
+    },
   ];
 
   return (
-    <AnimatedSection className="py-20 md:py-28 bg-muted/20">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-14 space-y-4">
-          <Badge variant="outline" className="rounded-full px-4 py-1 text-xs gap-1.5">
-            <Sparkles className="h-3 w-3" /> {t('أبرز المحتوى', 'Contenu phare')}
-          </Badge>
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-            {t('اكتشف أهم', 'Découvrez les principaux')} <span className="text-primary">{t('المواضيع', 'sujets')}</span>
-          </h2>
+    <section className="py-16 md:py-24 bg-[#F6F4EF] dark:bg-[#121416] border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+      <div className="max-w-7xl mx-auto px-4 md:px-8">
+        
+        {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 pb-6 border-b border-[#E3DFD6] dark:border-[#2A2E33] gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs text-[#A47E35] font-semibold mb-2 font-tabular">
+              <span className="w-4 h-[1px] bg-[#A47E35]"></span>
+              <span>{t('المصادر الرسمية المعتمدة', 'Sources & Documentation')}</span>
+            </div>
+            <h2 className="font-naskh text-3xl md:text-4xl font-bold text-[#16191D] dark:text-[#ECEEF3]">
+              {t('ركائز البنية التشريعية والاجتهادية', 'Piliers de la Doctrine et Jurisprudence')}
+            </h2>
+          </div>
+          <p className="text-[14px] text-[#5B6169] dark:text-[#8A929B] max-w-md leading-relaxed font-tabular">
+            {t(
+              'بيانات قانونية مفهرسة وفق أعلى معايير التوثيق الأكاديمي والممارسة القضائية.',
+              'Données juridiques structurées répondant aux standards d\'indexation judiciaire et doctrinale.'
+            )}
+          </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-5xl mx-auto">
-          {bentoItems.map((item, i) => (
-            <motion.div key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.06 }}
-              whileHover={{ y: -3 }}
-              className={item.span}
-            >
-              <Link to="/blog" className="block h-full">
-                <div className={`relative h-full min-h-[140px] rounded-2xl border border-border/30 bg-gradient-to-br ${item.color} p-6 hover:border-border/60 transition-all duration-300 group overflow-hidden`}>
-                  <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <div className="flex items-start justify-between">
-                    <div className={`w-11 h-11 rounded-xl bg-card/80 border border-border/30 flex items-center justify-center ${item.iconColor}`}>
-                      <item.icon className="h-5 w-5" />
+
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {bentoItems.map((item, idx) => (
+            <div key={idx} className={item.span}>
+              <Link
+                to={item.link}
+                className="group flex flex-col justify-between h-full bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[10px] p-6 md:p-8 hover:border-[#1F5A4E] dark:hover:border-[#98D2C3] transition-all shadow-[0_2px_8px_-2px_rgba(22,25,29,0.04)]"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-[6px] bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center text-[#1F5A4E] dark:text-[#98D2C3] group-hover:bg-[#1F5A4E] group-hover:text-white transition-colors">
+                        <item.icon className="w-4 h-4" />
+                      </div>
+                      <span className="font-mono text-[11px] text-[#5B6169] dark:text-[#8A929B] tracking-wider uppercase font-tabular">
+                        {item.refTag}
+                      </span>
                     </div>
-                    {lang === 'ar'
-                      ? <ArrowLeft className="h-4 w-4 text-muted-foreground/30 group-hover:text-primary group-hover:-translate-x-1 transition-all" />
-                      : <ArrowRight className="h-4 w-4 text-muted-foreground/30 group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                    }
+                    {lang === 'ar' ? (
+                      <ArrowLeft className="w-4 h-4 text-[#5B6169] group-hover:text-[#1F5A4E] dark:group-hover:text-[#98D2C3] group-hover:-translate-x-1 transition-all" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4 text-[#5B6169] group-hover:text-[#1F5A4E] dark:group-hover:text-[#98D2C3] group-hover:translate-x-1 transition-all" />
+                    )}
                   </div>
-                  <div className="mt-4">
-                    <h3 className="font-bold text-foreground text-[15px] mb-1">{item.title}</h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
+
+                  <h3 className="font-naskh text-xl md:text-2xl font-bold text-[#16191D] dark:text-[#ECEEF3] mb-1 group-hover:text-[#1F5A4E] dark:group-hover:text-[#98D2C3] transition-colors">
+                    {item.title}
+                  </h3>
+                  
+                  <div className="text-xs text-[#A47E35] font-medium mb-3 font-tabular">
+                    {item.subtitle}
                   </div>
+
+                  <p className="text-[13px] md:text-[14px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+
+                <div className="pt-4 mt-4 border-t border-[#E3DFD6]/70 dark:border-[#2A2E33]/70 flex items-center justify-between text-xs text-[#5B6169] dark:text-[#8A929B] font-tabular">
+                  <span>{t('الاطلاع على التفاصيل والوثائق', 'Consulter la ressource')}</span>
+                  <span className="text-[#1F5A4E] dark:text-[#98D2C3] font-semibold">←</span>
                 </div>
               </Link>
-            </motion.div>
+            </div>
           ))}
         </div>
+
       </div>
-    </AnimatedSection>
+    </section>
   );
 };
 

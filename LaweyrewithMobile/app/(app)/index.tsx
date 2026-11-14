@@ -113,14 +113,14 @@ export default function CasesScreen() {
       if (skipped > 0) {
         Alert.alert(
           "تم الحذف",
-          `تم حذف ${result.deleted} ملف. تعذّر حذف ${skipped} ملف (غير موجود أو غير مملوك).`,
+          `تم حذف ${result.deleted} ملف. تعذر حذف ${skipped} ملف (غير موجود أو غير مملوك).`,
         );
       }
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر حذف الملفات");
+      Alert.alert("خطأ", e?.message || "تعذر حذف الملفات");
     } finally {
       setBulkDeleting(false);
     }
@@ -160,14 +160,14 @@ export default function CasesScreen() {
       const skipped = result?.notFoundIds?.length ?? 0;
       const unchanged = result?.unchangedIds?.length ?? 0;
       const parts: string[] = [`تمت أرشفة ${result.archived} ملف.`];
-      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفاً مسبقاً.`);
+      if (unchanged > 0) parts.push(`${unchanged} ملف كان مؤرشفا مسبقا.`);
       if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
       Alert.alert("نتيجة الأرشفة", parts.join(" "));
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر أرشفة الملفات");
+      Alert.alert("خطأ", e?.message || "تعذر أرشفة الملفات");
     } finally {
       setBulkArchiving(false);
     }
@@ -195,14 +195,14 @@ export default function CasesScreen() {
       const skipped = result?.notFoundIds?.length ?? 0;
       const unchanged = result?.unchangedIds?.length ?? 0;
       const parts: string[] = [`تمت استعادة ${result.restored} ملف.`];
-      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفاً.`);
+      if (unchanged > 0) parts.push(`${unchanged} ملف لم يكن مؤرشفا.`);
       if (skipped > 0) parts.push(`${skipped} ملف غير موجود أو غير مملوك.`);
       Alert.alert("نتيجة الاستعادة", parts.join(" "));
     } catch (e: any) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر استعادة الملفات");
+      Alert.alert("خطأ", e?.message || "تعذر استعادة الملفات");
     } finally {
       setBulkRestoring(false);
     }
@@ -224,7 +224,7 @@ export default function CasesScreen() {
     if (selection.size === 0) return;
     Alert.alert(
       "أرشفة الملفات",
-      `هل أنت متأكد من أرشفة ${selection.size} ملف؟ ستُنقل إلى حالة «مغلق» ويمكن إعادتها لاحقًا.`,
+      `هل أنت متأكد من أرشفة ${selection.size} ملف؟ ستنقل إلى حالة «مغلق» ويمكن إعادتها لاحقا.`,
       [
         { text: "إلغاء", style: "cancel" },
         { text: "أرشفة", onPress: () => { void performBulkArchive(); } },
@@ -381,7 +381,7 @@ export default function CasesScreen() {
         <View style={styles.center}>
           <EmptyState
             icon="cloud-offline-outline"
-            title="تعذّر الاتصال"
+            title="تعذر الاتصال"
             description="تحقق من اتصالك بالإنترنت"
             actionLabel="إعادة المحاولة"
             onAction={() => refetch()}
@@ -418,7 +418,7 @@ export default function CasesScreen() {
             <EmptyState
               icon="briefcase-outline"
               title={search ? "لا توجد نتائج" : statusFilter !== "all" ? "لا توجد ملفات في هذه الحالة" : "لا توجد ملفات"}
-              description={search ? "جرّب كلمات بحث مختلفة" : "ابدأ بإضافة ملف قضائي جديد"}
+              description={search ? "جرب كلمات بحث مختلفة" : "ابدأ بإضافة ملف قضائي جديد"}
               actionLabel={search || statusFilter !== "all" ? undefined : "إضافة ملف"}
               onAction={search || statusFilter !== "all" ? undefined : () => router.push("/(app)/add-case")}
             />

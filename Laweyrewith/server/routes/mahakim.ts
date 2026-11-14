@@ -56,7 +56,7 @@ function safeParseDate(val: any): Date | null {
   let str = String(val).trim();
   if (!str) return null;
 
-  // إزالة جزء الوقت إن وُجد: "07/05/2026 10:00" → "07/05/2026"
+  // إزالة جزء الوقت إن وجد: "07/05/2026 10:00" → "07/05/2026"
   // يدعم: "HH:mm" و "HH:mm:ss" مع أو بدون مسافة
   str = str.replace(/[\s\u00A0]+\d{1,2}:\d{2}(:\d{2})?(\s*[AP]M)?$/i, "").trim();
 
@@ -111,7 +111,7 @@ function safeTimeStr(val: any): string | null {
   // ابحث عن نمط HH:mm في نهاية السلسلة
   const m = str.match(/(\d{1,2}:\d{2})(:\d{2})?(\s*[AP]M)?$/i);
   if (!m) return null;
-  // نُعيد بصيغة HH:mm فقط (بدون ثواني)
+  // نعيد بصيغة HH:mm فقط (بدون ثواني)
   const [hh, mm] = m[1].split(":");
   const h = parseInt(hh, 10);
   const min = parseInt(mm, 10);
@@ -126,12 +126,12 @@ function mapRoleToType(role: string): string {
   // مدخل في الدعوى (إدخال جبري)
   if (
     r.includes("مدخل") ||
-    r.includes("أُدخل") ||
+    r.includes("أدخل") ||
     r.includes("ادخل") ||
     r.includes("إدخال")
   )
     return "joined_party";
-  // مدعى عليه / مستأنف عليه (أولاً لأنها تحتوي على "عليه")
+  // مدعى عليه / مستأنف عليه (أولا لأنها تحتوي على "عليه")
   if (
     r.includes("مدعى عليه") ||
     r.includes("مدعو عليه") ||
@@ -168,13 +168,13 @@ function mapRoleToType(role: string): string {
 
 /**
  * هل الرمز من نوع جزائي/زجري؟
- * بوابة محاكم لا تُعيد أسماء الأطراف لهذه الرموز.
+ * بوابة محاكم لا تعيد أسماء الأطراف لهذه الرموز.
  *
  * نطاق 2000–4999 يشمل:
  *   21xx-29xx  جنحي (عادي، أحداث، تحقيق، سير، استئنافي، شكاية مباشرة)
  *   31xx-32xx  شكايات ومحاضر
  *   41xx       تنفيذ زجري
- * الجنائية (الملفات الجنائية في دور الاستئناف) مدرجة أيضاً ضمن هذا المنطق.
+ * الجنائية (الملفات الجنائية في دور الاستئناف) مدرجة أيضا ضمن هذا المنطق.
  */
 export function isPenalCode(code: string | number): boolean {
   const n = typeof code === "string" ? parseInt(code, 10) : code;
@@ -196,13 +196,13 @@ export async function callMahakimAPI(payload: {
 
   // ── كود الاستعلام عن المحاكم بحسب فئة الملف ──
   // الفئة المحسوبة من رمز الملف تحدد قائمة رموز البحث في API
-  // النظام يجرب رمز الملف نفسه أولاً (الأدق)، ثم رموز احتياطية
+  // النظام يجرب رمز الملف نفسه أولا (الأدق)، ثم رموز احتياطية
   const FALLBACK_CODES = category === 'commercial'
     ? ["8201", "8101", "8001", "8301"]
     : category === 'administrative'
     ? ["7101", "7201"]
     : ["1101", "1201", "1301"];
-  // رمز الملف الفعلي (مثلاً "8207") يُجرَّب أولاً لأن API Mahakim يصنّف المحاكم به مباشرة
+  // رمز الملف الفعلي (مثلا "8207") يجرب أولا لأن API Mahakim يصنف المحاكم به مباشرة
   const allCodes = code && code.length === 4
     ? [code, ...FALLBACK_CODES.filter(m => m !== code)]
     : FALLBACK_CODES;
@@ -216,7 +216,7 @@ export async function callMahakimAPI(payload: {
   }
 
   if (!Array.isArray(appealCourts) || appealCourts.length === 0) {
-    throw new Error("تعذّر الاتصال بموقع محاكم — تحقق من اتصال الخادم بالإنترنت");
+    throw new Error("تعذر الاتصال بموقع محاكم — تحقق من اتصال الخادم بالإنترنت");
   }
 
   let courtId: string;
@@ -228,7 +228,7 @@ export async function callMahakimAPI(payload: {
       throw new Error(`لم يتم العثور على محكمة الاستئناف: "${court}"`);
     }
     const appealCourtId = String(appealCourt.idJuridiction);
-    // جرّب كل رمز في allCodes حتى يُرجع قائمة ابتدائيات
+    // جرب كل رمز في allCodes حتى يرجع قائمة ابتدائيات
     let firstInstanceCourts: any[] = [];
     for (const mark of allCodes) {
       firstInstanceCourts = await getFirstInstanceCourts(mark, appealCourtId).catch(() => []);
@@ -237,7 +237,7 @@ export async function callMahakimAPI(payload: {
     const primaryCourtObj = findCourtByName(firstInstanceCourts, primary_court);
     if (!primaryCourtObj) {
       const names = (firstInstanceCourts || []).map((c: any) => c.nomJuridiction || c.name || JSON.stringify(c)).join(" | ");
-      console.warn(`[mahakim] ⚠️ لم تُوجد "${primary_court}" في قائمة ابتدائيات "${court}" (${category}) — fallback لمحكمة الاستئناف مباشرة`);
+      console.warn(`[mahakim] ⚠️ لم توجد "${primary_court}" في قائمة ابتدائيات "${court}" (${category}) — fallback لمحكمة الاستئناف مباشرة`);
       if (names) console.warn(`[mahakim] ℹ️ المحاكم المتاحة (${firstInstanceCourts?.length ?? 0}): ${names}`);
       courtId = appealCourtId;
     } else {
@@ -258,7 +258,7 @@ export async function callMahakimAPI(payload: {
   const fullNum = annee + code + numero;
   console.log(`[mahakim] searchCase → fullNum="${fullNum}" courtId="${courtId}"`);
   const card = await searchCase(code, annee, numero, courtId);
-  // الـ API يُرجع أحياناً "id" وأحياناً "idDossierCivil" بحسب نوع الملف
+  // الـ API يرجع أحيانا "id" وأحيانا "idDossierCivil" بحسب نوع الملف
   const rawDossierId = card?.idDossierCivil ?? card?.id ?? null;
   if (!card) console.log(`[mahakim] searchCase → null (الملف غير موجود في البوابة)`);
   if (!card || !rawDossierId) {
@@ -277,7 +277,7 @@ export async function callMahakimAPI(payload: {
     getCaseDecisions(dossierId, affaire).catch(() => []),
     getRelatedCases(dossierId, affaire).catch(() => []),
   ]);
-  // تأكد من أن القيم دائماً arrays (البوابة قد تُرجع object أو null أحياناً)
+  // تأكد من أن القيم دائما arrays (البوابة قد ترجع object أو null أحيانا)
   const parties = Array.isArray(partiesRaw0) ? partiesRaw0 : [];
   const decisions = Array.isArray(decisionsRaw0) ? decisionsRaw0 : [];
 
@@ -303,7 +303,7 @@ export async function callMahakimAPI(payload: {
     }
   }
 
-  // محاولة 2: من card.lastJugement مباشرة (بعض الملفات الجنائية لا تُوفّر decisions منفصلة)
+  // محاولة 2: من card.lastJugement مباشرة (بعض الملفات الجنائية لا توفر decisions منفصلة)
   if (!nextSessionDate && card.lastJugement?.dateProchaineAudienceString) {
     const rawDate = card.lastJugement.dateProchaineAudienceString;
     const dt = safeParseDate(rawDate);
@@ -318,7 +318,7 @@ export async function callMahakimAPI(payload: {
 
   console.log(`[mahakim] ✅ nextSessionDate="${nextSessionDate}" nextSessionTime="${nextSessionTime}"`);
 
-  // ── هل البوابة تُعيد أسماء الأطراف لهذا الرمز؟ ──
+  // ── هل البوابة تعيد أسماء الأطراف لهذا الرمز؟ ──
   // الرموز 2000-4999 (جنحي/جنائي/زجري/شكايات/تنفيذ زجري): لا أسماء في البوابة
   const partiesAvailable = !isPenalCode(code);
 
@@ -336,7 +336,7 @@ export async function callMahakimAPI(payload: {
 
   if (!partiesAvailable) {
     console.log(
-      `[mahakim] ℹ️ رمز ${code} (زجري/جنائي) — الأطراف غير متاحة في بوابة محاكم، لن تُحذف البيانات المحلية`
+      `[mahakim] ℹ️ رمز ${code} (زجري/جنائي) — الأطراف غير متاحة في بوابة محاكم، لن تحذف البيانات المحلية`
     );
   }
 
@@ -391,7 +391,7 @@ export async function callMahakimAPI(payload: {
     case_number: `${numero}/${code}/${annee}`,
     parties_available: partiesAvailable,
     case_card: {
-      // يدعم كلا صيغتَي الـ API: القديمة والجديدة (الجنائية)
+      // يدعم كلا صيغتي الـ API: القديمة والجديدة (الجنائية)
       judge: card.jugeRapporteur || "",
       department: card.libEntite || card.entite || "",
       case_type: card.affaire || card.natureAffaire || "",
@@ -421,7 +421,7 @@ export async function callMahakimAPI(payload: {
 
 /**
  * حساب محكمة الاستئناف المختصة من اسم المحكمة الابتدائية.
- * تستخدم COURT_HIERARCHY المُصنَّف بالفئة (مدني/تجاري/إداري).
+ * تستخدم COURT_HIERARCHY المصنف بالفئة (مدني/تجاري/إداري).
  * المعامل category مشتق من رمز الملف (getCategoryFromCode) ← يمنع خلط المحاكم.
  */
 export function resolveAppealCourtFromName(
@@ -487,7 +487,7 @@ export function buildSearchPayload(c: any) {
   // هذا يمنع البحث في محاكم مدنية لملف تجاري والعكس
   const category = getCategoryFromCode(parsed.code);
 
-  // اسم المحكمة يُحدد النوع أولاً: إذا احتوى "الاستئناف" → نبحث في الاستئناف مباشرة
+  // اسم المحكمة يحدد النوع أولا: إذا احتوى "الاستئناف" → نبحث في الاستئناف مباشرة
   const courtNameIsAppellate = isAppellateCourtByName(c.court);
 
   if (courtNameIsAppellate) {
@@ -499,11 +499,11 @@ export function buildSearchPayload(c: any) {
     };
   }
 
-  // ابتدائي: إذا كان court_level = "first_instance" أو لم يُحدَّد (default: ابتدائي)
+  // ابتدائي: إذا كان court_level = "first_instance" أو لم يحدد (default: ابتدائي)
   const isFirstInstance = c.court_level !== "appellate";
 
   if (isFirstInstance) {
-    // نأخذ محكمة الاستئناف من الحقل المُخزَّن أو نحسبها تلقائياً من اسم المحكمة
+    // نأخذ محكمة الاستئناف من الحقل المخزن أو نحسبها تلقائيا من اسم المحكمة
     // مع تمرير category لتصفية المحاكم من نفس نوع الملف فقط
     const appellateCourt = c.mahakim_appellate_court || resolveAppealCourtFromName(c.court, category) || "";
     if (!appellateCourt) return null;
@@ -553,7 +553,7 @@ export async function saveScraperResult(
   const procedures: any[] = Array.isArray(scraperResult.procedures) ? scraperResult.procedures : [];
   const partiesRaw: string[] = Array.isArray(scraperResult.parties) ? scraperResult.parties : [];
 
-  // fallback: استرجاع userId من الملف نفسه إذا لم يُمرَّر أو كان UUID صفري
+  // fallback: استرجاع userId من الملف نفسه إذا لم يمرر أو كان UUID صفري
   const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
   if (!userId || userId === ZERO_UUID) {
     const caseRow = await dbSelect("SELECT assigned_to FROM cases WHERE id=$1 LIMIT 1", [caseId])
@@ -599,7 +599,7 @@ export async function saveScraperResult(
     lastJudgment && previousJudgment && lastJudgment !== previousJudgment;
 
   // ── 2. تحديث بيانات الملف الرئيسية ──
-  // الأعمدة الموجودة فعلاً في قاعدة البيانات (مؤكد من types.ts):
+  // الأعمدة الموجودة فعلا في قاعدة البيانات (مؤكد من types.ts):
   // mahakim_department, mahakim_judge, mahakim_status, last_synced_at, last_sync_result
   // الأعمدة الاختيارية (قد لا توجد في النسخ القديمة):
   // mahakim_case_type, mahakim_subject, mahakim_registration_date,
@@ -611,7 +611,7 @@ export async function saveScraperResult(
   if (department) supaUpdateData.mahakim_department = department;
   if (lastJudgment) supaUpdateData.mahakim_status = lastJudgment;
   if (judge) supaUpdateData.mahakim_judge = judge;
-  // الأعمدة الموسّعة — مخزّنة في last_sync_result وتُطبَّق فقط إذا كانت موجودة في DB
+  // الأعمدة الموسعة — مخزنة في last_sync_result وتطبق فقط إذا كانت موجودة في DB
   const extendedFields: Record<string, any> = {};
   if (nationalNumber) extendedFields.mahakim_national_number = nationalNumber;
   if (caseType) extendedFields.mahakim_case_type = caseType;
@@ -673,20 +673,20 @@ export async function saveScraperResult(
           console.warn("[neon] case_procedures insert:", e.message)
         );
       }
-      console.log(`[neon] ✓ حُفظت ${validProcedureRows.length} إجراءات في Neon`);
+      console.log(`[neon] ✓ حفظت ${validProcedureRows.length} إجراءات في Neon`);
     }
   }
 
   // ── 4. حفظ الأطراف ──
-  // إذا كان parties_available === false (رمز زجري/جنائي): البوابة لا تُعيد أسماء الأطراف
-  // → لا نحذف الأطراف المحلية المُدخَلة يدوياً ولا نُحدِّث opposing_party
+  // إذا كان parties_available === false (رمز زجري/جنائي): البوابة لا تعيد أسماء الأطراف
+  // → لا نحذف الأطراف المحلية المدخلة يدويا ولا نحدث opposing_party
   const partiesAvailable = scraperResult.parties_available !== false;
 
-  // نُعرِّف المتغير في النطاق الخارجي لاستخدامه لاحقاً في الإحصاءات
+  // نعرف المتغير في النطاق الخارجي لاستخدامه لاحقا في الإحصاءات
   let allPartiesToSave: any[] = [];
 
   if (!partiesAvailable) {
-    console.log(`[neon] ℹ️ رمز زجري/جنائي — الأطراف لن تُمسَّ (البوابة لا تُوفّرها)`);
+    console.log(`[neon] ℹ️ رمز زجري/جنائي — الأطراف لن تمس (البوابة لا توفرها)`);
   } else {
     const structuredParties: any[] = scraperResult.structured_parties || [];
     allPartiesToSave =
@@ -720,7 +720,7 @@ export async function saveScraperResult(
             console.warn("[neon] case_opponents insert:", e.message)
           );
         }
-        console.log(`[neon] ✓ حُفظت ${newOpponents.length} أطراف في Neon`);
+        console.log(`[neon] ✓ حفظت ${newOpponents.length} أطراف في Neon`);
         if (firstDefendant) {
           await dbUpdate("cases", { id: caseId }, { opposing_party: firstDefendant.name });
         }
@@ -728,7 +728,7 @@ export async function saveScraperResult(
     }
   }
 
-  // ── 5. الجلسات ── (يُتخطّى للملفات التبليغية — ترتبط بالآجال القانونية لا الجلسات)
+  // ── 5. الجلسات ── (يتخطى للملفات التبليغية — ترتبط بالآجال القانونية لا الجلسات)
   const currentCaseCodeRaw = parseCaseNumber(scraperResult.case_number || "").code;
   const isThisNotificationCase = isNotificationCode(currentCaseCodeRaw);
 
@@ -764,7 +764,7 @@ export async function saveScraperResult(
     }
 
     if (nextSessionDate && !userId) {
-      console.warn(`[session] ⚠️ تخطّي إنشاء جلسة (${nextSessionDate}) — تعذّر تحديد مالك للملف ${caseId}`);
+      console.warn(`[session] ⚠️ تخطي إنشاء جلسة (${nextSessionDate}) — تعذر تحديد مالك للملف ${caseId}`);
     }
 
     if (nextSessionDate && userId) {
@@ -797,9 +797,9 @@ export async function saveScraperResult(
         const newSession = await dbInsert("court_sessions", sessionData);
         sessionId = newSession?.id || null;
         if (sessionId) {
-          console.log(`[session] 📅 جلسة مقبلة جديدة أُضيفت تلقائياً — ${nextSessionDate} (ملف ${caseId})`);
+          console.log(`[session] 📅 جلسة مقبلة جديدة أضيفت تلقائيا — ${nextSessionDate} (ملف ${caseId})`);
         } else {
-          console.warn(`[session] ⚠️ لم تُحفظ الجلسة`);
+          console.warn(`[session] ⚠️ لم تحفظ الجلسة`);
         }
       }
     }
@@ -819,7 +819,7 @@ export async function saveScraperResult(
 
     if (pastScheduled.length > 0) {
       notifMessages.push(
-        `🔔 تم إغلاق ${pastScheduled.length} جلسة منتهية تلقائياً`
+        `🔔 تم إغلاق ${pastScheduled.length} جلسة منتهية تلقائيا`
       );
     }
 
@@ -901,7 +901,7 @@ export async function saveScraperResult(
   }
 
   // ── 7. معالجة الملفات التبليغية المرتبطة بالملف الأصلي ──
-  // يُنفَّذ فقط للملفات الأصلية (غير التبليغية) التي لديها ملفات مرتبطة
+  // ينفذ فقط للملفات الأصلية (غير التبليغية) التي لديها ملفات مرتبطة
   let notificationCasesLinked = 0;
   if (!isThisNotificationCase) {
     const relatedCases: Array<{ caseNumber: string; courtName: string; dossierId?: string }> =
@@ -932,7 +932,7 @@ export async function saveScraperResult(
           let notifCaseId: string | null = null;
 
           if (existing) {
-            // تحديث الربط إذا لم يكن مرتبطاً بعد
+            // تحديث الربط إذا لم يكن مرتبطا بعد
             notifCaseId = existing.id;
             if (!existing.linked_case_id) {
               await dbUpdate("cases", { id: notifCaseId }, { linked_case_id: caseId });
@@ -953,7 +953,7 @@ export async function saveScraperResult(
             });
             notifCaseId = newCase?.id || null;
             if (notifCaseId) {
-              console.log(`[notif-case] ✨ ملف تبليغي جديد أُنشئ: ${rc.caseNumber} (id=${notifCaseId})`);
+              console.log(`[notif-case] ✨ ملف تبليغي جديد أنشئ: ${rc.caseNumber} (id=${notifCaseId})`);
             }
           }
 
@@ -985,7 +985,7 @@ export async function saveScraperResult(
             partiesCopied++;
           }
           if (partiesCopied > 0) {
-            console.log(`[notif-case] 👥 ${partiesCopied} طرف نُسخ من الملف الأصلي → ${rc.caseNumber}`);
+            console.log(`[notif-case] 👥 ${partiesCopied} طرف نسخ من الملف الأصلي → ${rc.caseNumber}`);
           }
 
           // ── إنشاء أجل قانوني مرتبط بالملف التبليغي ──
@@ -994,7 +994,7 @@ export async function saveScraperResult(
             [notifCaseId, "notification_linked"]
           );
           if (!existingDeadline && origCase?.assigned_to) {
-            // أجل التبليغ = 15 يوماً من اليوم (قابل للتعديل يدوياً لاحقاً)
+            // أجل التبليغ = 15 يوما من اليوم (قابل للتعديل يدويا لاحقا)
             const notifDate = new Date().toISOString().split("T")[0];
             const deadlineDate = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
             const officeRow = await dbSelectOne(
@@ -1013,7 +1013,7 @@ export async function saveScraperResult(
               notes: `أجل مرتبط بملف تبليغي ${rc.caseNumber} — الملف الأصلي: ${scraperResult.case_number || caseId}`,
               created_by: origCase.assigned_to,
             }).catch(() => {});
-            console.log(`[notif-case] ⏳ أجل قانوني أُنشئ للملف التبليغي ${rc.caseNumber}`);
+            console.log(`[notif-case] ⏳ أجل قانوني أنشئ للملف التبليغي ${rc.caseNumber}`);
           }
 
           // ── إرسال إشعار في الآجال القانونية ──
@@ -1040,7 +1040,7 @@ export async function saveScraperResult(
   }
 
   // ── 8. معالجة الملفات المرتبطة الأخرى (الاستئنافية وغيرها) ──
-  // يُنفَّذ للملفات غير التبليغية التي لديها ملفات مرتبطة غير تبليغية
+  // ينفذ للملفات غير التبليغية التي لديها ملفات مرتبطة غير تبليغية
   let relatedCasesLinked = 0;
   if (!isThisNotificationCase) {
     const allRelated: Array<{ caseNumber: string; courtName: string; dossierId?: string }> =
@@ -1062,7 +1062,7 @@ export async function saveScraperResult(
           const rcParsed = parseCaseNumber(rc.caseNumber);
           const rcCaseType = (rcParsed ? CASE_CODE_MAP[rcParsed.code] : null) || "غير محدد";
 
-          // تحديد ما إذا كان الملف المرتبط استئنافياً بناءً على اسم المحكمة
+          // تحديد ما إذا كان الملف المرتبط استئنافيا بناء على اسم المحكمة
           const courtNameLower = (rc.courtName || "").trim();
           const isAppellate =
             courtNameLower.includes("استئناف") ||
@@ -1079,13 +1079,13 @@ export async function saveScraperResult(
 
           if (existing) {
             relatedCaseId = existing.id;
-            // تحديث الربط إذا لم يكن مرتبطاً بعد
+            // تحديث الربط إذا لم يكن مرتبطا بعد
             if (!existing.linked_case_id) {
               await dbUpdate("cases", { id: relatedCaseId }, { linked_case_id: caseId });
               console.log(`[related-case] 🔗 ربط ملف مرتبط موجود ${rc.caseNumber} ← ${caseId}`);
             }
           } else {
-            // إنشاء الملف المرتبط الجديد تلقائياً
+            // إنشاء الملف المرتبط الجديد تلقائيا
             const relatedTitle = isAppellate
               ? `استئناف — ${rc.caseNumber}`
               : `مرتبط — ${rc.caseNumber}`;
@@ -1104,7 +1104,7 @@ export async function saveScraperResult(
             });
             relatedCaseId = newCase?.id || null;
             if (relatedCaseId) {
-              console.log(`[related-case] ✨ ملف ${isAppellate ? "استئنافي" : "مرتبط"} جديد أُنشئ: ${rc.caseNumber} (id=${relatedCaseId})`);
+              console.log(`[related-case] ✨ ملف ${isAppellate ? "استئنافي" : "مرتبط"} جديد أنشئ: ${rc.caseNumber} (id=${relatedCaseId})`);
             }
           }
 
@@ -1242,7 +1242,7 @@ router.post("/preview", async (req: Request, res: Response) => {
     if (result.status !== "success") {
       const msg =
         result.status === "no_results"
-          ? "لم يُعثر على هذا الملف في بوابة محاكم"
+          ? "لم يعثر على هذا الملف في بوابة محاكم"
           : result.error || "خطأ غير معروف";
       return res.status(404).json({ error: msg, status: result.status });
     }
@@ -1308,7 +1308,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
       queued: true,
       outside_hours: true,
       scheduled_after: nextMorning.toISOString(),
-      message: `خارج ساعات عمل محاكم — سيُجدوَل الجلب تلقائياً ${nextStr}`,
+      message: `خارج ساعات عمل محاكم — سيجدول الجلب تلقائيا ${nextStr}`,
     });
   }
 
@@ -1411,7 +1411,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
         const result = await callMahakimAPI(payload!);
 
         if (result.status !== "success") {
-          const errMsg = result.error || "لم يُعثر على الملف في بوابة محاكم";
+          const errMsg = result.error || "لم يعثر على الملف في بوابة محاكم";
           await dbUpdate("mahakim_sync_jobs", { id: job.id }, {
             status: "failed",
             error_message: errMsg,
@@ -1460,7 +1460,7 @@ router.post("/sync/:caseId", async (req: Request, res: Response) => {
 router.post("/sync-all", async (_req: Request, res: Response) => {
   try {
     const { syncDailyAll } = await import("../lib/mahakimScheduler.js");
-    console.log("[sync-all] بدء مزامنة الملفات غير المحدّثة");
+    console.log("[sync-all] بدء مزامنة الملفات غير المحدثة");
     res.json({ message: "بدأت المزامنة — تحقق من السجلات لمتابعة التقدم" });
     syncDailyAll().catch((e: any) => console.error("[sync-all]", e.message));
   } catch (err: any) {
@@ -1500,7 +1500,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
     const toSync = allCases.filter((c: any) => caseIds.includes(c.id));
 
     if (toSync.length === 0) {
-      return res.json({ message: "جميع الملفات المتأثرة مُزامَنة", checked: latestExpiredByCase.size, synced: 0 });
+      return res.json({ message: "جميع الملفات المتأثرة مزامنة", checked: latestExpiredByCase.size, synced: 0 });
     }
 
     const now = new Date();
@@ -1522,7 +1522,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
         const result = await callMahakimAPI(payload);
         if (result.status === "success") {
           const saved = await saveScraperResult(c.id, result);
-          console.log(`[auto-sync] ملف ${c.case_number} | محاولة ${attempt}: جلسات أُغلقت=${saved.sessions_closed}, جلسة قادمة=${saved.next_session_date || "لا"}`);
+          console.log(`[auto-sync] ملف ${c.case_number} | محاولة ${attempt}: جلسات أغلقت=${saved.sessions_closed}, جلسة قادمة=${saved.next_session_date || "لا"}`);
           results.push({ case_id: c.id, case_number: c.case_number, attempt, status: "success", sessions_closed: saved.sessions_closed, next_session_date: saved.next_session_date, judgment_changed: saved.judgment_changed });
         } else {
           results.push({ case_id: c.id, attempt, status: result.status, error: result.error });
@@ -1542,7 +1542,7 @@ router.post("/sync-expired", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 // POST /api/mahakim/sync-retry-failed
 // إعادة محاولة الملفات التي فشل جلبها بسبب الشبكة
-// يُستدعى تلقائياً من scheduler خلال 9ص–6م بتوقيت المغرب
+// يستدعى تلقائيا من scheduler خلال 9ص–6م بتوقيت المغرب
 // ═══════════════════════════════════════════════════════════════
 router.post("/sync-retry-failed", async (req: Request, res: Response) => {
   try {
@@ -1550,7 +1550,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
       await getAppealCourts("1101");
     } catch (_pingErr) {
       console.warn("[retry] ⛔ ping فشل — mahakim.ma غير متاح، تأجيل الجلب");
-      return res.json({ retried: 0, skipped: true, reason: "API غير متاح حالياً" });
+      return res.json({ retried: 0, skipped: true, reason: "API غير متاح حاليا" });
     }
 
     const cutoffISO = new Date(Date.now() - 25 * 60 * 1000).toISOString();
@@ -1566,7 +1566,7 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
       seenCases.add(job.case_id);
       const isNetworkError =
         !job.error_message ||
-        job.error_message.includes("تعذّر الاتصال") ||
+        job.error_message.includes("تعذر الاتصال") ||
         job.error_message.includes("timed out") ||
         job.error_message.includes("timeout") ||
         job.error_message.includes("ECONNREFUSED") ||

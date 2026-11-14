@@ -60,7 +60,7 @@ const VerifyLiquidation = () => {
           </div>
           <div>
             <p className="font-bold text-sm">État de liquidation vérifié numériquement</p>
-            <p className="text-xs text-blue-200">بيان التصفية تم التحقق منه إلكترونياً</p>
+            <p className="text-xs text-blue-200">بيان التصفية تم التحقق منه إلكترونيا</p>
           </div>
         </div>
         <Link to="/">

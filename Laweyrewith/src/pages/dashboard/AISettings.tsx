@@ -82,7 +82,7 @@ export default function AISettings() {
   useEffect(() => { fetchStatus(); }, [fetchStatus]);
 
   const handleTestKey = async () => {
-    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولاً', 'Veuillez d\'abord saisir une clé API')); return; }
+    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولا', 'Veuillez d\'abord saisir une clé API')); return; }
     setTesting(true);
     setTestResult(null);
     try {
@@ -104,7 +104,7 @@ export default function AISettings() {
   };
 
   const handleSaveKey = async () => {
-    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولاً', 'Veuillez d\'abord saisir une clé API')); return; }
+    if (!newKey.trim()) { toast.error(t('يرجى إدخال مفتاح API أولا', 'Veuillez d\'abord saisir une clé API')); return; }
     setSaving(true);
     try {
       const token = getAuthToken();
@@ -165,7 +165,7 @@ export default function AISettings() {
     },
     no_key: {
       icon: AlertTriangle,
-      label: t('غير مُعدّ', 'Non configuré'),
+      label: t('غير معد', 'Non configuré'),
       color: 'bg-amber-500/10 text-amber-600 border-amber-500/30',
       badgeColor: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400',
     },
@@ -194,7 +194,7 @@ export default function AISettings() {
         </div>
         <div>
           <h1 className="text-xl font-bold">{t('إعدادات الذكاء الاصطناعي', 'Paramètres IA')}</h1>
-          <p className="text-sm text-muted-foreground">{t('اختر المزوّد وأدخل مفتاح API', 'Choisissez le fournisseur et entrez votre clé API')}</p>
+          <p className="text-sm text-muted-foreground">{t('اختر المزود وأدخل مفتاح API', 'Choisissez le fournisseur et entrez votre clé API')}</p>
         </div>
       </div>
 
@@ -203,7 +203,7 @@ export default function AISettings() {
                className={status.connectionStatus === 'no_key' ? 'border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/20' : ''}>
           <StatusIcon className="h-4 w-4" />
           <AlertTitle>
-            {status.connectionStatus === 'no_key' ? t('الذكاء الاصطناعي غير مفعّل', 'IA non activée') : t('فشل اتصال الذكاء الاصطناعي', 'Échec de la connexion IA')}
+            {status.connectionStatus === 'no_key' ? t('الذكاء الاصطناعي غير مفعل', 'IA non activée') : t('فشل اتصال الذكاء الاصطناعي', 'Échec de la connexion IA')}
           </AlertTitle>
           <AlertDescription className="mt-1">
             {status.errorMessage}
@@ -243,7 +243,7 @@ export default function AISettings() {
             <div className="flex items-center gap-3 p-3 rounded-lg border">
               <Shield className="h-5 w-5 text-muted-foreground" />
               <div>
-                <p className="text-xs text-muted-foreground">{t('المزوّد', 'Fournisseur')}</p>
+                <p className="text-xs text-muted-foreground">{t('المزود', 'Fournisseur')}</p>
                 <p className="text-sm font-medium">{status?.providerLabel || t('غير محدد', 'Non défini')}</p>
               </div>
             </div>
@@ -287,12 +287,12 @@ export default function AISettings() {
             {status?.hasKey ? t('تحديث إعدادات الذكاء الاصطناعي', 'Mettre à jour les paramètres IA') : t('إعداد الذكاء الاصطناعي', 'Configurer l\'IA')}
           </CardTitle>
           <CardDescription>
-            {t('اختر المزوّد وأدخل مفتاح API لتفعيل الاستشارة القانونية والبحث الدلالي وإنشاء المستندات', 'Choisissez le fournisseur et entrez la clé API pour activer la consultation juridique, la recherche sémantique et la rédaction de documents')}
+            {t('اختر المزود وأدخل مفتاح API لتفعيل الاستشارة القانونية والبحث الدلالي وإنشاء المستندات', 'Choisissez le fournisseur et entrez la clé API pour activer la consultation juridique, la recherche sémantique et la rédaction de documents')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
-            <Label>{t('مزوّد خدمة الذكاء الاصطناعي', 'Fournisseur de service IA')}</Label>
+            <Label>{t('مزود خدمة الذكاء الاصطناعي', 'Fournisseur de service IA')}</Label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(status?.availableProviders || [
                 { id: 'gemini', label: 'Google Gemini', chatModel: 'gemini-2.5-pro', embeddingModel: 'text-embedding-004' },
@@ -418,7 +418,7 @@ export default function AISettings() {
                   <p className="text-xs text-muted-foreground">{service.desc}</p>
                 </div>
                 <Badge variant={status?.connectionStatus === 'connected' ? 'secondary' : 'destructive'} className="text-[10px] shrink-0">
-                  {status?.connectionStatus === 'connected' ? t('متاح', 'Disponible') : t('معطّل', 'Désactivé')}
+                  {status?.connectionStatus === 'connected' ? t('متاح', 'Disponible') : t('معطل', 'Désactivé')}
                 </Badge>
               </div>
             ))}

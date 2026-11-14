@@ -116,7 +116,7 @@ const CalendarView = ({ sessions }: CalendarViewProps) => {
             {!compact && (
               <>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {s.cases?.case_number && <span className="font-mono">{displayCaseNumber(s.cases.case_number)}</span>}
+                  {s.cases?.case_number && <span className="font-mono case-number-ltr">{displayCaseNumber(s.cases.case_number, lang)}</span>}
                   {s.cases?.court && <span className="truncate">{s.cases.court}</span>}
                 </div>
                 {s.required_action && (

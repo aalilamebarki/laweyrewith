@@ -45,7 +45,7 @@ const upload = multer({
     if (allowed.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error("نوع الملف غير مسموح به. يُقبل فقط: PDF, JPG, PNG"));
+      cb(new Error("نوع الملف غير مسموح به. يقبل فقط: PDF, JPG, PNG"));
     }
   },
 });
@@ -265,7 +265,7 @@ router.post(
         } catch (rasterErr: any) {
           console.error("[vault/reocr] pdf rasterisation failed:", rasterErr.message);
           return res.status(500).json({
-            error: "تعذّر تحويل صفحات PDF إلى صور لإعادة الاستخراج",
+            error: "تعذر تحويل صفحات PDF إلى صور لإعادة الاستخراج",
           });
         }
         if (pageBuffers.length === 0) {

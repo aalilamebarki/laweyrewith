@@ -100,7 +100,7 @@ export default function Setup() {
       toast.error(t('جميع الحقول مطلوبة', 'Tous les champs sont requis')); return;
     }
     if (password.length < 8) {
-      toast.error(t('كلمة المرور قصيرة جداً (8 أحرف على الأقل)', 'Mot de passe trop court (8 caractères minimum)')); return;
+      toast.error(t('كلمة المرور قصيرة جدا (8 أحرف على الأقل)', 'Mot de passe trop court (8 caractères minimum)')); return;
     }
     setCreating(true);
     try {
@@ -190,9 +190,9 @@ export default function Setup() {
             {step === 0 && (
               <>
                 <div>
-                  <h2 className="text-xl font-bold">{t('مرحباً بك في نِـبـراس - الخبير القانوني', 'Bienvenue dans NIBRAS - Elite Juris')}</h2>
+                  <h2 className="text-xl font-bold">{t('مرحبا بك في نبراس - الخبير القانوني', 'Bienvenue dans NIBRAS - Elite Juris')}</h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t('سنُعدّ النظام معك خطوة بخطوة. تأكد من جاهزية قاعدة البيانات وكود الترخيص قبل البدء.', 'Nous allons configurer le système étape par étape.')}
+                    {t('سنعد النظام معك خطوة بخطوة. تأكد من جاهزية قاعدة البيانات وكود الترخيص قبل البدء.', 'Nous allons configurer le système étape par étape.')}
                   </p>
                 </div>
                 <div className="space-y-3">
@@ -218,18 +218,18 @@ export default function Setup() {
                     {t('فحص قاعدة البيانات', 'Vérification de la base de données')}
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {t('سيتم فحص الاتصال بـ NEON_DATABASE_URL المُعيَّن في ملف .env', 'Vérification de la connexion à NEON_DATABASE_URL')}
+                    {t('سيتم فحص الاتصال بـ NEON_DATABASE_URL المعين في ملف .env', 'Vérification de la connexion à NEON_DATABASE_URL')}
                   </p>
                 </div>
 
                 <div className="rounded-xl border p-4 space-y-2 bg-blue-50/50">
                   <div className="flex items-center gap-2 text-sm font-medium text-blue-700">
                     <Info className="h-4 w-4" />
-                    {t('كيف تحصل على Neon مجاناً؟', 'Comment obtenir Neon gratuitement?')}
+                    {t('كيف تحصل على Neon مجانا؟', 'Comment obtenir Neon gratuitement?')}
                   </div>
                   <ol className="text-xs text-blue-600 space-y-1 list-decimal list-inside">
-                    <li>{t('اذهب إلى neon.tech وأنشئ حساباً', 'Allez sur neon.tech et créez un compte')}</li>
-                    <li>{t('أنشئ مشروعاً جديداً', 'Créez un nouveau projet')}</li>
+                    <li>{t('اذهب إلى neon.tech وأنشئ حسابا', 'Allez sur neon.tech et créez un compte')}</li>
+                    <li>{t('أنشئ مشروعا جديدا', 'Créez un nouveau projet')}</li>
                     <li>{t('انسخ Connection String وضعه في .env', 'Copiez la Connection String dans .env')}</li>
                   </ol>
                 </div>
@@ -241,7 +241,7 @@ export default function Setup() {
                   variant={dbStatus === 'ok' ? 'default' : 'outline'}
                 >
                   {dbStatus === 'testing' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-                  {dbStatus === 'testing' ? t('جارٍ الفحص...', 'Vérification...') : t('فحص الاتصال', 'Tester la connexion')}
+                  {dbStatus === 'testing' ? t('جاري الفحص...', 'Vérification...') : t('فحص الاتصال', 'Tester la connexion')}
                 </Button>
 
                 {dbStatus === 'ok' && (
@@ -305,7 +305,7 @@ export default function Setup() {
 
                 <Button onClick={activateLicense} disabled={licActivating || licStatus === 'ok'} className="w-full gap-2">
                   {licActivating ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  {licStatus === 'ok' ? t('✅ الترخيص مفعَّل', '✅ Licence activée') : t('تفعيل الترخيص', 'Activer la licence')}
+                  {licStatus === 'ok' ? t('✅ الترخيص مفعل', '✅ Licence activée') : t('تفعيل الترخيص', 'Activer la licence')}
                 </Button>
 
                 {licStatus === 'ok' && (
@@ -386,7 +386,7 @@ export default function Setup() {
                   className="gap-1 ms-auto"
                 >
                   {step === 2 && licStatus !== 'ok'
-                    ? t('تخطي (تفعيل لاحقاً)', 'Passer (activer plus tard)')
+                    ? t('تخطي (تفعيل لاحقا)', 'Passer (activer plus tard)')
                     : t('التالي', 'Suivant')
                   }
                   <ChevronRight className="h-4 w-4" />
@@ -398,7 +398,7 @@ export default function Setup() {
       </div>
 
       <p className="mt-6 text-xs text-muted-foreground text-center">
-        {t('نِـبـراس - الخبير القانوني — نظام إدارة مكاتب المحاماة', 'NIBRAS - Elite Juris — Système de gestion de cabinet')}
+        {t('نبراس - الخبير القانوني — نظام إدارة مكاتب المحاماة', 'NIBRAS - Elite Juris — Système de gestion de cabinet')}
       </p>
     </div>
   );

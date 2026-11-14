@@ -479,8 +479,8 @@ export default function ScannerScreen() {
 
           <View style={styles.featureGrid}>
             {[
-              { icon: "scan-outline" as const,            text: "كشف الحدود تلقائياً بالذكاء الاصطناعي" },
-              { icon: "crop-outline" as const,            text: "تصحيح المنظور ➜ ورقة مستقيمة تماماً" },
+              { icon: "scan-outline" as const,            text: "كشف الحدود تلقائيا بالذكاء الاصطناعي" },
+              { icon: "crop-outline" as const,            text: "تصحيح المنظور ➜ ورقة مستقيمة تماما" },
               { icon: "color-filter-outline" as const,    text: "فلتر سحري: خلفية بيضاء ونص أسود واضح" },
               { icon: "document-text-outline" as const,   text: "استخراج نصوص عربية بدقة >90%" },
             ].map((f, i) => (

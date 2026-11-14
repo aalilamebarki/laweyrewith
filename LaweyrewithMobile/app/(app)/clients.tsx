@@ -175,7 +175,7 @@ export default function ClientsScreen() {
       const skipped = result?.notFoundIds?.length ?? 0;
       const parts: string[] = [`تم حذف ${result.deleted} موكل.`];
       if (blocked > 0) {
-        parts.push(`${blocked} موكل مرتبط بملفات ولم يُحذف.`);
+        parts.push(`${blocked} موكل مرتبط بملفات ولم يحذف.`);
       }
       if (skipped > 0) {
         parts.push(`${skipped} موكل غير موجود أو غير مملوك.`);
@@ -187,7 +187,7 @@ export default function ClientsScreen() {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       }
-      Alert.alert("خطأ", e?.message || "تعذّر حذف الموكلين");
+      Alert.alert("خطأ", e?.message || "تعذر حذف الموكلين");
     } finally {
       setBulkDeleting(false);
     }
@@ -243,7 +243,7 @@ export default function ClientsScreen() {
                   الموكلون
                 </Text>
                 <Text style={[styles.headerSub, { color: c.textMuted, fontFamily: fonts.regular }]}>
-                  {data?.length ?? 0} موكل مسجَّل
+                  {data?.length ?? 0} موكل مسجل
                 </Text>
               </View>
               <TouchableOpacity
@@ -265,7 +265,7 @@ export default function ClientsScreen() {
           <ActivityIndicator size="large" color={c.white} />
         </View>
       ) : isError ? (
-        <EmptyState icon="cloud-offline-outline" title="تعذّر الاتصال" actionLabel="إعادة المحاولة" onAction={() => refetch()} />
+        <EmptyState icon="cloud-offline-outline" title="تعذر الاتصال" actionLabel="إعادة المحاولة" onAction={() => refetch()} />
       ) : (
         <FlatList
           data={data ?? []}
@@ -292,7 +292,7 @@ export default function ClientsScreen() {
             <EmptyState
               icon="people-outline"
               title={search ? "لا توجد نتائج" : "لا يوجد موكلون"}
-              description={search ? "جرّب بحثاً مختلفاً" : "ابدأ بإضافة موكل جديد"}
+              description={search ? "جرب بحثا مختلفا" : "ابدأ بإضافة موكل جديد"}
               actionLabel={search ? undefined : "إضافة موكل"}
               onAction={search ? undefined : () => router.push("/(app)/add-client")}
             />

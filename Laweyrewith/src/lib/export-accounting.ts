@@ -7,7 +7,7 @@ const ENTRY_TYPE_LABELS: Record<string, string> = {
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
-  cash: 'نقداً',
+  cash: 'نقدا',
   check: 'شيك',
   transfer: 'تحويل بنكي',
   card: 'بطاقة بنكية',
@@ -183,7 +183,7 @@ export const exportAccountingPDF = async (entries: AccountingEntry[], year: numb
   doc.rect(0, pageH - 10, pw, 0.8, 'F');
   doc.setFontSize(7);
   doc.setTextColor(200, 210, 220);
-  doc.text('سجل محاسبي — وثيقة مصدرة إلكترونياً', pw / 2, pageH - 4, { align: 'center' });
+  doc.text('سجل محاسبي — وثيقة مصدرة إلكترونيا', pw / 2, pageH - 4, { align: 'center' });
 
   doc.save(`سجل_محاسبي_${year}.pdf`);
 };

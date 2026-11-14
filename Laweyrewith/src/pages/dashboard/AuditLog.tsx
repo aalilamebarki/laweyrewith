@@ -48,7 +48,7 @@ function ExpandedRow({ row }: { row: AuditRow }) {
 
   const payLabel = (method: string | null): string => {
     const labels: Record<string, string> = {
-      cash: t('نقداً', 'Espèces'),
+      cash: t('نقدا', 'Espèces'),
       check: t('شيك', 'Chèque'),
       transfer: t('تحويل بنكي', 'Virement bancaire'),
       card: t('بطاقة', 'Carte'),
@@ -126,7 +126,7 @@ export default function AuditLog() {
 
   const payLabel = (method: string | null): string => {
     const labels: Record<string, string> = {
-      cash: t('نقداً', 'Espèces'),
+      cash: t('نقدا', 'Espèces'),
       check: t('شيك', 'Chèque'),
       transfer: t('تحويل بنكي', 'Virement bancaire'),
       card: t('بطاقة', 'Carte'),

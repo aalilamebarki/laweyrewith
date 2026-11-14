@@ -1,168 +1,238 @@
 import { Link } from 'react-router-dom';
 import SEOHead from '@/components/SEOHead';
 import AutoBreadcrumb from '@/components/AutoBreadcrumb';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { motion, useInView } from 'framer-motion';
-import { useRef } from 'react';
+import { motion } from 'framer-motion';
 import {
-  Scale, ArrowRight, Shield, Target, Eye, BookOpen, Users, Gavel,
-  Landmark, ScrollText, Award, Globe,
+  Scale, Shield, Target, Eye, BookOpen, Users, Gavel,
+  Landmark, Award, Globe, ArrowLeft, ArrowRight, ShieldCheck
 } from 'lucide-react';
 import TeamSection from '@/components/TeamSection';
 import { useLanguage } from '@/context/LanguageContext';
-
-const AnimatedSection = ({ children, className = '' }: { children: React.ReactNode; className?: string }) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: '-60px' });
-  return (
-    <motion.section ref={ref} initial={{ opacity: 0, y: 40 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className={className}>
-      {children}
-    </motion.section>
-  );
-};
-
 
 const About = () => {
   const { t, lang } = useLanguage();
 
   const timeline = [
-    { year: '2024', title: t('انطلاق المشروع', 'Lancement du projet'), desc: t('بدأت فكرة نِبراس - الخبير القانوني كمدونة صغيرة لتبسيط القانون المغربي.', "L'idée d'NIBRAS - Elite Juris a débuté comme un petit blog pour simplifier le droit marocain."), icon: Landmark },
-    { year: '2025', title: t('توسيع المحتوى', 'Expansion du contenu'), desc: t('أكثر من 200 مقال قانوني متخصص يغطي جميع فروع القانون المغربي.', 'Plus de 200 articles juridiques spécialisés couvrant toutes les branches du droit marocain.'), icon: BookOpen },
-    { year: '2025', title: t('المستشار الذكي', "L'assistant intelligent"), desc: t('إطلاق نظام الاستشارة القانونية بالذكاء الاصطناعي المدعوم بمراجع رسمية.', "Lancement du système de consultation juridique par intelligence artificielle appuyé par des références officielles."), icon: Scale },
-    { year: '2026', title: t('منصة متكاملة', 'Plateforme intégrée'), desc: t('أدوات ذكية، مركز وثائق ونظام متابعة القضايا على منصة شاملة.', 'Outils intelligents, centre de documents et système de suivi des affaires sur une plateforme complète.'), icon: Globe },
+    {
+      year: '2024',
+      title: t('انطلاق مبادرة التوثيق الفقهي', 'Lancement de l\'Initiative Doctrinale'),
+      desc: t('تأسيس منصة نبراس كمرجع مستقل لتبسيط وتوثيق نصوص القانون المغربي وحماية حقوق الدفاع.', 'Fondation de NIBRAS en tant que recueil indépendant pour vulgariser et sécuriser le droit marocain.'),
+      icon: Landmark,
+    },
+    {
+      year: '2025',
+      title: t('فهرسة قرارات محكمة النقض', 'Indexation des Arrêts de Cassation'),
+      desc: t('تجميع وتصنيف أكثر من 200 مقال مرجعي وتحليل فقهي لقرارات الغرف المدنية والتجارية والاجتماعية.', 'Structuration de plus de 200 articles doctrinaux et analyses d\'arrêts des chambres spécialisées.'),
+      icon: BookOpen,
+    },
+    {
+      year: '2025',
+      title: t('إطلاق محرك الاستشارة والذكاء القانوني', 'Moteur d\'Intelligence Juridique'),
+      desc: t('تطوير مستشار ذكي يستند مباشرة إلى فصول القوانين النافذة ومستخرجات الجريدة الرسمية.', 'Déploiement d\'un assistant de recherche appuyé strictement sur les textes promulgués.'),
+      icon: Scale,
+    },
+    {
+      year: '2026',
+      title: t('المنظومة الرقمية الشاملة للمحامين', 'Plateforme Intégrée des Cabinets'),
+      desc: t('تكامل حاسبة الرسوم القضائية، خرائط المحاكم الوطنية، ومولدات المذكرات ونماذج المقالات.', 'Intégration du calculateur de taxes, de la carte judiciaire et du générateur d\'actes de procédure.'),
+      icon: Globe,
+    },
   ];
 
   const values = [
-    { icon: Target, title: t('الدقة', 'Précision'), desc: t('كل معلومة مبنية على نصوص قانونية رسمية واجتهادات قضائية محدّثة.', 'Chaque information est basée sur des textes juridiques officiels et une jurisprudence à jour.') },
-    { icon: Shield, title: t('المصداقية', 'Crédibilité'), desc: t('نلتزم بالحياد والموضوعية في تقديم المعلومات القانونية.', "Nous nous engageons à la neutralité et à l'objectivité dans la présentation des informations juridiques.") },
-    { icon: Eye, title: t('الشفافية', 'Transparence'), desc: t('نذكر دائماً مصادرنا ومراجعنا حتى تتمكن من التحقق من كل معلومة.', 'Nous citons toujours nos sources et références pour que vous puissiez vérifier chaque information.') },
-    { icon: Users, title: t('التبسيط', 'Simplification'), desc: t('نكتب بلغة واضحة ومباشرة، بعيداً عن التعقيد والمصطلحات الغامضة.', 'Nous écrivons dans un langage clair et direct, loin de la complexité et des termes obscurs.') },
+    {
+      icon: Target,
+      title: t('الدقة التشريعية', 'Précision Législative'),
+      desc: t('كل معلومة مؤصلة بنص الفصل القانوني ورقم الجريدة الرسمية وتاريخ السريان.', 'Chaque donnée est référencée à l\'article de loi et au Bulletin Officiel.'),
+    },
+    {
+      icon: Shield,
+      title: t('النزاهة الأكاديمية', 'Intégrité Académique'),
+      desc: t('نلتزم بالحياد المهني والموضوعية العلمية في استعراض الاتجاهات القضائية.', 'Engagement de neutralité et de rigueur scientifique dans l\'analyse des recours.'),
+    },
+    {
+      icon: Eye,
+      title: t('شفافية المصادر', 'Transparence des Sources'),
+      desc: t('نورد دائما أرقام الملفات وتواريخ القرارات الصادرة عن محاكم الموضوع ومحكمة النقض.', 'Citations systématiques des numéros de pourvois et arrêts de principe.'),
+    },
+    {
+      icon: Users,
+      title: t('الوضوح الإجرائي', 'Clarté Opérationnelle'),
+      desc: t('بيان المساطر والآجال القانونية بلغة رصينة ومفهومة لكافة المتقاضين وهيئات الدفاع.', 'Explication méthodique des voies de recours et délais pour tous les justiciables.'),
+    },
   ];
 
   return (
     <>
       <SEOHead
-        title={lang === 'ar' ? 'من نحن - نِبراس - الخبير القانوني' : 'À propos - NIBRAS - Elite Juris'}
-        description={lang === 'ar' ? 'تعرّف على فريق نِبراس - الخبير القانوني ومهمتنا في تبسيط القانون المغربي وجعل المعرفة القانونية في متناول الجميع.' : "Découvrez l'équipe d'NIBRAS - Elite Juris et notre mission de simplifier le droit marocain et de rendre le savoir juridique accessible à tous."}
+        title={lang === 'ar' ? 'من نحن — نبراس المنصة القانونية للمملكة المغربية' : 'À propos — NIBRAS Plateforme Juridique Marocaine'}
+        description={lang === 'ar' ? 'تعرف على هيئة تحرير نبراس ومبادرة توثيق وتيسير المنظومة القانونية المغربية تحت إشراف متخصصين في القضاء والقانون.' : "Découvrez le comité de rédaction de NIBRAS et notre mission d'unification et d'accessibilité du droit marocain."}
         path="/about"
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'LegalService',
-          name: 'NIBRAS - Elite Juris',
-          description: 'Plateforme juridique marocaine pionnière visant à simplifier le savoir juridique et le rendre accessible à tous.',
-          url: typeof window !== 'undefined' ? `${window.location.origin}/about` : '',
-          areaServed: { '@type': 'Country', name: 'Maroc' },
-          serviceType: 'Legal Information',
-          availableLanguage: ['French', 'Arabic'],
-        }}
       />
 
-      <div className="min-h-screen bg-background pt-20">
-        <div className="container mx-auto px-4 pt-4 md:pt-8">
+      <div className="min-h-screen bg-[#F6F4EF] dark:bg-[#121416] text-[#16191D] dark:text-[#ECEEF3] pt-6 md:pt-10">
+        <div className="max-w-7xl mx-auto px-4 md:px-8 mb-6">
           <AutoBreadcrumb />
         </div>
 
-        {/* Hero */}
-        <section className="relative pt-8 pb-20 md:pt-12 md:pb-28 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-b from-legal-navy/[0.04] via-background to-background" />
-          <div className="absolute top-20 right-1/4 w-[500px] h-[500px] rounded-full bg-primary/[0.04] blur-[120px]" />
-          <div className="absolute bottom-0 left-1/3 w-[400px] h-[400px] rounded-full bg-legal-gold/[0.05] blur-[100px]" />
-          <div className="container mx-auto px-4 relative z-10">
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}
-              className="max-w-3xl mx-auto text-center space-y-6">
-              <Badge className="bg-legal-gold/10 text-legal-gold border-legal-gold/20 px-4 py-1.5 text-xs rounded-full">
-                <Award className="h-3 w-3 me-1.5" /> {t('مهمتنا ورؤيتنا', 'Notre mission et notre vision')}
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground leading-[1.15]">
-                {t('نبسّط القانون ليصبح', 'Nous simplifions le droit pour le rendre')}
-                <br />
-                <span className="bg-gradient-to-r from-primary via-legal-gold to-legal-emerald bg-clip-text text-transparent">{t('في متناول الجميع', 'accessible à tous')}</span>
-              </h1>
-              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
-                {t('نِبراس - الخبير القانوني منصة قانونية مغربية تهدف لمساعدة المواطنين على فهم حقوقهم والدفاع عنها من خلال محتوى معمّق وأدوات ذكية.', 'NIBRAS - Elite Juris est une plateforme juridique marocaine qui vise à aider les citoyens à comprendre leurs droits et à les défendre grâce à un contenu approfondi et des outils intelligents.')}
-              </p>
-            </motion.div>
+        {/* Hero Section */}
+        <section className="border-b border-[#E3DFD6] dark:border-[#2A2E33] pb-16 md:pb-24">
+          <div className="max-w-7xl mx-auto px-4 md:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 text-xs text-[#A47E35] font-semibold font-tabular">
+                  <span className="w-4 h-[1px] bg-[#A47E35]"></span>
+                  <span>{t('المشروع والرؤية المؤسساتية', 'Mission & Engagement')}</span>
+                </div>
+
+                <h1 className="font-naskh text-3xl sm:text-4xl md:text-5xl font-bold text-[#16191D] dark:text-[#ECEEF3] leading-[1.25]">
+                  {t('نوثق القانون المغربي', 'Nous Documentons le Droit Marocain')}
+                  <br />
+                  <span className="text-[#1F5A4E] dark:text-[#98D2C3]">
+                    {t('بأعلى درجات الرصانة والمسؤولية.', 'avec la plus haute exigence de rigueur.')}
+                  </span>
+                </h1>
+
+                <p className="text-[16px] text-[#5B6169] dark:text-[#8A929B] leading-[1.8] max-w-2xl font-tabular">
+                  {t(
+                    'نبراس هي منصة إرشاد واجتهاد قضائي مغربي أسست لتكون جسرا موثوقا بين النصوص التشريعية والواقع العملي في محاكم المملكة. نهدف لحماية حقوق الدفاع، وضبط حساب الرسوم والمصاريف، وتيسير فهم مساطر التقاضي للمتقاضي وللمحامي على حد سواء.',
+                    'NIBRAS est une plateforme marocaine de doctrine et de pratique judiciaire conçue pour offrir un pont rigoureux entre la législation et la réalité des tribunaux du Royaume.'
+                  )}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 pt-2 font-tabular">
+                  <div className="flex items-center gap-2 text-xs text-[#1F5A4E] dark:text-[#98D2C3] font-medium bg-white dark:bg-[#1A1D20] px-3 py-1.5 rounded-[4px] border border-[#E3DFD6] dark:border-[#2A2E33]">
+                    <ShieldCheck className="w-4 h-4 text-[#3D7A55]" />
+                    <span>{t('إشراف مهني معتمد', 'Supervision Professionnelle Agréée')}</span>
+                  </div>
+                  <div className="text-xs text-[#5B6169] dark:text-[#8A929B]">
+                    {t('الدار البيضاء • الرباط • المملكة المغربية', 'Casablanca • Rabat • Royaume du Maroc')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Architectural Court Photograph */}
+              <div className="lg:col-span-5 flex justify-center">
+                <div className="relative w-full max-w-[420px]">
+                  <div className="absolute -inset-2 border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[12px] pointer-events-none hidden sm:block"></div>
+                  <div className="relative rounded-[10px] border border-[#E3DFD6] dark:border-[#2A2E33] overflow-hidden bg-white shadow-sm">
+                    <img
+                      src="/images/arch-moroccan.png"
+                      alt="مدخل المحكمة والعدالة المغربية — عمارة أندلسية مغربية عريقة"
+                      className="w-full h-[460px] object-cover object-center"
+                      style={{ filter: 'contrast(1.05) saturate(0.95)' }}
+                    />
+                    <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#16191D]/95 via-[#16191D]/60 to-transparent p-5 text-white">
+                      <div className="text-xs text-[#A47E35] font-semibold mb-1 font-tabular">
+                        {t('المحكمة الابتدائية المدنية • الدار البيضاء', 'Tribunal de Première Instance Civile')}
+                      </div>
+                      <div className="text-[12px] text-[#E3DFD6] font-tabular">
+                        {t('العدل أساس الملك • التزام دستوري راسخ', 'La justice est le fondement du pouvoir')}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
           </div>
         </section>
 
         {/* Timeline */}
-        <AnimatedSection className="py-20 md:py-28 bg-muted/30">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-14 space-y-3">
-              <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">{t('مسيرتنا', 'Notre parcours')}</Badge>
-              <h2 className="text-2xl md:text-3xl font-bold text-foreground">{t('مسار', 'Le chemin de la')} <span className="text-primary">{t('التأسيس', 'fondation')}</span></h2>
+        <section className="py-16 md:py-24 border-b border-[#E3DFD6] dark:border-[#2A2E33] bg-white dark:bg-[#1A1D20]">
+          <div className="max-w-4xl mx-auto px-4 md:px-8">
+            <div className="text-center mb-14 space-y-2">
+              <span className="text-xs text-[#A47E35] font-semibold font-tabular">
+                {t('محطات التطور', 'Historique & Jalons')}
+              </span>
+              <h2 className="font-naskh text-3xl font-bold text-[#16191D] dark:text-[#ECEEF3]">
+                {t('مسار بناء المرجع القانوني', 'Le Parcours de Fondation')}
+              </h2>
             </div>
-            <div className="max-w-3xl mx-auto relative">
-              <div className="absolute start-6 md:start-1/2 top-0 bottom-0 w-[2px] bg-gradient-to-b from-primary/30 via-legal-gold/30 to-legal-emerald/30 md:-translate-x-1/2" />
+
+            <div className="space-y-6">
               {timeline.map((item, i) => (
-                <motion.div key={i}
-                  initial={{ opacity: 0, x: i % 2 === 0 ? -30 : 30 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.15 }}
-                  className={`relative flex items-start gap-6 mb-12 ${i % 2 === 0 ? 'md:flex-row-reverse md:text-right' : 'md:text-left'}`}
+                <div
+                  key={i}
+                  className="flex flex-col sm:flex-row items-start gap-4 p-6 rounded-[10px] border border-[#E3DFD6] dark:border-[#2A2E33] bg-[#F6F4EF] dark:bg-[#121416]"
                 >
-                  <div className="absolute start-[18px] md:start-1/2 md:-translate-x-1/2 w-5 h-5 rounded-full bg-card border-[3px] border-primary shadow-lg shadow-primary/20 z-10" />
-                  <div className="ms-14 md:ms-0 md:w-[calc(50%-2rem)] bg-card rounded-2xl border border-border/30 p-6 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <item.icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <Badge variant="secondary" className="text-[10px] rounded-full">{item.year}</Badge>
-                    </div>
-                    <h3 className="font-bold text-foreground mb-1">{item.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
+                  <div className="w-12 h-12 rounded-[6px] bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center text-[#1F5A4E] dark:text-[#98D2C3] shrink-0 font-tabular font-bold text-sm">
+                    {item.year}
                   </div>
-                </motion.div>
+                  <div className="flex-1">
+                    <h3 className="font-naskh text-lg font-bold text-[#16191D] dark:text-[#ECEEF3] mb-1">
+                      {item.title}
+                    </h3>
+                    <p className="text-[14px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           </div>
-        </AnimatedSection>
+        </section>
 
         {/* Values */}
-        <AnimatedSection className="py-20 md:py-28">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-14 space-y-3">
-              <Badge variant="outline" className="rounded-full px-4 py-1 text-xs">{t('قيمنا', 'Nos valeurs')}</Badge>
-              <h2 className="text-2xl md:text-3xl font-bold text-foreground">{t('مبادئ نلتزم بها', 'Principes')} <span className="text-primary">{t('', 'auxquels nous adhérons')}</span></h2>
+        <section className="py-16 md:py-24 border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+          <div className="max-w-7xl mx-auto px-4 md:px-8">
+            <div className="text-center mb-14 space-y-2">
+              <span className="text-xs text-[#A47E35] font-semibold font-tabular">
+                {t('المبادئ الحاكمة', 'Principes Fondateurs')}
+              </span>
+              <h2 className="font-naskh text-3xl font-bold text-[#16191D] dark:text-[#ECEEF3]">
+                {t('ميثاق الالتزام والنزاهة المهنية', 'Charte d\'Engagement Déontologique')}
+              </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-5xl mx-auto">
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {values.map((v, i) => (
-                <motion.div key={i} whileHover={{ y: -4 }}
-                  className="rounded-2xl border border-border/30 bg-card p-6 text-center space-y-4 hover:shadow-lg hover:border-primary/15 transition-all">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-                    <v.icon className="h-6 w-6 text-primary" />
+                <div
+                  key={i}
+                  className="bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[10px] p-6 space-y-3 shadow-sm hover:border-[#1F5A4E] transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-[6px] bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center text-[#1F5A4E] dark:text-[#98D2C3]">
+                    <v.icon className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-foreground">{v.title}</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{v.desc}</p>
-                </motion.div>
+                  <h3 className="font-naskh font-bold text-[#16191D] dark:text-[#ECEEF3] text-base">
+                    {v.title}
+                  </h3>
+                  <p className="text-[13px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed">
+                    {v.desc}
+                  </p>
+                </div>
               ))}
             </div>
           </div>
-        </AnimatedSection>
+        </section>
 
-        {/* Verified Experts / Team */}
-        <TeamSection variant="full" />
+        {/* Committee & Founder Team */}
+        <TeamSection variant="compact" />
 
-        {/* CTA */}
-        <AnimatedSection className="py-20 md:py-28">
-          <div className="container mx-auto px-4">
-            <div className="max-w-3xl mx-auto relative rounded-3xl overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-legal-navy via-primary to-legal-navy" />
-              <div className="absolute inset-0 opacity-10" style={{ backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`, backgroundSize: '24px 24px' }} />
-              <div className="relative p-8 md:p-14 text-center space-y-6">
-                <Gavel className="h-10 w-10 text-primary-foreground/80 mx-auto" />
-                <h2 className="text-2xl md:text-3xl font-bold text-primary-foreground">{t('ابدأ رحلتك القانونية الآن', 'Commencez votre parcours juridique maintenant')}</h2>
-                <p className="text-primary-foreground/70 max-w-lg mx-auto">{t('اكتشف مقالاتنا أو اطرح سؤالك على المستشار الذكي', "Découvrez nos articles ou posez votre question à l'assistant intelligent")}</p>
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Link to="/blog"><Button size="lg" className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 rounded-full px-8 gap-2">{t('تصفّح المقالات', 'Parcourir les articles')} <ArrowRight className="h-4 w-4" /></Button></Link>
-                  <Link to="/ai-consultation"><Button size="lg" variant="outline" className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 rounded-full px-8 gap-2">{t('المستشار الذكي', 'Assistant IA')} <Scale className="h-4 w-4" /></Button></Link>
-                </div>
-              </div>
+        {/* Bottom Institutional Link */}
+        <section className="py-14 text-center bg-white dark:bg-[#1A1D20]">
+          <div className="max-w-2xl mx-auto px-4 space-y-4">
+            <h3 className="font-naskh text-2xl font-bold text-[#16191D] dark:text-[#ECEEF3]">
+              {t('هل تود استشارة هيئة التحرير أو طرح تساؤل مسطري؟', 'Une question procédurale ou besoin d\'une orientation ?')}
+            </h3>
+            <p className="text-[14px] text-[#5B6169] dark:text-[#8A929B] leading-relaxed">
+              {t(
+                'فريقنا ومستشارنا القانوني الذكي في خدمتكم للبحث في نصوص الفصول وقرارات محكمة النقض.',
+                'Notre équipe et l\'assistant sont à votre disposition pour analyser vos points de droit.'
+              )}
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/ai-consultation"
+                className="inline-flex items-center gap-2 bg-[#1F5A4E] hover:bg-[#17473D] text-white px-6 py-3 rounded-[6px] text-sm font-medium transition-colors"
+              >
+                <span>{t('اطرح استشارتك الآن', 'Accéder au Moteur de Recherche')}</span>
+                {lang === 'ar' ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+              </Link>
             </div>
           </div>
-        </AnimatedSection>
+        </section>
 
       </div>
     </>

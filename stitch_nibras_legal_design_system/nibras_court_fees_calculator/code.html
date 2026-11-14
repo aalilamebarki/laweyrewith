@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>حاسبة الرسوم القضائية ومصاريف الدعوى | نبراس NIBRAS</title>
+<!-- Google Fonts: IBM Plex Serif & IBM Plex Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2e3135",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#774336",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-bright": "#f8f9ff",
+            "on-primary-fixed-variant": "#115044",
+            "inverse-on-surface": "#eff0f6",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#1f5a4e",
+            "on-surface-variant": "#404946",
+            "on-primary-fixed": "#00201a",
+            "primary": "#004237",
+            "surface-container-high": "#e6e8ee",
+            "surface-variant": "#e1e2e8",
+            "outline-variant": "#bfc9c4",
+            "surface": "#f8f9ff",
+            "tertiary-fixed": "#ffdad2",
+            "background": "#F6F4EF",
+            "on-tertiary-fixed": "#350f06",
+            "on-background": "#191c20",
+            "secondary-fixed": "#ffdea8",
+            "surface-container-low": "#f2f3f9",
+            "on-secondary-container": "#795710",
+            "outline": "#707976",
+            "surface-container": "#eceef3",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary": "#7a5911",
+            "on-secondary-fixed": "#271900",
+            "on-tertiary-container": "#fab3a1",
+            "tertiary": "#5c2d21",
+            "secondary-container": "#ffd07e",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#98d2c3",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e1e2e8",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#ecc070",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "primary-fixed-dim": "#98d2c3",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-dim": "#d8dadf",
+            "primary-fixed": "#b3eede",
+            "on-primary-container": "#95cfc0",
+            "surface-tint": "#2f685b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["IBM Plex Serif", "serif"],
+            "headline-sm": ["IBM Plex Serif", "serif"],
+            "display-hero-mobile": ["IBM Plex Serif", "serif"],
+            "headline-lg-mobile": ["IBM Plex Serif", "serif"],
+            "body-lg": ["IBM Plex Sans Arabic", "sans-serif"],
+            "headline-lg": ["IBM Plex Serif", "serif"],
+            "label-md": ["IBM Plex Sans Arabic", "sans-serif"],
+            "display-hero": ["IBM Plex Serif", "serif"],
+            "code-num": ["IBM Plex Sans Arabic", "monospace"],
+            "label-caps": ["IBM Plex Sans Arabic", "sans-serif"],
+            "body-md": ["IBM Plex Sans Arabic", "sans-serif"],
+            "body-sm": ["IBM Plex Sans Arabic", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #F6F4EF;
+      color: #191c20;
+      font-family: 'IBM Plex Sans Arabic', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .dotted-leader-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .dotted-leader-fill {
+      flex: 1;
+      border-bottom: 1.5px dotted #bfc9c4;
+      margin: 0 8px;
+      transform: translateY(-4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F6F4EF]">
+<!-- TopNavBar (Shared Component) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 w-full z-50">
+<div class="flex flex-row-reverse justify-between items-center w-full px-space-lg md:px-margin max-w-7xl mx-auto h-16">
+<!-- Brand & Sovereign Seal Emblem -->
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full border border-secondary flex items-center justify-center bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<a class="text-headline-md font-headline-md font-semibold text-primary dark:text-inverse-primary tracking-tight" href="#">
+          نبراس | NIBRAS
+        </a>
+<span class="hidden lg:inline-block text-[11px] font-label-caps text-on-surface-variant bg-surface-container px-2 py-0.5 rounded border border-outline-variant">
+          المرصد القضائي الرسمي
+        </span>
+</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 text-label-md font-label-md">
+<a class="text-on-surface-variant dark:text-outline-variant font-medium pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          المقالات القانونية
+        </a>
+<a class="border-b-2 border-secondary text-primary dark:text-inverse-primary font-semibold pb-1" href="#">
+          الأدوات والنماذج
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant font-medium pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          الخريطة القضائية
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant font-medium pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          المساطر والإجراءات
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant font-medium pb-1 hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          عن المنصة
+        </a>
+</nav>
+<!-- Trailing Action Cluster -->
+<div class="flex items-center gap-3">
+<button aria-label="بحث" class="text-on-surface-variant hover:text-primary p-1.5 transition-colors duration-150">
+<span class="material-symbols-outlined text-xl">search</span>
+</button>
+<button aria-label="اللغات" class="text-on-surface-variant hover:text-primary p-1.5 transition-colors duration-150">
+<span class="material-symbols-outlined text-xl">translate</span>
+</button>
+<div class="h-4 w-px bg-outline-variant hidden sm:block"></div>
+<a class="hidden sm:inline-flex text-label-md font-label-md text-on-surface hover:text-primary px-3 py-1.5 transition-colors" href="#">
+          تسجيل الدخول
+        </a>
+<a class="bg-primary hover:bg-[#17463D] text-white text-label-md font-label-md font-semibold px-4 py-2 rounded-[6px] transition-colors duration-150 flex items-center gap-1.5" href="#">
+<span class="material-symbols-outlined text-sm">gavel</span>
+<span>بوابة المحامين والخبراء</span>
+</a>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-space-lg md:px-margin py-8">
+<!-- Court Breadcrumb Trail -->
+<div class="mb-5 flex items-center gap-2 text-label-md font-label-md text-[#5B6169]">
+<a class="hover:text-primary transition-colors" href="#">المملكة المغربية</a>
+<span class="text-outline-variant">/</span>
+<a class="hover:text-primary transition-colors" href="#">وزارة العدل</a>
+<span class="text-outline-variant">/</span>
+<a class="hover:text-primary transition-colors" href="#">الأدوات والنماذج الإجرائية</a>
+<span class="text-outline-variant">/</span>
+<span class="text-primary font-semibold">حاسبة الرسوم القضائية (قانون المالية 2025)</span>
+</div>
+<!-- Page Header Section -->
+<div class="mb-8 border-b border-[#E3DFD6] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div>
+<div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] bg-[#F0F6F2] border border-[#3D7A55]/30 text-[#3D7A55] text-label-caps font-label-caps mb-2.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#3D7A55]"></span>
+<span>جدول الرسوم القضائية الرسمي • مرسوم رقم 2.23.411 المطبق لظهير 1984 المعدل</span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-primary tracking-tight">
+          حاسبة الرسوم القضائية ومصاريف الدعوى
+        </h1>
+<p class="text-body-md font-body-md text-on-surface-variant mt-1.5 max-w-3xl">
+          احتساب فوري ومطابق لجدول الرسوم القضائية وقانون المالية لسنة 2025 بمختلف محاكم المملكة المغربية ومحكمة النقض.
+        </p>
+</div>
+<div class="flex items-center gap-2 text-label-md font-label-md bg-surface-container-lowest border border-[#E3DFD6] px-3.5 py-2 rounded-[6px] shadow-sm">
+<span class="material-symbols-outlined text-secondary text-base">verified</span>
+<span class="text-[#5B6169]">المعيار الحسابي:</span>
+<span class="font-code-num text-primary font-semibold">B.O N° 7352 • 2025</span>
+</div>
+</div>
+<!-- 2-Column Interactive Architecture -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- RIGHT COLUMN: Interactive Form Sheet (7 Cols) -->
+<section class="lg:col-span-7 bg-surface-container-lowest border border-[#E3DFD6] rounded-[10px] p-6 sm:p-8 shadow-sm">
+<div class="border-b border-[#E3DFD6] pb-4 mb-6 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="w-2.5 h-5 bg-primary rounded-[1px]"></span>
+<h2 class="text-headline-sm font-headline-sm text-primary">
+              بيانات ومحددات الدعوى القضائية
+            </h2>
+</div>
+<span class="text-label-caps font-label-caps text-[#5B6169] bg-[#F6F4EF] px-2 py-1 rounded border border-[#E3DFD6]">
+            استمارة إجرائية رقم 12-B
+          </span>
+</div>
+<form class="space-y-7" id="court-fee-form" onsubmit="event.preventDefault();">
+<!-- 1. Case Category & Dispute Type -->
+<div class="space-y-3">
+<label class="block text-body-md font-body-md font-semibold text-[#16191D]">
+              ١. نوع القضية وطبيعة النزاع
+            </label>
+<p class="text-body-sm font-body-sm text-[#5B6169] -mt-1">
+              حدد التصنيف الموضوعي لتحديد النسبة القانونية المطبقة (رسم نسبي أم قار).
+            </p>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+<!-- Radio Option 1 -->
+<label class="flex items-start gap-3 p-3 rounded-[6px] border border-[#1F5A4E] bg-[#F0F6F2]/30 cursor-pointer transition-colors hover:border-[#1F5A4E]">
+<input checked="" class="mt-1 h-4 w-4 text-[#1F5A4E] border-[#5B6169] focus:ring-[#1F5A4E]" name="dispute_type" type="radio" value="commercial"/>
+<div>
+<div class="text-body-md font-medium text-primary">قضايا تجارية وشركات</div>
+<div class="text-body-sm font-body-sm text-[#5B6169]">نزاعات العقود والأوراق التجارية والكمبيالات</div>
+</div>
+</label>
+<!-- Radio Option 2 -->
+<label class="flex items-start gap-3 p-3 rounded-[6px] border border-[#E3DFD6] bg-white cursor-pointer transition-colors hover:border-[#1F5A4E]">
+<input class="mt-1 h-4 w-4 text-[#1F5A4E] border-[#5B6169] focus:ring-[#1F5A4E]" name="dispute_type" type="radio" value="civil"/>
+<div>
+<div class="text-body-md font-medium text-[#16191D]">قضايا مدنية عامة</div>
+<div class="text-body-sm font-body-sm text-[#5B6169]">المسؤولية المدنية والتعويضات والالتزامات</div>
+</div>
+</label>
+<!-- Radio Option 3 -->
+<label class="flex items-start gap-3 p-3 rounded-[6px] border border-[#E3DFD6] bg-white cursor-pointer transition-colors hover:border-[#1F5A4E]">
+<input class="mt-1 h-4 w-4 text-[#1F5A4E] border-[#5B6169] focus:ring-[#1F5A4E]" name="dispute_type" type="radio" value="labor"/>
+<div>
+<div class="text-body-md font-medium text-[#16191D]">منازعات الشغل والضمان الاجتماعي</div>
+<div class="text-body-sm font-body-sm text-[#5B6169]">نزاعات فردية وخلافات عقد العمل</div>
+</div>
+</label>
+<!-- Radio Option 4 -->
+<label class="flex items-start gap-3 p-3 rounded-[6px] border border-[#E3DFD6] bg-white cursor-pointer transition-colors hover:border-[#1F5A4E]">
+<input class="mt-1 h-4 w-4 text-[#1F5A4E] border-[#5B6169] focus:ring-[#1F5A4E]" name="dispute_type" type="radio" value="real_estate"/>
+<div>
+<div class="text-body-md font-medium text-[#16191D]">قضايا عقارية وتحفيظ</div>
+<div class="text-body-sm font-body-sm text-[#5B6169]">دعاوى الاستحقاق والشفعة والطعون العقارية</div>
+</div>
+</label>
+<!-- Radio Option 5 -->
+<label class="flex items-start gap-3 p-3 rounded-[6px] border border-[#E3DFD6] bg-white cursor-pointer transition-colors hover:border-[#1F5A4E] sm:col-span-2">
+<input class="mt-1 h-4 w-4 text-[#1F5A4E] border-[#5B6169] focus:ring-[#1F5A4E]" name="dispute_type" type="radio" value="family"/>
+<div>
+<div class="text-body-md font-medium text-[#16191D]">دعاوى الأسرة والأحوال الشخصية</div>
+<div class="text-body-sm font-body-sm text-[#5B6169]">الطلاق، النفقة، وتصفية التركات (رسوم قارة جزئية أو إعفاء قانوني)</div>
+</div>
+</label>
+</div>
+</div>
+<!-- 2. Court Level and Jurisdiction -->
+<div class="space-y-2 pt-2 border-t border-[#E3DFD6]">
+<label class="block text-body-md font-body-md font-semibold text-[#16191D]" for="jurisdiction-level">
+              ٢. درجة التقاضي والمحكمة المختصة
+            </label>
+<div class="relative">
+<select class="w-full h-11 bg-white border border-[#E3DFD6] rounded-[6px] px-3.5 pr-10 text-body-md text-[#16191D] focus:border-[#1F5A4E] focus:ring-1 focus:ring-[#1F5A4E] appearance-none" id="jurisdiction-level">
+<option selected="" value="first_instance">المحكمة الابتدائية (أول درجة - القسم التجاري / المدني)</option>
+<option value="appeal">محكمة الاستئناف (الدرجة الثانية)</option>
+<option value="cassation">محكمة النقض بالرباط (طلب نقض وإبطال)</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center px-3 text-[#5B6169]">
+<span class="material-symbols-outlined text-sm">expand_more</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-body-sm text-[#5B6169] mt-1">
+<span class="material-symbols-outlined text-sm text-secondary">info</span>
+<span>تحدد درجة التقاضي تطبيق نسب التعجيل، أو إضافة رسوم الملف الاستئنافي.</span>
+</div>
+</div>
+<!-- 3. Claim Value / Dispute Amount -->
+<div class="space-y-2 pt-2 border-t border-[#E3DFD6]">
+<div class="flex justify-between items-baseline">
+<label class="block text-body-md font-body-md font-semibold text-[#16191D]" for="claim-amount">
+                ٣. مبلغ الطلب أو قيمة النزاع (درهم)
+              </label>
+<span class="text-label-caps font-label-caps text-secondary font-semibold">الأساس الضريبي للحساب</span>
+</div>
+<div class="relative">
+<input class="w-full h-11 bg-white border border-[#E3DFD6] rounded-[6px] px-4 pl-20 font-code-num text-body-lg text-[#16191D] focus:border-[#1F5A4E] focus:ring-1 focus:ring-[#1F5A4E] text-left" id="claim-amount" type="text" value="150 000,00"/>
+<div class="absolute inset-y-0 left-0 flex items-center px-3.5 bg-[#F6F4EF] border-r border-[#E3DFD6] rounded-l-[6px] text-body-md font-semibold text-[#5B6169]">
+                درهم مغربي
+              </div>
+</div>
+<p class="text-body-sm font-body-sm text-[#5B6169]">
+              في حالة الطلبات غير محددة القيمة، يطبق الرسم الجزافي التقديري المحدد بـ 300,00 درهم مؤقتاً.
+            </p>
+</div>
+<!-- 4. Complementary Measures and Petitions -->
+<div class="space-y-3 pt-2 border-t border-[#E3DFD6]">
+<label class="block text-body-md font-body-md font-semibold text-[#16191D]">
+              ٤. إجراءات وطلبات تكميلية
+            </label>
+<div class="space-y-2.5">
+<!-- Checkbox 1 -->
+<label class="flex items-center justify-between p-3 rounded-[6px] border border-[#E3DFD6] hover:bg-[#FAF9F6] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<input checked="" class="w-4 h-4 rounded-[3px] border-[#5B6169] text-[#1F5A4E] focus:ring-[#1F5A4E]" type="checkbox"/>
+<span class="text-body-md text-[#16191D]">طلب إجراء خبرة قضائية تقنية أو محاسبية</span>
+</div>
+<span class="font-code-num text-body-sm font-semibold text-primary bg-[#F0F6F2] px-2 py-0.5 rounded border border-[#3D7A55]/20">+500,00 درهم</span>
+</label>
+<!-- Checkbox 2 -->
+<label class="flex items-center justify-between p-3 rounded-[6px] border border-[#E3DFD6] hover:bg-[#FAF9F6] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<input checked="" class="w-4 h-4 rounded-[3px] border-[#5B6169] text-[#1F5A4E] focus:ring-[#1F5A4E]" type="checkbox"/>
+<span class="text-body-md text-[#16191D]">طلب تبليغ الاستدعاء بواسطة مفوض قضائي</span>
+</div>
+<span class="font-code-num text-body-sm font-semibold text-primary bg-[#F0F6F2] px-2 py-0.5 rounded border border-[#3D7A55]/20">+150,00 درهم</span>
+</label>
+<!-- Checkbox 3 -->
+<label class="flex items-center justify-between p-3 rounded-[6px] border border-[#E3DFD6] hover:bg-[#FAF9F6] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<input class="w-4 h-4 rounded-[3px] border-[#5B6169] text-[#1F5A4E] focus:ring-[#1F5A4E]" type="checkbox"/>
+<span class="text-body-md text-[#16191D]">طلب معاينة استعجالية أو إثبات حالة قبل البت</span>
+</div>
+<span class="font-code-num text-body-sm font-semibold text-[#5B6169] bg-[#F6F4EF] px-2 py-0.5 rounded border border-[#E3DFD6]">+300,00 درهم</span>
+</label>
+<!-- Checkbox 4 -->
+<label class="flex items-center justify-between p-3 rounded-[6px] border border-[#E3DFD6] hover:bg-[#FAF9F6] cursor-pointer transition-colors">
+<div class="flex items-center gap-3">
+<input class="w-4 h-4 rounded-[3px] border-[#5B6169] text-[#1F5A4E] focus:ring-[#1F5A4E]" type="checkbox"/>
+<span class="text-body-md text-[#16191D]">شمول الحكم بالنفاذ المعجل وطلب كفالة احتياطية</span>
+</div>
+<span class="font-code-num text-body-sm font-semibold text-[#5B6169] bg-[#F6F4EF] px-2 py-0.5 rounded border border-[#E3DFD6]">رسم قار</span>
+</label>
+</div>
+</div>
+<!-- Actions -->
+<div class="pt-4 border-t border-[#E3DFD6] flex flex-col sm:flex-row items-center gap-3">
+<button class="w-full sm:w-auto flex-1 bg-primary hover:bg-[#17463D] active:bg-[#123730] text-white font-label-md font-semibold h-11 px-6 rounded-[6px] flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">calculate</span>
+<span>احسب الرسوم الإجمالية</span>
+</button>
+<button class="w-full sm:w-auto text-[#5B6169] hover:text-[#16191D] hover:bg-[#E3DFD6]/30 font-label-md font-medium h-11 px-5 rounded-[6px] transition-colors flex items-center justify-center gap-1.5" type="reset">
+<span class="material-symbols-outlined text-base">restart_alt</span>
+<span>إعادة ضبط الحقول</span>
+</button>
+</div>
+</form>
+</section>
+<!-- LEFT COLUMN: Sticky Printed Fee Slip (وصل الرسوم القضائية) (5 Cols) -->
+<aside class="lg:col-span-5 sticky top-24">
+<!-- Sovereign Archival Slip Container -->
+<div class="bg-surface-container-lowest border-2 border-dashed border-[#bfc9c4] rounded-[10px] p-6 sm:p-7 shadow-[0_4px_16px_-2px_rgba(22,25,29,0.06)] relative overflow-hidden">
+<!-- Top Watermark Decorative Header -->
+<div class="absolute -top-10 -left-10 w-32 h-32 rounded-full border border-secondary/10 pointer-events-none"></div>
+<!-- Official Court Header -->
+<div class="text-center pb-5 border-b border-[#E3DFD6] relative">
+<div class="w-12 h-12 mx-auto mb-2.5 rounded-full border border-secondary/40 bg-[#FAF6EE] flex items-center justify-center text-secondary shadow-sm">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">stars</span>
+</div>
+<h3 class="text-label-caps font-label-caps text-secondary font-bold tracking-wider">
+              المملكة المغربية • وزارة العدل
+            </h3>
+<p class="text-headline-sm font-headline-sm text-primary font-semibold mt-0.5">
+              وصل تقديري للرسوم القضائية ومصاريف الصندوق
+            </p>
+<div class="mt-2.5 inline-flex items-center gap-2 px-3 py-1 bg-[#F6F4EF] rounded border border-[#E3DFD6] text-code-num font-code-num text-xs text-[#5B6169]">
+<span>المرجع الصندوقي:</span>
+<strong class="text-primary font-bold">CAS-2025/FEES-8910</strong>
+</div>
+</div>
+<!-- Metadata Context Strip -->
+<div class="py-3.5 border-b border-[#E3DFD6] text-body-sm font-body-sm flex justify-between items-center text-[#5B6169]">
+<div>
+<span>المحكمة المختصة: </span>
+<span class="font-medium text-[#16191D]">ابتدائية الدار البيضاء</span>
+</div>
+<div>
+<span>التاريخ: </span>
+<span class="font-code-num font-medium text-[#16191D]">2025/02/26</span>
+</div>
+</div>
+<!-- Line Items with Elegant Dotted Leaders -->
+<div class="py-5 space-y-3.5">
+<!-- Item 1 -->
+<div class="dotted-leader-row text-body-md">
+<span class="text-[#16191D] font-medium">الرسم النسبي الأساسي (1% من قيمة الطلب)</span>
+<div class="dotted-leader-fill"></div>
+<span class="font-code-num font-semibold text-primary tabular-nums whitespace-nowrap">1 500,00 درهم</span>
+</div>
+<!-- Item 2 -->
+<div class="dotted-leader-row text-body-md">
+<span class="text-[#16191D] font-medium">رسم صندوق التكافل والتعاضد</span>
+<div class="dotted-leader-fill"></div>
+<span class="font-code-num font-semibold text-primary tabular-nums whitespace-nowrap">100,00 درهم</span>
+</div>
+<!-- Item 3 -->
+<div class="dotted-leader-row text-body-md">
+<span class="text-[#16191D] font-medium">أتعاب التبليغ والتنفيذ التقديرية</span>
+<div class="dotted-leader-fill"></div>
+<span class="font-code-num font-semibold text-primary tabular-nums whitespace-nowrap">150,00 درهم</span>
+</div>
+<!-- Item 4 -->
+<div class="dotted-leader-row text-body-md">
+<span class="text-[#16191D] font-medium">مصاريف الملف والأرشفة الورقية</span>
+<div class="dotted-leader-fill"></div>
+<span class="font-code-num font-semibold text-primary tabular-nums whitespace-nowrap">90,00 درهم</span>
+</div>
+</div>
+<!-- Hairline Divider -->
+<div class="h-px w-full bg-[#E3DFD6] my-2"></div>
+<!-- Total Calculation Block -->
+<div class="py-4 bg-[#FAF9F6] -mx-6 sm:-mx-7 px-6 sm:px-7 border-y border-[#E3DFD6]">
+<div class="flex items-baseline justify-between">
+<div>
+<span class="text-label-caps font-label-caps text-[#5B6169] block">المبلغ الإجمالي الواجب أداؤه بصندوق المحكمة</span>
+<span class="text-headline-md font-headline-md text-primary font-bold">المجموع التقديري:</span>
+</div>
+<div class="text-left">
+<span class="text-headline-lg font-headline-lg text-primary font-bold font-code-num tabular-nums tracking-tight">
+                  1 840,00
+                </span>
+<span class="text-headline-sm font-headline-sm text-secondary font-semibold mr-1">درهم</span>
+</div>
+</div>
+<!-- Muted Status Pill -->
+<div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#F0F6F2] rounded-[4px] border border-[#3D7A55]/20 text-body-sm text-[#3D7A55]">
+<span class="material-symbols-outlined text-xs">shield_with_heart</span>
+<span>معفى من الضريبة على القيمة المضافة طبقاً للفصل 92 من المدونة العامة للضرائب</span>
+</div>
+</div>
+<!-- Barcode Simulation for Archival Realism -->
+<div class="pt-5 pb-3 text-center">
+<div class="inline-block tracking-widest text-xs font-mono text-[#5B6169] select-none opacity-70">
+              ||| | ||||| || |||||| | |||| ||| ||||||| ||| ||| |
+            </div>
+<div class="text-[10px] font-code-num text-outline uppercase tracking-wider mt-0.5">
+              SECURE TRANSACTION EMBEDDED HASH • MA-JUSTICE-2025
+            </div>
+</div>
+<!-- Slip Actions -->
+<div class="pt-3 space-y-2.5">
+<button class="w-full bg-primary hover:bg-[#17463D] active:bg-[#123730] text-white font-label-md font-semibold h-11 px-4 rounded-[6px] transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-lg">download</span>
+<span>تحميل الوصل التقديري (PDF)</span>
+</button>
+<a class="block text-center text-body-sm font-body-sm text-[#5B6169] hover:text-primary hover:underline transition-colors py-1" href="#">
+              عرض السند القانوني المنظم للرسم ←
+            </a>
+</div>
+</div>
+<!-- Analytical Legal Disclaimer Note -->
+<div class="mt-4 p-3.5 bg-white border border-[#E3DFD6] rounded-[8px] flex items-start gap-2.5 text-body-sm text-[#5B6169]">
+<span class="material-symbols-outlined text-secondary text-base shrink-0 mt-0.5">help_outline</span>
+<p class="leading-relaxed">
+            تنبيه إجرائي: هذا الحساب استرشادي يستند إلى المعطيات المدخلة وجدول الرسوم القضائية لسنة 2025. يظل التقييم النهائي خاضعاً لتقدير كاتب الضبط رئيس مصلحة الصندوق بالمحكمة المختصة.
+          </p>
+</div>
+</aside>
+</div>
+<!-- Statutory Quotation Block (Design System Specialized Component) -->
+<div class="mt-12 bg-surface-container-lowest border border-[#E3DFD6] rounded-[10px] p-6 lg:p-8">
+<div class="flex items-center gap-2.5 text-secondary text-label-caps font-label-caps mb-3">
+<span class="material-symbols-outlined text-base">menu_book</span>
+<span>المرجع التشريعي الصريح • المادة 18 من قانون المالية</span>
+</div>
+<div class="border-r-2 border-[#A47E35] pr-5">
+<blockquote class="text-body-lg font-headline-sm text-[#16191D] italic leading-loose">
+          «تستوفى الرسوم القضائية بصندوق المحكمة عند إيداع مقال الدعوى وفق النسب المنصوص عليها في الملحق رقم 1. ولا تقبل أي دعوى ما لم يؤد عنها الرسم القضائي المحدد قانوناً أو يتم الإدلاء بما يفيد منح المساعدة القضائية للمدعي بمقتضى مقرر رسمي صادر عن مكتب المساعدة القضائية المختص.»
+        </blockquote>
+</div>
+<div class="mt-4 flex flex-wrap items-center gap-4 text-body-sm text-[#5B6169] pt-3 border-t border-[#E3DFD6]">
+<div><strong>المرجع:</strong> الجريدة الرسمية عدد 7120 مكرر</div>
+<div><strong>تاريخ النفاذ:</strong> 01 يناير 2025</div>
+<div><strong>المطابقة الدستورية:</strong> الفصل 118 و 121 (مجانية القضاء وحق التقاضي)</div>
+</div>
+</div>
+</main>
+<!-- Footer (Shared Component) -->
+<footer class="bg-surface-container-low dark:bg-inverse-surface border-t border-outline-variant dark:border-outline w-full mt-16">
+<div class="flex flex-col md:flex-row-reverse justify-between items-center w-full px-space-lg md:px-margin py-space-lg max-w-7xl mx-auto gap-space-md">
+<!-- Footer Navigation Links -->
+<div class="flex flex-wrap items-center justify-center gap-6 text-label-caps font-label-caps">
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          الجريدة الرسمية
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          محكمة النقض
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          وزارة العدل
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          شروط الخدمة وسرية المعطيات
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          ميثاق النشر القانوني
+        </a>
+<a class="text-on-surface-variant dark:text-outline-variant hover:text-primary dark:hover:text-inverse-primary transition-colors duration-150" href="#">
+          الاتصال بالديوان التحريري
+        </a>
+</div>
+<!-- Copyright Notice -->
+<div class="text-body-sm font-body-sm text-on-surface-variant dark:text-outline-variant text-center md:text-right">
+        © 2024 نِبْرَاس للتوثيق والاجتهاد القضائي المغربي. جميع الحقوق محفوظة طبقاً للتشريع الجاري به العمل.
+      </div>
+</div>
+</footer>
+</body></html>

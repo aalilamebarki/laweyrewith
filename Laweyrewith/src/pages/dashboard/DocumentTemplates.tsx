@@ -22,6 +22,7 @@ import {
 import { saveAs } from 'file-saver';
 import { BUILT_IN_TEMPLATES, TEMPLATE_CATEGORIES, type LegalTemplate } from '@/lib/legal-templates';
 import { autofillTemplate, countFilledFields } from '@/lib/template-autofill';
+import { displayCaseNumber } from '@/lib/formatters';
 import { getAuthToken } from '@/lib/authClient';
 import { storageFrom } from '@/lib/storageClient';
 
@@ -218,7 +219,7 @@ const DocumentTemplates = () => {
               messages: [
                 {
                   role: 'user',
-                  content: `أعد صياغة المستند القانوني التالي بأسلوب قانوني مغربي محترف واحترافي. حافظ على جميع البيانات والأسماء والأرقام كما هي. لا تغير المعلومات الفعلية. فقط حسّن الأسلوب واللغة القانونية. أعد النص المحسن فقط بدون أي شرح أو تعليق:\n\n${editorContent}`,
+                  content: `أعد صياغة المستند القانوني التالي بأسلوب قانوني مغربي محترف واحترافي. حافظ على جميع البيانات والأسماء والأرقام كما هي. لا تغير المعلومات الفعلية. فقط حسن الأسلوب واللغة القانونية. أعد النص المحسن فقط بدون أي شرح أو تعليق:\n\n${editorContent}`,
                 },
               ],
               threadContext: {
@@ -247,7 +248,7 @@ const DocumentTemplates = () => {
               messages: [
                 {
                   role: 'user',
-                  content: `أعد صياغة المستند القانوني التالي بأسلوب قانوني مغربي محترف واحترافي. حافظ على جميع البيانات والأسماء والأرقام كما هي. لا تغير المعلومات الفعلية. فقط حسّن الأسلوب واللغة القانونية. أعد النص المحسن فقط بدون أي شرح أو تعليق:\n\n${editorContent}`,
+                  content: `أعد صياغة المستند القانوني التالي بأسلوب قانوني مغربي محترف واحترافي. حافظ على جميع البيانات والأسماء والأرقام كما هي. لا تغير المعلومات الفعلية. فقط حسن الأسلوب واللغة القانونية. أعد النص المحسن فقط بدون أي شرح أو تعليق:\n\n${editorContent}`,
                 },
               ],
               threadContext: {
@@ -550,7 +551,7 @@ const DocumentTemplates = () => {
                 <BookOpen className="h-5 w-5 text-primary" />
                 قوالب المستندات
               </h1>
-              <p className="text-muted-foreground text-xs mt-1">اختر قالباً جاهزاً وعبئه تلقائياً من بيانات الملف</p>
+              <p className="text-muted-foreground text-xs mt-1">اختر قالبا جاهزا وعبئه تلقائيا من بيانات الملف</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={() => setView('manage')} className="gap-1.5">
@@ -644,7 +645,7 @@ const DocumentTemplates = () => {
 
           <Card>
             <CardContent className="p-4 space-y-4">
-              <h3 className="text-sm font-bold text-foreground">اختر الموكل والملف لملء البيانات تلقائياً</h3>
+              <h3 className="text-sm font-bold text-foreground">اختر الموكل والملف لملء البيانات تلقائيا</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -694,7 +695,7 @@ const DocumentTemplates = () => {
 
               {selectedClient && (
                 <div className="bg-muted/50 rounded-lg p-3 space-y-1">
-                  <p className="text-xs font-semibold text-foreground">البيانات التي ستُملأ تلقائياً:</p>
+                  <p className="text-xs font-semibold text-foreground">البيانات التي ستملأ تلقائيا:</p>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
                     <span>الموكل: {selectedClient.full_name}</span>
                     {selectedClient.cin && <span>البطاقة: {selectedClient.cin}</span>}
@@ -702,17 +703,17 @@ const DocumentTemplates = () => {
                     {selectedClient.phone && <span>الهاتف: {selectedClient.phone}</span>}
                     {selectedCase?.opposing_party && <span>الخصم: {selectedCase.opposing_party}</span>}
                     {selectedCase?.court && <span>المحكمة: {selectedCase.court}</span>}
-                    {selectedCase?.case_number && <span>رقم الملف: <span className="font-mono case-number-ltr">{selectedCase.case_number}</span></span>}
+                    {selectedCase?.case_number && <span>رقم الملف: <span className="font-mono case-number-ltr">{displayCaseNumber(selectedCase.case_number, 'ar')}</span></span>}
                     {selectedLetterhead && <span>المحامي: {selectedLetterhead.lawyer_name}</span>}
                   </div>
                 </div>
               )}
 
               {selectedTemplate.courtRequired && !selectedCase?.court && selectedCaseId && (
-                <p className="text-xs text-destructive">⚠ هذا القالب يتطلب ملفاً مرتبطاً بمحكمة</p>
+                <p className="text-xs text-destructive">⚠ هذا القالب يتطلب ملفا مرتبطا بمحكمة</p>
               )}
               {selectedTemplate.caseNumberRequired && !selectedCase?.case_number && selectedCaseId && (
-                <p className="text-xs text-destructive">⚠ هذا القالب يتطلب ملفاً يحتوي على رقم القضية</p>
+                <p className="text-xs text-destructive">⚠ هذا القالب يتطلب ملفا يحتوي على رقم القضية</p>
               )}
 
               <Button
@@ -864,7 +865,7 @@ const DocumentTemplates = () => {
                       const trimmed = line.trim();
                       if (!trimmed) return <div key={i} className="h-3" />;
                       const isBismillah = trimmed.startsWith('بسم الله');
-                      const isSectionTitle = /^(الوقائع|في الشكل|في الموضوع|بناءً عليه|لهذه الأسباب|المناقشة|الأساس القانوني|الطلبات|أسباب|وسائل|ملتمسات|التعقيب|الوسيلة|التكييف|الأدلة|أولاً|ثانياً|ثالثاً)/.test(trimmed);
+                      const isSectionTitle = /^(الوقائع|في الشكل|في الموضوع|بناء? عليه|لهذه الأسباب|المناقشة|الأساس القانوني|الطلبات|أسباب|وسائل|ملتمسات|التعقيب|الوسيلة|التكييف|الأدلة|أولا?|ثانيا?|ثالثا?)/.test(trimmed);
                       const isHeading = /^(إلى السيد|الموضوع:|ملف عدد:)/.test(trimmed);
                       const isVersus = trimmed === 'ضـــد' || trimmed === 'ضد';
                       const isSignature = /^(وتفضلوا|عن الموكل|الإمضاء|الأستاذ|الموكل)/.test(trimmed);

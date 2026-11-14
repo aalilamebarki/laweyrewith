@@ -39,7 +39,7 @@ export const SyncBanners = ({ job }: SyncBannersProps) => {
       if (age < 30_000) {
         lastNotifiedRef.current = key;
         const msg = lang === 'ar'
-          ? 'تعذّر جلب البيانات تلقائياً — حاول المزامنة اليدوية'
+          ? 'تعذر جلب البيانات تلقائيا — حاول المزامنة اليدوية'
           : 'Impossible de récupérer les données automatiquement — essayez la synchronisation manuelle';
         toast.error(msg, { duration: 8000 });
       }

@@ -321,7 +321,7 @@ export default function EditCaseScreen() {
         <Header title="تعديل الملف" showBack />
         <View style={styles.center}>
           {isError ? (
-            <Text style={[{ color: c.textPrimary, fontFamily: fonts.bold }]}>تعذّر تحميل الملف</Text>
+            <Text style={[{ color: c.textPrimary, fontFamily: fonts.bold }]}>تعذر تحميل الملف</Text>
           ) : (
             <ActivityIndicator size="large" color={c.white} />
           )}

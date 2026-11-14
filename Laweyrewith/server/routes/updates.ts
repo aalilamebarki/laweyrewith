@@ -1,8 +1,8 @@
 /**
- * updates.ts — نظام التحديث التلقائي عن بُعد
+ * updates.ts — نظام التحديث التلقائي عن بعد
  *
  * يوفر 4 endpoints:
- *  1. GET  /current  — الإصدار المثبّت حالياً
+ *  1. GET  /current  — الإصدار المثبت حاليا
  *  2. GET  /check    — هل يوجد تحديث متاح؟
  *  3. POST /apply    — تطبيق التحديث (admin فقط)
  *  4. GET  /log      — سجل التحديثات
@@ -21,7 +21,7 @@ const router = Router();
 /** منع التحديثات المتزامنة */
 let updateInProgress = false;
 
-// إنشاء جدول سجل التحديثات إن لم يكن موجوداً
+// إنشاء جدول سجل التحديثات إن لم يكن موجودا
 dbQuery(`
   CREATE TABLE IF NOT EXISTS update_log (
     id         SERIAL PRIMARY KEY,
@@ -125,7 +125,7 @@ router.get("/check", requireAuth, async (_req: Request, res: Response) => {
       });
     }
   } catch {
-    // سيرفر التحديثات غير متاح — سنجرّب GitHub
+    // سيرفر التحديثات غير متاح — سنجرب GitHub
   }
 
   // محاولة 2: GitHub raw
@@ -215,8 +215,8 @@ router.post("/apply", requireAuth, async (req: Request, res: Response) => {
   // رد فوري — التحديث يعمل في الخلفية
   res.json({
     started: true,
-    message: "بدأ تطبيق التحديث. سيتم إعادة تشغيل السيرفر تلقائياً.",
-    note: "قد تفقد الاتصال لبضع ثوانٍ أثناء إعادة التشغيل.",
+    message: "بدأ تطبيق التحديث. سيتم إعادة تشغيل السيرفر تلقائيا.",
+    note: "قد تفقد الاتصال لبضع ثوان أثناء إعادة التشغيل.",
   });
 });
 
@@ -238,7 +238,7 @@ router.get("/log", requireAuth, async (req: Request, res: Response) => {
     );
     res.json({ logs: result.rows });
   } catch {
-    // الجدول لم يُنشأ بعد — طبيعي في أول تشغيل
+    // الجدول لم ينشأ بعد — طبيعي في أول تشغيل
     res.json({ logs: [] });
   }
 });

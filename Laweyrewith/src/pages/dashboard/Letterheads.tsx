@@ -645,7 +645,7 @@ const Letterheads = () => {
                   {extracting ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
                   {t("استخراج بيانات النموذج", "Extraire les données du modèle")}
                 </Button>
-                <span className="text-xs text-muted-foreground">{t("الملف محفوظ مؤقتاً حتى تنقر على حفظ", "Le fichier est sauvegardé temporairement jusqu'à ce que vous cliquiez sur Enregistrer")}</span>
+                <span className="text-xs text-muted-foreground">{t("الملف محفوظ مؤقتا حتى تنقر على حفظ", "Le fichier est sauvegardé temporairement jusqu'à ce que vous cliquiez sur Enregistrer")}</span>
               </div>
             )}
 

@@ -36,7 +36,7 @@ const Finance = () => {
   };
 
   const PAYMENT_LABELS: Record<string, string> = {
-    cash:     t('نقداً', 'Espèces'),
+    cash:     t('نقدا', 'Espèces'),
     check:    t('شيك', 'Chèque'),
     transfer: t('تحويل بنكي', 'Virement bancaire'),
     card:     t('بطاقة بنكية', 'Carte bancaire'),
@@ -222,7 +222,7 @@ const Finance = () => {
                 <BookOpen className="h-8 w-8 opacity-30" />
               </div>
               <p className="font-medium text-sm">{lang === 'ar' ? `لا توجد قيود محاسبية لسنة ${year}` : `Aucune écriture comptable pour ${year}`}</p>
-              <p className="text-xs mt-1">{t('سيتم تسجيل القيود تلقائياً عند إنشاء الوصولات والمذكرات', 'Les écritures seront enregistrées automatiquement lors de la création des reçus et notes')}</p>
+              <p className="text-xs mt-1">{t('سيتم تسجيل القيود تلقائيا عند إنشاء الوصولات والمذكرات', 'Les écritures seront enregistrées automatiquement lors de la création des reçus et notes')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto touch-pan-x">

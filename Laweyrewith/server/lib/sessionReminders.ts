@@ -87,6 +87,15 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
 
   let sent = 0;
 
+  const toArCaseNum = (raw?: string | null) => {
+    if (!raw) return "";
+    const parts = String(raw).trim().split("/");
+    if (parts.length === 3 && /^\d{4}$/.test(parts[2].trim())) {
+      return `${parts[2].trim()}/${parts[1].trim()}/${parts[0].trim()}`;
+    }
+    return String(raw).trim();
+  };
+
   for (const session of sessions) {
     try {
       const sessionDate = session.session_date;
@@ -95,13 +104,13 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
       const sessionMinute = parseInt(sessionTimeParts[1], 10) || 0;
 
       const caseLabel = session.case_number
-        ? `${session.case_title} (${session.case_number})`
+        ? `${session.case_title} (${toArCaseNum(session.case_number)})`
         : session.case_title || "";
 
       if (sessionDate === tomorrowStr) {
         const key24h = `${session.id}:24h`;
         if (!sentSet.has(key24h)) {
-          const message = `تذكير: لديك جلسة غداً في الملف "${caseLabel}" — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
+          const message = `تذكير: لديك جلسة غدا في الملف "${caseLabel}" — ${session.court || ""} الساعة ${session.session_time || "09:00"}`;
 
           await dispatchNotification({
             userId: session.user_id,
@@ -109,7 +118,7 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
             sessionId: session.id,
             message,
             type: "session_reminder_24h",
-            pushTitle: "⚖️ تذكير بجلسة غداً",
+            pushTitle: "⚖️ تذكير بجلسة غدا",
             pushUrl: `/dashboard/cases/${session.case_id}`,
             pushTag: `session-24h-${session.id}`,
             triggerGcalSync: true,
@@ -173,12 +182,12 @@ export async function runSessionReminders(): Promise<{ sent: number }> {
 // مراجعة الجمعة (كل جمعة الساعة 2م بتوقيت المغرب)
 //
 // الهدف: فحص جميع الملفات التي كان لها جلسة هذا الأسبوع (الاثنين→الجمعة).
-//   • إن كان الملف لديه جلسة قادمة مُجدولة   → لا شيء (الوضع طبيعي)
-//   • إن لم تُحدَّث الجلسة القادمة            → إشعار فوري + إعادة مزامنة فورية
+//   • إن كان الملف لديه جلسة قادمة مجدولة   → لا شيء (الوضع طبيعي)
+//   • إن لم تحدث الجلسة القادمة            → إشعار فوري + إعادة مزامنة فورية
 //
-// يُستدعى تلقائياً من index.ts كل 5 دقائق، ولا يُنفِّذ إلا حين:
+// يستدعى تلقائيا من index.ts كل 5 دقائق، ولا ينفذ إلا حين:
 //   weekday === Friday && 14:00 <= hour < 15:00 (المغرب)
-// وتُخزَّن مفاتيح الأسبوع في session_reminders_sent لمنع التكرار.
+// وتخزن مفاتيح الأسبوع في session_reminders_sent لمنع التكرار.
 // ═══════════════════════════════════════════════════════════════════════════════
 export async function runFridaySessionAudit(): Promise<{
   checked: number;
@@ -223,7 +232,7 @@ export async function runFridaySessionAudit(): Promise<{
     return { checked: 0, notified: 0, requeued: 0, skipped: 0 };
   }
 
-  // الإشعارات المُرسلة هذا الأسبوع (لمنع التكرار)
+  // الإشعارات المرسلة هذا الأسبوع (لمنع التكرار)
   const auditReminderType = `friday_audit_${weekKey}`;
   const alreadySent = await dbSelect(
     "SELECT session_id FROM session_reminders_sent WHERE reminder_type = $1",
@@ -237,7 +246,7 @@ export async function runFridaySessionAudit(): Promise<{
     try {
       const caseId = caseRow.case_id;
 
-      // تحقق: هل يوجد جلسة مستقبلية مُجدولة (بعد اليوم) لهذا الملف؟
+      // تحقق: هل يوجد جلسة مستقبلية مجدولة (بعد اليوم) لهذا الملف؟
       const futureSession = await dbSelect(
         `SELECT id FROM court_sessions
          WHERE case_id = $1
@@ -255,7 +264,7 @@ export async function runFridaySessionAudit(): Promise<{
 
       // الجلسة القادمة غير محددة
       if (alreadySentCaseIds.has(caseId)) {
-        // أُرسل الإشعار هذا الأسبوع بالفعل
+        // أرسل الإشعار هذا الأسبوع بالفعل
         skipped++;
         continue;
       }
@@ -273,7 +282,7 @@ export async function runFridaySessionAudit(): Promise<{
       const message =
         `⚠️ لم يتم تحديد الجلسة القادمة للملف "${caseLabel}" — ` +
         `آخر جلسة كانت ${sessionDateFormatted}. ` +
-        `سيُعاد جلب البيانات من محاكم.ما تلقائياً.`;
+        `سيعاد جلب البيانات من محاكم.ما تلقائيا.`;
 
       // أرسل الإشعار
       await dispatchNotification({
@@ -287,7 +296,7 @@ export async function runFridaySessionAudit(): Promise<{
         pushTag: `friday-audit-${caseId}-${weekKey}`,
       });
 
-      // سجّل الإشعار لمنع التكرار
+      // سجل الإشعار لمنع التكرار
       const officeId = await resolveOfficeId(caseRow.user_id);
       await dbInsert("session_reminders_sent", {
         session_id: caseId,

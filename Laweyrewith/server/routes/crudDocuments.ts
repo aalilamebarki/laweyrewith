@@ -121,7 +121,7 @@ async function createPreLitigationDeadline(
   await dispatchNotification({
     userId,
     caseId,
-    message: `تم إنشاء أجل ${typeLabel} تلقائياً للملف "${caseLabel}" — ${match.days} يوم`,
+    message: `تم إنشاء أجل ${typeLabel} تلقائيا للملف "${caseLabel}" — ${match.days} يوم`,
     type: "case_status_update",
     pushTitle: `📋 أجل ${typeLabel} — ${match.days} يوم`,
     pushUrl: `/dashboard/legal-deadlines`,

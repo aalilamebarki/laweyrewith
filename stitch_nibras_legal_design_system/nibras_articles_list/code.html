@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>نبراس | المقالات والدراسات القانونية</title>
+<!-- Google Fonts: IBM Plex Serif, IBM Plex Sans, Noto Naskh Arabic & IBM Plex Sans Arabic -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Serif:ital,wght@0,500;0,600;0,700;1,400&amp;family=Noto+Naskh+Arabic:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2e3135",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#774336",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-bright": "#f8f9ff",
+            "on-primary-fixed-variant": "#115044",
+            "inverse-on-surface": "#eff0f6",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#1f5a4e",
+            "on-surface-variant": "#404946",
+            "on-primary-fixed": "#00201a",
+            "primary": "#004237",
+            "surface-container-high": "#e6e8ee",
+            "surface-variant": "#e1e2e8",
+            "outline-variant": "#bfc9c4",
+            "surface": "#f8f9ff",
+            "tertiary-fixed": "#ffdad2",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed": "#350f06",
+            "on-background": "#191c20",
+            "secondary-fixed": "#ffdea8",
+            "surface-container-low": "#f2f3f9",
+            "on-secondary-container": "#795710",
+            "outline": "#707976",
+            "surface-container": "#eceef3",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary": "#7a5911",
+            "on-secondary-fixed": "#271900",
+            "on-tertiary-container": "#fab3a1",
+            "tertiary": "#5c2d21",
+            "secondary-container": "#ffd07e",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#98d2c3",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e1e2e8",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#ecc070",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "primary-fixed-dim": "#98d2c3",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-dim": "#d8dadf",
+            "primary-fixed": "#b3eede",
+            "on-primary-container": "#95cfc0",
+            "surface-tint": "#2f685b"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter-sm": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "headline-sm": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "display-hero-mobile": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "headline-lg-mobile": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "body-lg": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "headline-lg": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "label-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "display-hero": ["Noto Naskh Arabic", "IBM Plex Serif", "serif"],
+            "code-num": ["IBM Plex Sans", "monospace"],
+            "label-caps": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "body-md": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"],
+            "body-sm": ["IBM Plex Sans Arabic", "IBM Plex Sans", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "36px", "letterSpacing": "-0.005em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "28px", "letterSpacing": "0em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["18px", { "lineHeight": "34px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "headline-lg": ["32px", { "lineHeight": "44px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "display-hero": ["44px", { "lineHeight": "58px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.06em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #F6F4EF;
+      color: #16191D;
+      font-family: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .paper-border {
+      border: 1px solid #E3DFD6;
+    }
+    .brass-border-r {
+      border-right: 3px solid #A47E35;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#F6F4EF] text-[#16191D] antialiased selection:bg-primary-container selection:text-white">
+<!-- TOP APP BAR (from Shared Components JSON: active tab 'المقالات القانونية') -->
+<header class="sticky top-0 w-full z-50 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex flex-row-reverse justify-between items-center w-full px-space-lg md:px-margin max-w-7xl mx-auto h-16">
+<!-- Left side: Actions (Login & Pro Portal) -->
+<div class="flex items-center gap-space-sm order-1">
+<a class="px-space-md py-1.5 text-label-md font-label-md bg-primary-container text-white rounded transition-colors duration-150 hover:bg-primary" href="#">
+          بوابة المحامين والخبراء
+        </a>
+<a class="px-space-md py-1.5 text-label-md font-label-md text-on-surface-variant hover:text-primary transition-colors duration-150" href="#">
+          تسجيل الدخول
+        </a>
+<div class="h-4 w-px bg-outline-variant mx-1"></div>
+<button class="p-1.5 text-on-surface-variant hover:text-primary transition-colors" title="اللغة / Français">
+<span class="material-symbols-outlined text-[19px]">translate</span>
+</button>
+<button class="p-1.5 text-on-surface-variant hover:text-primary transition-colors" title="بحث سريع">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+</div>
+<!-- Center & Right: Navigation links & Brand Logo -->
+<div class="flex items-center gap-space-xl order-2">
+<!-- Desktop Nav Links -->
+<nav class="hidden lg:flex items-center gap-space-lg">
+<a class="border-b-2 border-secondary text-primary font-semibold pb-1 text-label-md font-label-md" href="#">
+            المقالات القانونية
+          </a>
+<a class="text-on-surface-variant font-medium pb-1 hover:text-primary transition-colors duration-150 text-label-md font-label-md" href="#">
+            الأدوات والنماذج
+          </a>
+<a class="text-on-surface-variant font-medium pb-1 hover:text-primary transition-colors duration-150 text-label-md font-label-md" href="#">
+            الخريطة القضائية
+          </a>
+<a class="text-on-surface-variant font-medium pb-1 hover:text-primary transition-colors duration-150 text-label-md font-label-md" href="#">
+            المساطر والإجراءات
+          </a>
+<a class="text-on-surface-variant font-medium pb-1 hover:text-primary transition-colors duration-150 text-label-md font-label-md" href="#">
+            عن المنصة
+          </a>
+</nav>
+<!-- Brand Title with Official Seal Stamp Mark -->
+<a class="flex items-center gap-2.5 text-headline-md font-headline-md font-semibold text-primary tracking-tight" href="#">
+<span class="inline-flex items-center justify-center w-7 h-7 rounded border border-[#A47E35] bg-[#FAF8F5] text-[#A47E35] text-[13px] font-bold" title="شعار المملكة والختم النحاسي الرسمي">
+            ن
+          </span>
+<span>نبراس | NIBRAS</span>
+</a>
+</div>
+</div>
+</header>
+<!-- MAIN EDITORIAL CANVAS -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-space-lg md:px-margin py-space-xl">
+<!-- PAGE HEADER BAR: Title, Subtitle, Search bar, and Filter button -->
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-space-lg pb-space-lg border-b border-[#E3DFD6]">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-label-caps font-label-caps text-secondary font-semibold">الدورية القانونية المحكمة • عدد نونبر 2025</span>
+</div>
+<h1 class="text-headline-lg font-headline-lg text-[#16191D] tracking-tight">
+          المقالات والدراسات القانونية
+        </h1>
+<p class="mt-1 text-body-md font-body-md text-[#5B6169]">
+          تحليلات رصينة في ضوء آخر قرارات محكمة النقض والتشريع المغربي
+        </p>
+</div>
+<!-- Left-aligned Search & Quick Filter on Desktop -->
+<div class="flex items-center gap-space-sm w-full lg:w-auto">
+<div class="relative flex-1 lg:w-80">
+<input class="w-full h-10 pr-9 pl-14 bg-white border border-[#E3DFD6] rounded text-body-sm font-body-sm text-[#16191D] placeholder-[#5B6169] focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="ابحث في المتون والدراسات بالكلمات المفاتيح..." type="text"/>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">
+            search
+          </span>
+<span class="absolute left-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[10px] font-code-num font-medium bg-[#F6F4EF] text-[#5B6169] border border-[#E3DFD6]">
+            ⌘K
+          </span>
+</div>
+<button class="h-10 px-3.5 flex items-center gap-1.5 bg-white border border-[#E3DFD6] rounded text-label-md font-label-md text-[#16191D] hover:bg-[#FAF9F6] transition-colors">
+<span class="material-symbols-outlined text-[18px] text-[#5B6169]">tune</span>
+<span>تصفية المتون</span>
+</button>
+</div>
+</div>
+<!-- CATEGORY TABS ROW (RTL order with counters) -->
+<div class="mt-space-md border-b border-[#E3DFD6] overflow-x-auto no-scrollbar">
+<nav class="flex items-center gap-space-md min-w-max pb-px">
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-primary-container text-primary font-bold text-label-md font-label-md">
+<span>الكل</span>
+<span class="font-code-num text-xs bg-primary/10 text-primary px-1.5 py-0.2 rounded font-semibold">(248)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>مدونة الأسرة</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(34)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>القانون التجاري والأعمال</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(42)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>المسطرة المدنية</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(38)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>العقار والتحفيظ</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(29)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>قانون الشغل</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(31)</span>
+</button>
+<button class="flex items-center gap-1.5 pb-3 border-b-2 border-transparent text-[#5B6169] hover:text-primary font-medium text-label-md font-label-md transition-colors">
+<span>المنازعات الإدارية</span>
+<span class="font-code-num text-xs bg-[#E3DFD6]/50 text-[#5B6169] px-1.5 py-0.2 rounded">(18)</span>
+</button>
+</nav>
+</div>
+<!-- EDITORIAL ARCHIVAL MAGAZINE GRID -->
+<div class="mt-space-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- 1. FEATURED LEAD ARTICLE (Span 2 cols on Desktop) -->
+<article class="lg:col-span-2 bg-white rounded-[10px] paper-border p-6 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<!-- Article Metadata Top Ribbon -->
+<div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E3DFD6] mb-5">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-caps font-label-caps bg-[#FBF6EE] text-[#B7832F] border border-[#B7832F]/20">
+                المسطرة التجارية
+              </span>
+<span class="text-xs text-[#5B6169]">•</span>
+<span class="text-xs text-[#5B6169] font-code-num">دراسة مقارنة ونقض</span>
+</div>
+<div class="flex items-center gap-1 text-xs text-[#5B6169] font-code-num">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+<span>8 دقائق قراءة</span>
+</div>
+</div>
+<!-- Featured Layout: Text & Image -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+<div class="md:col-span-7 flex flex-col">
+<div class="text-[12px] font-code-num text-[#A47E35] mb-1 font-semibold">
+                دوسييه تحليلي رقم 114/2025
+              </div>
+<h2 class="text-headline-md font-headline-md text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+                آجال الاستئناف في المادة التجارية: بين صرامة النص والاجتهاد القضائي لمحكمة النقض
+              </h2>
+<p class="mt-3 text-body-md font-body-md text-[#404946] leading-relaxed line-clamp-3">
+                قراءة متأنية في ضوء المستجدات القضائية الصادرة عن الغرفة التجارية بمحكمة النقض، وبيان إشكاليات احتساب الميعاد انطلاقاً من تاريخ التبليغ للأشخاص الاعتبارية وفق مقتضيات قانون المحاكم التجارية ومدونة التجارة.
+              </p>
+<!-- Editorial Quote/Holding Callout -->
+<div class="mt-4 p-3 bg-[#F6F4EF] rounded border-r-2 border-[#A47E35] text-xs text-[#16191D] italic font-serif leading-relaxed">
+                «إن سريان أجل الاستئناف في المادة التجارية مقيد بتحقيق التبليغ الشخصي القانوني للممثل الشرعي أو من له سلطة تسلم الاستدعاء.»
+              </div>
+</div>
+<!-- Featured Image from Prompt Context -->
+<div class="md:col-span-5 relative overflow-hidden rounded-[8px] border border-[#E3DFD6] h-52 md:h-full min-h-[210px]">
+<img alt="خزانة ومخطوطات قانونية مغربية كلاسيكية" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300" src="https://lh3.googleusercontent.com/aida/ALJJyrDVkzuj87lAuz8tK_mJS8p2C_PFpMsBP7NsWhZvrrLg2j5gBYgUWeawaMeBZGshVz5ytiomzsgDHfR8bvSvoCT7nmdG8XmQ9SMCqTku_d4T5h5KKnmXTGgVRd2ZEYV3-D1yqOOJP_Qt6wjjlMQac0_7LiZsb6Wg7YJfZbLomGb_24mEQULgPriUiVxum5wHkkQdD7Sq5drLDqygu-pZWWizrLbZfBSqQrVGXt8ZNX0"/>
+<div class="absolute bottom-2 left-2 px-2 py-0.5 bg-black/70 text-white text-[10px] rounded backdrop-blur-sm font-code-num">
+                خزانة محكمة النقض
+              </div>
+</div>
+</div>
+</div>
+<!-- Footer strip: Author & Date -->
+<div class="flex items-center justify-between pt-5 mt-5 border-t border-[#E3DFD6]">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-[#1F5A4E]/10 border border-[#1F5A4E]/30 flex items-center justify-center text-primary font-bold text-sm">
+              ي
+            </div>
+<div>
+<div class="text-sm font-medium text-[#16191D]">د. يوسف العلوي</div>
+<div class="text-xs text-[#5B6169]">مستشار قانوني • أستاذ زائر</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5 text-xs text-[#5B6169] font-code-num">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+<span>الخميس 6 نونبر 2025</span>
+</div>
+</div>
+</article>
+<!-- 2. MEDIUM CARD A: Family Code & Financial Evaluation -->
+<article class="bg-white rounded-[10px] paper-border p-6 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<!-- Tag & Read time -->
+<div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E3DFD6] mb-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-caps font-label-caps bg-[#F0F6F2] text-[#3D7A55] border border-[#3D7A55]/20">
+              مدونة الأسرة
+            </span>
+<span class="text-xs text-[#5B6169] font-code-num">6 دقائق قراءة</span>
+</div>
+<div class="text-[12px] font-code-num text-[#5B6169] mb-1">
+            قرارات قسم قضاء الأسرة
+          </div>
+<h2 class="text-headline-sm font-headline-sm text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+            إثبات النفقة وتحديات تقدير الدخل عبر كشوفات الحسابات البنكية الرقمية
+          </h2>
+<p class="mt-2.5 text-body-sm font-body-sm text-[#404946] leading-relaxed">
+            معضلة تحديد دخل الملزم بالنفقة في عصر المعاملات الرقمية والتحويلات الفورية، ومدى إلزامية كشوفات الأداء الإلكتروني أمام الخبرة القضائية المحاسبية.
+          </p>
+<div class="mt-4 pt-3 border-t border-[#E3DFD6]/60 flex items-center justify-between text-xs text-[#5B6169]">
+<span class="font-code-num">ملف رقم 2024/1802</span>
+<span class="text-secondary font-medium">بحث تطبيقي</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 mt-5 border-t border-[#E3DFD6]">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-[#E3DFD6] flex items-center justify-center text-xs text-[#16191D] font-bold">
+              ف
+            </div>
+<span class="text-xs font-medium text-[#16191D]">ذ. فاطمة الزهراء بنسعيد</span>
+</div>
+<span class="text-xs text-[#5B6169] font-code-num">3 نونبر 2025</span>
+</div>
+</article>
+<!-- 3. MEDIUM CARD B: Electronic Signature in Real Estate Mortgages -->
+<article class="bg-white rounded-[10px] paper-border p-6 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E3DFD6] mb-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-label-caps font-label-caps bg-[#F6F4EF] text-[#7A5911] border border-[#7A5911]/25">
+              العقار والتحفيظ
+            </span>
+<span class="text-xs text-[#5B6169] font-code-num">10 دقائق قراءة</span>
+</div>
+<div class="text-[12px] font-code-num text-[#5B6169] mb-1">
+            القانون 43.20 • التحفيظ العقاري
+          </div>
+<h2 class="text-headline-sm font-headline-sm text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+            القوة الثبوتية للتوقيع الإلكتروني المؤهل في الرهن الرسمي
+          </h2>
+<p class="mt-2.5 text-body-sm font-body-sm text-[#404946] leading-relaxed">
+            دراسة تأصيلية لموقف المحافظين العقاريين من تقييد عقود الرهون الرسمية المبرمة رقمياً ومدى وفائها بمعايير الأمان القانوني وضمانات الدائن المرتهن.
+          </p>
+<div class="mt-4 pt-3 border-t border-[#E3DFD6]/60 flex items-center justify-between text-xs text-[#5B6169]">
+<span class="font-code-num">مذكرة المحافظ العام 2024</span>
+<span class="text-primary font-medium">اجتهاد إداري</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-4 mt-5 border-t border-[#E3DFD6]">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-full bg-[#E3DFD6] flex items-center justify-center text-xs text-[#16191D] font-bold">
+              ع
+            </div>
+<span class="text-xs font-medium text-[#16191D]">ذ. عبد العالي التازي</span>
+</div>
+<span class="text-xs text-[#5B6169] font-code-num">28 أكتوبر 2025</span>
+</div>
+</article>
+<!-- 4. COMPACT EDITORIAL CARD 1: Labor hearing procedure -->
+<article class="bg-white rounded-[10px] paper-border p-5 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<div class="flex items-center justify-between text-xs mb-3">
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-label-caps bg-[#F0F6F2] text-[#3D7A55]">
+              قانون الشغل
+            </span>
+<span class="font-code-num text-[#5B6169]">المادة 62 من المدونة</span>
+</div>
+<h3 class="text-headline-sm font-headline-sm text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+            مسطرة الاستماع للأجير في الفصل التأديبي: أخطاء إجرائية تبطل قرارات المشغل
+          </h3>
+<p class="mt-2 text-body-sm font-body-sm text-[#404946] line-clamp-2">
+            رصد للعيوب الشكلية القاتلة التي تجعل من مسطرة الفصل باطلة وتحول الإنهاء إلى فصل تعسفي موجب للتعويضات الكاملة.
+          </p>
+</div>
+<div class="flex items-center justify-between pt-3 mt-4 border-t border-[#E3DFD6] text-xs text-[#5B6169]">
+<span>ذ. كريم المراكشي</span>
+<span class="font-code-num">25 أكتوبر 2025</span>
+</div>
+</article>
+<!-- 5. COMPACT EDITORIAL CARD 2: Abusive opposition in real estate -->
+<article class="bg-white rounded-[10px] paper-border p-5 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<div class="flex items-center justify-between text-xs mb-3">
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-label-caps bg-[#FAF0EF] text-[#A8443B]">
+              المسؤولية المدنية
+            </span>
+<span class="font-code-num text-[#5B6169]">الفصل 48 من ظ.ت.ع</span>
+</div>
+<h3 class="text-headline-sm font-headline-sm text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+            التعرض الكيدي على مطالب التحفيظ: متى يُحكم بالتعويض وفوائد التأخير؟
+          </h3>
+<p class="mt-2 text-body-sm font-body-sm text-[#404946] line-clamp-2">
+            شروط قيام المسؤولية التقصيرية للمتعرض سيئ النية ومعايير المحكمة الابتدائية في تقدير غرامات التعسف في التقاضي.
+          </p>
+</div>
+<div class="flex items-center justify-between pt-3 mt-4 border-t border-[#E3DFD6] text-xs text-[#5B6169]">
+<span>د. مراد العمراني</span>
+<span class="font-code-num">21 أكتوبر 2025</span>
+</div>
+</article>
+<!-- 6. COMPACT EDITORIAL CARD 3: Notification defects in payment orders -->
+<article class="bg-white rounded-[10px] paper-border p-5 flex flex-col justify-between hover:border-primary-container transition-all group">
+<div>
+<div class="flex items-center justify-between text-xs mb-3">
+<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-label-caps bg-[#F6F4EF] text-primary border border-primary/20">
+              المسطرة المدنية
+            </span>
+<span class="font-code-num text-[#5B6169]">الأمر بالأداء</span>
+</div>
+<h3 class="text-headline-sm font-headline-sm text-[#16191D] group-hover:text-primary transition-colors leading-snug">
+            إشكالات التبليغ القضائي في مسطرة الأمر بالأداء وفق القانون الجديد
+          </h3>
+<p class="mt-2 text-body-sm font-body-sm text-[#404946] line-clamp-2">
+            مستجدات استدعاء المدين وتبليغه الأمر القاضي بالأداء والآثار المترتبة على شواهد التسليم غير المكتملة في إبطال الإجراءات.
+          </p>
+</div>
+<div class="flex items-center justify-between pt-3 mt-4 border-t border-[#E3DFD6] text-xs text-[#5B6169]">
+<span>ذ. سناء الإدريسي</span>
+<span class="font-code-num">17 أكتوبر 2025</span>
+</div>
+</article>
+</div>
+<!-- SUBSCRIPTION CALLOUT / ARCHIVAL BULLETIN -->
+<div class="mt-space-xl p-6 bg-white rounded-[10px] paper-border flex flex-col md:flex-row items-center justify-between gap-6 border-r-4 border-r-primary-container">
+<div>
+<div class="flex items-center gap-2 text-xs font-semibold text-primary uppercase font-label-caps mb-1">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+<span>النشرة الدورية المتخصصة لمحكمة النقض</span>
+</div>
+<h4 class="text-headline-sm font-headline-sm text-[#16191D]">
+          هل ترغب في استلام أهم التعاليق الفقهية والقرارات فور نشرها؟
+        </h4>
+<p class="mt-1 text-body-sm font-body-sm text-[#5B6169]">
+          نشرات أسبوعية تحليلية تلخص الاجتهادات غير المنشورة المعتمدة من ديوان التوثيق.
+        </p>
+</div>
+<div class="flex items-center gap-2 w-full md:w-auto">
+<input class="h-10 px-3 bg-[#F6F4EF] border border-[#E3DFD6] rounded text-body-sm font-body-sm w-full md:w-64 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" placeholder="عنوان بريدك المهني..." type="email"/>
+<button class="h-10 px-5 bg-primary-container text-white text-label-md font-label-md font-medium rounded hover:bg-primary transition-colors whitespace-nowrap">
+          اشتراك رسمي
+        </button>
+</div>
+</div>
+<!-- BOTTOM PAGINATION (Strictly Right-to-Left: Page 1 on the Right) -->
+<nav aria-label="ترقيم صفحات المقالات" class="mt-space-xl pt-space-lg border-t border-[#E3DFD6] flex flex-col sm:flex-row items-center justify-between gap-4">
+<!-- Counter status -->
+<div class="text-body-sm font-body-sm text-[#5B6169]">
+        عرض <span class="font-code-num font-semibold text-[#16191D]">1 - 6</span> من أصل <span class="font-code-num font-semibold text-[#16191D]">248</span> دراسة قانونية
+      </div>
+<!-- Pagination Buttons starting from the RIGHT (RTL logic) -->
+<div class="flex items-center gap-1.5 direction-rtl">
+<!-- Previous (Disabled on page 1) -->
+<button class="h-9 px-3 flex items-center gap-1 text-label-md font-label-md rounded border border-[#E3DFD6] bg-[#F6F4EF] text-[#5B6169]/50 cursor-not-allowed" disabled="" title="الصفحة السابقة">
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>السابق</span>
+</button>
+<!-- Page 1 (Active, rightmost numeric page in RTL) -->
+<button aria-current="page" class="w-9 h-9 flex items-center justify-center rounded text-code-num font-code-num font-bold bg-primary-container text-white border border-primary-container">
+          1
+        </button>
+<!-- Page 2 -->
+<button class="w-9 h-9 flex items-center justify-center rounded text-code-num font-code-num font-medium bg-white text-[#16191D] border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors">
+          2
+        </button>
+<!-- Page 3 -->
+<button class="w-9 h-9 flex items-center justify-center rounded text-code-num font-code-num font-medium bg-white text-[#16191D] border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors">
+          3
+        </button>
+<!-- Page 4 -->
+<button class="w-9 h-9 flex items-center justify-center rounded text-code-num font-code-num font-medium bg-white text-[#16191D] border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors">
+          4
+        </button>
+<!-- Ellipsis -->
+<span class="w-7 text-center text-code-num font-code-num text-[#5B6169]">...</span>
+<!-- Last Page (12) -->
+<button class="w-9 h-9 flex items-center justify-center rounded text-code-num font-code-num font-medium bg-white text-[#16191D] border border-[#E3DFD6] hover:bg-[#FAF9F6] transition-colors">
+          12
+        </button>
+<!-- Next Page -->
+<button class="h-9 px-3 flex items-center gap-1 text-label-md font-label-md rounded border border-[#E3DFD6] bg-white text-[#16191D] hover:bg-[#FAF9F6] transition-colors" title="الصفحة التالية">
+<span>التالي</span>
+<span class="material-symbols-outlined text-[16px]">chevron_left</span>
+</button>
+</div>
+</nav>
+</main>
+<!-- FOOTER (from Shared Components JSON: identical strings, structure and typography) -->
+<footer class="w-full bg-surface-container-low border-t border-outline-variant mt-16">
+<div class="flex flex-col md:flex-row-reverse justify-between items-center w-full px-space-lg md:px-margin py-space-lg max-w-7xl mx-auto gap-space-md">
+<!-- Footer Official Links -->
+<div class="flex flex-wrap items-center justify-center md:justify-end gap-x-6 gap-y-2">
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          الجريدة الرسمية
+        </a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          محكمة النقض
+        </a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          وزارة العدل
+        </a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          شروط الخدمة وسرية المعطيات
+        </a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          ميثاق النشر القانوني
+        </a>
+<a class="text-on-surface-variant hover:text-primary transition-colors duration-150 text-label-caps font-label-caps" href="#">
+          الاتصال بالديوان التحريري
+        </a>
+</div>
+<!-- Copyright Statement -->
+<div class="text-body-sm font-body-sm text-on-surface-variant text-center md:text-right">
+        © 2024 نِبْرَاس للتوثيق والاجتهاد القضائي المغربي. جميع الحقوق محفوظة طبقاً للتشريع الجاري به العمل.
+      </div>
+</div>
+</footer>
+</body></html>

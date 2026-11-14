@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="fr"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NIBRAS | Connexion Sécurisée — Portail des Avocats</title>
+<!-- Material Symbols & Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#ffffff",
+            "inverse-surface": "#2e3135",
+            "on-error-container": "#93000a",
+            "secondary-container": "#ffd07e",
+            "background": "#f8f9ff",
+            "on-tertiary-fixed-variant": "#6b392d",
+            "surface-dim": "#d8dadf",
+            "surface-variant": "#e1e2e8",
+            "surface-bright": "#f8f9ff",
+            "surface-container-highest": "#e1e2e8",
+            "primary-fixed": "#b3eede",
+            "outline": "#707976",
+            "surface-tint": "#2f685b",
+            "tertiary": "#5c2d21",
+            "on-primary-container": "#95cfc0",
+            "inverse-on-surface": "#eff0f6",
+            "surface-container": "#eceef3",
+            "primary-fixed-dim": "#98d2c3",
+            "surface-container-low": "#f2f3f9",
+            "tertiary-fixed-dim": "#fdb5a4",
+            "surface-container-high": "#e6e8ee",
+            "on-secondary-container": "#795710",
+            "on-primary-fixed": "#00201a",
+            "error": "#ba1a1a",
+            "primary": "#004237",
+            "error-container": "#ffdad6",
+            "primary-container": "#1f5a4e",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#ffdad2",
+            "on-primary-fixed-variant": "#115044",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c20",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#774336",
+            "on-secondary-fixed-variant": "#5e4200",
+            "secondary-fixed": "#ffdea8",
+            "secondary-fixed-dim": "#ecc070",
+            "on-surface-variant": "#404946",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#271900",
+            "outline-variant": "#bfc9c4",
+            "on-tertiary-fixed": "#350f06",
+            "surface": "#f8f9ff",
+            "on-tertiary-container": "#fab3a1",
+            "inverse-primary": "#98d2c3",
+            "secondary": "#7a5911",
+            "on-background": "#191c20"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "gutter-sm": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2.5rem",
+            "margin-sm": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "code-num": ["IBM Plex Sans"],
+            "headline-lg": ["IBM Plex Serif"],
+            "display-hero-mobile": ["IBM Plex Serif"],
+            "headline-md": ["IBM Plex Serif"],
+            "body-lg": ["IBM Plex Sans"],
+            "display-hero": ["IBM Plex Serif"],
+            "body-md": ["IBM Plex Sans"],
+            "label-caps": ["IBM Plex Sans"],
+            "body-sm": ["IBM Plex Sans"],
+            "label-md": ["IBM Plex Sans"],
+            "headline-sm": ["IBM Plex Serif"],
+            "headline-lg-mobile": ["IBM Plex Serif"]
+          },
+          "fontSize": {
+            "code-num": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["32px", { "lineHeight": "42px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "display-hero-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "34px", "letterSpacing": "-0.005em", "fontWeight": "500" }],
+            "body-lg": ["18px", { "lineHeight": "32px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "display-hero": ["44px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "400" }],
+            "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "22px", "letterSpacing": "0.01em", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "0em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 20px;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="h-full bg-surface-container-low text-on-surface antialiased overflow-hidden font-body-md text-body-md select-none">
+<!-- Desktop Authentication Canvas: 1440px Split Screen Viewport -->
+<main class="flex h-screen w-full bg-surface-container-lowest">
+<!-- Left Authentication Rail (600px width fixed) -->
+<section class="w-full lg:w-[600px] shrink-0 h-full flex flex-col justify-between p-8 md:p-12 lg:p-14 bg-surface-container-lowest border-r border-outline-variant overflow-y-auto z-10">
+<!-- Brand & Security Header -->
+<div>
+<div class="flex items-center justify-between pb-8 border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 bg-primary flex items-center justify-center rounded">
+<span class="material-symbols-outlined text-on-primary" data-icon="account_balance">account_balance</span>
+</div>
+<div>
+<span class="font-headline-sm text-headline-sm text-primary font-semibold tracking-tight block">NIBRAS</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant block uppercase tracking-wider">Cabinet &amp; Conseil Juridique</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low rounded border border-outline-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="font-code-num text-code-num text-on-surface-variant text-[11px]">SOUVERAINETÉ JURIDIQUE</span>
+</div>
+</div>
+<!-- Form Intro Title -->
+<div class="mt-8 mb-8">
+<div class="inline-flex items-center gap-2 mb-2 px-2 py-0.5 rounded bg-surface-container text-primary font-code-num text-code-num text-[11px]">
+<span class="material-symbols-outlined text-[14px]" data-icon="lock">lock</span>
+            CANAL OFFICIEL CHIFFRÉ
+          </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold tracking-tight">Espace Avocats</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Portail Sécurisé des Avocats &amp; Auxiliaires de Justice</p>
+</div>
+<!-- Form -->
+<form class="space-y-5" onsubmit="event.preventDefault();">
+<!-- Identifiant CNABM Field -->
+<div class="space-y-1.5">
+<label class="flex justify-between items-center font-label-md text-label-md text-on-surface font-medium" for="username">
+<span>Identifiant CNABM ou Adresse e-mail professionnelle</span>
+<span class="font-code-num text-code-num text-[11px] text-on-surface-variant">Ordre National</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
+<span class="material-symbols-outlined" data-icon="badge">badge</span>
+</div>
+<input class="w-full h-11 pl-10 pr-3 bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="username" placeholder="ex: ali.lembarki@avocat-casablanca.ma" type="text" value="ali.lembarki@avocat-casablanca.ma"/>
+</div>
+</div>
+<!-- Password Field -->
+<div class="space-y-1.5">
+<div class="flex justify-between items-center">
+<label class="font-label-md text-label-md text-on-surface font-medium" for="password">Mot de passe</label>
+<a class="font-body-sm text-body-sm text-primary hover:underline font-medium" href="#">Mot de passe oublié ?</a>
+</div>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-outline">
+<span class="material-symbols-outlined" data-icon="key">key</span>
+</div>
+<input class="w-full h-11 pl-10 pr-10 bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors tracking-widest" id="password" type="password" value="••••••••••••••••••••"/>
+<button aria-label="Afficher le mot de passe" class="absolute inset-y-0 right-0 pr-3 flex items-center text-outline hover:text-on-surface" type="button">
+<span class="material-symbols-outlined" data-icon="visibility">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember me checkbox -->
+<div class="flex items-center pt-1">
+<label class="inline-flex items-center gap-2.5 cursor-pointer">
+<input checked="" class="w-4 h-4 rounded-sm border-outline text-primary-container focus:ring-primary-container transition-colors" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Mémoriser cet appareil pour 30 jours (Conforme CNDP)</span>
+</label>
+</div>
+<!-- Primary Submit Button -->
+<button class="w-full h-11 bg-primary-container text-on-primary hover:bg-primary active:opacity-95 rounded font-label-md text-label-md font-medium tracking-wide flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-none" type="submit">
+<span>Se connecter au cabinet</span>
+<span class="material-symbols-outlined text-[18px]" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</form>
+<!-- Divider with Architectural Hairline -->
+<div class="relative my-7">
+<div class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-outline-variant"></div>
+</div>
+<div class="relative flex justify-center font-label-caps text-label-caps text-outline bg-surface-container-lowest px-3 uppercase tracking-wider">
+            Authentification d'État
+          </div>
+</div>
+<!-- Alternative Sovereign Hardware Authentication -->
+<button class="w-full h-12 border border-outline-variant hover:border-on-surface bg-surface-container-low hover:bg-surface-container-lowest transition-colors rounded p-3 flex items-center justify-between group cursor-pointer text-left" type="button">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-highest flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]" data-icon="contactless">contactless</span>
+</div>
+<div>
+<div class="font-label-md text-label-md text-on-surface font-medium leading-tight">Connexion via Carte Professionnelle Numérique / Certificat Barreau</div>
+<div class="font-code-num text-code-num text-[11px] text-on-surface-variant">Clé PKI LuxTrust &amp; Puce Gemalto CNDP</div>
+</div>
+</div>
+<span class="font-label-caps text-label-caps px-2 py-0.5 bg-secondary-fixed text-on-secondary-fixed-variant rounded uppercase font-semibold">e-Barreau</span>
+</button>
+</div>
+<!-- Legal Rail Footer -->
+<footer class="pt-8 border-t border-outline-variant mt-8 space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-y-2 font-body-sm text-body-sm">
+<a class="text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1.5" href="#">
+<span class="material-symbols-outlined text-[16px]" data-icon="support_agent">support_agent</span>
+<span>Assistance technique confraternelle</span>
+</a>
+<span class="font-code-num text-code-num text-[11px] text-outline inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified_user">verified_user</span>
+            Sécurité &amp; Chiffrement souverain AES-256
+          </span>
+</div>
+<div class="flex items-center justify-between pt-2">
+<a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors inline-flex items-center gap-1" href="#">
+<span class="material-symbols-outlined text-[16px]" data-icon="arrow_back">arrow_back</span>
+<span>Retour au site public</span>
+</a>
+<span class="font-code-num text-code-num text-[11px] text-outline">v4.12.0-PROD</span>
+</div>
+</footer>
+</section>
+<!-- Right Documentary & Visual Canvas (Expanded) -->
+<section class="hidden lg:relative lg:flex lg:flex-1 h-full bg-surface-container overflow-hidden">
+<!-- Primary Editorial Imagery: Moroccan Law Study -->
+<img alt="Cabinet d'avocat au Maroc, bureau d'ébénisterie recouvert de recueils de jurisprudence marocaine, code de procédure civile et sceaux de cassation" class="absolute inset-0 w-full h-full object-cover object-center filter saturate-[0.92] contrast-[1.03]" src="https://lh3.googleusercontent.com/aida/ALJJyrDVkzuj87lAuz8tK_mJS8p2C_PFpMsBP7NsWhZvrrLg2j5gBYgUWeawaMeBZGshVz5ytiomzsgDHfR8bvSvoCT7nmdG8XmQ9SMCqTku_d4T5h5KKnmXTGgVRd2ZEYV3-D1yqOOJP_Qt6wjjlMQac0_7LiZsb6Wg7YJfZbLomGb_24mEQULgPriUiVxum5wHkkQdD7Sq5drLDqygu-pZWWizrLbZfBSqQrVGXt8ZNX0"/>
+<!-- Deep Tactile Overlay for Readability -->
+<div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/30"></div>
+<div class="absolute inset-0 bg-primary/20 mix-blend-multiply"></div>
+<!-- Watermark / Sovereign Seal of the Kingdom & Casablanca Barreau -->
+<div class="absolute top-12 right-12 opacity-30 pointer-events-none flex flex-col items-center text-on-primary text-center">
+<span class="material-symbols-outlined text-[120px] leading-none" data-icon="gavel" style="font-variation-settings: 'FILL' 1;">gavel</span>
+<span class="font-headline-sm text-headline-sm uppercase tracking-widest mt-2">Cour de Cassation</span>
+<span class="font-code-num text-code-num text-[11px] tracking-wider text-outline-variant">المملكة المغربية — محكمة النقض</span>
+</div>
+<!-- Live Metadata Chip (Top Left inside photo canvas) -->
+<div class="absolute top-8 left-8 flex items-center gap-3 bg-inverse-surface/80 backdrop-blur-sm border border-outline/30 px-3.5 py-2 rounded text-on-primary">
+<span class="w-2 h-2 rounded-full bg-primary-fixed animate-pulse"></span>
+<div class="font-code-num text-code-num">
+<span class="text-primary-fixed font-semibold">CASABLANCA JURIS-NET</span>
+<span class="text-outline-variant mx-1.5">•</span>
+<span class="text-inverse-on-surface">Base de Doctrine Active (74,180 Arrêts)</span>
+</div>
+</div>
+<!-- Legal Quote Overlay and Sovereign Statement -->
+<div class="relative z-10 mt-auto p-12 max-w-2xl text-on-primary">
+<!-- Statutory Article Style Quote Accent -->
+<div class="border-l-2 border-secondary-container pl-6 py-2">
+<p class="font-headline-md text-headline-md font-normal italic leading-relaxed text-inverse-on-surface">
+            « La justice est le garant de la confiance et le socle de l'État de droit. »
+          </p>
+<div class="mt-4 flex items-center gap-3">
+<span class="font-label-caps text-label-caps text-secondary-fixed uppercase tracking-widest font-semibold">
+              Cour de Cassation de Rabat
+            </span>
+<span class="text-outline-variant">•</span>
+<span class="font-code-num text-code-num text-inverse-on-surface/80 text-[12px]">
+              Chambre Civile Première — Réf. Bulletin N° 1954/48
+            </span>
+</div>
+</div>
+<!-- Archival Bottom Footnote -->
+<div class="mt-8 pt-6 border-t border-outline/30 flex items-center justify-between text-inverse-on-surface/70 font-body-sm text-body-sm">
+<span>Plateforme réservée aux avocats inscrits au tableau des Barreaux du Royaume du Maroc.</span>
+<div class="flex items-center gap-2">
+<span class="font-code-num text-code-num text-[11px] bg-black/40 px-2 py-0.5 rounded border border-white/10">CNDP Réf: D-W-412/2023</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+</body></html>

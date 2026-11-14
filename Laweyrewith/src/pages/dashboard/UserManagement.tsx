@@ -35,7 +35,7 @@ const UserManagement = () => {
     director: { label: t('المحامي المدير', 'Avocat directeur'), color: 'bg-primary/10 text-primary', description: t('جميع الصلاحيات', 'Tous les droits') },
     partner: { label: t('شريك', 'Associé'), color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400', description: t('الإدارة والملفات', 'Gestion et dossiers') },
     clerk: { label: t('الكاتب العام', 'Secrétaire général'), color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-400', description: t('الملفات والموكلون والجلسات', 'Dossiers, clients et audiences') },
-    trainee: { label: t('محامٍ متمرن', 'Avocat stagiaire'), color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400', description: t('الملفات المسندة والمذكرات', 'Dossiers assignés et mémoires') },
+    trainee: { label: t('محامي متمرن', 'Avocat stagiaire'), color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-400', description: t('الملفات المسندة والمذكرات', 'Dossiers assignés et mémoires') },
     procedures_clerk: { label: t('كاتب الإجراءات', 'Greffier de procédures'), color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400', description: t('الإجراءات والجلسات فقط', 'Procédures et audiences uniquement') },
     accountant: { label: t('محاسب', 'Comptable'), color: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400', description: t('المالية والفواتير فقط', 'Finances et factures uniquement') },
     content_writer: { label: t('كاتب محتوى', 'Rédacteur de contenu'), color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', description: t('المقالات والمحتوى', 'Articles et contenu') },
@@ -193,7 +193,7 @@ const UserManagement = () => {
             </div>
             <DialogFooter>
               <Button onClick={handleAddUser} disabled={addUserMutation.isPending || !newUserEmail || !newUserName || !newUserPassword}>
-                {addUserMutation.isPending ? t('جارٍ الإضافة...', 'Ajout en cours...') : t('إضافة المستخدم', 'Ajouter l\'utilisateur')}
+                {addUserMutation.isPending ? t('جاري الإضافة...', 'Ajout en cours...') : t('إضافة المستخدم', 'Ajouter l\'utilisateur')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -226,7 +226,7 @@ const UserManagement = () => {
               {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
             </div>
           ) : members.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">{t('لا يوجد أعضاء حالياً', 'Aucun membre pour le moment')}</p>
+            <p className="text-center text-muted-foreground py-8">{t('لا يوجد أعضاء حاليا', 'Aucun membre pour le moment')}</p>
           ) : (
             <div className="space-y-2">
               {members.map(member => {
@@ -319,7 +319,7 @@ const UserManagement = () => {
               }}
               disabled={updateRoleMutation.isPending}
             >
-              {updateRoleMutation.isPending ? t('جارٍ التحديث...', 'Mise à jour...') : t('حفظ التعديلات', 'Enregistrer les modifications')}
+              {updateRoleMutation.isPending ? t('جاري التحديث...', 'Mise à jour...') : t('حفظ التعديلات', 'Enregistrer les modifications')}
             </Button>
           </DialogFooter>
         </DialogContent>

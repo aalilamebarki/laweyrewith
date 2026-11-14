@@ -84,6 +84,7 @@ const ArchivePrimary = lazy(() => import("./pages/dashboard/ArchivePrimary"));
 const ArchiveAppeal = lazy(() => import("./pages/dashboard/ArchiveAppeal"));
 const ArchiveCassation = lazy(() => import("./pages/dashboard/ArchiveCassation"));
 const CentralArchive = lazy(() => import("./pages/dashboard/CentralArchive"));
+const NotificationsCenter = lazy(() => import("./pages/dashboard/NotificationsCenter"));
 const DevPanel = lazy(() => import("./pages/DevPanel"));
 
 const queryClient = new QueryClient({
@@ -160,6 +161,7 @@ const AnimatedRoutes = () => {
             }
           >
             <Route index element={<DashboardHome />} />
+            <Route path="notifications" element={<NotificationsCenter />} />
             <Route path="cases" element={<Cases />} />
             <Route path="cases/:id" element={<CaseDetail />} />
             <Route path="court-sessions" element={<CourtSessions />} />

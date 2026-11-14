@@ -170,7 +170,7 @@ function buildBodyHtml(data: RequestHtmlData): string {
     } else {
       html += ` مع مهلة قصد الاطلاع وإعداد الدفاع.</p>`;
     }
-    html += `<p style="margin:0; line-height:2;">واعلامنا بكل ما يصح قانوناً.</p>`;
+    html += `<p style="margin:0; line-height:2;">واعلامنا بكل ما يصح قانونا.</p>`;
     return html;
   }
   if (t === 'notify_judgment') {
@@ -188,7 +188,7 @@ function buildBodyHtml(data: RequestHtmlData): string {
   }
   if (t === 'execute_judgment') {
     const jDate = formatDateArLong(extras.judgmentDate || data.lastJudgmentDate);
-    let html = `<p style="margin:0 0 8px; line-height:2;">في الملف المشار إليه أعلاه، وبعد صدور الحكم بتاريخ <strong>${esc(jDate)}</strong> وأصبح قابلاً للتنفيذ، نلتمس منكم بكل احترام وتقدير استصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري`;
+    let html = `<p style="margin:0 0 8px; line-height:2;">في الملف المشار إليه أعلاه، وبعد صدور الحكم بتاريخ <strong>${esc(jDate)}</strong> وأصبح قابلا للتنفيذ، نلتمس منكم بكل احترام وتقدير استصدار الصيغة التنفيذية اللازمة لمباشرة إجراءات التنفيذ الجبري`;
     if (opponents.length) {
       html += ` ضد:</p>`;
       for (const op of opponents) {
@@ -201,7 +201,7 @@ function buildBodyHtml(data: RequestHtmlData): string {
   }
   if (t === 'provisional_registration') {
     const { propertyRef, notes } = extras;
-    let html = `<p style="margin:0 0 8px; line-height:2;">في الملف المشار إليه أعلاه، وخشية من أي تصرف في العقار${propertyRef ? ` ذي المرجع <strong>${esc(propertyRef)}</strong>` : ''} قبل صدور الحكم النهائي، نلتمس منكم بكل احترام وتقدير العمل على إجراء التقييد الاحتياطي اللازم صوناً لحقوق موكلنا.</p>`;
+    let html = `<p style="margin:0 0 8px; line-height:2;">في الملف المشار إليه أعلاه، وخشية من أي تصرف في العقار${propertyRef ? ` ذي المرجع <strong>${esc(propertyRef)}</strong>` : ''} قبل صدور الحكم النهائي، نلتمس منكم بكل احترام وتقدير العمل على إجراء التقييد الاحتياطي اللازم صونا لحقوق موكلنا.</p>`;
     if (notes) html += `<p style="margin:8px 0; line-height:2;">${esc(notes)}</p>`;
     return html;
   }
@@ -249,7 +249,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   const recipientPrefix = data.requestType === 'custom_request' && ct ? ct.recipient_title : RECIPIENT_TITLES[data.requestType].prefix;
   const arDate = formatDateArLong(data.date);
 
-  // تصفية تاريخ الجلسة — لا يُقبل تاريخ ماضٍ
+  // تصفية تاريخ الجلسة — لا يقبل تاريخ ماضي
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const rawSession = data.nextSessionDate || '';
   const sessionValid = rawSession && new Date(rawSession) >= today;
@@ -307,7 +307,7 @@ export async function generateRequestHtml(data: RequestHtmlData): Promise<string
   }
 
   const infoRowsData: { label: string; val: string; bold?: boolean }[] = [];
-  if (data.clientName) infoRowsData.push({ label: 'الموكِّل', val: `${data.clientName}${data.clientRole ? ` (${data.clientRole})` : ''}`, bold: true });
+  if (data.clientName) infoRowsData.push({ label: 'الموكل', val: `${data.clientName}${data.clientRole ? ` (${data.clientRole})` : ''}`, bold: true });
   if (data.caseNumber) infoRowsData.push({ label: 'رقم الملف', val: data.caseNumber });
   if (data.court) infoRowsData.push({ label: 'المحكمة', val: data.court });
   if (data.caseType) infoRowsData.push({ label: 'طبيعة النزاع', val: data.caseType });
@@ -552,7 +552,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
 </div>` : ''}`
 : `${(data.requestType === 'register_prosecution' || data.requestType === 'additional_time')
   ? `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  يشرفني سيدي الرئيس أن أحيطكم علماً أننا كُلفنا من قبل السيد(ة)
+  يشرفني سيدي الرئيس أن أحيطكم علما أننا كلفنا من قبل السيد(ة)
   <span style="font-weight:700; color:${NAVY};">${clientDisplayHtml(data)}</span>
   للدفاع عنه(ها) بالملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
@@ -560,7 +560,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseNumber || '—')}</span>.
 </div>`
   : `<div style="margin-top:4px; font-size:13px; color:${DARK}; text-align:justify; text-align-last:right; line-height:1.9; direction:rtl; padding:0 4px;">
-  يشرفني ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} أن أحيطكم علماً أننا كُلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
+  يشرفني ${data.requestType === 'provisional_registration' ? 'سيدي المحافظ' : 'سيدي الرئيس'} أن أحيطكم علما أننا كلفنا بالدفاع عن حقوق ومصالح موكلي(تي) السيد(ة)
   <span style="font-weight:700; color:${NAVY};">${clientDisplayHtml(data)}</span>
   في الملف
   <span style="font-weight:700; color:${NAVY};">${esc(data.caseType || '—')}</span>
@@ -583,7 +583,7 @@ ${ct.attachments && ct.attachments.length > 0 ? `
     : data.requestType === 'execute_judgment'
     ? `العمل على <span style="font-weight:700; color:${NAVY};">تنفيذ الحكم أعلاه :</span>`
     : data.requestType === 'provisional_registration'
-    ? `العمل على <span style="font-weight:700; color:${NAVY};">إجراء تقييد احتياطي على الملف المذكور حفاظاً على حقوق موكلي(تي).</span>`
+    ? `العمل على <span style="font-weight:700; color:${NAVY};">إجراء تقييد احتياطي على الملف المذكور حفاظا على حقوق موكلي(تي).</span>`
     : data.requestType === 'additional_time'
     ? `<span style="font-weight:700; color:${NAVY};">منحنا مهلة إضافية قصد الاطلاع على وثائق الملف وإعداد الدفاع.</span>`
     : data.requestType === 'copy_judgment'
@@ -706,7 +706,7 @@ ${wordMode ? '' : `<!-- ══════════════ FIXED SECURIT
           <div style="font-size:6px; color:${MUTED}; font-weight:600; direction:rtl; margin-bottom:2px;">ختم التحقق الرقمي</div>
           <div style="font-family:monospace; font-size:7.5px; color:${ACCENT}; word-break:break-all; text-align:center;">${seal}</div>
           <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
-          <div style="font-size:5px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونياً</div>
+          <div style="font-size:5px; color:#b0bcc8; direction:rtl;">وثيقة صادرة إلكترونيا</div>
         </td>
         <td width="65" style="text-align:center; padding:5px 6px; border-left:1px solid ${BORDER}; background:${BG}; vertical-align:middle;">
           <img src="${qrDataUrl}" width="50" height="50" alt="Verify QR" style="display:block; margin:0 auto;"/>

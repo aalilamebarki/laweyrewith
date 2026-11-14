@@ -1,4 +1,4 @@
-# ARCHITECTURE.md — نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris
+# ARCHITECTURE.md — نبراس - الخبير القانوني | NIBRAS - Elite Juris
 
 > **قواعد الهندسة المعمارية للمشروع. يجب الرجوع إلى هذا الملف قبل إضافة أي ميزة.**
 > **Règles d'architecture du projet. À consulter avant d'ajouter toute fonctionnalité.**
@@ -11,13 +11,13 @@
 Laweyrewith/
 ├── src/
 │   ├── components/
-│   │   ├── shared/           ← المكونات المشتركة (استخدمها دائماً بدل إعادة الكتابة)
+│   │   ├── shared/           ← المكونات المشتركة (استخدمها دائما بدل إعادة الكتابة)
 │   │   ├── cases/            ← مكونات إدارة الملفات
 │   │   ├── sessions/         ← مكونات الجلسات
 │   │   ├── invoices/         ← مكونات الفواتير
 │   │   ├── dashboard/        ← لوحات التحكم حسب الدور
 │   │   ├── landing/          ← صفحات التسويق
-│   │   └── ui/               ← shadcn/ui - لا تعدّل مباشرة
+│   │   └── ui/               ← shadcn/ui - لا تعدل مباشرة
 │   ├── hooks/                ← كل منطق جلب البيانات (useQuery + TanStack)
 │   ├── lib/                  ← دوال مساعدة (formatters, generators, exporters)
 │   ├── pages/                ← الصفحات
@@ -44,7 +44,7 @@ Laweyrewith/
 | `CaseStatusBadge` | حالة ملف القضية | `active`, `closed`, `pending`, `appealed`, `archived`, `won`, `lost`, `suspended` |
 | `TaskStatusBadge` | حالة المهمة | `new`, `in_progress`, `completed`, `overdue`, `cancelled`, `done`, `pending` |
 | `TaskPriorityBadge` | أولوية المهمة | `urgent`, `high`, `medium`, `low` |
-| `SessionStatusBadge` | حالة الجلسة | يأخذ `sessionDate: string` ويحسب تلقائياً |
+| `SessionStatusBadge` | حالة الجلسة | يأخذ `sessionDate: string` ويحسب تلقائيا |
 | `PaymentMethodBadge` | طريقة الدفع | `cash`, `check`, `transfer`, `card` |
 | `PAYMENT_METHOD_META` | بيانات الدفع (كـ object) | `{ label, className }` — استورده لمنطق العرض البصري |
 
@@ -54,7 +54,7 @@ import { CaseStatusBadge, SessionStatusBadge } from '@/components/shared';
 <CaseStatusBadge status={case.status} />
 <SessionStatusBadge sessionDate="2026-04-10" />
 
-// ❌ محظور — تكرار تعريف الحالات محلياً
+// ❌ محظور — تكرار تعريف الحالات محليا
 const StatusBadge = ({ status }) => { const map = { active: '...' }; ... }
 ```
 
@@ -155,8 +155,8 @@ const [deleteId, setDeleteId] = useState<string | null>(null);
 | Hook | المسؤولية / Responsabilité | ملاحظات |
 |---|---|---|
 | `useCases()` | جلب الملفات مع كاش TanStack Query | يقبل `status`, `withClients` |
-| `useCasesPaginated()` | الملفات مع pagination وبحث وفلترة | مُفضَّل للجداول الكبيرة |
-| `useClients()` | جلب الموكلين مع كاش | يُعيد invalidate تلقائياً |
+| `useCasesPaginated()` | الملفات مع pagination وبحث وفلترة | مفضل للجداول الكبيرة |
+| `useClients()` | جلب الموكلين مع كاش | يعيد invalidate تلقائيا |
 | `useSessions()` | جلب الجلسات | يقبل `enabled` للتحميل الكسول |
 | `useSessionsPaginated()` | الجلسات مع pagination | للجداول |
 | `useInvoices()` | الفواتير والمدفوعات | |
@@ -257,15 +257,15 @@ const { archiveCase, isArchiving } = useArchiveCase();
 ### Global State (TanStack Query)
 
 - **لا تجلب البيانات مرتين**: كل hook يستخدم `queryKey` فريد للكاش.
-- **invalidation تلقائية**: كل hook يُعيد الكاش بعد التعديل تلقائياً.
+- **invalidation تلقائية**: كل hook يعيد الكاش بعد التعديل تلقائيا.
 - **lazy loading**: استخدم `enabled: false` لتأجيل الجلب حتى الحاجة.
 
 ```tsx
 // ✅ Lazy loading
 const { sessions } = useSessions({ enabled: viewMode === 'calendar' });
 
-// ✅ تأكد من استخدام الكاش بدلاً من fetch مكرر
-const { cases } = useCases({ status: 'active' }); // يُعيد نفس البيانات من الكاش
+// ✅ تأكد من استخدام الكاش بدلا من fetch مكرر
+const { cases } = useCases({ status: 'active' }); // يعيد نفس البيانات من الكاش
 ```
 
 ### عمليات الخلفية
@@ -286,10 +286,10 @@ toast.promise(uploadDocument(file), {
 
 ## 7. RTL/LTR — اتجاه الواجهة
 
-- **العربية:** `dir="rtl"` يُطبَّق تلقائياً على `<html>` من `LanguageContext`
-- **الفرنسية:** `dir="ltr"` يُطبَّق تلقائياً
+- **العربية:** `dir="rtl"` يطبق تلقائيا على `<html>` من `LanguageContext`
+- **الفرنسية:** `dir="ltr"` يطبق تلقائيا
 - استخدم Tailwind RTL utilities: `rtl:ml-0 ltr:mr-0` للتوافق
-- **البيانات المرسلة للسيرفر:** دائماً بصيغة قياسية (لا تعتمد على الاتجاه)
+- **البيانات المرسلة للسيرفر:** دائما بصيغة قياسية (لا تعتمد على الاتجاه)
 
 ```tsx
 const { dir, lang, t } = useLanguage();
@@ -318,8 +318,8 @@ const { dir, lang, t } = useLanguage();
 [ ] هل تحتاج Empty State ؟ → استخدم EmptyState من @/components/shared
 [ ] هل تحتاج Loading ؟    → استخدم LoadingSpinner/TableSkeleton من @/components/shared
 [ ] هل تحتاج حذف ؟        → استخدم ConfirmDialog من @/components/shared
-[ ] هل تحتاج جلب بيانات ؟  → ابحث في src/hooks/ أولاً
-[ ] هل تحتاج تنسيق ؟       → ابحث في src/lib/formatters.ts أولاً
+[ ] هل تحتاج جلب بيانات ؟  → ابحث في src/hooks/ أولا
+[ ] هل تحتاج تنسيق ؟       → ابحث في src/lib/formatters.ts أولا
 [ ] هل النصوص مترجمة ar+fr ؟ → أضفها في LanguageContext.tsx
 [ ] هل يعمل في RTL و LTR ؟  → اختبر بتغيير اللغة
 [ ] هل البيانات المرسلة للسيرفر قياسية؟ → تحقق من عدم تأثير الاتجاه على القيم
@@ -328,4 +328,4 @@ const { dir, lang, t } = useLanguage();
 ---
 
 *آخر تحديث / Dernière mise à jour : Avril 2026*  
-*المشروع / Projet : نِـبـراس - الخبير القانوني | NIBRAS - Elite Juris*
+*المشروع / Projet : نبراس - الخبير القانوني | NIBRAS - Elite Juris*

@@ -214,8 +214,8 @@ const CourtDetail = () => {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${court.lat},${court.lng}&travelmode=driving`;
   const wazeUrl = `https://waze.com/ul?ll=${court.lat},${court.lng}&navigate=yes`;
 
-  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات | نِـبـراس - الخبير القانوني`;
-  const seoDescription = `أين تقع ${court.label}؟ العنوان الكامل: ${court.address}، ${court.city}، المغرب${court.postalCode ? ` (${court.postalCode})` : ''}. ساعات العمل، الخريطة، الاتجاهات بالسيارة. ${court.jurisdiction}. للاستشارة القانونية المجانية، جرّب مستشارنا الذكي.`;
+  const seoTitle = `${court.label} — العنوان والموقع والاتجاهات | نبراس - الخبير القانوني`;
+  const seoDescription = `أين تقع ${court.label}؟ العنوان الكامل: ${court.address}، ${court.city}، المغرب${court.postalCode ? ` (${court.postalCode})` : ''}. ساعات العمل، الخريطة، الاتجاهات بالسيارة. ${court.jurisdiction}. للاستشارة القانونية المجانية، جرب مستشارنا الذكي.`;
   const seoKeywords = [
     court.label,
     `عنوان ${court.label}`,
@@ -230,7 +230,7 @@ const CourtDetail = () => {
     'القضاء المغربي',
     'استشارة قانونية مجانية المغرب',
     cfg.label,
-    'نِـبـراس - الخبير القانوني',
+    'نبراس - الخبير القانوني',
   ].join('، ');
 
   const faqItems = [
@@ -248,7 +248,7 @@ const CourtDetail = () => {
     },
     {
       question: `ما أوقات عمل ${court.label}؟`,
-      answer: `تعمل المحاكم المغربية عادةً من الإثنين إلى الجمعة بين الساعة 8:30 صباحاً حتى 4:30 مساءً. قد تختلف بعض المواعيد خلال فترة رمضان أو العطل الرسمية.`,
+      answer: `تعمل المحاكم المغربية عادة من الإثنين إلى الجمعة بين الساعة 8:30 صباحا حتى 4:30 مساء. قد تختلف بعض المواعيد خلال فترة رمضان أو العطل الرسمية.`,
     },
     ...(court.childCourts.length > 0 ? [{
       question: `ما هي المحاكم التابعة لـ${court.label}؟`,
@@ -256,7 +256,7 @@ const CourtDetail = () => {
     }] : []),
     ...(court.parentCourt ? [{
       question: `ما هي المحكمة الأعلى درجة من ${court.label}؟`,
-      answer: `${court.label} تتبع هرمياً لـ${court.parentCourt.label}. في حالة الطعن أو الاستئناف، تُرفع القضايا إلى ${court.parentCourt.label}.`,
+      answer: `${court.label} تتبع هرميا لـ${court.parentCourt.label}. في حالة الطعن أو الاستئناف، ترفع القضايا إلى ${court.parentCourt.label}.`,
     }] : []),
   ];
 
@@ -264,7 +264,7 @@ const CourtDetail = () => {
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'نِـبـراس - الخبير القانوني — المستشار القانوني الذكي',
+      name: 'نبراس - الخبير القانوني — المستشار القانوني الذكي',
       applicationCategory: 'LegalService',
       operatingSystem: 'Web',
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'MAD', description: 'استشارة أولى مجانية' },
@@ -349,7 +349,7 @@ const CourtDetail = () => {
               <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                 <Scale className="h-4 w-4 text-primary-foreground" />
               </div>
-              <span className="text-sm font-bold text-foreground">نِـبـراس - الخبير القانوني</span>
+              <span className="text-sm font-bold text-foreground">نبراس - الخبير القانوني</span>
             </Link>
             <div className="hidden md:flex items-center gap-1">
               <Link to="/blog" className="px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-accent">المقالات</Link>
@@ -388,7 +388,7 @@ const CourtDetail = () => {
         </div>
 
         {/* ═══════════════════════════════════════════
-            HERO — تصميم درامي جديد كلياً
+            HERO — تصميم درامي جديد كليا
         ══════════════════════════════════════════════ */}
         <section className="relative overflow-hidden">
           {/* خلفية متدرجة مزدوجة */}
@@ -891,7 +891,7 @@ const CourtDetail = () => {
                   لأنك تبحث عن {court.label}...
                 </p>
                 <h2 className="text-2xl md:text-3xl font-bold text-foreground leading-snug">
-                  هل لديك نزاع لم تجد له حلاً بعد؟
+                  هل لديك نزاع لم تجد له حلا بعد؟
                 </h2>
                 <p className="text-muted-foreground text-sm max-w-xl mx-auto leading-relaxed">
                   كثير ممن يبحثون عن عنوان المحكمة يواجهون مشكلة قانونية لا يعرفون كيف يبدؤون.
@@ -911,10 +911,10 @@ const CourtDetail = () => {
                     <div className="flex-1 space-y-4">
                       <div>
                         <h3 className="text-lg md:text-xl font-bold text-foreground mb-1.5">
-                          المستشار القانوني الذكي — مجاناً
+                          المستشار القانوني الذكي — مجانا
                         </h3>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                          لست مضطراً لدفع تعريفة محامٍ لمعرفة موقفك القانوني.
+                          لست مضطرا لدفع تعريفة محامي لمعرفة موقفك القانوني.
                           أجب على بضعة أسئلة، وسيحلل نظامنا وضعك وفق القانون المغربي ويقترح الخطوات المناسبة.
                         </p>
                       </div>
@@ -947,7 +947,7 @@ const CourtDetail = () => {
                         </Link>
                       </div>
                       <p className="text-[11px] text-muted-foreground/60 pt-1">
-                        لا يستلزم إنشاء حساب — الاستشارة الأولى مجانية تماماً
+                        لا يستلزم إنشاء حساب — الاستشارة الأولى مجانية تماما
                       </p>
                     </div>
                   </div>
@@ -958,7 +958,7 @@ const CourtDetail = () => {
                 <p className="text-xs text-muted-foreground">
                   لديك ملف في {court.label}؟{' '}
                   <Link to="/auth" className={cn('font-semibold hover:underline', cfg.text)}>
-                    سجّل دخولك وتابع ملفاتك تلقائياً
+                    سجل دخولك وتابع ملفاتك تلقائيا
                   </Link>
                   {' '}— نربطها مباشرة ببوابة محاكم.ما.
                 </p>
@@ -975,7 +975,7 @@ const CourtDetail = () => {
                 <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-legal-navy to-primary flex items-center justify-center">
                   <Scale className="h-3.5 w-3.5 text-primary-foreground" />
                 </div>
-                <span className="font-bold text-foreground text-sm">نِـبـراس - الخبير القانوني</span>
+                <span className="font-bold text-foreground text-sm">نبراس - الخبير القانوني</span>
               </div>
               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <Link to="/" className="hover:text-foreground transition-colors">الرئيسية</Link>
@@ -983,7 +983,7 @@ const CourtDetail = () => {
                 <Link to="/court-map" className="hover:text-foreground transition-colors">خريطة المحاكم</Link>
                 <Link to="/ai-consultation" className="hover:text-foreground transition-colors">المستشار الذكي</Link>
               </div>
-              <p className="text-[11px] text-muted-foreground/50">&copy; {new Date().getFullYear()} نِـبـراس - الخبير القانوني</p>
+              <p className="text-[11px] text-muted-foreground/50">&copy; {new Date().getFullYear()} نبراس - الخبير القانوني</p>
             </div>
           </div>
         </footer>

@@ -6,6 +6,7 @@ const router = Router();
 router.get("/invoices", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    const officeId = req.user!.officeId || null;
     const rows = await dbSelect(
       `SELECT i.*,
         CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
@@ -21,9 +22,9 @@ router.get("/invoices", async (req, res) => {
       LEFT JOIN cases ca ON ca.id = i.case_id
       LEFT JOIN letterheads lh ON lh.id = i.letterhead_id
       LEFT JOIN fee_statements fs ON fs.id = i.fee_statement_id
-      WHERE i.user_id = $1
+      WHERE ${officeId ? `(i.office_id = $2 OR i.user_id = $1)` : `i.user_id = $1`}
       ORDER BY i.created_at DESC`,
-      [userId]
+      officeId ? [userId, officeId] : [userId]
     );
     res.json({ data: rows });
   } catch (err: any) {
@@ -143,6 +144,7 @@ router.delete("/invoices/:id", async (req, res) => {
 router.get("/fee-statements", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    const officeId = req.user!.officeId || null;
     const rows = await dbSelect(
       `SELECT fs.*,
         CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name, 'cin', cl.cin, 'phone', cl.phone) ELSE NULL END as clients,
@@ -174,9 +176,9 @@ router.get("/fee-statements", async (req, res) => {
       LEFT JOIN clients cl ON cl.id = fs.client_id
       LEFT JOIN cases ca ON ca.id = fs.case_id
       LEFT JOIN letterheads lh ON lh.id = fs.letterhead_id
-      WHERE fs.user_id = $1
+      WHERE ${officeId ? `(fs.office_id = $2 OR fs.user_id = $1)` : `fs.user_id = $1`}
       ORDER BY fs.created_at DESC`,
-      [userId]
+      officeId ? [userId, officeId] : [userId]
     );
     res.json({ data: rows });
   } catch (err: any) {

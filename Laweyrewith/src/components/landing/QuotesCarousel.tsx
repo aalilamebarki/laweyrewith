@@ -1,88 +1,124 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import { Scale, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
-import AnimatedSection from './AnimatedSection';
+import { Quote, ChevronLeft, ChevronRight, Scale } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const QuotesCarousel = () => {
   const [active, setActive] = useState(0);
   const { t, lang } = useLanguage();
 
-  const famousQuotes = [
-    { text: t('الظلم في أي مكان يهدد العدالة في كل مكان.', 'L\'injustice où qu\'elle soit menace la justice partout.'), author: t('مارتن لوثر كينغ', 'Martin Luther King'), role: t('ناشط حقوقي أمريكي', 'Militant des droits civiques américain'), initials: lang === 'ar' ? 'م' : 'M', gradient: 'from-blue-600 to-indigo-700' },
-    { text: t('القانون يجب أن يكون كالموت الذي لا يستثني أحداً.', 'La loi doit être comme la mort, qui n\'épargne personne.'), author: t('مونتسكيو', 'Montesquieu'), role: t('فيلسوف وفقيه قانوني فرنسي', 'Philosophe et juriste français'), initials: lang === 'ar' ? 'م' : 'M', gradient: 'from-amber-600 to-orange-700' },
-    { text: t('حيثما يوجد حق يوجد واجب، وحيثما يوجد واجب يوجد حق.', 'Là où il y a un droit, il y a un devoir, et là où il y a un devoir, il y a un droit.'), author: t('المهاتما غاندي', 'Mahatma Gandhi'), role: t('محامٍ وزعيم حركة الاستقلال الهندية', 'Avocat et leader de l\'indépendance indienne'), initials: lang === 'ar' ? 'غ' : 'G', gradient: 'from-emerald-600 to-teal-700' },
-    { text: t('العدل أساس المُلك.', 'La justice est le fondement du pouvoir.'), author: t('عمر بن الخطاب', 'Omar ibn al-Khattab'), role: t('ثاني الخلفاء الراشدين', 'Deuxième calife bien guidé'), initials: lang === 'ar' ? 'ع' : 'O', gradient: 'from-green-700 to-emerald-800' },
-    { text: t('لا حرية بدون قانون، ولا قانون بدون حرية.', 'Pas de liberté sans loi, et pas de loi sans liberté.'), author: t('جون لوك', 'John Locke'), role: t('فيلسوف إنجليزي، أبو الليبرالية', 'Philosophe anglais, père du libéralisme'), initials: lang === 'ar' ? 'ل' : 'L', gradient: 'from-violet-600 to-purple-700' },
-    { text: t('الحرية لا تُعطى بل تُؤخذ.', 'La liberté ne se donne pas, elle se prend.'), author: t('جمال عبد الناصر', 'Gamal Abdel Nasser'), role: t('رئيس مصر الأسبق', 'Ancien président de l\'Égypte'), initials: lang === 'ar' ? 'ن' : 'N', gradient: 'from-red-600 to-rose-700' },
-    { text: t('القانون الذي لا يتساوى أمامه الجميع ليس قانوناً.', 'Une loi devant laquelle tous ne sont pas égaux n\'est pas une loi.'), author: t('نيلسون مانديلا', 'Nelson Mandela'), role: t('رئيس جنوب أفريقيا ومناضل ضد التمييز', 'Président d\'Afrique du Sud et militant anti-apartheid'), initials: lang === 'ar' ? 'م' : 'M', gradient: 'from-yellow-600 to-amber-700' },
-    { text: t('إن أردت السلام فاعمل من أجل العدالة.', 'Si tu veux la paix, œuvre pour la justice.'), author: t('البابا بولس السادس', 'Pape Paul VI'), role: t('رئيس الكنيسة الكاثوليكية', 'Chef de l\'Église catholique'), initials: lang === 'ar' ? 'ب' : 'P', gradient: 'from-sky-600 to-blue-700' },
+  const legalMaxims = [
+    {
+      text: t('العدل أساس الملك، وضمان استقرار المعاملات بين الناس.', 'La justice est le fondement de la souveraineté et le garant des transactions.'),
+      author: t('قاعدة فقهية دستورية متواترة', 'Maxime de Droit Constitutionnel'),
+      source: t('أصول القضاء المغربي', 'Jurisprudence Fondamentale'),
+      code: 'MAXIM-01',
+    },
+    {
+      text: t('الأصل في الأمور براءة الذمة، والمدعي هو الملزم بإثبات ما يخالف الأصل.', 'La liberté d\'obligation est la règle; la preuve incombe à celui qui allègue le contraire.'),
+      author: t('الفصل 399 من ظهير الالتزامات والعقود', 'Article 399 du Dahir des Obligations et Contrats'),
+      source: t('قانون الالتزامات والعقود المغربي', 'Code des Obligations et des Contrats'),
+      code: 'DOC-ART-399',
+    },
+    {
+      text: t('لا جريمة ولا عقوبة إلا بنص قانوني سابق وصريح، والشك يفسر دائما لصالح المتهم.', 'Nulle infraction, nulle peine sans loi antérieure; le doute profite toujours à l\'accusé.'),
+      author: t('مبدأ الشرعية الجنائية • الفصل 3 من القانون الجنائي', 'Principe de Légalité • Article 3 du Code Pénal'),
+      source: t('القانون الجنائي المغربي', 'Code Pénal Marocain'),
+      code: 'CP-ART-03',
+    },
+    {
+      text: t('حق الدفاع حق مقدس ومضمون في سائر مراحل الخصومة القضائية.', 'Les droits de la défense sont sacrés et garantis à toutes les phases du procès.'),
+      author: t('الفصل 120 من الدستور المغربي', 'Article 120 de la Constitution Marocaine'),
+      source: t('دستور المملكة المغربية', 'Constitution du Royaume du Maroc'),
+      code: 'CONST-120',
+    },
   ];
 
   useEffect(() => {
-    const timer = setInterval(() => setActive(prev => (prev + 1) % famousQuotes.length), 6000);
+    const timer = setInterval(() => {
+      setActive((prev) => (prev + 1) % legalMaxims.length);
+    }, 7000);
     return () => clearInterval(timer);
-  }, [famousQuotes.length]);
+  }, [legalMaxims.length]);
 
-  const q = famousQuotes[active];
+  const current = legalMaxims[active];
 
   return (
-    <AnimatedSection className="py-16 md:py-24 bg-muted/30 overflow-hidden">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-8 space-y-3">
-          <Badge variant="outline" className="rounded-full px-4 py-1 text-xs gap-1.5">
-            <Scale className="h-3 w-3" /> {t('أقوال خالدة', 'Citations immortelles')}
-          </Badge>
-          <h2 className="text-2xl md:text-3xl font-bold text-foreground">
-            {t('كلمات صنعت', 'Des mots qui ont forgé')} <span className="text-primary">{t('العدالة', 'la justice')}</span>
-          </h2>
+    <section className="py-14 md:py-20 bg-[#F6F4EF] dark:bg-[#121416] border-b border-[#E3DFD6] dark:border-[#2A2E33]">
+      <div className="max-w-4xl mx-auto px-4 md:px-8">
+        
+        {/* Header Tag */}
+        <div className="text-center mb-8">
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#A47E35] font-semibold font-tabular">
+            <Scale className="w-3.5 h-3.5 text-[#A47E35]" />
+            <span>{t('القواعد الفقهية الكبرى والمبادئ الدستورية', 'Maximes & Principes Fondamentaux')}</span>
+          </span>
         </div>
 
-        <div className="max-w-2xl mx-auto relative min-h-[220px] flex items-center">
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
-            className="text-center space-y-5 w-full"
-          >
-            <Quote className="h-8 w-8 text-legal-gold/25 mx-auto" />
-            <blockquote className="text-lg sm:text-xl md:text-2xl text-foreground leading-relaxed font-semibold px-2">
-              «{q.text}»
-            </blockquote>
-            <div className="flex items-center justify-center gap-3 pt-1">
-              <div className={`h-11 w-11 rounded-full bg-gradient-to-br ${q.gradient} flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
-                {q.initials}
-              </div>
-              <div className="text-start">
-                <div className="text-sm font-bold text-foreground">{q.author}</div>
-                <div className="text-[11px] text-muted-foreground">{q.role}</div>
-              </div>
+        {/* Quote Card */}
+        <div className="relative bg-white dark:bg-[#1A1D20] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[10px] p-8 md:p-12 shadow-sm">
+          
+          {/* Top Info Bar */}
+          <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#E3DFD6] dark:border-[#2A2E33] text-xs font-tabular">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#1F5A4E]"></span>
+              <span className="font-mono text-[#5B6169] dark:text-[#8A929B] uppercase">{current.code}</span>
             </div>
-          </motion.div>
-        </div>
-
-        <div className="flex items-center justify-center gap-4 mt-6">
-          <button onClick={() => setActive((active + (lang === 'ar' ? -1 : 1) + famousQuotes.length) % famousQuotes.length)}
-            className="h-8 w-8 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border transition-all hover:bg-accent">
-            {lang === 'ar' ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-          </button>
-          <div className="flex gap-1.5">
-            {famousQuotes.map((_, i) => (
-              <button key={i} onClick={() => setActive(i)}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  i === active ? 'w-5 bg-primary' : 'w-1.5 bg-border hover:bg-muted-foreground/30'
-                }`} />
-            ))}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setActive((prev) => (prev - 1 + legalMaxims.length) % legalMaxims.length)}
+                className="w-7 h-7 rounded-[4px] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center hover:bg-[#F6F4EF] text-[#5B6169]"
+                aria-label="Previous"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <span className="text-[#5B6169] px-1 text-[11px] font-mono">
+                {active + 1} / {legalMaxims.length}
+              </span>
+              <button
+                onClick={() => setActive((prev) => (prev + 1) % legalMaxims.length)}
+                className="w-7 h-7 rounded-[4px] border border-[#E3DFD6] dark:border-[#2A2E33] flex items-center justify-center hover:bg-[#F6F4EF] text-[#5B6169]"
+                aria-label="Next"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-          <button onClick={() => setActive((active + (lang === 'ar' ? 1 : -1) + famousQuotes.length) % famousQuotes.length)}
-            className="h-9 w-9 rounded-full border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-border transition-all hover:bg-accent">
-            {lang === 'ar' ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </button>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={active}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.3 }}
+              className="space-y-6"
+            >
+              <div className="statutory-article">
+                <blockquote className="font-naskh text-xl sm:text-2xl md:text-3xl font-bold text-[#16191D] dark:text-[#ECEEF3] leading-[1.6]">
+                  « {current.text} »
+                </blockquote>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-4 border-t border-[#E3DFD6]/70 dark:border-[#2A2E33]/70 font-tabular text-xs">
+                <div>
+                  <div className="font-bold text-[#1F5A4E] dark:text-[#98D2C3] text-[13px]">
+                    {current.author}
+                  </div>
+                  <div className="text-[#5B6169] dark:text-[#8A929B]">
+                    {current.source}
+                  </div>
+                </div>
+                <div className="text-[11px] text-[#A47E35] font-semibold bg-[#FBF6EE] dark:bg-[#A47E35]/15 px-2.5 py-1 rounded-[4px] border border-[#A47E35]/20 self-start sm:self-center">
+                  {t('نص تشريعي واجب النفاذ', 'Texte à Portée Impérative')}
+                </div>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+
         </div>
       </div>
-    </AnimatedSection>
+    </section>
   );
 };
 

@@ -248,7 +248,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
       fetchDocuments();
       setDetailDoc({ ...detailDoc, ocr_text: editedOcr, ocr_engine: 'manual', ocr_confidence: 1 });
     } catch {
-      toast.error(t('تعذّر حفظ النص', 'Impossible d\'enregistrer le texte'));
+      toast.error(t('تعذر حفظ النص', 'Impossible d\'enregistrer le texte'));
     } finally {
       setSavingOcr(false);
     }
@@ -520,7 +520,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                   </p>
                   <p className="text-[11px] text-red-600/80 mb-2">
                     {t(
-                      `الدقة المقدّرة ${Math.round((ocrConfidence ?? 0) * 100)}٪. ننصح بإعادة التقاط الصورة بإضاءة أفضل أو تحرير النص يدوياً قبل الحفظ.`,
+                      `الدقة المقدرة ${Math.round((ocrConfidence ?? 0) * 100)}٪. ننصح بإعادة التقاط الصورة بإضاءة أفضل أو تحرير النص يدويا قبل الحفظ.`,
                       `Précision estimée ${Math.round((ocrConfidence ?? 0) * 100)}%. Réessayez avec un meilleur éclairage ou modifiez le texte manuellement avant d'enregistrer.`,
                     )}
                   </p>
@@ -541,7 +541,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
                         (ta as HTMLTextAreaElement | null)?.focus();
                       }}
                     >
-                      {t('تحرير النص يدوياً', 'Modifier le texte')}
+                      {t('تحرير النص يدويا', 'Modifier le texte')}
                     </Button>
                   </div>
                 </div>
@@ -569,7 +569,7 @@ export default function DigitalVault({ caseId, caseNumber }: Props) {
               <Shield className="h-4 w-4 text-foreground shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground">
                 {lang === 'ar'
-                  ? <>سيتم إنشاء <strong>معرّف أمان فريد (Security ID)</strong> و<strong>رمز QR</strong> تلقائياً لضمان أصالة هذه الوثيقة.</>
+                  ? <>سيتم إنشاء <strong>معرف أمان فريد (Security ID)</strong> و<strong>رمز QR</strong> تلقائيا لضمان أصالة هذه الوثيقة.</>
                   : <>Un <strong>identifiant de sécurité unique (Security ID)</strong> et un <strong>QR Code</strong> seront générés automatiquement pour garantir l'authenticité de ce document.</>
                 }
               </p>

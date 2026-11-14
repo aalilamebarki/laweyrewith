@@ -134,7 +134,7 @@ const makeHeader = (lawyerName: string, barNumber: string, city: string) => [
   arPara([arRun('المملكة المغربية', { bold: true, size: 26, color: NAVY })], AlignmentType.CENTER, { after: 40 }),
   arPara([arRun('هيئة المحامين', { size: 22, color: MUTED })], AlignmentType.CENTER, { after: 40 }),
   arPara([arRun(`الأستاذ ${lawyerName}`, { bold: true, size: 28, color: NAVY })], AlignmentType.CENTER, { after: 20 }),
-  arPara([arRun(`محامٍ مقبول لدى هيئة المحامين — رقم التسجيل: ${barNumber}`, { size: 22, color: MUTED })], AlignmentType.CENTER, { after: 20 }),
+  arPara([arRun(`محامي مقبول لدى هيئة المحامين — رقم التسجيل: ${barNumber}`, { size: 22, color: MUTED })], AlignmentType.CENTER, { after: 20 }),
   arPara([arRun(`المدينة: ${city}`, { size: 22, color: MUTED })], AlignmentType.CENTER, { after: 120 }),
   // separator
   new Paragraph({
@@ -150,7 +150,7 @@ const makeDestination = (to: string) => [
   arPara([arRun(`${city_to_date()}`, { size: 22, color: MUTED })], AlignmentType.LEFT, { after: 160 }),
   arPara([arRun('إلى:', { bold: true, size: 24, color: NAVY })], AlignmentType.RIGHT, { after: 20 }),
   arPara([arRun(to, { bold: true, size: 26, color: NAVY })], AlignmentType.RIGHT, { after: 80 }),
-  arPara([arRun('تحيَّة طيبة وبعد،', { size: 24 })], AlignmentType.RIGHT, { before: 80, after: 160 }),
+  arPara([arRun('تحية طيبة وبعد،', { size: 24 })], AlignmentType.RIGHT, { before: 80, after: 160 }),
 ];
 
 function city_to_date() {
@@ -202,7 +202,7 @@ export async function downloadNiyabaWord(fields: NiyabaFields): Promise<void> {
       arRun(lawyerName, { bold: true, size: 24 }),
       arRun(' المحامي المقبول لدى هيئة المحامين، رقم التسجيل ', { size: 24 }),
       arRun(barNumber, { bold: true, size: 24 }),
-      arRun('، بإعلامكم بأنه قد أُسندت إليه النيابة من طرف موكله السيد/السيدة:', { size: 24 }),
+      arRun('، بإعلامكم بأنه قد أسندت إليه النيابة من طرف موكله السيد/السيدة:', { size: 24 }),
     ], AlignmentType.RIGHT, { before: 80, after: 60 }),
 
     ...emptyLine(1),
@@ -287,7 +287,7 @@ export async function downloadTanfeethWord(fields: TanfeethFields): Promise<void
 
     // Body paragraph
     arPara([
-      arRun('يُشرف الأستاذ ', { size: 24 }),
+      arRun('يشرف الأستاذ ', { size: 24 }),
       arRun(lawyerName, { bold: true, size: 24 }),
       arRun('، المحامي المقبول لدى هيئة المحامين رقم التسجيل ', { size: 24 }),
       arRun(barNumber, { bold: true, size: 24 }),
@@ -302,7 +302,7 @@ export async function downloadTanfeethWord(fields: TanfeethFields): Promise<void
     infoTable([
       ['رقم الحكم', judgmentNumber || '—'],
       ['تاريخ الحكم', judgmentDate || '—'],
-      ['المحكمة المُصدِرة', issuingCourt || court || '—'],
+      ['المحكمة المصدرة', issuingCourt || court || '—'],
       ['المحكوم له (الدائن)', creditorName || '—'],
       ['المحكوم عليه (المدين)', debtorName || '—'],
       ...(amount ? [['المبلغ المحكوم به', `${amount} درهم`] as [string, string]] : []),

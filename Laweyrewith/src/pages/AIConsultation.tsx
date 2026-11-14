@@ -36,7 +36,7 @@ const CASE_TYPES = [
 
 const PARTY_ROLES = [
   { value: 'plaintiff', label: 'مدعي (أنا من يرفع الدعوى)' },
-  { value: 'defendant', label: 'مدعى عليه (رُفعت ضدي دعوى)' },
+  { value: 'defendant', label: 'مدعى عليه (رفعت ضدي دعوى)' },
   { value: 'third_party', label: 'طرف ثالث / مستشار' },
   { value: 'not_sure', label: 'لم أرفع دعوى بعد / أستفسر فقط' },
 ];
@@ -116,13 +116,13 @@ async function streamChat({ messages, caseContext, onDelta, onDone, onError }: {
     body: JSON.stringify({ messages, caseContext: enrichedContext }),
   });
   if (!resp.ok) {
-    if (resp.status === 429) { onError('تم تجاوز حد الطلبات، يرجى المحاولة لاحقاً.'); return; }
+    if (resp.status === 429) { onError('تم تجاوز حد الطلبات، يرجى المحاولة لاحقا.'); return; }
     if (resp.status === 402) { onError('يرجى إضافة رصيد لحساب Lovable AI.'); return; }
-    if (resp.status === 503) { onError('خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى الانتقال إلى لوحة التحكم ← إعدادات AI لضبط مفتاح API.'); return; }
+    if (resp.status === 503) { onError('خدمة الذكاء الاصطناعي غير متاحة حاليا. يرجى الانتقال إلى لوحة التحكم ← إعدادات AI لضبط مفتاح API.'); return; }
     try {
       const errData = await resp.json().catch(() => null);
       if (errData?.code === 'AI_UNAVAILABLE') {
-        onError(`فشل الاتصال بنموذج الذكاء الاصطناعي: ${errData.error || 'مفتاح API غير مُعدّ'}\n\nانتقل إلى لوحة التحكم ← إعدادات AI لإصلاح المشكلة.`);
+        onError(`فشل الاتصال بنموذج الذكاء الاصطناعي: ${errData.error || 'مفتاح API غير معد'}\n\nانتقل إلى لوحة التحكم ← إعدادات AI لإصلاح المشكلة.`);
         return;
       }
     } catch {}
@@ -633,7 +633,7 @@ const AIConsultation = () => {
           <div className="space-y-2">
             <Label className="text-xs">هل قمت بأي إجراءات سابقة؟</Label>
             <Textarea value={intake.previousActions} onChange={e => setIntake(f => ({ ...f, previousActions: e.target.value }))}
-              placeholder="مثال: رفعت دعوى / أرسلت إنذاراً..." rows={3} className="rounded-xl" />
+              placeholder="مثال: رفعت دعوى / أرسلت إنذارا..." rows={3} className="rounded-xl" />
           </div>
           <div className="space-y-2">
             <Label className="text-xs">ما هي الوثائق المتوفرة؟</Label>
@@ -776,10 +776,10 @@ const AIConsultation = () => {
                 <button className="text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5 mx-auto"
                   onClick={() => {
                     setCaseContext('');
-                    setMessages([{ role: 'assistant', content: 'مرحباً! اطرح سؤالك القانوني وسأحاول مساعدتك.\n\n⚠️ *للحصول على تحليل أدق، استخدم الاستمارة.*' }]);
+                    setMessages([{ role: 'assistant', content: 'مرحبا! اطرح سؤالك القانوني وسأحاول مساعدتك.\n\n⚠️ *للحصول على تحليل أدق، استخدم الاستمارة.*' }]);
                     setMode('chat');
                   }}>
-                  <Zap className="h-3 w-3" /> أو اطرح سؤالاً مباشراً بدون استمارة
+                  <Zap className="h-3 w-3" /> أو اطرح سؤالا مباشرا بدون استمارة
                 </button>
               </div>
             </div>
@@ -828,7 +828,7 @@ const AIConsultation = () => {
 
                 <CardContent className="border-t border-border/15 p-4">
                   <div className="flex gap-2">
-                    <Textarea placeholder="اطرح سؤالاً إضافياً..."
+                    <Textarea placeholder="اطرح سؤالا إضافيا..."
                       value={input} onChange={(e) => setInput(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                       className="min-h-[44px] max-h-32 resize-none rounded-xl" rows={1} />

@@ -386,7 +386,7 @@ export async function generateReceiptFromTemplate(
 
   if (!lh?.template_path) {
     throw new Error(
-      'لا يوجد قالب Word مرفوع لهذه الرأسية. يرجى رفع قالب .docx أولاً من صفحة الرأسيات.',
+      'لا يوجد قالب Word مرفوع لهذه الرأسية. يرجى رفع قالب .docx أولا من صفحة الرأسيات.',
     );
   }
 
@@ -440,7 +440,7 @@ export async function generateReceiptFromTemplate(
   // 7. Build info rows
   const infoRows: {ar: string; fr: string; val: string}[] = [];
   if (invoice.clients?.full_name)
-    infoRows.push({ ar: 'الموكِّل', fr: 'Client', val: invoice.clients.full_name });
+    infoRows.push({ ar: 'الموكل', fr: 'Client', val: invoice.clients.full_name });
   if (invoice.clients?.cin)
     infoRows.push({ ar: 'بطاقة التعريف', fr: 'CIN', val: invoice.clients.cin });
   if (invoice.cases?.case_number)
@@ -452,7 +452,7 @@ export async function generateReceiptFromTemplate(
 
   // Payment labels
   const PAY: Record<string, {ar: string; fr: string}> = {
-    cash:     { ar: 'نقداً',       fr: 'Espèces' },
+    cash:     { ar: 'نقدا',       fr: 'Espèces' },
     check:    { ar: 'شيك',         fr: 'Chèque' },
     transfer: { ar: 'تحويل بنكي', fr: 'Virement bancaire' },
     card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
@@ -460,7 +460,7 @@ export async function generateReceiptFromTemplate(
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
   const barAr2  = barAr ? `بهيئة المحامين ب${barAr}` : '';
-  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`.replace(/\s+/g,' ').trim();
+  const legalAr = `يشهد الأستاذ ${lawyerName} المحامي ${barAr2} بأنه استلم من السيد(ة) ${clientName} مبلغا قدره ${amtFmt} درهما مغربيا (${tafkeet})، ويعتبر هذا الوصل مخالصا نهائيا لهذا المبلغ.`.replace(/\s+/g,' ').trim();
   const legalFr = `Maître ${lawyerFr || lawyerName}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientNameFr} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`.replace(/\s+/g,' ').trim();
 
   const szLg = String(parseInt(f.sz) + 12);
@@ -483,7 +483,7 @@ export async function generateReceiptFromTemplate(
         <w:rFonts w:ascii="${f.ar}" w:hAnsi="${f.ar}" w:cs="${f.ar}"/>
         <w:sz w:val="${szSm}"/><w:szCs w:val="${szSm}"/>
         <w:color w:val="${GRAY}"/><w:rtl/>
-      </w:rPr><w:t xml:space="preserve">حُرِّر ب${escapeXml(city)}  في  ${escapeXml(date)}</w:t></w:r>
+      </w:rPr><w:t xml:space="preserve">حرر ب${escapeXml(city)}  في  ${escapeXml(date)}</w:t></w:r>
     </w:p>
     <w:p><w:pPr><w:jc w:val="left"/><w:spacing w:before="0" w:after="80"/></w:pPr>
       <w:r><w:rPr>
@@ -716,7 +716,7 @@ export async function generateReceiptFromTemplate(
         <w:rFonts w:ascii="${f.fr}" w:hAnsi="${f.fr}" w:cs="${f.ar}"/>
         <w:sz w:val="14"/><w:szCs w:val="14"/>
         <w:color w:val="${LGRAY}"/>
-      </w:rPr><w:t>وثيقة صادرة إلكترونياً — Document généré électroniquement</w:t></w:r>
+      </w:rPr><w:t>وثيقة صادرة إلكترونيا — Document généré électroniquement</w:t></w:r>
     </w:p>`,
 
   ].filter(Boolean).join('\n');

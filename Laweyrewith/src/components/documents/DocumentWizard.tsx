@@ -66,7 +66,7 @@ const DOC_TYPES: DocTypeOption[] = [
   {
     value: 'response_memo',
     label: 'مذكرة جوابية',
-    description: 'الرد على مذكرة الخصم — مقيّدة بنطاقها فقط',
+    description: 'الرد على مذكرة الخصم — مقيدة بنطاقها فقط',
     caseRequired: true,
   },
   {
@@ -84,7 +84,7 @@ const DOC_TYPES: DocTypeOption[] = [
   {
     value: 'free_instruction',
     label: 'تعليمة حرة',
-    description: 'اكتب ما تريد وسأنفّذه من معطيات الملف',
+    description: 'اكتب ما تريد وسأنفذه من معطيات الملف',
     caseRequired: true,
   },
 ];
@@ -155,7 +155,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
         if (arr.length === 1) setSelectedLetterheadId(arr[0].id);
       })
       .catch(() => {
-        toast({ title: 'تعذّر تحميل قائمة الترويسات', variant: 'destructive' });
+        toast({ title: 'تعذر تحميل قائمة الترويسات', variant: 'destructive' });
       });
   }, [toast]);
 
@@ -168,20 +168,20 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
 
   const validateStep = (s: number): string | null => {
     if (s === 1) {
-      if (!client.full_name.trim()) return 'اسم الموكّل مطلوب';
-      if (!client.address.trim()) return 'عنوان الموكّل مطلوب';
-      if (!client.phone.trim()) return 'هاتف الموكّل مطلوب';
+      if (!client.full_name.trim()) return 'اسم الموكل مطلوب';
+      if (!client.address.trim()) return 'عنوان الموكل مطلوب';
+      if (!client.phone.trim()) return 'هاتف الموكل مطلوب';
     }
     if (s === 2) {
       if (!caseInfo.subject.trim()) return 'موضوع الدعوى مطلوب';
       // For case-aware mode, AI reads vault docs → facts may be empty.
       // For pre-filing mode, facts are required.
       if (!isCaseAware && (!caseInfo.facts.trim() || caseInfo.facts.trim().length < 30)) {
-        return 'الوقائع مطلوبة (30 حرفاً على الأقل) — اشرح ما حدث بكلامك';
+        return 'الوقائع مطلوبة (30 حرفا على الأقل) — اشرح ما حدث بكلامك';
       }
       // Free-instruction mode REQUIRES the instruction (it's the brief)
       if (docType === 'free_instruction' && (!userInstruction.trim() || userInstruction.trim().length < 15)) {
-        return 'تعليمة المحامي مطلوبة (15 حرفاً على الأقل) — اشرح ما تريد أن يكتب الذكاء الاصطناعي';
+        return 'تعليمة المحامي مطلوبة (15 حرفا على الأقل) — اشرح ما تريد أن يكتب الذكاء الاصطناعي';
       }
     }
     if (s === 3) {
@@ -192,7 +192,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
         if (against.length === 0) return 'يجب إضافة طرف واحد على الأقل بصفة "ضد"';
       }
       for (const p of parties) {
-        if (!p.name.trim()) return 'كل طرف يجب أن يحمل اسماً';
+        if (!p.name.trim()) return 'كل طرف يجب أن يحمل اسما';
       }
     }
     if (s === 4) {
@@ -237,7 +237,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
       }
     }
     if (!selectedLetterhead) {
-      toast({ title: 'اختر ترويسة المحامي أولاً', variant: 'destructive' });
+      toast({ title: 'اختر ترويسة المحامي أولا', variant: 'destructive' });
       return;
     }
 
@@ -289,7 +289,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
       await generateLegalDocx(input, draft);
 
       const summaryDesc = summary
-        ? `استُعملت ${summary.vault_docs_used} وثيقة و${summary.prev_memos_used} مذكرة سابقة من الملف${summary.rulings_attached ? ' + قرارات نقض ذات صلة' : ''}`
+        ? `استعملت ${summary.vault_docs_used} وثيقة و${summary.prev_memos_used} مذكرة سابقة من الملف${summary.rulings_attached ? ' + قرارات نقض ذات صلة' : ''}`
         : 'تم تنزيل الملف على جهازك';
       toast({ title: '✓ تم التوليد بنجاح', description: summaryDesc });
       onClose();
@@ -317,10 +317,10 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
           <Sparkles className="h-4 w-4 text-emerald-700 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
           <div>
             <p className="font-medium text-emerald-900 dark:text-emerald-200">
-              وضع الذكاء الواعي بالملف مفعّل
+              وضع الذكاء الواعي بالملف مفعل
             </p>
             <p className="text-emerald-800 dark:text-emerald-300 text-xs">
-              الذكاء الاصطناعي سيقرأ تلقائياً الوثائق الممسوحة والمذكرات السابقة والإجراءات المسجلة في هذا الملف.
+              الذكاء الاصطناعي سيقرأ تلقائيا الوثائق الممسوحة والمذكرات السابقة والإجراءات المسجلة في هذا الملف.
             </p>
           </div>
         </div>
@@ -356,7 +356,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
       {/* Stepper */}
       <div className="flex items-center justify-between gap-2 mb-4 overflow-x-auto pb-2">
         {[
-          { n: 1, label: 'الموكّل', icon: User },
+          { n: 1, label: 'الموكل', icon: User },
           { n: 2, label: 'الموضوع', icon: Scale },
           { n: 3, label: 'الأطراف', icon: Users },
           { n: 4, label: 'المحكمة', icon: Building },
@@ -386,7 +386,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" /> بيانات الموكّل (الشخص الذي تنوب عنه)
+              <User className="h-5 w-5" /> بيانات الموكل (الشخص الذي تنوب عنه)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -395,7 +395,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <div className="rounded-lg border bg-muted/40 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm text-muted-foreground">
-                    تم جلب بيانات الموكّل تلقائياً من الملف (مصدر حقيقة وحيد).
+                    تم جلب بيانات الموكل تلقائيا من الملف (مصدر حقيقة وحيد).
                   </p>
                   {prefill?.client && (client as any).id && (
                     <Button
@@ -424,7 +424,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                     onClose={() => setClientEditOpen(false)}
                     onSaved={(updated) => {
                       setClient((prev) => ({ ...prev, ...updated }));
-                      toast({ title: '✓ تم تحديث بيانات الموكّل' });
+                      toast({ title: '✓ تم تحديث بيانات الموكل' });
                     }}
                   />
                 )}
@@ -530,7 +530,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 {!isCaseAware && ' *'}
                 {isCaseAware && (
                   <span className="text-xs font-normal text-muted-foreground mr-2">
-                    (اختياري — الذكاء الاصطناعي سيقرأ وثائق الملف تلقائياً)
+                    (اختياري — الذكاء الاصطناعي سيقرأ وثائق الملف تلقائيا)
                   </span>
                 )}
               </Label>
@@ -539,8 +539,8 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 onChange={(e) => setCaseInfo({ ...caseInfo, facts: e.target.value })}
                 placeholder={
                   isCaseAware
-                    ? 'يمكنك إضافة وقائع إضافية لم تُذكر في الوثائق الممسوحة، أو تركه فارغاً ليعتمد الذكاء الاصطناعي على الوثائق فقط.'
-                    : `اكتب الوقائع بأسلوبك العادي. الذكاء الاصطناعي سيُحوّلها إلى صياغة قانونية رسمية.\n\nمثال: في يوم 10/03/2026 على الساعة العاشرة صباحاً، كان الموكّل يقود سيارته في الطريق الوطنية رقم 1، وفجأة اصطدمت به سيارة أخرى من الخلف كانت يقودها السيد X بسرعة مفرطة...`
+                    ? 'يمكنك إضافة وقائع إضافية لم تذكر في الوثائق الممسوحة، أو تركه فارغا ليعتمد الذكاء الاصطناعي على الوثائق فقط.'
+                    : `اكتب الوقائع بأسلوبك العادي. الذكاء الاصطناعي سيحولها إلى صياغة قانونية رسمية.\n\nمثال: في يوم 10/03/2026 على الساعة العاشرة صباحا، كان الموكل يقود سيارته في الطريق الوطنية رقم 1، وفجأة اصطدمت به سيارة أخرى من الخلف كانت يقودها السيد X بسرعة مفرطة...`
                 }
                 rows={isCaseAware ? 4 : 8}
                 data-testid="input-case-facts"
@@ -563,8 +563,8 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 onChange={(e) => setUserInstruction(e.target.value)}
                 placeholder={
                   docType === 'free_instruction'
-                    ? 'اكتب بالضبط ما تريد توليده. مثال:\n— "اكتب لي طلب رد القاضي بسبب صلة قرابة بأحد الأطراف"\n— "اكتب طعناً بالاستئناف ضد الحكم الابتدائي مع التركيز على خرق حقوق الدفاع"\n— "اكتب طلب إجراء خبرة هندسية لتقييم الأضرار"'
-                    : 'وجّه الذكاء الاصطناعي بأي تعليمات خاصة (نبرة، تركيز، استثناءات...).'
+                    ? 'اكتب بالضبط ما تريد توليده. مثال:\n— "اكتب لي طلب رد القاضي بسبب صلة قرابة بأحد الأطراف"\n— "اكتب طعنا بالاستئناف ضد الحكم الابتدائي مع التركيز على خرق حقوق الدفاع"\n— "اكتب طلب إجراء خبرة هندسية لتقييم الأضرار"'
+                    : 'وجه الذكاء الاصطناعي بأي تعليمات خاصة (نبرة، تركيز، استثناءات...).'
                 }
                 rows={docType === 'free_instruction' ? 6 : 3}
                 data-testid="input-user-instruction"
@@ -585,13 +585,13 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                   data-testid="input-opponent-memo"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  ⚠️ المذكرة الجوابية ستلتزم حصراً بنطاق ما أثاره الخصم.
+                  ⚠️ المذكرة الجوابية ستلتزم حصرا بنطاق ما أثاره الخصم.
                 </p>
               </div>
             )}
 
             <div>
-              <Label>الطلبات (اختياري) — ما الذي يطلبه الموكّل؟</Label>
+              <Label>الطلبات (اختياري) — ما الذي يطلبه الموكل؟</Label>
               <Textarea
                 value={caseInfo.claims || ''}
                 onChange={(e) => setCaseInfo({ ...caseInfo, claims: e.target.value })}
@@ -619,11 +619,11 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <Users className="h-5 w-5" /> الأطراف الأخرى
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-2">
-              أضف كل الأطراف، وحدّد لكل واحد صفته:
+              أضف كل الأطراف، وحدد لكل واحد صفته:
               <Badge variant="destructive" className="mx-1">ضد</Badge>
               (الخصوم) أو
               <Badge variant="secondary" className="mx-1">بحضور</Badge>
-              (مدخلون في الدعوى دون كونهم خصوماً)
+              (مدخلون في الدعوى دون كونهم خصوما)
             </p>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -749,7 +749,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 </div>
               )}
               <div>
-                <Label>المدينة (تظهر في "حُرر بـ ...")</Label>
+                <Label>المدينة (تظهر في "حرر بـ ...")</Label>
                 <Input
                   value={court.city || ''}
                   onChange={(e) => setCourt({ ...court, city: e.target.value })}
@@ -799,7 +799,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
           <CardContent className="space-y-4">
             <div className="space-y-3 text-sm">
               <SummaryRow label="نوع الوثيقة" value={DOC_TYPE_LABEL_AR[docType]} />
-              <SummaryRow label="الموكّل" value={`${client.full_name} — ${client.phone}`} />
+              <SummaryRow label="الموكل" value={`${client.full_name} — ${client.phone}`} />
               <SummaryRow label="العنوان" value={client.address} />
               <SummaryRow label="موضوع الدعوى" value={caseInfo.subject} />
               <SummaryRow label="نوع الدعوى" value={caseInfo.type} />
@@ -833,10 +833,10 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 <Sparkles className="h-4 w-4" /> ماذا يحدث الآن؟
               </p>
               <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-                <li>الذكاء الاصطناعي يُحوّل الوقائع التي كتبتها إلى صياغة قانونية احترافية</li>
-                <li>يُضيف الأساس القانوني المناسب من القانون المغربي</li>
-                <li>يُولّد ملف Word جاهز مع ترويستك</li>
-                <li>تنزّل الملف وتراجعه/تعدّله حسب الحاجة قبل الإيداع</li>
+                <li>الذكاء الاصطناعي يحول الوقائع التي كتبتها إلى صياغة قانونية احترافية</li>
+                <li>يضيف الأساس القانوني المناسب من القانون المغربي</li>
+                <li>يولد ملف Word جاهز مع ترويستك</li>
+                <li>تنزل الملف وتراجعه/تعدله حسب الحاجة قبل الإيداع</li>
               </ol>
             </div>
 

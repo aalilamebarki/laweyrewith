@@ -24,7 +24,7 @@ function dateFr(d: string | null | undefined): string {
 
 // ─── Payment labels ──────────────────────────────────────────────────────────
 const PAY: Record<string, { ar: string; fr: string }> = {
-  cash:     { ar: 'نقداً',       fr: 'Espèces' },
+  cash:     { ar: 'نقدا',       fr: 'Espèces' },
   check:    { ar: 'شيك',         fr: 'Chèque' },
   transfer: { ar: 'تحويل بنكي', fr: 'Virement bancaire' },
   card:     { ar: 'بطاقة بنكية', fr: 'Carte bancaire' },
@@ -218,7 +218,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 
   const pay = PAY[invoice.payment_method || 'cash'] || { ar: invoice.payment_method || '', fr: invoice.payment_method || '' };
 
-  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغاً قدره ${amtFmt} درهماً مغربياً (${tafkeet})، ويُعتبر هذا الوصل مخالصاً نهائياً لهذا المبلغ.`
+  const legalAr = `يشهد الأستاذ ${lawyerAr || 'المحامي'}${cityInAr ? ` بهيئة المحامين بـ${cityInAr}` : ''} بأنه استلم من السيد(ة) ${clientName} مبلغا قدره ${amtFmt} درهما مغربيا (${tafkeet})، ويعتبر هذا الوصل مخالصا نهائيا لهذا المبلغ.`
     .replace(/\s+/g, ' ').trim();
 
   const legalFr = `Maître ${lawyerFr || lawyerAr || 'l\'Avocat'}${city ? `, Avocat au Barreau de ${city}` : ''}, certifie avoir reçu de M./Mme ${clientNameFr} la somme de ${amtFmt} dirhams marocains (${tafkeetFr}). Le présent reçu vaut quittance définitive dudit montant.`
@@ -236,7 +236,7 @@ export async function generateReceiptHtml(invoice: InvoiceRecord): Promise<strin
 
   // ── Info rows: RTL order → label (right) | value (left) ──────────────────
   const rows: { ar: string; fr: string; val: string; bold?: boolean }[] = [];
-  if (clientName) rows.push({ ar: 'الموكِّل',       fr: 'Client',      val: clientName, bold: true });
+  if (clientName) rows.push({ ar: 'الموكل',       fr: 'Client',      val: clientName, bold: true });
   if (clientCin)  rows.push({ ar: 'بطاقة التعريف',  fr: 'CIN',         val: clientCin  });
   if (caseNumber) rows.push({ ar: 'رقم الملف',       fr: 'N° Dossier',  val: caseNumber });
   if (caseTitle)  rows.push({ ar: 'موضوع الملف',     fr: 'Objet',       val: caseTitle  });
@@ -519,7 +519,7 @@ ${invoice.description ? `
         <div class="seal-code" style="font-size:8.5px;">${seal}</div>
         <div style="width:100%; height:1px; background:${BORDER}; margin:3px 0;"></div>
         <div style="font-size:6px; color:#b0bcc8; direction:ltr; line-height:1.5;">
-          وثيقة صادرة إلكترونياً — Document authentifié électroniquement
+          وثيقة صادرة إلكترونيا — Document authentifié électroniquement
         </div>
       </div>
 

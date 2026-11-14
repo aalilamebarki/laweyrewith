@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiPost } from '@/lib/api';
 import { storageFrom } from '@/lib/storageClient';
 import { useAuth } from '@/hooks/useAuth';
+import { displayCaseNumber } from '@/lib/formatters';
 import type { LiquidationStatementRecord } from '@/hooks/useLiquidationStatements';
 
 interface Props {
@@ -352,7 +353,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                     options={availableCases.map(c => ({
                       value: c.id,
                       label: c.title,
-                      sublabel: c.case_number || undefined,
+                      sublabel: c.case_number ? displayCaseNumber(c.case_number, isAr ? 'ar' : 'fr') : undefined,
                     }))}
                     value={form.caseId}
                     onValueChange={v => {
@@ -362,7 +363,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                         update('executionFileNumber', c.case_number);
                       }
                     }}
-                    placeholder={tt('اختر ملفاً (اختياري)', 'Choisir un dossier (optionnel)')}
+                    placeholder={tt('اختر ملفا (اختياري)', 'Choisir un dossier (optionnel)')}
                     searchPlaceholder={tt('ابحث...', 'Rechercher...')}
                     triggerClassName="text-sm"
                   />
@@ -383,7 +384,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
 
               <div className="space-y-1.5">
                 <Label className="text-xs">{tt('مرجع المكتب', 'Réf. cabinet')}</Label>
-                <Input value={form.officeReference} onChange={e => update('officeReference', e.target.value)} placeholder={tt('يستخدم الرقم التسلسلي إن ترك فارغاً', 'Le numéro séquentiel sera utilisé si vide')} className="text-sm" />
+                <Input value={form.officeReference} onChange={e => update('officeReference', e.target.value)} placeholder={tt('يستخدم الرقم التسلسلي إن ترك فارغا', 'Le numéro séquentiel sera utilisé si vide')} className="text-sm" />
               </div>
 
               {/* Amounts */}
@@ -421,7 +422,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                   <Separator />
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-[10px]">{tt('مبلغ الوديعة المسلَّمة من الموكل', 'Dépôt reçu du client')}</Label>
+                      <Label className="text-[10px]">{tt('مبلغ الوديعة المسلمة من الموكل', 'Dépôt reçu du client')}</Label>
                       <Input type="number" min="0" step="0.01" value={form.depositAmount} onChange={e => update('depositAmount', e.target.value)} placeholder="0.00" className="text-xs h-8" />
                     </div>
                     <div className="space-y-1">
@@ -452,7 +453,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                   <div className="text-xs font-semibold">{tt('بيانات الإشهاد (الموكل)', 'Attestation (client)')}</div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-[10px]">{tt('الاسم الكامل للموقّع', 'Nom complet du signataire')}</Label>
+                      <Label className="text-[10px]">{tt('الاسم الكامل للموقع', 'Nom complet du signataire')}</Label>
                       <Input value={form.signatoryName} onChange={e => update('signatoryName', e.target.value)} className="text-xs h-8" />
                     </div>
                     <div className="space-y-1">

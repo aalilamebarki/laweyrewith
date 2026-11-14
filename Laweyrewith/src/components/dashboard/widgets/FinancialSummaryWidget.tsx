@@ -75,7 +75,7 @@ const FinancialSummaryWidget = () => {
     },
     {
       icon: AlertCircle,
-      label: t('غير محصّل', 'Non encaissé'),
+      label: t('غير محصل', 'Non encaissé'),
       value: isLoading ? null : `${formatAmount(data?.unpaidAmount ?? 0)} MAD`,
       iconCls: (data?.unpaidAmount ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
       bgCls: (data?.unpaidAmount ?? 0) > 0 ? 'bg-amber-50 dark:bg-amber-950/50' : 'bg-muted/30',
