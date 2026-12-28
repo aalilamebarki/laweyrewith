@@ -1,27 +1,105 @@
 name: Deploy to CloudPanel
 
+# Every push to main is built on GitHub (not on the server), then waits for
+# approval in the "production" environment before it is sent to the server.
+# The server only unpacks files and restarts; npm install runs there only
+# when package-lock.json changed.
+
 on:
   push:
     branches: [main]
+    paths:
+      - "Laweyrewith/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Laweyrewith
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Laweyrewith/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build frontend
+        run: npx vite build
+
+      - name: Package release
+        run: |
+          tar -czf ../release.tar.gz \
+            --exclude=./node_modules \
+            --exclude=./.env \
+            --exclude=./uploads \
+            --exclude=./logs \
+            --exclude=./data \
+            --exclude=./attached_assets \
+            --exclude=./supabase \
+            --exclude=./docs \
+            .
+          tar -czf ../seed-data.tar.gz data
+          ls -lh ../*.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            release.tar.gz
+            seed-data.tar.gz
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # Add yourself as "Required reviewer" on this environment
+    # (Settings > Environments > production) to get an Approve button.
+    environment: production
     steps:
       - name: Check secrets
         env:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
         run: |
-          missing=0
-          for v in SERVER_HOST SERVER_USER SERVER_SSH_KEY; do
-            if [ -z "${!v}" ]; then echo "::error::Missing repository secret $v"; missing=1; fi
-          done
-          exit $missing
+          ok=1
+          [ -z "$SERVER_HOST" ] && echo "::error::Missing secret SERVER_HOST" && ok=0
+          [ -z "$SERVER_USER" ] && echo "::error::Missing secret SERVER_USER" && ok=0
+          if [ -z "$SERVER_SSH_KEY" ] && [ -z "$SERVER_PASSWORD" ]; then
+            echo "::error::Add secret SERVER_PASSWORD (or SERVER_SSH_KEY)"; ok=0
+          fi
+          [ "$ok" = 1 ]
 
-      - name: Deploy to Server
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - name: Upload release to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          source: "release.tar.gz,seed-data.tar.gz"
+          target: "/tmp/nibras-release"
+          overwrite: true
+
+      - name: Install and restart
         uses: appleboy/ssh-action@v1.0.3
         env:
           SITE_DIR: ${{ secrets.SERVER_SITE_DIR }}
@@ -29,6 +107,7 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
           port: ${{ secrets.SERVER_PORT || 22 }}
           envs: SITE_DIR
           command_timeout: 15m
@@ -36,19 +115,48 @@ jobs:
             set -e
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-            SITE_DIR="${SITE_DIR:-$HOME/htdocs/laweyrewith.growhubtips.com}"
-            echo "Deploying to $SITE_DIR"
-            cd "$SITE_DIR"
-            git fetch origin main
-            git reset --hard origin/main
-            cd Laweyrewith
-            npm install --legacy-peer-deps
-            npx vite build
-            mkdir -p logs
-            if pm2 describe mahamah-server > /dev/null 2>&1; then
-              pm2 restart mahamah-server --update-env
+            SITE_DIR="${SITE_DIR:-$(ls -d $HOME/htdocs/*/ 2>/dev/null | head -1)}"
+            SITE_DIR="${SITE_DIR%/}"
+            [ -n "$SITE_DIR" ] || { echo "Set secret SERVER_SITE_DIR"; exit 1; }
+            APP_DIR="$SITE_DIR/Laweyrewith"
+            echo "Deploying to $APP_DIR"
+            mkdir -p "$APP_DIR/logs" "$APP_DIR/uploads"
+            cd "$APP_DIR"
+
+            OLD_LOCK=$(sha1sum package-lock.json 2>/dev/null | cut -d' ' -f1 || true)
+            rm -rf dist
+            tar -xzf /tmp/nibras-release/release.tar.gz -C "$APP_DIR"
+            [ -d data ] || tar -xzf /tmp/nibras-release/seed-data.tar.gz -C "$APP_DIR"
+            NEW_LOCK=$(sha1sum package-lock.json | cut -d' ' -f1)
+
+            if [ ! -f .env ]; then
+              printf 'NODE_ENV=production\nPORT=3001\n' > .env
+              echo "::warning::Created a minimal .env - add your real keys in $APP_DIR/.env"
+            fi
+
+            if [ ! -d node_modules ] || [ "$OLD_LOCK" != "$NEW_LOCK" ]; then
+              echo "Dependencies changed: installing"
+              nice -n 10 npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund
+            else
+              echo "Dependencies unchanged: skipping npm install"
+            fi
+
+            command -v pm2 >/dev/null || npm install -g pm2
+            if pm2 describe mahamah-server >/dev/null 2>&1; then
+              pm2 reload mahamah-server --update-env
             else
               pm2 start ecosystem.config.js --only mahamah-server
             fi
             pm2 save
-            pm2 status
+            rm -rf /tmp/nibras-release
+
+            PORT=$(grep -E '^PORT=' .env | cut -d= -f2); PORT=${PORT:-3001}
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              sleep 3
+              if curl -fsS -o /dev/null "http://127.0.0.1:$PORT/"; then
+                echo "Site is up on port $PORT"; exit 0
+              fi
+            done
+            echo "Site did not respond; last logs:"
+            pm2 logs mahamah-server --lines 40 --nostream || true
+            exit 1
