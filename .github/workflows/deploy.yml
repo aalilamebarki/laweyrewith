@@ -1,7 +1,7 @@
 name: Deploy to CloudPanel
 
-# Every push to main is built on GitHub (not on the server), then waits for
-# approval in the "production" environment before it is sent to the server.
+# Every push to main is only BUILT on GitHub (a check, nothing touches the server).
+# To publish, press "Run workflow" on the Actions tab: that is the confirmation.
 # The server only unpacks files and restarts; npm install runs there only
 # when package-lock.json changed.
 
@@ -63,10 +63,8 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Add yourself as "Required reviewer" on this environment
-    # (Settings > Environments > production) to get an Approve button.
-    environment: production
     steps:
       - name: Check secrets
         env:
