@@ -10,6 +10,7 @@ import pushRouter from "./routes/push.js";
 import courtsRouter from "./routes/courts.js";
 import courtStatsRouter from "./routes/courtStats.js";
 import sitemapRouter from "./routes/sitemap.js";
+import { cassationApiRouter, cassationPageRouter } from "./routes/cassationPublic.js";
 import cassationRouter from "./routes/cassation.js";
 import adalaRouter from "./routes/adala.js";
 import ragRouter from "./routes/rag.js";
@@ -64,6 +65,7 @@ import {
   documentConversionLimiter,
   feeStatementSaveLimiter,
   publicPdfLimiter,
+  publicSearchLimiter,
 } from "./middleware/rateLimiter.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -153,6 +155,8 @@ app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);
 app.use("/api/cassation", requireFeature("cassation"), cassationRouter);
+// Public Court of Cassation pages (no login): search + full decisions, rate-limited per IP
+app.use("/api/public/cassation", publicSearchLimiter, cassationApiRouter);
 app.get("/api/verify-seal/:sealCode", async (req, res) => {
   try {
     const { dbSelectOne } = await import("./lib/neonDb.js");
@@ -226,6 +230,7 @@ app.use("/api/ocr", ocrRouter);
 app.use("/api/updates", updatesRouter);
 
 app.use("/", sitemapRouter);
+app.use("/", cassationPageRouter);
 
 app.all("/api/{*path}", (_req, res) => {
   res.status(404).json({ error: "Not found" });

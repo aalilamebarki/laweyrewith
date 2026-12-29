@@ -50,6 +50,8 @@ const AIConsultation = lazy(() => import("./pages/AIConsultation"));
 const About = lazy(() => import("./pages/About"));
 const DocumentCenter = lazy(() => import("./pages/DocumentCenter"));
 const DocumentDetail = lazy(() => import("./pages/DocumentDetail"));
+const CassationSearch = lazy(() => import("./pages/CassationSearch"));
+const CassationDecision = lazy(() => import("./pages/CassationDecision"));
 const VerifyInvoice = lazy(() => import("./pages/VerifyInvoice"));
 const VerifyFeeStatement = lazy(() => import("./pages/VerifyFeeStatement"));
 const VerifyLiquidation = lazy(() => import("./pages/VerifyLiquidation"));
@@ -138,6 +140,8 @@ const AnimatedRoutes = () => {
             <Route path="/about" element={<About />} />
             <Route path="/documents" element={<DocumentCenter />} />
             <Route path="/documents/:id" element={<DocumentDetail />} />
+            <Route path="/cassation" element={<CassationSearch />} />
+            <Route path="/cassation/:slug" element={<CassationDecision />} />
           </Route>
 
           {/* Standalone public routes (no shared nav) */}

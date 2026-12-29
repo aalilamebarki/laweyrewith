@@ -171,7 +171,7 @@ const NotificationsCenter = () => {
     setRawNotifs((prev) => prev.filter((item) => item.id !== id));
     try {
       await apiDelete(`/api/crud/notifications/${id}`);
-      toast.success(l === 'ar' ? 'تم حذف الإشعار' : 'Notification supprimée');
+      toast.success(l === 'ar' ? 'تم حذف الإشعار' : 'Notification supprimée', { id: 'notif-deleted' });
     } catch {
       loadNotifs();
     }
@@ -239,12 +239,12 @@ const NotificationsCenter = () => {
               <Bell className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-snug">
                 {l === 'ar'
                   ? 'مركز الإشعارات الذكي ودليل الأدوار المهنية'
                   : 'Centre de Notifications Intelligent & Matrice des Rôles'}
               </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              <p className="hidden sm:block text-xs sm:text-sm text-muted-foreground mt-0.5">
                 {l === 'ar'
                   ? 'نظام تنبيهات مؤسسي يربط كل إشعار بالمسؤوليات الدقيقة لكل دور داخل مكتب المحاماة'
                   : 'Système d\'alertes SaaS reliant chaque notification aux responsabilités de chaque membre du cabinet'}
@@ -295,7 +295,7 @@ const NotificationsCenter = () => {
       {/* Role Lens Banner & KPI Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Role Perspective Selector Card */}
-        <Card className="lg:col-span-6 border-primary/25 bg-gradient-to-br from-primary/[0.04] via-background to-background">
+        <Card className="order-2 lg:order-1 lg:col-span-6 border-primary/25 bg-gradient-to-br from-primary/[0.04] via-background to-background">
           <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className={cn('h-11 w-11 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm', currentRoleProfile.iconBg)}>
@@ -315,13 +315,13 @@ const NotificationsCenter = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                <p className="hidden sm:block text-xs text-muted-foreground mt-1 leading-relaxed">
                   {currentRoleProfile.summary[l]}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col gap-1 flex-shrink-0 min-w-[185px]">
+            <div className="flex flex-col gap-1 flex-shrink-0 sm:min-w-[185px]">
               <label className="text-[11px] font-semibold text-muted-foreground">
                 {l === 'ar' ? 'معاينة التوجيهات حسب الدور:' : 'Simuler un autre rôle :'}
               </label>
@@ -341,10 +341,10 @@ const NotificationsCenter = () => {
         </Card>
 
         {/* 3 KPI Summary Cards */}
-        <div className="lg:col-span-6 grid grid-cols-3 gap-3">
+        <div className="order-1 lg:order-2 lg:col-span-6 grid grid-cols-3 gap-2 sm:gap-3">
           <Card className="border-border/70">
-            <CardContent className="p-4 flex flex-col justify-between h-full">
-              <span className="text-xs font-medium text-muted-foreground">
+            <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full">
+              <span className="text-[11px] sm:text-xs font-medium text-muted-foreground leading-tight">
                 {l === 'ar' ? 'غير مقروءة' : 'Non lues'}
               </span>
               <div className="flex items-baseline justify-between mt-2">
@@ -357,8 +357,8 @@ const NotificationsCenter = () => {
           </Card>
 
           <Card className="border-rose-500/25 bg-rose-500/[0.02]">
-            <CardContent className="p-4 flex flex-col justify-between h-full">
-              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full">
+              <span className="text-[11px] sm:text-xs font-medium text-rose-600 dark:text-rose-400 leading-tight">
                 {l === 'ar' ? 'تنبيهات حرجة وعاجلة' : 'Alertes critiques'}
               </span>
               <div className="flex items-baseline justify-between mt-2">
@@ -369,8 +369,8 @@ const NotificationsCenter = () => {
           </Card>
 
           <Card className="border-emerald-500/25 bg-emerald-500/[0.02]">
-            <CardContent className="p-4 flex flex-col justify-between h-full">
-              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <CardContent className="p-3 sm:p-4 flex flex-col justify-between h-full">
+              <span className="text-[11px] sm:text-xs font-medium text-emerald-700 dark:text-emerald-400 leading-tight">
                 {l === 'ar' ? 'مرتبطة بدورك مباشرة' : 'Liées à ce rôle'}
               </span>
               <div className="flex items-baseline justify-between mt-2">
@@ -384,10 +384,10 @@ const NotificationsCenter = () => {
 
       {/* Main Navigation Tabs */}
       <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as any)} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid h-auto p-1 bg-muted/70 rounded-xl">
+        <TabsList className="flex w-full justify-start overflow-x-auto no-scrollbar lg:w-auto lg:inline-flex h-auto p-1 bg-muted/70 rounded-xl">
           <TabsTrigger value="inbox" className="gap-2 py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold">
             <Inbox className="h-4 w-4" />
-            <span>{l === 'ar' ? 'صندوق الإشعارات الذكي' : 'Boîte de réception'}</span>
+            <span>{l === 'ar' ? 'الإشعارات' : 'Boîte de réception'}</span>
             {unreadCount > 0 && (
               <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-rose-600 text-white font-bold">
                 {unreadCount}
@@ -397,12 +397,12 @@ const NotificationsCenter = () => {
 
           <TabsTrigger value="roles" className="gap-2 py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold">
             <Users className="h-4 w-4" />
-            <span>{l === 'ar' ? 'مصفوفة ودليل الأدوار (8 أدوار)' : 'Matrice & Guide des Rôles'}</span>
+            <span>{l === 'ar' ? 'دليل الأدوار' : 'Guide des rôles'}</span>
           </TabsTrigger>
 
           <TabsTrigger value="preferences" className="gap-2 py-2 px-4 rounded-lg text-xs sm:text-sm font-semibold">
             <Settings2 className="h-4 w-4" />
-            <span>{l === 'ar' ? 'تفضيلات وقنوات التنبيه' : 'Préférences & Canaux'}</span>
+            <span>{l === 'ar' ? 'التفضيلات' : 'Préférences'}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -575,15 +575,15 @@ const NotificationsCenter = () => {
                     )}
                   >
                     <CardContent className="p-4 sm:p-5">
-                      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                      <div className="flex items-start gap-3 sm:gap-4">
                         {/* Icon */}
                         <div
                           className={cn(
-                            'relative h-12 w-12 rounded-2xl border flex items-center justify-center flex-shrink-0',
+                            'relative h-10 w-10 sm:h-12 sm:w-12 rounded-xl sm:rounded-2xl border flex items-center justify-center flex-shrink-0',
                             catMeta.iconBoxClass
                           )}
                         >
-                          <CatIcon className="h-6 w-6" />
+                          <CatIcon className="h-5 w-5 sm:h-6 sm:w-6" />
                           {!n.is_read && (
                             <span className="absolute -top-1 -start-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-background" />
                           )}
@@ -633,7 +633,7 @@ const NotificationsCenter = () => {
                           {/* Enterprise Role Responsibility Callout */}
                           <div className="rounded-xl bg-muted/50 border border-border/80 p-3.5 space-y-2">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center flex-wrap gap-x-2 gap-y-1">
                                 <span
                                   className={cn(
                                     'text-xs font-bold px-2 py-0.5 rounded border flex items-center gap-1.5',
@@ -651,7 +651,7 @@ const NotificationsCenter = () => {
                               </div>
 
                               {/* Target Roles Pills */}
-                              <div className="flex items-center flex-wrap gap-1">
+                              <div className="hidden sm:flex items-center flex-wrap gap-1">
                                 <span className="text-[10px] text-muted-foreground me-1">
                                   {l === 'ar' ? 'الأدوار المعنية:' : 'Rôles concernés :'}
                                 </span>

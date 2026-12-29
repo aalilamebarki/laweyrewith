@@ -1036,3 +1036,9 @@ button, a, input, select, textarea {
   border: 1px solid #E3DFD6;
   border-radius: 0.625rem;
 }
+/* Horizontally scrolling rows (filter chips, tab bars): items keep their natural width and the
+   row scrolls, instead of shrinking until their text overlaps the next item (seen on phones with large fonts). */
+.flex.overflow-x-auto > *,
+.inline-flex.overflow-x-auto > * {
+  flex-shrink: 0;
+}

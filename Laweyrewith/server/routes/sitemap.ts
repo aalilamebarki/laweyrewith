@@ -10,6 +10,7 @@ const STATIC_PAGES = [
   { path: "/about", priority: "0.7", changefreq: "monthly" },
   { path: "/court-map", priority: "0.9", changefreq: "weekly" },
   { path: "/documents", priority: "0.8", changefreq: "weekly" },
+  { path: "/cassation", priority: "0.9", changefreq: "weekly" },
   { path: "/ai-consultation", priority: "0.7", changefreq: "monthly" },
   { path: "/legal-fee-calculator", priority: "0.6", changefreq: "monthly" },
   { path: "/case-tracker", priority: "0.6", changefreq: "monthly" },
@@ -126,6 +127,7 @@ Disallow: /forgot-password
 Disallow: /reset-password
 
 Sitemap: ${origin}/sitemap.xml
+Sitemap: ${origin}/sitemap-cassation.xml
 `;
 
   res.set("Content-Type", "text/plain; charset=utf-8");

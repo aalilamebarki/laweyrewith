@@ -28,6 +28,11 @@ const CHAMBER_KEYS: Record<string, string> = {
   real_estate: "الغرفة العقارية",
 };
 
+/** Chamber name stored in the dataset for a UI key ("civil" → "الغرفة المدنية"); unknown keys pass through. */
+export function chamberName(key: string): string {
+  return CHAMBER_KEYS[key] || key;
+}
+
 export interface StoredRuling {
   id: number;
   docket_number: string | null;
@@ -193,4 +198,134 @@ export function buildContext(hits: RulingHit[]): string {
 ${h.excerpt}`,
     )
     .join("\n\n");
+}
+
+// ── Public pages (/cassation, /cassation/:id) ────────────────────────────────
+
+/** Moroccan month names, as used in Moroccan court documents. */
+const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر", "أكتوبر", "نونبر", "دجنبر"];
+
+/** "2023-01-24" → "24 يناير 2023". */
+export function formatDateAr(date: string | null): string {
+  const m = date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return date || "";
+  return `${Number(m[3])} ${MONTHS_AR[Number(m[2]) - 1] || m[2]} ${m[1]}`;
+}
+
+/** Page title of a decision, e.g. "قرار محكمة النقض عدد 2023/80 بتاريخ 24 يناير 2023 – الغرفة المدنية". */
+export function rulingTitle(r: StoredRuling): string {
+  const parts = ["قرار محكمة النقض"];
+  if (r.decision_number) parts.push(`عدد ${r.decision_number}`);
+  if (r.date) parts.push(`بتاريخ ${formatDateAr(r.date)}`);
+  return parts.join(" ") + (r.chamber ? ` – ${r.chamber}` : "");
+}
+
+/** The decision as a lawyer cites it. */
+export function rulingCitation(r: StoredRuling): string {
+  return [
+    `قرار محكمة النقض عدد ${r.decision_number || "—"}`,
+    r.date ? `الصادر بتاريخ ${formatDateAr(r.date)}` : "",
+    r.docket_number ? `في الملف عدد ${r.docket_number}` : "",
+    r.chamber ? `(${r.chamber})` : "",
+  ].filter(Boolean).join(" ");
+}
+
+/**
+ * Short description of what the case is about: the first sentence of the facts
+ * ("حيث يستفاد من وثائق الملف…"), else the first paragraph after the preamble.
+ */
+export function rulingSummary(text: string, maxChars = 240): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const facts = clean.search(/حيث يستفاد|حيث يؤخذ|يستفاد من (وثائق|أوراق|مستندات)/);
+  let s: string;
+  if (facts >= 0) {
+    s = clean.slice(facts);
+  } else {
+    const paras = text.split(/\n+/).map((p) => p.trim())
+      .filter((p) => p.length > 60 && !/^(باسم جلالة|بناء على|وبناء على|وبعد|إن المجلس|ان المجلس)/.test(p));
+    s = (paras[0] || clean).replace(/\s+/g, " ");
+  }
+  if (s.length <= maxChars) return s;
+  const cut = s.slice(0, maxChars);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > maxChars * 0.6 ? cut.slice(0, lastSpace) : cut) + "…";
+}
+
+export interface BrowseOptions { chamber?: string; year?: number; limit?: number; offset?: number }
+
+/** Newest decisions first, optionally filtered; for the public page when there is no query. */
+export function browseRulings(opts: BrowseOptions = {}): (StoredRuling & { summary: string })[] {
+  const d = getDb();
+  if (!d) return [];
+  const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
+  const offset = Math.max(opts.offset ?? 0, 0);
+  const filters: string[] = [];
+  const params: any[] = [];
+  const chamber = opts.chamber ? CHAMBER_KEYS[opts.chamber] || opts.chamber : undefined;
+  if (chamber) { filters.push("chamber = ?"); params.push(chamber); }
+  if (opts.year) { filters.push("year = ?"); params.push(opts.year); }
+  const where = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+  const rows = d.prepare(
+    `SELECT id, docket_number, decision_number, date, year, chamber, bench, substr(text, 1, 6000) AS text
+     FROM rulings ${where} ORDER BY date DESC, id DESC LIMIT ? OFFSET ?`,
+  ).all(...params, limit, offset) as any[];
+  return rows.map(({ text, ...r }) => ({ ...r, summary: rulingSummary(text) }));
+}
+
+/** Number of decisions per chamber key and the year range, for the public page's filters. */
+export function getPublicStats(): { count: number; chambers: { key: string; name: string; count: number }[]; years: number[] } {
+  const d = getDb();
+  if (!d) return { count: 0, chambers: [], years: [] };
+  const byName = Object.fromEntries(
+    (d.prepare("SELECT chamber, COUNT(*) n FROM rulings GROUP BY chamber").all() as any[]).map((r) => [r.chamber, r.n]),
+  );
+  const chambers = Object.entries(CHAMBER_KEYS)
+    .map(([key, name]) => ({ key, name, count: byName[name] || 0 }))
+    .filter((c) => c.count > 0)
+    .sort((a, b) => b.count - a.count);
+  const years = (d.prepare("SELECT DISTINCT year FROM rulings WHERE year IS NOT NULL ORDER BY year DESC").all() as any[]).map((r) => r.year);
+  const count = (d.prepare("SELECT COUNT(*) n FROM rulings").get() as any).n;
+  return { count, chambers, years };
+}
+
+/** Decisions of the same chamber on a similar subject. */
+export function relatedRulings(r: StoredRuling & { text: string }, limit = 5): RulingHit[] {
+  const seed = rulingSummary(r.text, 400);
+  return searchRulings(seed, { chamber: r.chamber || undefined, limit: limit + 1, excerptChars: 220 })
+    .filter((h) => h.id !== r.id)
+    .slice(0, limit);
+}
+
+/**
+ * Public URL key of a decision: its file number, unique in the dataset and stable across re-imports
+ * (row ids are not). "2020/1/1/1136" → "2020-1-1-1136".
+ */
+export function rulingSlug(r: Pick<StoredRuling, "docket_number" | "id">): string {
+  return r.docket_number ? r.docket_number.replace(/\//g, "-") : String(r.id);
+}
+
+let slugIndex: Map<string, number> | null = null;
+let slugIndexMtime = 0;
+
+/** Decision by its public URL key. The id map is built once per database file (~70 ms, 29k entries). */
+export function getRulingBySlug(slug: string): (StoredRuling & { text: string }) | null {
+  const d = getDb();
+  if (!d || !/^[0-9]+(-[0-9]+)*$/.test(slug)) return null;
+  if (!slugIndex || slugIndexMtime !== openedMtime) {
+    slugIndex = new Map();
+    for (const r of d.prepare("SELECT id, docket_number FROM rulings").all() as any[]) {
+      slugIndex.set(rulingSlug(r), r.id);
+    }
+    slugIndexMtime = openedMtime;
+  }
+  const id = slugIndex.get(slug);
+  return id === undefined ? null : getRuling(id);
+}
+
+/** All decisions (URL key, date) for the sitemap. */
+export function listRulingsForSitemap(): { slug: string; date: string | null }[] {
+  const d = getDb();
+  if (!d) return [];
+  return (d.prepare("SELECT id, docket_number, date FROM rulings ORDER BY date DESC").all() as any[])
+    .map((r) => ({ slug: rulingSlug(r), date: r.date }));
 }

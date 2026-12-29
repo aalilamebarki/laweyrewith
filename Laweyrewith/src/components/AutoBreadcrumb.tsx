@@ -20,6 +20,7 @@ const AutoBreadcrumb = ({ overrideLastLabel }: AutoBreadcrumbProps = {}) => {
   const routeLabels: Record<string, { ar: string; fr: string }> = {
     '': { ar: 'الرئيسية', fr: 'Accueil' },
     'blog': { ar: 'المقالات', fr: 'Articles' },
+    'cassation': { ar: 'قرارات محكمة النقض', fr: 'Arrêts de la Cour de cassation' },
     'about': { ar: 'من نحن', fr: 'À propos' },
     'court-map': { ar: 'خريطة المحاكم', fr: 'Carte des tribunaux' },
     'ai-consultation': { ar: 'المستشار الذكي', fr: 'Consultant intelligent' },

@@ -88,6 +88,8 @@ db.exec(`
   CREATE INDEX idx_rulings_chamber ON rulings(chamber);
   CREATE INDEX idx_rulings_year ON rulings(year);
   CREATE INDEX idx_rulings_decision ON rulings(decision_number);
+  CREATE INDEX idx_rulings_docket ON rulings(docket_number);
+  CREATE INDEX idx_rulings_date ON rulings(date);
   INSERT INTO rulings_fts(rulings_fts) VALUES('optimize');
 `);
 const setMeta = db.prepare(`INSERT INTO meta (key, value) VALUES (?, ?)`);

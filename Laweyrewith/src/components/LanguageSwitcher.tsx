@@ -20,9 +20,9 @@ export default function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-1.5 h-8 px-2">
-          <Globe className="h-4 w-4" />
-          <span className="text-xs">{current?.flag} {current?.label}</span>
+        <Button variant="ghost" size="sm" className="gap-1.5 h-8 px-2 shrink-0" aria-label={current?.label}>
+          <Globe className="h-4 w-4 hidden sm:block" />
+          <span className="text-xs">{current?.flag}<span className="hidden sm:inline"> {current?.label}</span></span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
