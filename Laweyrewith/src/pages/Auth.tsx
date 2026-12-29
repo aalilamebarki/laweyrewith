@@ -150,9 +150,8 @@ const Auth = () => {
                     onChange={(e) => setLoginEmail(e.target.value)}
                     required
                     dir="ltr"
-                    style={{ direction: 'ltr', textAlign: 'left' }}
                     placeholder="admin / contact@cabinet-avocat.ma"
-                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white placeholder:text-[#5B6169]/60 focus:outline-none focus:border-[#1F5A4E] text-left"
+                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white placeholder:text-[#5B6169]/60 focus:outline-none focus:border-[#1F5A4E]"
                   />
                 </div>
 
@@ -165,21 +164,19 @@ const Auth = () => {
                       {t('نسيت كلمة المرور؟', 'Mot de passe oublié ?')}
                     </Link>
                   </div>
-                  <div className="relative" dir="ltr">
+                  <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       required
-                      dir="ltr"
-                      style={{ direction: 'ltr', textAlign: 'left' }}
-                      placeholder="••••••••••••"
-                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 pl-3.5 pr-11 text-sm text-[#16191D] dark:text-white placeholder:text-[#5B6169]/60 focus:outline-none focus:border-[#1F5A4E] text-left"
+                        placeholder="••••••••••••"
+                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 ltr:pl-3.5 ltr:pr-11 rtl:pr-3.5 rtl:pl-11 text-sm text-[#16191D] dark:text-white placeholder:text-[#5B6169]/60 focus:outline-none focus:border-[#1F5A4E]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-3.5 text-[#5B6169] hover:text-[#16191D] z-10"
+                      className="absolute ltr:right-3 rtl:left-3 top-3.5 text-[#5B6169] hover:text-[#16191D] z-10"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -209,10 +206,8 @@ const Auth = () => {
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
                     required
-                    dir="ltr"
-                    style={{ direction: 'ltr', textAlign: 'left' }}
                     placeholder="الأستاذ فلان الفلاني"
-                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E] text-left"
+                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                   />
                 </div>
 
@@ -226,9 +221,8 @@ const Auth = () => {
                     onChange={(e) => setSignupEmail(e.target.value)}
                     required
                     dir="ltr"
-                    style={{ direction: 'ltr', textAlign: 'left' }}
                     placeholder="contact@cabinet.ma"
-                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E] text-left"
+                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                   />
                 </div>
 
@@ -243,9 +237,8 @@ const Auth = () => {
                       onChange={(e) => setSignupPassword(e.target.value)}
                       required
                       dir="ltr"
-                      style={{ direction: 'ltr', textAlign: 'left' }}
-                      placeholder="••••••••"
-                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E] text-left"
+                        placeholder="••••••••"
+                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -258,9 +251,8 @@ const Auth = () => {
                       onChange={(e) => setSignupConfirm(e.target.value)}
                       required
                       dir="ltr"
-                      style={{ direction: 'ltr', textAlign: 'left' }}
-                      placeholder="••••••••"
-                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E] text-left"
+                        placeholder="••••••••"
+                      className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                     />
                   </div>
                 </div>

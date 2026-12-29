@@ -176,12 +176,12 @@ export default function CourtFileCodes() {
         {/* SEARCH AND FILTER */}
         <div className="space-y-3">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="ابحث برمز الملف أو اسم القضية..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="pr-10 text-right"
+              className="ps-10"
               dir="rtl"
             />
           </div>

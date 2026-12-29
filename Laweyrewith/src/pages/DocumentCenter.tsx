@@ -155,11 +155,11 @@ const DocumentCenter = () => {
               </p>
 
               <div className="relative max-w-lg mx-auto">
-                <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
                   placeholder="ابحث بالمرجع أو العنوان..."
                   value={search} onChange={(e) => setSearch(e.target.value)}
-                  className="pl-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg"
+                  className="ps-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg"
                 />
               </div>
             </motion.div>

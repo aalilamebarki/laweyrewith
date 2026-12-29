@@ -184,25 +184,50 @@
     font-family: 'IBM Plex Sans Arabic', sans-serif;
   }
 
-  /* ── محاذاة كافة المدخلات في الفورم إلى اليسار دائما (عربي وفرنسي) ── */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]),
-  textarea,
-  select {
-    direction: ltr !important;
-    text-align: left !important;
+  /* ── المدخلات تتبع لغة الواجهة: يمين→يسار بالعربية، يسار→يمين بالفرنسية ──
+     النص العادي يرث اتجاه <html> (يضبطه LanguageContext). المحتوى اللاتيني دائماً (بريد، كلمة مرور، رابط، هاتف،
+     رقم، أو حقل وُسم dir="ltr" مثل رقم الملف) يبقى LTR كي لا تنقلب حروفه، لكنه يُحاذى مع الواجهة:
+     يمين في العربية، يسار في الفرنسية. */
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="submit"]):not([type="button"]):not([type="reset"]), textarea, select) {
+    text-align: start;
   }
-
-  /* البريد وكلمات المرور والروابط وأرقام الهواتف والبيانات المدخلة: LTR ومحاذاة يسار دائما */
   input[type="email"],
   input[type="password"],
   input[type="url"],
   input[type="tel"],
-  input[type="number"],
-  input[dir="ltr"],
-  textarea[dir="ltr"],
-  select[dir="ltr"] {
-    direction: ltr !important;
-    text-align: left !important;
+  input[type="number"] {
+    direction: ltr;
+  }
+  [dir="rtl"] input[type="email"],
+  [dir="rtl"] input[type="password"],
+  [dir="rtl"] input[type="url"],
+  [dir="rtl"] input[type="tel"],
+  [dir="rtl"] input[type="number"],
+  [dir="rtl"] input[dir="ltr"],
+  [dir="rtl"] textarea[dir="ltr"],
+  [dir="rtl"] input[type="email"]::placeholder,
+  [dir="rtl"] input[type="password"]::placeholder,
+  [dir="rtl"] input[type="url"]::placeholder,
+  [dir="rtl"] input[type="tel"]::placeholder,
+  [dir="rtl"] input[type="number"]::placeholder,
+  [dir="rtl"] input[dir="ltr"]::placeholder,
+  [dir="rtl"] textarea[dir="ltr"]::placeholder {
+    text-align: right;
+  }
+  [dir="ltr"] input,
+  [dir="ltr"] textarea {
+    text-align: left;
+  }
+  /* explicit opt-out: a field marked dir="rtl" (Arabic name inside a French page) stays right */
+  input[dir="rtl"],
+  textarea[dir="rtl"],
+  input[dir="rtl"]::placeholder,
+  textarea[dir="rtl"]::placeholder {
+    text-align: right;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    text-align: inherit;
   }
 
   /* ── أرقام الملفات: LTR مع محاذاة لليسار ── */
@@ -214,18 +239,12 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
   }
+  /* digits stay in LTR order, but the block aligns with the Arabic interface */
+  [dir="rtl"] .case-number-rtl,
+  [dir="rtl"] .case-number-ltr {
+    text-align: right;
+  }
 
-  /* Placeholder محاذاة يسار دائما */
-  input::placeholder,
-  textarea::placeholder {
-    direction: ltr !important;
-    text-align: left !important;
-  }
-  input[dir="ltr"]::placeholder,
-  textarea[dir="ltr"]::placeholder {
-    direction: ltr !important;
-    text-align: left !important;
-  }
 }
 
 /* TipTap Editor Styles */

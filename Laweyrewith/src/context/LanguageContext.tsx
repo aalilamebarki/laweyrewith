@@ -1,3 +1,4 @@
+import { DirectionProvider } from "@radix-ui/react-direction";
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 export type Language = 'ar' | 'fr';
@@ -1094,7 +1095,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t, dir: lang === 'ar' ? 'rtl' : 'ltr' }}>
-      {children}
+      {/* Radix primitives (tabs, menus, select, switch, radio...) read their direction from here, not from <html> */}
+      <DirectionProvider dir={lang === 'ar' ? 'rtl' : 'ltr'}>{children}</DirectionProvider>
     </LanguageContext.Provider>
   );
 }

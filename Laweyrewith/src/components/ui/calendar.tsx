@@ -2,7 +2,8 @@ import * as React from "react";
 import { addMonths } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker } from "react-day-picker";
-import { ar } from "date-fns/locale";
+import { ar, fr } from "date-fns/locale";
+import { useLanguage } from "@/context/LanguageContext";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -20,6 +21,7 @@ function Calendar({
   onMonthChange,
   ...props
 }: CalendarProps) {
+  const { lang, dir } = useLanguage();
   const initialMonth = React.useMemo(() => month ?? props.defaultMonth ?? new Date(), [month, props.defaultMonth]);
   const [internalMonth, setInternalMonth] = React.useState<Date>(initialMonth);
   const touchStartRef = React.useRef<{ x: number; y: number; time: number } | null>(null);
@@ -100,7 +102,8 @@ function Calendar({
     const hasSufficientVelocity = Math.abs(deltaX) / elapsed > 0.3;
 
     if (isHorizontal && (hasSufficientDistance || hasSufficientVelocity)) {
-      const direction = deltaX < 0 ? 1 : -1;
+      // swipe toward the "start" side shows the next month (left in French, right in Arabic)
+      const direction = (dir === "rtl" ? deltaX > 0 : deltaX < 0) ? 1 : -1;
       animateAndChange(direction);
     } else {
       // Snap back
@@ -125,8 +128,8 @@ function Calendar({
       >
         <DayPicker
           showOutsideDays={showOutsideDays}
-          locale={locale || ar}
-          dir="rtl"
+          locale={locale || (lang === "fr" ? fr : ar)}
+          dir={dir}
           month={activeMonth}
           onMonthChange={handleMonthChange}
           className={cn("p-3 pointer-events-auto", className)}
@@ -140,8 +143,8 @@ function Calendar({
               buttonVariants({ variant: "outline" }),
               "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100",
             ),
-            nav_button_previous: "absolute right-1",
-            nav_button_next: "absolute left-1",
+            nav_button_previous: "absolute start-1",
+            nav_button_next: "absolute end-1",
             table: "w-full border-collapse space-y-1",
             head_row: "flex",
             head_cell: "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
@@ -160,8 +163,9 @@ function Calendar({
             ...classNames,
           }}
           components={{
-            IconLeft: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
-            IconRight: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
+            // react-day-picker swaps these itself in RTL (previous shows IconRight)
+            IconLeft: ({ ..._props }) => <ChevronLeft className="h-4 w-4" />,
+            IconRight: ({ ..._props }) => <ChevronRight className="h-4 w-4" />,
           }}
           {...props}
         />

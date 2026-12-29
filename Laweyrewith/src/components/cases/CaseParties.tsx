@@ -968,9 +968,9 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
           </div>
           {parties.length >= 5 && (
             <div className="relative mt-2">
-              <Search className="absolute right-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
-                className="pr-9 h-9 text-sm"
+                className="ps-9 h-9 text-sm"
                 placeholder={`ابحث في ${parties.length} طرف...`}
                 value={partiesSearch}
                 onChange={e => setPartiesSearch(e.target.value)}
@@ -978,7 +978,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               {partiesSearch && (
                 <button
                   onClick={() => setPartiesSearch('')}
-                  className="absolute left-2.5 top-2 text-muted-foreground hover:text-foreground text-lg leading-none"
+                  className="absolute end-2.5 top-2 text-muted-foreground hover:text-foreground text-lg leading-none"
                   title="مسح البحث"
                 >×</button>
               )}
@@ -1306,9 +1306,9 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                 <div className="p-3 space-y-2 border-t">
                   {/* بحث */}
                   <div className="relative">
-                    <Search className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+                    <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
-                      className="pr-8 h-8 text-sm"
+                      className="ps-8 h-8 text-sm"
                       placeholder="ابحث عن طرف... (مثال: تأمين، محافظ، دولة)"
                       value={presetSearch}
                       onChange={e => setPresetSearch(e.target.value)}

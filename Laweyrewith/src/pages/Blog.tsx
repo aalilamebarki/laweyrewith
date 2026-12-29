@@ -130,16 +130,16 @@ const Blog = () => {
               <div className="relative max-w-lg mx-auto">
                 <div className="absolute inset-0 bg-gradient-to-l from-primary/10 via-legal-gold/5 to-primary/10 rounded-2xl blur-xl" />
                 <div className="relative">
-                  <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input
                     placeholder="ابحث عن موضوع قانوني..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="pr-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg shadow-foreground/[0.03] focus:shadow-xl focus:border-primary/30 transition-all"
+                    className="ps-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg shadow-foreground/[0.03] focus:shadow-xl focus:border-primary/30 transition-all"
                   />
                   {search && (
                     <button onClick={() => setSearch('')}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20 transition-colors">
+                      className="absolute end-4 top-1/2 -translate-y-1/2 h-6 w-6 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20 transition-colors">
                       <X className="h-3 w-3 text-muted-foreground" />
                     </button>
                   )}

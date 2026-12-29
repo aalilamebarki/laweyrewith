@@ -565,12 +565,12 @@ const DocumentTemplates = () => {
 
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="ابحث في القوالب..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="pr-9 text-sm h-9"
+                className="ps-9 text-sm h-9"
               />
             </div>
             <div className="flex gap-1.5 flex-wrap">

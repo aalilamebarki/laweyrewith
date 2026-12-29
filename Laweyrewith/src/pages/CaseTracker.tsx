@@ -91,10 +91,10 @@ const CaseTracker = () => {
               <CardContent className="pt-6 pb-6">
                 <form onSubmit={handleSearch} className="flex gap-3">
                   <div className="relative flex-1">
-                    <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input placeholder="أدخل رقم الملف..." value={caseNumber}
                       onChange={(e) => setCaseNumber(e.target.value)}
-                      className="flex-1 pr-11 h-12 rounded-xl font-mono" />
+                      className="flex-1 ps-11 h-12 rounded-xl font-mono" />
                   </div>
                   <Button type="submit" disabled={loading} className="h-12 rounded-xl px-6 shadow-md shadow-primary/20">
                     {loading ? 'جاري البحث...' : 'بحث'}

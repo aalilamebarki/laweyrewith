@@ -417,10 +417,10 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                   <div><span className="text-muted-foreground">الاسم: </span><strong>{client.full_name || '—'}</strong></div>
-                  <div dir="ltr"><span className="text-muted-foreground">الهاتف: </span><strong>{client.phone || '—'}</strong></div>
+                  <div><span className="text-muted-foreground">الهاتف: </span><strong dir="ltr" className="inline-block">{client.phone || '—'}</strong></div>
                   <div className="md:col-span-2"><span className="text-muted-foreground">العنوان: </span><strong>{client.address || '—'}</strong></div>
-                  {client.cin && (<div dir="ltr"><span className="text-muted-foreground">البطاقة الوطنية: </span><strong>{client.cin}</strong></div>)}
-                  {client.email && (<div dir="ltr"><span className="text-muted-foreground">البريد: </span><strong>{client.email}</strong></div>)}
+                  {client.cin && (<div><span className="text-muted-foreground">البطاقة الوطنية: </span><strong dir="ltr" className="inline-block">{client.cin}</strong></div>)}
+                  {client.email && (<div><span className="text-muted-foreground">البريد: </span><strong dir="ltr" className="inline-block">{client.email}</strong></div>)}
                 </div>
                 {(client as any).id && (
                   <ClientQuickEditModal

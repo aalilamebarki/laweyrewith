@@ -1433,7 +1433,7 @@ const DocumentGenerator = () => {
               <User className="h-3.5 w-3.5 text-primary" /> الموكل
             </label>
             <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={clientSearch}
                 onChange={e => {
@@ -1442,7 +1442,7 @@ const DocumentGenerator = () => {
                 }}
                 onFocus={() => clientSearch.trim() && setShowClientSuggestions(true)}
                 placeholder="اكتب اسم الموكل أو رقم CIN..."
-                className="pr-9 h-10"
+                className="ps-9 h-10"
               />
             </div>
 
@@ -1604,12 +1604,12 @@ const DocumentGenerator = () => {
             <FolderOpen className="h-4 w-4 text-primary" /> جميع الملفات
           </h2>
           <div className="relative w-full sm:max-w-xs">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="بحث..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="pr-9 h-8 text-sm"
+              className="ps-9 h-8 text-sm"
             />
           </div>
         </div>
