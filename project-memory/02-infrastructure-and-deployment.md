@@ -54,7 +54,13 @@
 
 ## متغيرات البيئة — `Laweyrewith/.env` على السيرفر فقط
 
-لا تُرفع للمستودع أبداً (موجودة في `.gitignore`). تُعدَّل من File Manager في CloudPanel، ثم "Run workflow" لإعادة التشغيل.
+لا تُرفع للمستودع أبداً (موجودة في `.gitignore`). **الطريقة المعتمدة لتعديلها** (المالك يعمل من الهاتف):
+1. إضافة القيمة كـ GitHub Secret بنفس اسم المتغير (Settings → Secrets and variables → Actions).
+   المدعومة: `NEON_DATABASE_URL`, `AI_API_KEY`, `AI_PROVIDER`, `PUBLIC_URL`, `GOOGLE_VISION_API_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_EMAIL`.
+2. تشغيل `.github/workflows/update-env.yml` ("Update server keys (.env)"): يدمج القيم في `.env` على السيرفر
+   (القيمة من GitHub تستبدل، الغائبة تبقى كما هي)، يولّد الأسرار الداخلية الناقصة فقط (`JWT_SECRET`, `LICENSE_SECRET`, `DEV_KEY`...) دون استبدال الموجودة،
+   يحفظ نسخة احتياطية في `~/.env-backups/` (آخر 5، خارج مجلد التطبيق)، صلاحيات `600`، ثم `pm2 reload` ويطبع `/api/health`. لا يطبع أي قيمة.
+البديل اليدوي: File Manager في CloudPanel ثم Run workflow للنشر.
 
 | المتغير | الاستعمال |
 |---|---|

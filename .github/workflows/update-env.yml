@@ -1,0 +1,85 @@
+name: Update server keys (.env)
+
+# Manual. Writes Laweyrewith/.env on the server from GitHub Secrets, then restarts the app.
+# - A key set as a GitHub Secret replaces the value on the server.
+# - A key with no secret keeps its current value on the server.
+# - Internal secrets (JWT_SECRET, DEV_KEY...) are generated on the server if missing, never overwritten.
+# Values are never printed: the log shows key NAMES only.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  update-env:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write .env on server and restart
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          SITE_DIR: ${{ secrets.SERVER_SITE_DIR }}
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_PROVIDER: ${{ secrets.AI_PROVIDER }}
+          PUBLIC_URL: ${{ secrets.PUBLIC_URL }}
+          GOOGLE_VISION_API_KEY: ${{ secrets.GOOGLE_VISION_API_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_EMAIL: ${{ secrets.VAPID_EMAIL }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          envs: SITE_DIR,NEON_DATABASE_URL,AI_API_KEY,AI_PROVIDER,PUBLIC_URL,GOOGLE_VISION_API_KEY,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY,VAPID_EMAIL
+          command_timeout: 5m
+          script: |
+            set -e
+            export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            SITE_DIR="${SITE_DIR:-$(ls -d $HOME/htdocs/*/ 2>/dev/null | head -1)}"
+            APP_DIR="${SITE_DIR%/}/Laweyrewith"
+            cd "$APP_DIR"
+            mkdir -p "$HOME/.env-backups" && chmod 700 "$HOME/.env-backups"
+            [ -f .env ] && cp .env "$HOME/.env-backups/env-$(date +%Y%m%d-%H%M%S)"
+            node - <<'NODE'
+            const fs = require("fs"), crypto = require("crypto");
+            const file = ".env";
+            const lines = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split(/\r?\n/) : [];
+            const env = new Map();
+            for (const l of lines) {
+              const m = l.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/);
+              if (m) env.set(m[1], m[2].trim().replace(/^(['"])(.*)\1$/, "$2"));
+            }
+            const changed = [], kept = [], generated = [];
+            // 1) values given as GitHub Secrets replace the server's
+            for (const k of ["NEON_DATABASE_URL","AI_API_KEY","AI_PROVIDER","PUBLIC_URL","GOOGLE_VISION_API_KEY","VAPID_PUBLIC_KEY","VAPID_PRIVATE_KEY","VAPID_EMAIL"]) {
+              const v = (process.env[k] || "").trim();
+              if (v) { env.set(k, v); changed.push(k); } else if (env.has(k)) kept.push(k);
+            }
+            // 2) defaults
+            const defaults = { NODE_ENV: "production", PORT: "3001", AI_PROVIDER: "gemini",
+              PUBLIC_URL: "https://laweyrewith.growhubtips.com", PUBLIC_DOMAIN: "laweyrewith.growhubtips.com" };
+            for (const [k, v] of Object.entries(defaults)) if (!env.get(k)) { env.set(k, v); generated.push(k + " (default)"); }
+            // 3) internal secrets: generate only if missing or still a placeholder
+            const rand = (n) => crypto.randomBytes(n).toString("hex");
+            for (const [k, n] of [["JWT_SECRET",64],["LICENSE_SECRET",32],["INTERNAL_SECRET",32],["DEPLOY_SECRET",32],["ADMIN_SECRET",24],["ADMIN_SEED_KEY",24],["DEV_KEY",24]]) {
+              const v = env.get(k) || "";
+              if (!v || /ضع|^change|^your/i.test(v)) { env.set(k, rand(n)); generated.push(k); }
+            }
+            // placeholders left from the template are not real values
+            for (const k of ["NEON_DATABASE_URL","AI_API_KEY"]) if (/ضع|^your/i.test(env.get(k) || "")) env.delete(k);
+            const out = [...env.entries()].map(([k, v]) => `${k}=${v}`).join("\n") + "\n";
+            fs.writeFileSync(file, out, { mode: 0o600 });
+            fs.chmodSync(file, 0o600);
+            console.log("Updated from GitHub Secrets:", changed.join(", ") || "none");
+            console.log("Kept from server:", kept.join(", ") || "none");
+            console.log("Generated:", generated.join(", ") || "none");
+            for (const k of ["NEON_DATABASE_URL","AI_API_KEY","JWT_SECRET"]) console.log(`${k}: ${env.get(k) ? "set" : "MISSING"}`);
+            NODE
+            ls -1 "$HOME"/.env-backups/env-* 2>/dev/null | sort | head -n -5 | xargs -r rm -f   # keep the 5 latest backups (outside the app folder)
+            pm2 reload mahamah-server --update-env
+            sleep 8
+            PORT=$(grep -E '^PORT=' .env | cut -d= -f2); PORT=${PORT:-3001}
+            curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" && echo "Site is up"
+            echo "Database check:"; curl -sS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | head -c 300 || true; echo
+            pm2 logs mahamah-server --lines 15 --nostream 2>/dev/null | grep -iE "neon|NEON_DATABASE_URL|database|JWT_SECRET" | tail -5 || true
