@@ -11,6 +11,7 @@ import {
   Scale, Search, Calendar, ArrowLeft, Clock,
   Sparkles, BookOpen, Filter, TrendingUp, Gavel, ScrollText,
   Tag, Eye,
+  X,
 } from 'lucide-react';
 import { apiPublicGet } from '@/lib/api';
 
@@ -93,7 +94,7 @@ const Blog = () => {
         jsonLd={schemaData}
       />
 
-      <div className="min-h-screen bg-background pt-20">
+      <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 pt-4">
           <AutoBreadcrumb />
         </div>

@@ -131,7 +131,7 @@ const DocumentCenter = () => {
         path="/documents"
       />
 
-      <div className="min-h-screen bg-background pt-20">
+      <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 pt-4">
           <AutoBreadcrumb />
         </div>

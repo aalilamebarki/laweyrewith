@@ -31,7 +31,7 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 w-full transition-all duration-300">
       {/* TOP SOVEREIGN BAR */}
-      <div className="border-b border-[#E3DFD6] dark:border-[#2A2E33] bg-[#F6F4EF]/90 dark:bg-[#121416]/95 text-[#5B6169] dark:text-[#8A929B] text-[12px] py-1.5 px-4 md:px-8 font-tabular">
+      <div className="border-b border-[#E3DFD6] dark:border-[#2A2E33] bg-[#F6F4EF] dark:bg-[#121416] text-[#5B6169] dark:text-[#8A929B] text-[12px] py-1.5 px-4 md:px-8 font-tabular">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 text-[#1F5A4E] dark:text-[#98D2C3] font-medium">
@@ -56,14 +56,14 @@ const Navbar = () => {
       {/* PRIMARY NAVIGATION HEADER */}
       <nav className={`border-b border-[#E3DFD6] dark:border-[#2A2E33] transition-all duration-300 ${
         scrolled
-          ? 'bg-[#F6F4EF]/98 dark:bg-[#16191D]/98 shadow-sm backdrop-blur-md'
-          : 'bg-[#F6F4EF]/95 dark:bg-[#16191D]/95 backdrop-blur-sm'
+          ? 'bg-[#F6F4EF] dark:bg-[#16191D] shadow-md'
+          : 'bg-[#F6F4EF] dark:bg-[#16191D]'
       }`}>
-        <div className="max-w-7xl mx-auto px-4 md:px-8 h-18 md:h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8 h-16 md:h-20 flex items-center justify-between gap-2">
           
           {/* Logo & Brand */}
-          <div className="flex items-center gap-8">
-            <SmartLink to="/" className="flex items-center gap-3 group">
+          <div className="flex items-center gap-8 min-w-0">
+            <SmartLink to="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
               <div className="w-9 h-9 rounded-[6px] bg-[#1F5A4E] flex items-center justify-center text-white shadow-sm shrink-0 transition-transform group-hover:scale-105">
                 {/* Brass Oil Lamp (نبراس) Icon */}
                 <svg className="w-5 h-5 text-[#A47E35]" viewBox="0 0 24 24" fill="currentColor">
@@ -71,11 +71,11 @@ const Navbar = () => {
                   <path fillRule="evenodd" d="M19 12c0-2-1.5-3.5-3.5-3.5H9C6 8.5 4 10.5 4 13.5c0 2.2 1.5 4.2 3.7 4.8-.4 1.2-1.4 2.2-2.7 2.7h14c-1.8-.7-3-2.1-3-4 1.8-.6 3-2.2 3-5zm-5 1.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" clipRule="evenodd"/>
                 </svg>
               </div>
-              <div className="flex flex-col">
-                <span className="font-naskh text-2xl font-bold tracking-tight text-[#16191D] dark:text-[#ECEEF3] leading-none">
+              <div className="flex flex-col min-w-0">
+                <span className="font-naskh text-xl sm:text-2xl whitespace-nowrap font-bold tracking-tight text-[#16191D] dark:text-[#ECEEF3] leading-none">
                   {t('نبراس', 'NIBRAS')}
                 </span>
-                <span className="text-[10px] text-[#5B6169] dark:text-[#8A929B] tracking-widest font-mono mt-0.5">
+                <span className={`hidden sm:block text-[10px] text-[#5B6169] dark:text-[#8A929B] mt-0.5 whitespace-nowrap ${lang === 'ar' ? '' : 'tracking-widest font-mono'}`}>
                   {t('الخبير القانوني', 'LEGAL INTELLIGENCE')}
                 </span>
               </div>
@@ -103,7 +103,7 @@ const Navbar = () => {
           </div>
 
           {/* Right/Left Controls: Language, Lawyer Login & CTA */}
-          <div className="flex items-center gap-3 md:gap-5">
+          <div className="flex items-center gap-2 sm:gap-3 md:gap-5 shrink-0">
             {/* Language Switcher Pill */}
             <div className="flex items-center bg-[#FFFFFF] dark:bg-[#1A1D20] px-2 py-1 rounded-[6px] border border-[#E3DFD6] dark:border-[#2A2E33] text-[12px] font-tabular">
               <button
@@ -142,7 +142,7 @@ const Navbar = () => {
             {/* Primary Atlas Green CTA (Architectural 6px radius) */}
             <SmartLink
               to="/ai-consultation"
-              className="inline-flex items-center justify-center bg-[#1F5A4E] hover:bg-[#17473D] text-white text-[13px] md:text-[14px] font-medium px-4 md:px-5 py-2 md:py-2.5 rounded-[6px] transition-all shadow-sm gap-1.5"
+              className="hidden sm:inline-flex items-center justify-center whitespace-nowrap bg-[#1F5A4E] hover:bg-[#17473D] text-white text-[13px] md:text-[14px] font-medium px-4 md:px-5 py-2 md:py-2.5 rounded-[6px] transition-all shadow-sm gap-1.5"
             >
               <span>{t('استشارة فورية', 'Consultation')}</span>
               {lang === 'ar' ? (
@@ -191,6 +191,13 @@ const Navbar = () => {
                 </SmartLink>
               ))}
               <div className="pt-2 border-t border-[#E3DFD6] dark:border-[#2A2E33] flex flex-col gap-2">
+                <SmartLink
+                  to="/ai-consultation"
+                  className="w-full text-center py-2.5 text-sm font-medium text-white bg-[#1F5A4E] hover:bg-[#17473D] rounded-[6px]"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {t('استشارة فورية', 'Consultation')}
+                </SmartLink>
                 <SmartLink
                   to="/auth"
                   className="w-full text-center py-2.5 text-sm font-medium text-[#16191D] dark:text-white border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] bg-white dark:bg-[#1A1D20]"
