@@ -62,6 +62,12 @@
    يحفظ نسخة احتياطية في `~/.env-backups/` (آخر 5، خارج مجلد التطبيق)، صلاحيات `600`، ثم `pm2 reload` ويطبع `/api/health`. لا يطبع أي قيمة.
 البديل اليدوي: File Manager في CloudPanel ثم Run workflow للنشر.
 
+**أين يوجد رابط قاعدة البيانات `NEON_DATABASE_URL` إن احتجناه** (لا يُكتب في المستودع أبداً):
+1. على السيرفر في `Laweyrewith/.env` (الموقع يعمل به؛ التحقق: `https://laweyrewith.growhubtips.com/api/health` → `"db": "connected"`).
+2. نسخ احتياطية على السيرفر في `~/.env-backups/`.
+3. دائماً من حساب Neon للمالك: `console.neon.tech` → المشروع → **Connect**.
+ليس محفوظاً كـ GitHub Secret (بيئة الوكيل لا تستطيع الكتابة في الأسرار)؛ إن أراده المالك هناك يلصقه بنفسه.
+
 | المتغير | الاستعمال |
 |---|---|
 | `NODE_ENV`, `PORT` (3001) | أساسي |
