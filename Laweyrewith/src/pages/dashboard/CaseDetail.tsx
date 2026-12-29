@@ -1560,7 +1560,7 @@ const CaseDetail = () => {
                   onChange={e => setClientEditForm(f => ({ ...f, phone: e.target.value }))}
                   placeholder="0600000000"
                   dir="ltr"
-                  className="text-left font-mono"
+                  className="font-mono"
                 />
               </div>
               <div className="space-y-1.5">
@@ -1570,7 +1570,7 @@ const CaseDetail = () => {
                   onChange={e => setClientEditForm(f => ({ ...f, cin: e.target.value }))}
                   placeholder="AB123456"
                   dir="ltr"
-                  className="text-left font-mono"
+                  className="font-mono"
                 />
               </div>
             </div>
@@ -1582,7 +1582,7 @@ const CaseDetail = () => {
                 placeholder="example@mail.com"
                 type="email"
                 dir="ltr"
-                className="text-left font-mono text-sm"
+                className="font-mono text-sm"
               />
             </div>
             <div className="space-y-1.5">

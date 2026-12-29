@@ -97,7 +97,7 @@ export function CaseNumberInput({
         value={rawInput}
         onChange={handleChange}
         placeholder={placeholder || defaultPlaceholder}
-        className="text-base tracking-wider font-mono text-left"
+        className="text-base tracking-wider font-mono"
         dir="ltr"
         autoFocus={autoFocus}
         disabled={disabled}

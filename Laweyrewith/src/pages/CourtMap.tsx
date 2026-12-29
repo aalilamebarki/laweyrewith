@@ -573,16 +573,16 @@ const CourtMap = () => {
               </div>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 sm:w-48">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="ابحث عن محكمة..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="pr-9 h-9 text-sm rounded-lg"
+                    className="ps-9 h-9 text-sm rounded-lg"
                   />
                   {searchQuery && (
                     <button onClick={() => setSearchQuery('')}
-                      className="absolute left-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
+                      className="absolute end-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
                       <X className="h-3 w-3" />
                     </button>
                   )}
@@ -1588,15 +1588,15 @@ const CourtMap = () => {
               {/* شريط البحث */}
               <div className="flex flex-col sm:flex-row gap-3 mb-4">
                 <div className="relative flex-1">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="ابحث برقم الكود (مثلا: 1601) أو باسم نوع القضية..."
                     value={codeSearch}
                     onChange={e => setCodeSearch(e.target.value)}
-                    className="pr-9 h-10 text-sm"
+                    className="ps-9 h-10 text-sm"
                   />
                   {codeSearch && (
-                    <button onClick={() => setCodeSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
+                    <button onClick={() => setCodeSearch('')} className="absolute end-3 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full bg-muted flex items-center justify-center hover:bg-muted-foreground/20">
                       <X className="h-3 w-3" />
                     </button>
                   )}

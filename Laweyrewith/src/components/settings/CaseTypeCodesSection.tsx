@@ -199,12 +199,12 @@ const CaseTypeCodesSection = () => {
           <div className="space-y-1 flex-1 min-w-[200px]">
             <Label className="text-xs">{t('بحث', 'Rechercher')}</Label>
             <div className="relative">
-              <Search className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute start-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder={t('الرمز أو التسمية...', 'Code ou libellé...')}
-                className="pr-8"
+                className="ps-8"
               />
             </div>
           </div>

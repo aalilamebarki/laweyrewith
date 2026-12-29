@@ -103,7 +103,7 @@ const SearchableSelect = ({
                 >
                   <Check
                     className={cn(
-                      'h-4 w-4 mr-2 shrink-0',
+                      'h-4 w-4 me-2 shrink-0',
                       value === option.value ? 'opacity-100' : 'opacity-0',
                     )}
                   />

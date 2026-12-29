@@ -474,7 +474,7 @@ const Letterheads = () => {
                   value={fields.lawyerName}
                   onChange={(e) => setField('lawyerName', e.target.value)}
                   className="text-sm"
-                  dir="ltr"
+                  dir="rtl"
                 />
                 <Input
                   placeholder={t("الاسم بالفرنسية (اختياري)", "Nom en français (optionnel)")}
@@ -496,7 +496,7 @@ const Letterheads = () => {
                   value={fields.titleAr}
                   onChange={(e) => setField('titleAr', e.target.value)}
                   className="text-sm"
-                  dir="ltr"
+                  dir="rtl"
                 />
                 <Input
                   placeholder={t("اللقب بالفرنسية (مثال: Avocat)", "Titre en français (ex: Avocat)")}
@@ -510,7 +510,7 @@ const Letterheads = () => {
                   value={fields.barNameAr}
                   onChange={(e) => setField('barNameAr', e.target.value)}
                   className="text-sm"
-                  dir="ltr"
+                  dir="rtl"
                 />
                 <Input
                   placeholder={t("الهيئة (مثال: Barreau de Rabat)", "Barreau (ex: Barreau de Rabat)")}
@@ -532,14 +532,14 @@ const Letterheads = () => {
                   value={fields.address}
                   onChange={(e) => setField('address', e.target.value)}
                   className="text-sm"
-                  dir="ltr"
+                 
                 />
                 <Input
                   placeholder={t("المدينة", "Ville")}
                   value={fields.city}
                   onChange={(e) => setField('city', e.target.value)}
                   className="text-sm"
-                  dir="ltr"
+                 
                 />
               </div>
             </div>

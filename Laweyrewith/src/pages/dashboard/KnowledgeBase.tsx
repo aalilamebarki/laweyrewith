@@ -717,8 +717,8 @@ const KnowledgeBase = () => {
               <div className="flex flex-col gap-3">
                 <div className="flex gap-2">
                   <div className="relative flex-1">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="بحث في التشريعات..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-9 text-sm" />
+                    <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="بحث في التشريعات..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
                   </div>
                   <Select value={filterSubType} onValueChange={setFilterSubType}>
                     <SelectTrigger className="w-28 sm:w-40 text-sm"><SelectValue /></SelectTrigger>
@@ -795,8 +795,8 @@ const KnowledgeBase = () => {
             <CardContent className="p-3 sm:p-4">
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="بحث في القرارات القضائية..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pr-9 text-sm" />
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="بحث في القرارات القضائية..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
                 </div>
                 <Select value={filterChamber} onValueChange={setFilterChamber}>
                   <SelectTrigger className="w-32 sm:w-44 text-sm"><SelectValue placeholder="الغرفة" /></SelectTrigger>
