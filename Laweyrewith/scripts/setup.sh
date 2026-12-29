@@ -100,7 +100,7 @@ echo -e "\n${GREEN}${BOLD}══════════════════
 echo -e "${GREEN}${BOLD}   الإعداد اكتمل بنجاح ✅              ${RESET}"
 echo -e "${GREEN}${BOLD}══════════════════════════════════════${RESET}\n"
 echo -e "لتشغيل المشروع:"
-echo -e "  ${BOLD}pm2 start ecosystem.config.js${RESET}"
+echo -e "  ${BOLD}pm2 start ecosystem.config.cjs${RESET}"
 echo -e "  ${BOLD}pm2 save && pm2 startup${RESET}"
 echo -e "\nللتحقق من الحالة:"
 echo -e "  ${BOLD}pm2 status${RESET}"

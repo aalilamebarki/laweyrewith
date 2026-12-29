@@ -118,7 +118,7 @@ echo "📌 الإصدار الجديد: $NEW_VERSION" | tee -a "$LOG_FILE"
 echo "🔄 إعادة تشغيل السيرفر..." | tee -a "$LOG_FILE"
 
 if command -v pm2 &>/dev/null; then
-  pm2 restart ecosystem.config.js 2>>"$LOG_FILE"
+  pm2 restart ecosystem.config.cjs 2>>"$LOG_FILE"
   echo "✅ تم إعادة التشغيل عبر PM2" | tee -a "$LOG_FILE"
 elif command -v systemctl &>/dev/null; then
   sudo systemctl restart mahamah-server 2>>"$LOG_FILE" || true

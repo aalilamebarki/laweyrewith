@@ -143,7 +143,7 @@ jobs:
             if pm2 describe mahamah-server >/dev/null 2>&1; then
               pm2 reload mahamah-server --update-env
             else
-              pm2 start ecosystem.config.js --only mahamah-server
+              pm2 start ecosystem.config.cjs --only mahamah-server
             fi
             pm2 save
             rm -rf /tmp/nibras-release

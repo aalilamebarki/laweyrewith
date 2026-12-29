@@ -264,7 +264,7 @@ app.post("/api/deploy-webhook", (req, res) => {
     `git pull origin main`,
     `npm install --legacy-peer-deps`,
     `npm run build`,
-    `pm2 reload mahamah-server || pm2 start ecosystem.config.js --only mahamah-server`,
+    `pm2 reload mahamah-server || pm2 start ecosystem.config.cjs --only mahamah-server`,
   ].join(" && ");
 
   exec(cmd, { timeout: 300000 }, (err: any, stdout: string, stderr: string) => {

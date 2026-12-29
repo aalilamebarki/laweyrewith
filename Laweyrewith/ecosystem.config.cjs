@@ -2,7 +2,7 @@
  * PM2 ecosystem config — تشغيل المشروع في الإنتاج
  *
  * الاستخدام:
- *   pm2 start ecosystem.config.js
+ *   pm2 start ecosystem.config.cjs
  *   pm2 save && pm2 startup
  */
 module.exports = {
