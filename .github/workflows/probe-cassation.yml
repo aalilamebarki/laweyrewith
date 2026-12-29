@@ -1,0 +1,39 @@
+name: Probe Cassation portal
+
+# Manual check: can GitHub and the CloudPanel server reach juriscassation.cspj.ma?
+# Saves the portal's home page (gzip+base64 in the log) to study its structure.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  from-github:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reach portal from GitHub runner
+        run: |
+          curl -sS -m 40 -o /dev/null -w 'github-runner http=%{http_code}\n' https://juriscassation.cspj.ma/ || echo "github-runner: unreachable"
+
+  from-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reach portal from CloudPanel server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          command_timeout: 5m
+          script: |
+            UA="Mozilla/5.0 (compatible; NibrasLegalBot/1.0)"
+            D=$(mktemp -d)
+            for p in "" "robots.txt"; do
+              code=$(curl -sS -L -m 40 -A "$UA" -c "$D/c" -b "$D/c" -o "$D/page" -w '%{http_code} %{url_effective}' "https://juriscassation.cspj.ma/$p" 2>&1 || true)
+              echo "server /$p => $code size=$(wc -c < "$D/page" 2>/dev/null)"
+              echo "BEGIN_PAGE /$p"
+              gzip -c "$D/page" 2>/dev/null | base64 -w 0; echo
+              echo "END_PAGE"
+            done
+            rm -rf "$D"
