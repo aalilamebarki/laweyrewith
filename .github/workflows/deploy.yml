@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-production
+  group: deploy-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
