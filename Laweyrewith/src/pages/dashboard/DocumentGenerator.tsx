@@ -855,7 +855,7 @@ const DocumentGenerator = () => {
               <div className="absolute left-0 top-full mt-1 z-50 w-56 border border-border rounded-lg bg-popover shadow-lg overflow-hidden">
                 <div className="p-2 border-b border-border">
                   <Input
-                    placeholder="ابحث عن ترويسة..."
+                    placeholder={t("ابحث عن ترويسة...", "Rechercher un en-tête...")}
                     value={letterheadSearch}
                     onChange={e => setLetterheadSearch(e.target.value)}
                     className="h-7 text-xs"
@@ -992,7 +992,7 @@ const DocumentGenerator = () => {
               <div className="space-y-2">
                 <label className="text-xs font-medium text-foreground">المحكمة المختصة *</label>
                 <Select value={chatDocConfig.court} onValueChange={v => setChatDocConfig(prev => ({ ...prev, court: v }))}>
-                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="اختر المحكمة" /></SelectTrigger>
+                  <SelectTrigger className="h-9 text-xs"><SelectValue placeholder={t("اختر المحكمة", "Choisir le tribunal")} /></SelectTrigger>
                   <SelectContent>
                     {COURT_TYPES.map(ct => (
                       <SelectItem key={ct} value={ct}>{courtTypeLabel(ct)}</SelectItem>
@@ -1007,7 +1007,7 @@ const DocumentGenerator = () => {
               <div className="space-y-2">
                 <label className="text-xs font-medium text-foreground">رقم الملف</label>
                 <Input
-                  placeholder="رقم الملف بالمحكمة"
+                  placeholder={t("رقم الملف بالمحكمة", "N° du dossier au tribunal")}
                   value={chatDocConfig.case_number}
                   onChange={e => setChatDocConfig(prev => ({ ...prev, case_number: e.target.value }))}
                   className="h-9 text-xs"
@@ -1167,12 +1167,12 @@ const DocumentGenerator = () => {
                   value={inputText}
                   onChange={e => setInputText(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-                  placeholder="اكتب ما تريد... أرفق ملفات PDF/Word..."
-                  className="min-h-[44px] max-h-[120px] resize-none pr-3 pl-12 text-sm"
+                  placeholder={t("اكتب ما تريد... أرفق ملفات PDF/Word...", "Écrivez votre demande... joignez des fichiers PDF/Word...")}
+                  className="min-h-[44px] max-h-[120px] resize-none ps-3 pe-12 text-sm"
                   rows={1}
                   disabled={isStreaming || isParsing}
                 />
-                <label className="absolute left-3 bottom-3 cursor-pointer text-muted-foreground hover:text-foreground">
+                <label className="absolute end-3 bottom-3 cursor-pointer text-muted-foreground hover:text-foreground">
                   <FileUp className="h-4 w-4" />
                   <input type="file" multiple accept=".pdf,.docx,.txt,.jpg,.jpeg,.png" className="hidden"
                     onChange={e => { if (e.target.files) setAttachments(prev => [...prev, ...Array.from(e.target.files!)]); }} />
@@ -1238,7 +1238,7 @@ const DocumentGenerator = () => {
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">المدعى عليه / الخصم *</label>
               <Input
-                placeholder="اسم الخصم الكامل"
+                placeholder={t("اسم الخصم الكامل", "Nom complet de la partie adverse")}
                 value={newCase.opposing_party}
                 onChange={e => setNewCase(prev => ({ ...prev, opposing_party: e.target.value }))}
                 className="h-10"
@@ -1248,7 +1248,7 @@ const DocumentGenerator = () => {
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">عنوان الخصم</label>
               <Input
-                placeholder="عنوان الخصم"
+                placeholder={t("عنوان الخصم", "Adresse de la partie adverse")}
                 value={newCase.opposing_party_address}
                 onChange={e => setNewCase(prev => ({ ...prev, opposing_party_address: e.target.value }))}
                 className="h-10"
@@ -1279,7 +1279,7 @@ const DocumentGenerator = () => {
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">عنوان الملف</label>
               <Input
-                placeholder="يملأ تلقائيا"
+                placeholder={t("يملأ تلقائيا", "Rempli automatiquement")}
                 value={newCase.title}
                 onChange={e => setNewCase(prev => ({ ...prev, title: e.target.value }))}
                 className="h-10"
@@ -1290,7 +1290,7 @@ const DocumentGenerator = () => {
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">ملاحظات</label>
               <Textarea
-                placeholder="ملاحظات عن القضية (اختياري)"
+                placeholder={t("ملاحظات عن القضية (اختياري)", "Notes sur l'affaire (optionnel)")}
                 value={newCase.description}
                 onChange={e => setNewCase(prev => ({ ...prev, description: e.target.value }))}
                 className="min-h-[60px]"
@@ -1441,7 +1441,7 @@ const DocumentGenerator = () => {
                   setShowClientSuggestions(true);
                 }}
                 onFocus={() => clientSearch.trim() && setShowClientSuggestions(true)}
-                placeholder="اكتب اسم الموكل أو رقم CIN..."
+                placeholder={t("اكتب اسم الموكل أو رقم CIN...", "Nom du client ou n° CIN...")}
                 className="ps-9 h-10"
               />
             </div>
@@ -1495,13 +1495,13 @@ const DocumentGenerator = () => {
                 </Button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input placeholder="الاسم الكامل *" value={newClient.full_name}
+                <Input placeholder={t("الاسم الكامل *", "Nom complet *")} value={newClient.full_name}
                   onChange={e => setNewClient(prev => ({ ...prev, full_name: e.target.value }))} className="h-9 text-sm" />
                 <Input placeholder="CIN" value={newClient.cin}
                   onChange={e => setNewClient(prev => ({ ...prev, cin: e.target.value }))} className="h-9 text-sm" />
-                <Input placeholder="العنوان" value={newClient.address}
+                <Input placeholder={t("العنوان", "Adresse")} value={newClient.address}
                   onChange={e => setNewClient(prev => ({ ...prev, address: e.target.value }))} className="h-9 text-sm" />
-                <Input placeholder="الهاتف" value={newClient.phone}
+                <Input placeholder={t("الهاتف", "Téléphone")} value={newClient.phone}
                   onChange={e => setNewClient(prev => ({ ...prev, phone: e.target.value }))} className="h-9 text-sm" />
               </div>
               <Button onClick={createNewClient} disabled={!newClient.full_name.trim()} size="sm" className="gap-1.5">
@@ -1606,7 +1606,7 @@ const DocumentGenerator = () => {
           <div className="relative w-full sm:max-w-xs">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="بحث..."
+              placeholder={t("بحث...", "Rechercher...")}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="ps-9 h-8 text-sm"

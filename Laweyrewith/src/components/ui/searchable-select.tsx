@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/context/LanguageContext';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
@@ -35,14 +36,18 @@ const SearchableSelect = ({
   options,
   value,
   onValueChange,
-  placeholder = 'Sélectionner...',
-  searchPlaceholder = 'Rechercher...',
-  emptyMessage = 'Aucun résultat',
+  placeholder,
+  searchPlaceholder,
+  emptyMessage,
   className,
   triggerClassName,
   disabled,
   footer,
 }: SearchableSelectProps) => {
+  const { t } = useLanguage();
+  placeholder ??= t('اختر...', 'Sélectionner...');
+  searchPlaceholder ??= t('بحث...', 'Rechercher...');
+  emptyMessage ??= t('لا توجد نتائج', 'Aucun résultat');
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
 

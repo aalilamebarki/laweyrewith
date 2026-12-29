@@ -7,6 +7,7 @@ import { apiPublicGet, apiPost, apiDelete } from '@/lib/api';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { authClient } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Comment {
   id: string;
@@ -27,6 +28,7 @@ interface CommentsSectionProps {
 }
 
 const CommentsSection = ({ articleId }: CommentsSectionProps) => {
+  const { t } = useLanguage();
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
@@ -220,7 +222,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
                     <textarea
                       value={replyContent}
                       onChange={e => setReplyContent(e.target.value)}
-                      placeholder="اكتب ردك..."
+                      placeholder={t("اكتب ردك...", "Écrivez votre réponse...")}
                       className="flex-1 min-h-[60px] rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
                     />
                     <Button
@@ -274,7 +276,7 @@ const CommentsSection = ({ articleId }: CommentsSectionProps) => {
           <textarea
             value={newComment}
             onChange={e => setNewComment(e.target.value)}
-            placeholder="شاركنا رأيك أو سؤالك القانوني..."
+            placeholder={t("شاركنا رأيك أو سؤالك القانوني...", "Partagez votre avis ou votre question juridique...")}
             className="w-full min-h-[90px] rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-legal-navy/20 focus:border-legal-navy/40 resize-none transition-all"
           />
           <div className="flex items-center justify-between mt-3">

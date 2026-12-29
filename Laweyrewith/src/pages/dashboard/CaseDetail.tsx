@@ -870,7 +870,7 @@ const CaseDetail = () => {
                         value={courtEdit}
                         onChange={e => setCourtEdit(e.target.value)}
                         className="h-7 text-sm text-start flex-1 min-w-0"
-                        placeholder="Tribunal de première instance de..."
+                        placeholder={t('المحكمة الابتدائية ب...', 'Tribunal de première instance de...')}
                         autoFocus
                       />
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={async () => {
@@ -903,7 +903,7 @@ const CaseDetail = () => {
                       <Input
                         value={caseNumberEdit}
                         onChange={e => setCaseNumberEdit(e.target.value.replace(/[^\d/]/g, ''))}
-                        className="h-7 w-36 text-sm text-left font-mono"
+                        className="h-7 w-36 text-sm font-mono"
                         placeholder={lang === 'ar' ? '2026/1402/93' : '93/1402/2026'}
                         dir="ltr"
                         autoFocus

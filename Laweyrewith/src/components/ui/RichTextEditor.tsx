@@ -18,6 +18,7 @@ import {
   RemoveFormatting,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface RichTextEditorProps {
   value: string;
@@ -66,12 +67,16 @@ function ToolbarDivider() {
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = "Écrivez ici...",
-  dir = "ltr",
+  placeholder: placeholderProp,
+  dir: dirProp,
   minHeight = "140px",
   className,
   disabled = false,
 }: RichTextEditorProps) {
+  // follows the interface: right-to-left in Arabic, left-to-right in French (a caller may still force one)
+  const { t, dir: uiDir } = useLanguage();
+  const dir = dirProp ?? uiDir;
+  const placeholder = placeholderProp ?? t("اكتب هنا...", "Écrivez ici...");
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -136,7 +141,7 @@ export function RichTextEditor({
       <div
         className={cn(
           "flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-input bg-muted/30",
-          dir === "rtl" ? "flex-row-reverse" : "flex-row"
+          "flex-row"
         )}
       >
         {/* Mise en forme */}

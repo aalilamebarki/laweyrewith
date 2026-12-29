@@ -31,6 +31,7 @@ import {
 } from '@/lib/legal-doc-builder';
 import type { Letterhead } from '@shared/schema';
 import ClientQuickEditModal from './ClientQuickEditModal';
+import { useLanguage } from '@/context/LanguageContext';
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -116,6 +117,7 @@ function emptyParty(role: 'against' | 'present' = 'against'): WizardParty {
 // ── Component ─────────────────────────────────────────────────────
 
 export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps) {
+  const { t } = useLanguage();
   const { toast } = useToast();
 
   const caseId = prefill?.caseId;
@@ -442,7 +444,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                   <Input
                     value={client.full_name}
                     onChange={(e) => setClient({ ...client, full_name: e.target.value })}
-                    placeholder="مثال: محمد بنعلي"
+                    placeholder={t("مثال: محمد بنعلي", "Ex. : Mohammed Benali")}
                     data-testid="input-client-name"
                   />
                 </div>
@@ -451,7 +453,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                   <Textarea
                     value={client.address}
                     onChange={(e) => setClient({ ...client, address: e.target.value })}
-                    placeholder="رقم 12، شارع محمد الخامس، الرماني"
+                    placeholder={t("رقم 12، شارع محمد الخامس، الرماني", "12, avenue Mohammed V, Rommani")}
                     rows={2}
                     data-testid="input-client-address"
                   />
@@ -472,7 +474,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                     <Input
                       value={client.cin || ''}
                       onChange={(e) => setClient({ ...client, cin: e.target.value })}
-                      placeholder="اختياري"
+                      placeholder={t("اختياري", "Optionnel")}
                       dir="ltr"
                       data-testid="input-client-cin"
                     />
@@ -526,7 +528,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <Input
                 value={caseInfo.subject}
                 onChange={(e) => setCaseInfo({ ...caseInfo, subject: e.target.value })}
-                placeholder="مثال: المطالبة بالتعويض عن حادثة سير"
+                placeholder={t("مثال: المطالبة بالتعويض عن حادثة سير", "Ex. : demande d'indemnisation suite à un accident de la route")}
                 data-testid="input-case-subject"
               />
             </div>
@@ -586,7 +588,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 <Textarea
                   value={opponentMemo}
                   onChange={(e) => setOpponentMemo(e.target.value)}
-                  placeholder="الصق هنا نص مذكرة الخصم. الذكاء الاصطناعي سيرد عليها نقطة بنقطة دون فتح نقاش جديد."
+                  placeholder={t("الصق هنا نص مذكرة الخصم. الذكاء الاصطناعي سيرد عليها نقطة بنقطة دون فتح نقاش جديد.", "Collez ici le mémoire adverse. L'IA y répondra point par point sans ouvrir de nouveau débat.")}
                   rows={6}
                   data-testid="input-opponent-memo"
                 />
@@ -601,7 +603,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <Textarea
                 value={caseInfo.claims || ''}
                 onChange={(e) => setCaseInfo({ ...caseInfo, claims: e.target.value })}
-                placeholder="مثال: التعويض عن الأضرار المادية بمبلغ 50,000 درهم، والتعويض عن الضرر المعنوي بمبلغ 30,000 درهم..."
+                placeholder={t("مثال: التعويض عن الأضرار المادية بمبلغ 50,000 درهم، والتعويض عن الضرر المعنوي بمبلغ 30,000 درهم...", "Ex. : 50 000 DH de dommages matériels et 30 000 DH de préjudice moral...")}
                 rows={3}
               />
             </div>
@@ -610,7 +612,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <Input
                 value={caseInfo.legal_basis || ''}
                 onChange={(e) => setCaseInfo({ ...caseInfo, legal_basis: e.target.value })}
-                placeholder="مثال: الفصل 77 و78 من ق ل ع، الفصل 88 من ق م م"
+                placeholder={t("مثال: الفصل 77 و78 من ق ل ع، الفصل 88 من ق م م", "Ex. : art. 77 et 78 du DOC, art. 88 du CPC")}
               />
             </div>
           </CardContent>
@@ -675,7 +677,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                     <Input
                       value={p.name}
                       onChange={(e) => updateParty(idx, { name: e.target.value })}
-                      placeholder="اسم الشخص أو الجهة"
+                      placeholder={t("اسم الشخص أو الجهة", "Nom de la personne ou de l'organisme")}
                     />
                   </div>
                   <div>
@@ -731,7 +733,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               <Input
                 value={court.name}
                 onChange={(e) => setCourt({ ...court, name: e.target.value })}
-                placeholder="المحكمة الابتدائية بالرماني"
+                placeholder={t("المحكمة الابتدائية بالرماني", "Tribunal de première instance de Rommani")}
                 data-testid="input-court-name"
               />
             </div>
@@ -759,7 +761,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                 <Input
                   value={court.city || ''}
                   onChange={(e) => setCourt({ ...court, city: e.target.value })}
-                  placeholder="الرباط"
+                  placeholder={t("الرباط", "Rabat")}
                 />
               </div>
             </div>
@@ -778,7 +780,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               ) : (
                 <Select value={selectedLetterheadId} onValueChange={setSelectedLetterheadId}>
                   <SelectTrigger data-testid="select-letterhead">
-                    <SelectValue placeholder="اختر الترويسة" />
+                    <SelectValue placeholder={t("اختر الترويسة", "Choisir l'en-tête")} />
                   </SelectTrigger>
                   <SelectContent>
                     {letterheads.map((l) => (

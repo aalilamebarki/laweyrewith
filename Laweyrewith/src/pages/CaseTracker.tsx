@@ -10,6 +10,7 @@ import { Scale, Search, ArrowLeft, FileText, Clock, AlertCircle, Menu, X } from 
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiPublicGet } from '@/lib/api';
 import { displayCaseNumber, normalizeCaseNumberForStorage } from '@/lib/formatters';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface CaseResult {
   id: string;
@@ -30,6 +31,7 @@ const statusConfig: Record<string, { bg: string; text: string }> = {
 };
 
 const CaseTracker = () => {
+  const { t } = useLanguage();
   const [caseNumber, setCaseNumber] = useState('');
   const [results, setResults] = useState<CaseResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,7 +94,7 @@ const CaseTracker = () => {
                 <form onSubmit={handleSearch} className="flex gap-3">
                   <div className="relative flex-1">
                     <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="أدخل رقم الملف..." value={caseNumber}
+                    <Input placeholder={t("أدخل رقم الملف...", "Numéro du dossier...")} value={caseNumber}
                       onChange={(e) => setCaseNumber(e.target.value)}
                       className="flex-1 ps-11 h-12 rounded-xl font-mono" />
                   </div>

@@ -26,6 +26,7 @@ import { COURT_HIERARCHY, CASE_CODE_MAP, type AppellateCourt, type CourtCategory
 import ThemeToggle from '@/components/ThemeToggle';
 import DirectionsButton from '@/components/DirectionsButton';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 const InteractiveCourtMap = lazy(() => import('@/components/InteractiveCourtMap'));
 
@@ -128,6 +129,7 @@ interface CourtStats {
 }
 
 const CourtMap = () => {
+  const { t } = useLanguage();
   const [viewMode, setViewMode] = useState<ViewMode>('tree');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [cityFilter, setCityFilter] = useState('');
@@ -575,7 +577,7 @@ const CourtMap = () => {
                 <div className="relative flex-1 sm:w-48">
                   <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="ابحث عن محكمة..."
+                    placeholder={t("ابحث عن محكمة...", "Rechercher un tribunal...")}
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     className="ps-9 h-9 text-sm rounded-lg"
@@ -1590,7 +1592,7 @@ const CourtMap = () => {
                 <div className="relative flex-1">
                   <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="ابحث برقم الكود (مثلا: 1601) أو باسم نوع القضية..."
+                    placeholder={t("ابحث برقم الكود (مثلا: 1601) أو باسم نوع القضية...", "Rechercher par code (ex. : 1601) ou type d'affaire...")}
                     value={codeSearch}
                     onChange={e => setCodeSearch(e.target.value)}
                     className="ps-9 h-10 text-sm"

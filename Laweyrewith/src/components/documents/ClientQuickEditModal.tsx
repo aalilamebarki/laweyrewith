@@ -10,6 +10,7 @@ import { Loader2, AlertTriangle } from 'lucide-react';
 import { apiPut } from '@/lib/api';
 import { formatPhoneMA } from '@/lib/formatters';
 import type { WizardClient } from '@/lib/legal-doc-builder';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface ClientQuickEditModalProps {
   open: boolean;
@@ -22,6 +23,7 @@ interface ClientQuickEditModalProps {
 export default function ClientQuickEditModal({
   open, clientId, initial, onClose, onSaved,
 }: ClientQuickEditModalProps) {
+  const { t } = useLanguage();
   const [form, setForm] = useState<WizardClient>(initial);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -143,7 +145,7 @@ export default function ClientQuickEditModal({
               value={form.cin || ''}
               onChange={(e) => update({ cin: e.target.value })}
               dir="ltr"
-              placeholder="اختياري"
+              placeholder={t("اختياري", "Optionnel")}
               data-testid="quickedit-client-cin"
             />
           </div>
@@ -154,7 +156,7 @@ export default function ClientQuickEditModal({
               onChange={(e) => update({ email: e.target.value })}
               dir="ltr"
               type="email"
-              placeholder="اختياري"
+              placeholder={t("اختياري", "Optionnel")}
               data-testid="quickedit-client-email"
             />
           </div>

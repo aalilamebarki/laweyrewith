@@ -22,6 +22,7 @@ import RelatedArticlesGrid from '@/components/article/RelatedArticlesGrid';
 import TagsCloud from '@/components/article/TagsCloud';
 import { ContentService, type Article } from '@/lib/contentService';
 import { buildAllArticleSchemas } from '@/lib/articleSchema';
+import { useLanguage } from '@/context/LanguageContext';
 
 /* ═══════════════════════════════════════════
    TYPES & ANIMATION PRESETS
@@ -172,6 +173,7 @@ const LegalAlert = ({ type, title, children }: { type: 'caution' | 'judicial' | 
    INLINE AI CONSULTATION
 ═══════════════════════════════════════════ */
 const InlineAIConsultation = ({ category }: { category: string }) => {
+  const { t } = useLanguage();
   const [question, setQuestion] = useState('');
   return (
     <motion.div initial="hidden" whileInView="show" viewport={{ once: true }} variants={revealUp} className="my-12 md:my-16">
@@ -198,7 +200,7 @@ const InlineAIConsultation = ({ category }: { category: string }) => {
           <textarea
             value={question}
             onChange={e => setQuestion(e.target.value)}
-            placeholder="مثال: ما هي شروط الطلاق الاتفاقي حسب مدونة الأسرة؟"
+            placeholder={t("مثال: ما هي شروط الطلاق الاتفاقي حسب مدونة الأسرة؟", "Ex. : quelles sont les conditions du divorce par consentement mutuel selon le Code de la famille ?")}
             className="w-full min-h-[90px] rounded-2xl bg-primary-foreground/10 border border-primary-foreground/15 px-5 py-4 text-sm text-primary-foreground placeholder:text-primary-foreground/35 focus:outline-none focus:ring-2 focus:ring-primary-foreground/20 resize-none transition-all backdrop-blur-sm"
             dir="rtl"
           />
@@ -354,6 +356,7 @@ const LegalDisclaimer = () => (
    NEWSLETTER
 ═══════════════════════════════════════════ */
 const NewsletterCTA = () => {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const handleSub = async () => {
@@ -385,7 +388,7 @@ const NewsletterCTA = () => {
           <p className="text-muted-foreground text-sm">تحليلات وتحديثات أسبوعية مباشرة في بريدك</p>
           <div className="flex gap-2 max-w-sm mx-auto">
             <input type="email" value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="بريدك الإلكتروني"
+              placeholder={t("بريدك الإلكتروني", "Votre e-mail")}
               className="flex-1 h-12 rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
               dir="ltr"
             />

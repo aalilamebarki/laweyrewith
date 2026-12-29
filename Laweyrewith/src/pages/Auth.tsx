@@ -206,7 +206,7 @@ const Auth = () => {
                     value={signupName}
                     onChange={(e) => setSignupName(e.target.value)}
                     required
-                    placeholder="الأستاذ فلان الفلاني"
+                    placeholder={t("الأستاذ فلان الفلاني", "Maître Prénom Nom")}
                     className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-3.5 text-sm text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                   />
                 </div>
