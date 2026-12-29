@@ -458,7 +458,6 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
           appealCourt,
           firstInstanceCourt,
           caseNumber,
-          userId: user?.id,
           accessToken,
         }),
       });
@@ -469,6 +468,9 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
         toast.warning(lang === 'ar'
           ? `تم إنشاء الملف، لكن جلب البيانات فشل: ${data.error || 'خطأ غير محدد'}`
           : `Dossier créé, mais la récupération a échoué : ${data.error || 'erreur indéterminée'}`, { duration: 8000 });
+      } else if (data.queued || res.status === 202 || (data.jobId && data.procedures_saved === undefined)) {
+        // the server starts a background job and answers at once: nothing has been fetched yet
+        toast.info(data.message || t('جارٍ جلب البيانات من بوابة محاكم — ستظهر في صفحة الملف عند اكتمالها', 'Récupération Mahakim planifiée — les données apparaîtront dans le dossier'), { duration: 7000 });
       } else {
         const parts: string[] = [];
         if (data.procedures_saved > 0) parts.push(`${data.procedures_saved} ${t('إجراء', 'procédure(s)')}`);
@@ -520,7 +522,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                     <CommandInput placeholder={t('ابحث باسم الموكل...', 'Rechercher par nom du client...')} value={clientSearch} onValueChange={setClientSearch} />
                     <CommandList className="max-h-[220px] overflow-y-auto">
                       <CommandEmpty className="p-2">
-                        <Button variant="ghost" className="w-full justify-start gap-2 text-primary" onClick={() => { setNewClientName(clientSearch); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
+                        <Button variant="ghost" className="w-full justify-start gap-2 text-primary" onClick={() => { setNewClient(p => ({ ...p, full_name: clientSearch })); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
                           <UserPlus className="h-4 w-4" /> {lang === 'ar' ? `إضافة "${clientSearch}" كموكل جديد` : `Ajouter "${clientSearch}" comme nouveau client`}
                         </Button>
                       </CommandEmpty>
@@ -534,7 +536,7 @@ const CreateCaseDialog = ({ open, onOpenChange, onCreated, preselectedClientId, 
                       </CommandGroup>
                       {clientSearch && filteredClients.length > 0 && (
                         <CommandGroup>
-                          <CommandItem onSelect={() => { setNewClientName(clientSearch); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
+                          <CommandItem onSelect={() => { setNewClient(p => ({ ...p, full_name: clientSearch })); setAddClientDialogOpen(true); setClientPopoverOpen(false); }}>
                             <UserPlus className="ms-2 h-4 w-4 text-primary" />
                             <span className="text-primary">{lang === 'ar' ? `إضافة "${clientSearch}" كموكل جديد` : `Ajouter "${clientSearch}" comme nouveau client`}</span>
                           </CommandItem>

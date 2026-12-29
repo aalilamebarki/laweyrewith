@@ -39,3 +39,13 @@ export const publicSearchLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many requests. Please try again later.' },
 });
+
+/** Login, registration and password reset: per IP, against password guessing. */
+export const authLimiter = rateLimit({
+  windowMs,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { error: "محاولات كثيرة. حاول بعد 15 دقيقة / Trop de tentatives, réessayez dans 15 minutes" },
+});

@@ -21,22 +21,26 @@
 والأسرار القديمة في `.replit` و`Laweyrewith/.replit` و`.env.example`.
 **الوكيل القادم**: أعد فحص هذه المجالات بنفسك (صلاحيات كل مسار في `server/index.ts` وما يدخل إلى قاعدة البيانات) قبل أي ميزة جديدة، ثم وثّق هنا ما أُصلح.
 
+### ✅ أُنجز في الكود (2026-12-29، انظر CHANGELOG) — ينتظر النشر
+كل البنود الحرجة والعالية في المجالات أعلاه، عدا: ترقية المكتبات التي تحتاج إصدارات كبرى (20 ثغرة متبقية، 17 عالية: `xlsx`، `html-to-docx`،
+`jsdom`، `mammoth`، `sharp`، `cheerio`، `zod`، `react-router`) — إلى المرحلة 4. ومفتاح `ADMIN_SECRET`/`checkAdminSecret` لم يُراجع بعمق.
+
 ## المرحلة 1 — أعطال تكسر الاستعمال اليومي
 
 | # | العطل | الموضع |
 |---|---|---|
-| B1 | صفحة **الفوترة/التصفية** تنهار لكل من لديه ملف واحد على الأقل (`isAr is not defined`) | `src/components/liquidation/CreateLiquidationDialog.tsx:356` |
-| B2 | نفس نوع الخطأ (متغير غير معرّف) يُسقط: الأرشيف، معاينة الفاتورة، "إضافة موكل جديد" من نافذة الملف، العرض حسب المحكمة، زر Bookmarklet، سجل الإيصال | `ArchiveCaseTable.tsx:203`, `InvoicePreview.tsx:98`, `CreateCaseDialog.tsx:523,537`, `CourtGroupedView.tsx:185`, `BookmarkletButton.tsx:141`, `CreateInvoiceDialog.tsx:260` |
-| B3 | **أعضاء الفريق لا يرون ملفات المكتب**: الملفات/الموكلون/الجلسات مفلترة بالمستخدم لا بالمكتب، بينما الإحصائيات تعدّ المكتب كله | `server/routes/crudCases.ts` (`assigned_to`) — يحتاج قرار المالك: من يرى ماذا حسب الدور |
-| B4 | الموكلون والجلسات يُحفظون دون `office_id` → البحث العام لا يجدهم | `crudCases.ts:399, 592` |
-| B5 | العرض حسب المحكمة يرجع 500 (ترتيب المسارات) | `crudCases.ts`: `/cases/by-court` بعد `/cases/:id` |
-| B6 | التحقق العام من الإيصال (QR) يرجع 401 | `crudFinancial.ts` `verify-invoice` خلف `requireAuth` |
+| ✅ B1 | صفحة **الفوترة/التصفية** تنهار لكل من لديه ملف واحد على الأقل (`isAr is not defined`) | `src/components/liquidation/CreateLiquidationDialog.tsx:356` |
+| ✅ B2 | نفس نوع الخطأ (متغير غير معرّف) يُسقط: الأرشيف، معاينة الفاتورة، "إضافة موكل جديد" من نافذة الملف، العرض حسب المحكمة، زر Bookmarklet، سجل الإيصال | `ArchiveCaseTable.tsx:203`, `InvoicePreview.tsx:98`, `CreateCaseDialog.tsx:523,537`, `CourtGroupedView.tsx:185`, `BookmarkletButton.tsx:141`, `CreateInvoiceDialog.tsx:260` |
+| ✅ B3 (D-010) | **أعضاء الفريق لا يرون ملفات المكتب**: الملفات/الموكلون/الجلسات مفلترة بالمستخدم لا بالمكتب، بينما الإحصائيات تعدّ المكتب كله | `server/routes/crudCases.ts` (`assigned_to`) — يحتاج قرار المالك: من يرى ماذا حسب الدور |
+| ✅ B4 | الموكلون والجلسات يُحفظون دون `office_id` → البحث العام لا يجدهم | `crudCases.ts:399, 592` |
+| ✅ B5 | العرض حسب المحكمة يرجع 500 (ترتيب المسارات) | `crudCases.ts`: `/cases/by-court` بعد `/cases/:id` |
+| ✅ B6 | التحقق العام من الإيصال (QR) يرجع 401 | `crudFinancial.ts` `verify-invoice` خلف `requireAuth` |
 | B7 | "نسيت كلمة المرور" لا يرسل بريداً | `auth.ts` — Resend متاح (`api.resend.com`) |
-| B8 | رقم الملف يُحفظ بصيغتين (سنة أولاً/أخيراً) → البحث وكشف التكرار يفشلان | `CreateCaseDialog.tsx` + توحيد في السيرفر |
-| B9 | رسالة "تم جلب البيانات من محاكم" تظهر والطلب في الانتظار فقط؛ شارة "متصل ومحدث" ثابتة | `CreateCaseDialog.tsx:471-479`, `Dashboard.tsx` |
+| ✅ B8 | رقم الملف يُحفظ بصيغتين (سنة أولاً/أخيراً) → البحث وكشف التكرار يفشلان | `CreateCaseDialog.tsx` + توحيد في السيرفر |
+| ✅ B9 (الرسالة) | رسالة "تم جلب البيانات من محاكم" تظهر والطلب في الانتظار فقط؛ شارة "متصل ومحدث" ثابتة | `CreateCaseDialog.tsx:471-479`, `Dashboard.tsx` |
 | B10 | قوائم المزايا في الترخيص غير متطابقة (6 مقابل 19) → قوائم مخفية | `setup.ts`, `license.ts`, `licenseAdmin.ts`, `admin.ts` |
-| B11 | PDF السيرفر يعتمد مسار Chromium خاص بـ Replit (التحقق من `CHROMIUM_PATH` على السيرفر) | `htmlToPdf.ts:22` |
-| B12 | الموكل يرى لوحة الموظفين، وكل الأدوار تفتح `/dashboard/users` و`/settings` بالرابط المباشر | حراسة المسارات في `App.tsx` + السيرفر |
+| ✅ B11 | PDF السيرفر يعتمد مسار Chromium خاص بـ Replit (التحقق من `CHROMIUM_PATH` على السيرفر) | `htmlToPdf.ts:22` |
+| ✅ B12 | الموكل يرى لوحة الموظفين، وكل الأدوار تفتح `/dashboard/users` و`/settings` بالرابط المباشر | حراسة المسارات في `App.tsx` + السيرفر |
 
 ## المرحلة 2 — الموقع العام والسرعة وGoogle
 
@@ -49,7 +53,7 @@
 | P5 | صفحة 404 ترجع الحالة 200 وبالفرنسية في الواجهة العربية؛ "Document introuvable" بالفرنسية | ترجمة + حالة 404 من السيرفر للمسارات غير المعروفة |
 | P6 | المستشار الذكي العام يتطلب تسجيل الدخول ويذكر "Lovable AI" | نسخة عامة محدودة أو رسالة واضحة تدعو للتسجيل |
 | P7 | `font-mono`/تباعد الحروف على نصوص عربية (168 موضعاً) | قاعدة عامة: لا `font-mono`/`tracking` للعربية |
-| P8 | `UpdateNotifier` يطلب `/api/admin/update-check` دون توكن (401 في كل صفحة) | إرسال التوكن أو حصره بالمدير |
+| ✅ P8 | `UpdateNotifier` يطلب `/api/admin/update-check` دون توكن (401 في كل صفحة) | إرسال التوكن أو حصره بالمدير |
 
 ## المرحلة 3 — جودة اللوحة وتجربة الاستعمال
 

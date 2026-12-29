@@ -4,6 +4,33 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
+// Public check of a receipt from its QR code (no login). Moved here from crudFinancial, which is mounted
+// behind requireAuth, so the QR page always failed.
+router.get("/verify-invoice/:uuid", async (req, res) => {
+  try {
+    const { uuid } = req.params;
+    if (!uuid || !/^[0-9a-f-]{36}$/i.test(uuid)) {
+      return res.status(400).json({ error: "رمز غير صالح" });
+    }
+    const row = await dbSelectOne(
+      `SELECT i.invoice_number, i.amount, i.payment_method, i.created_at, i.status, i.pdf_path,
+        CASE WHEN cl.id IS NOT NULL THEN json_build_object('full_name', cl.full_name) ELSE NULL END as clients,
+        CASE WHEN lh.id IS NOT NULL THEN json_build_object('lawyer_name', lh.lawyer_name) ELSE NULL END as letterheads
+       FROM invoices i
+       LEFT JOIN clients cl ON cl.id = i.client_id
+       LEFT JOIN letterheads lh ON lh.id = i.letterhead_id
+       WHERE i.signature_uuid = $1
+       LIMIT 1`,
+      [uuid]
+    );
+    if (!row) return res.status(404).json({ error: "الوصل غير موجود" });
+    res.json({ data: row });
+  } catch (err: any) {
+    console.error("[crud/verify-invoice]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
 router.get("/articles", async (req, res) => {
   try {
     const { status, category, slug, limit: lim } = req.query;
@@ -11,10 +38,11 @@ router.get("/articles", async (req, res) => {
     const params: any[] = [];
     let idx = 1;
 
-    if (status) {
-      conditions.push(`status = $${idx++}`);
-      params.push(status);
-    } else {
+    // only published articles are public; drafts are not listed here (see the authenticated routes)
+    if (status && status !== "published") {
+      return res.json({ data: [] });
+    }
+    {
       conditions.push(`status = 'published'`);
     }
     if (category) { conditions.push(`category = $${idx++}`); params.push(category); }
@@ -55,7 +83,8 @@ router.get("/articles/:id", async (req, res) => {
   }
 });
 
-router.get("/newsletter-subscribers", async (req, res) => {
+router.get("/newsletter-subscribers", requireAuth, async (req, res) => {
+  if (!["director", "content_writer", "admin"].includes(req.user!.role || "")) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await dbSelect(`SELECT * FROM newsletter_subscribers ORDER BY created_at DESC LIMIT 500`);
     res.json({ data: rows });
@@ -611,6 +640,9 @@ router.get("/offices/me", requireAuth, async (req, res) => {
 
 router.put("/offices/me", requireAuth, async (req, res) => {
   try {
+    if (!["director", "partner", "admin"].includes(req.user!.role || "")) {
+      return res.status(403).json({ error: "Forbidden" });
+    }
     const officeId = req.user!.officeId;
     if (!officeId) {
       const data = { ...req.body };

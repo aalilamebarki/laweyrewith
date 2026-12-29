@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { dbSelect, dbSelectOne, dbInsert, dbUpdate, dbDelete, dbQuery } from "../lib/neonDb.js";
 import { enqueueCaseSync, isMahakimSyncHours, getNextBusinessMorning } from "../lib/mahakimScheduler.js";
-import { normalizeMoroccanPhone, normalizeCIN } from "../../src/lib/formatters.js";
+import { normalizeMoroccanPhone, normalizeCIN, normalizeCaseNumberForStorage } from "../../src/lib/formatters.js";
 import { inferCourtLevel } from "../../src/lib/court-mapping.js";
 
 /** ابحث عن موكل مكرر للمستخدم بنفس الهاتف (E.164) أو نفس البطاقة الوطنية. */
@@ -32,6 +32,17 @@ async function findDuplicateClient(
 }
 
 const router = Router();
+
+/**
+ * Office-wide access (decision D-010): staff of an office see and edit the office's cases, clients and
+ * sessions, not only the ones assigned to them. A "client" account, or a user with no office, keeps
+ * the per-user scope. Deleting a case stays with its assignee or the director.
+ */
+const OFFICE_STAFF = new Set(["director", "partner", "clerk", "trainee", "procedures_clerk", "accountant", "admin"]);
+function officeScope(req: any): string | null {
+  const u = req.user;
+  return u?.officeId && OFFICE_STAFF.has(u.role || "") ? u.officeId : null;
+}
 
 // Ensure case_saved_filters table exists (idempotent)
 async function ensureSavedFiltersTable() {
@@ -97,9 +108,9 @@ router.get("/cases/stats", async (req, res) => {
     const { rows } = await dbQuery(
       `SELECT status, COUNT(*)::int as count
        FROM cases
-       WHERE assigned_to = $1 AND (is_archived IS NOT TRUE)
+       WHERE (assigned_to = $1 OR ($2::uuid IS NOT NULL AND office_id = $2::uuid)) AND (is_archived IS NOT TRUE)
        GROUP BY status`,
-      [userId]
+      [userId, officeScope(req)]
     );
     const stats: Record<string, number> = { active: 0, pending: 0, appealed: 0, closed: 0 };
     for (const row of rows) {
@@ -161,13 +172,14 @@ router.get("/cases", async (req, res) => {
            LEFT JOIN LATERAL (
              SELECT COUNT(*)::int AS joined_count FROM cases j WHERE j.joined_to_case_id = c.id AND (j.is_archived IS NOT TRUE)
            ) jc ON true
-           WHERE c.assigned_to = $${idx} ${where}
+           WHERE (c.assigned_to = $${idx} OR ($${idx + 3}::uuid IS NOT NULL AND c.office_id = $${idx + 3}::uuid)) ${where}
            ORDER BY ${orderClause} LIMIT $${idx + 1} OFFSET $${idx + 2}`,
-          [...params, userId, ps, offset]
+          [...params, userId, ps, offset, officeScope(req)]
         ),
         dbQuery(
-          `SELECT COUNT(*)::int as total FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id WHERE c.assigned_to = $${idx} ${where}`,
-          [...params, userId]
+          `SELECT COUNT(*)::int as total FROM cases c LEFT JOIN clients cl ON cl.id = c.client_id
+           WHERE (c.assigned_to = $${idx} OR ($${idx + 1}::uuid IS NOT NULL AND c.office_id = $${idx + 1}::uuid)) ${where}`,
+          [...params, userId, officeScope(req)]
         ),
       ]);
       res.json({ data: rows, totalCount: countResult.rows[0]?.total ?? 0 });
@@ -180,14 +192,79 @@ router.get("/cases", async (req, res) => {
          LEFT JOIN LATERAL (
            SELECT COUNT(*)::int AS joined_count FROM cases j WHERE j.joined_to_case_id = c.id AND (j.is_archived IS NOT TRUE)
          ) jc ON true
-         WHERE c.assigned_to = $${idx} ${where}
+         WHERE (c.assigned_to = $${idx} OR ($${idx + 1}::uuid IS NOT NULL AND c.office_id = $${idx + 1}::uuid)) ${where}
          ORDER BY ${orderClause}`,
-        [...params, userId]
+        [...params, userId, officeScope(req)]
       );
       res.json({ data: rows });
     }
   } catch (err: any) {
     console.error("[crud/cases]", err.message);
+    res.status(500).json({ error: "Internal error" });
+  }
+});
+
+router.get("/cases/by-court", async (req, res) => {
+  try {
+    const userId = req.user!.userId;
+
+    const { rows: totalRow } = await dbQuery(
+      `SELECT COUNT(*)::int AS total FROM cases WHERE (assigned_to = $1 OR ($2::uuid IS NOT NULL AND office_id = $2::uuid)) AND status = 'active' AND (is_archived IS NOT TRUE)`,
+      [userId, officeScope(req)]
+    );
+    const totalActive = totalRow[0]?.total || 0;
+
+    const { rows } = await dbQuery(
+      `SELECT
+         c.court,
+         COUNT(*)::int AS case_count,
+         MIN(ns.session_date) AS next_session_date
+       FROM cases c
+       LEFT JOIN LATERAL (
+         SELECT cs.session_date
+         FROM court_sessions cs
+         WHERE cs.case_id = c.id AND cs.session_date >= CURRENT_DATE
+         ORDER BY cs.session_date ASC
+         LIMIT 1
+       ) ns ON true
+       WHERE (c.assigned_to = $1 OR ($2::uuid IS NOT NULL AND c.office_id = $2::uuid)) AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
+       GROUP BY c.court
+       HAVING COUNT(*) >= 1
+       ORDER BY case_count DESC`,
+      [userId, officeScope(req)]
+    );
+
+    let typeBreakdown: Record<string, { case_type: string; count: number }[]> = {};
+
+    if (totalActive > 100) {
+      const { rows: typeRows } = await dbQuery(
+        `SELECT
+           c.court,
+           COALESCE(c.case_type, 'أخرى') AS case_type,
+           COUNT(*)::int AS type_count
+         FROM cases c
+         WHERE (c.assigned_to = $1 OR ($2::uuid IS NOT NULL AND c.office_id = $2::uuid)) AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
+         GROUP BY c.court, c.case_type
+         ORDER BY c.court, type_count DESC`,
+        [userId, officeScope(req)]
+      );
+      for (const r of typeRows as any[]) {
+        const courtKey = r.court || '__none__';
+        if (!typeBreakdown[courtKey]) typeBreakdown[courtKey] = [];
+        typeBreakdown[courtKey].push({ case_type: r.case_type, count: r.type_count });
+      }
+    }
+
+    const courtSummaries = rows.map((r: any) => ({
+      court: r.court || null,
+      case_count: r.case_count,
+      next_session_date: r.next_session_date || null,
+      type_breakdown: typeBreakdown[r.court || '__none__'] || [],
+    }));
+
+    res.json({ data: courtSummaries, total_active: totalActive, show_types: totalActive > 100 });
+  } catch (err: any) {
+    console.error("[crud/cases/by-court]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -204,8 +281,8 @@ router.get("/cases/:id", async (req, res) => {
        FROM cases c
        LEFT JOIN clients cl ON cl.id = c.client_id
        LEFT JOIN cases lc ON lc.id = c.linked_case_id
-       WHERE c.id = $1 AND c.assigned_to = $2`,
-      [req.params.id, userId]
+       WHERE c.id = $1 AND (c.assigned_to = $2 OR ($3::uuid IS NOT NULL AND c.office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)]
     );
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
@@ -218,16 +295,24 @@ router.get("/cases/:id", async (req, res) => {
 router.post("/cases", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    // one storage format "number/code/year" (the form sometimes sent "year/code/number"):
+    // otherwise search, duplicate detection and Mahakim matching miss the same file
+    if (typeof req.body.case_number === "string" && req.body.case_number.trim()) {
+      req.body.case_number = normalizeCaseNumberForStorage(req.body.case_number);
+    }
     if (req.body.client_id) {
-      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      const cl = await dbSelectOne(
+        `SELECT id FROM clients WHERE id = $1 AND (user_id = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`,
+        [req.body.client_id, userId, officeScope(req)],
+      );
       if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
     }
 
     // ── منع تكرار رقم الملف في نفس المحكمة للمستخدم ──
     if (req.body.case_number && req.body.court) {
       const duplicate = await dbSelectOne(
-        `SELECT id FROM cases WHERE assigned_to = $1 AND case_number = $2 AND court = $3`,
-        [userId, req.body.case_number, req.body.court]
+        `SELECT id FROM cases WHERE (assigned_to = $1 OR ($4::uuid IS NOT NULL AND office_id = $4::uuid)) AND case_number = $2 AND court = $3`,
+        [userId, req.body.case_number, req.body.court, officeScope(req)]
       );
       if (duplicate) {
         return res.status(409).json({
@@ -240,8 +325,8 @@ router.post("/cases", async (req, res) => {
     if (!req.body.internal_ref) {
       const year = new Date().getFullYear();
       const countRow = await dbSelectOne<{ total: number }>(
-        `SELECT COUNT(*)::int AS total FROM cases WHERE assigned_to = $1 AND EXTRACT(YEAR FROM created_at) = $2`,
-        [userId, year]
+        `SELECT COUNT(*)::int AS total FROM cases WHERE (assigned_to = $1 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid)) AND EXTRACT(YEAR FROM created_at) = $2`,
+        [userId, year, officeScope(req)]
       );
       const seq = ((countRow?.total ?? 0) + 1).toString().padStart(3, '0');
       req.body.internal_ref = `${seq}/${year}`;
@@ -279,16 +364,24 @@ router.post("/cases", async (req, res) => {
 router.put("/cases/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
+    // one storage format "number/code/year" (the form sometimes sent "year/code/number"):
+    // otherwise search, duplicate detection and Mahakim matching miss the same file
+    if (typeof req.body.case_number === "string" && req.body.case_number.trim()) {
+      req.body.case_number = normalizeCaseNumberForStorage(req.body.case_number);
+    }
     if (req.body.client_id) {
-      const cl = await dbSelectOne(`SELECT id FROM clients WHERE id = $1 AND user_id = $2`, [req.body.client_id, userId]);
+      const cl = await dbSelectOne(
+        `SELECT id FROM clients WHERE id = $1 AND (user_id = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`,
+        [req.body.client_id, userId, officeScope(req)],
+      );
       if (!cl) return res.status(403).json({ error: "Forbidden — client not owned" });
     }
 
     // ── منع تكرار رقم الملف في نفس المحكمة (باستثناء الملف الحالي) ──
     if (req.body.case_number && req.body.court) {
       const duplicate = await dbSelectOne(
-        `SELECT id FROM cases WHERE assigned_to = $1 AND case_number = $2 AND court = $3 AND id != $4`,
-        [userId, req.body.case_number, req.body.court, req.params.id]
+        `SELECT id FROM cases WHERE (assigned_to = $1 OR ($5::uuid IS NOT NULL AND office_id = $5::uuid)) AND case_number = $2 AND court = $3 AND id != $4`,
+        [userId, req.body.case_number, req.body.court, req.params.id, officeScope(req)]
       );
       if (duplicate) {
         return res.status(409).json({
@@ -307,7 +400,12 @@ router.put("/cases/:id", async (req, res) => {
       if (inferred) data.court_level = inferred;
     }
 
-    const rows = await dbUpdate("cases", { id: req.params.id, assigned_to: userId }, data);
+    const target = await dbSelectOne<any>(
+      `SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)],
+    );
+    if (!target) return res.status(404).json({ error: "Not found" });
+    const rows = await dbUpdate("cases", { id: req.params.id }, data);
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });
     res.json({ data: rows[0] });
   } catch (err: any) {
@@ -319,7 +417,11 @@ router.put("/cases/:id", async (req, res) => {
 router.delete("/cases/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const count = await dbDelete("cases", { id: req.params.id, assigned_to: userId });
+    // the assignee, or the director of the case's office
+    let count = await dbDelete("cases", { id: req.params.id, assigned_to: userId });
+    if (count === 0 && req.user!.role === "director" && req.user!.officeId) {
+      count = await dbDelete("cases", { id: req.params.id, office_id: req.user!.officeId });
+    }
     if (count === 0) return res.status(404).json({ error: "Not found" });
     res.json({ success: true });
   } catch (err: any) {
@@ -332,9 +434,9 @@ router.get("/clients", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const { search, page, pageSize, count } = req.query;
-    const conditions: string[] = [`user_id = $1`];
-    const params: any[] = [userId];
-    let idx = 2;
+    const conditions: string[] = [`(user_id = $1 OR ($2::uuid IS NOT NULL AND office_id = $2::uuid))`];
+    const params: any[] = [userId, officeScope(req)];
+    let idx = 3;
 
     if (search) {
       conditions.push(`(full_name ILIKE $${idx} OR phone ILIKE $${idx} OR email ILIKE $${idx})`);
@@ -387,7 +489,10 @@ router.get("/clients/check-duplicate", async (req, res) => {
 router.get("/clients/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const row = await dbSelectOne(`SELECT * FROM clients WHERE id = $1 AND user_id = $2`, [req.params.id, userId]);
+    const row = await dbSelectOne(
+      `SELECT * FROM clients WHERE id = $1 AND (user_id = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)],
+    );
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
   } catch (err: any) {
@@ -399,7 +504,7 @@ router.get("/clients/:id", async (req, res) => {
 router.post("/clients", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const data = { ...req.body, user_id: userId };
+    const data = { ...req.body, user_id: userId, ...(req.user!.officeId ? { office_id: req.user!.officeId } : {}) };
     delete data.id;
 
     // Normalize phone to E.164 +212 and detect duplicates by phone OR CIN.
@@ -492,9 +597,9 @@ router.get("/court-sessions", async (req, res) => {
     const userId = req.user!.userId;
     const { date, search, page, pageSize, count, case_id } = req.query;
     // الجلسات مرتبطة بالملفات — يجب أن يراها مالك الملف حتى لو أنشئت من السكدلر بـ user_id آخر (مثلا UUID صفري)
-    const conditions: string[] = [`(cs.user_id = $1 OR EXISTS (SELECT 1 FROM cases ck WHERE ck.id = cs.case_id AND ck.assigned_to = $1))`];
-    const params: any[] = [userId];
-    let idx = 2;
+    const conditions: string[] = [`(cs.user_id = $1 OR EXISTS (SELECT 1 FROM cases ck WHERE ck.id = cs.case_id AND (ck.assigned_to = $1 OR ($2::uuid IS NOT NULL AND ck.office_id = $2::uuid))))`];
+    const params: any[] = [userId, officeScope(req)];
+    let idx = 3;
 
     if (case_id) { conditions.push(`cs.case_id = $${idx++}`); params.push(case_id); }
     const { case_ids } = req.query;
@@ -513,8 +618,8 @@ router.get("/court-sessions", async (req, res) => {
 
     if (search) {
       const { rows: matchCases } = await dbQuery(
-        `SELECT id FROM cases WHERE assigned_to = $1 AND (title ILIKE $2 OR court ILIKE $2)`,
-        [userId, `%${search}%`]
+        `SELECT id FROM cases WHERE (assigned_to = $1 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid)) AND (title ILIKE $2 OR court ILIKE $2)`,
+        [userId, `%${search}%`, officeScope(req)]
       );
       const caseIds = matchCases.map((r: any) => r.id);
       let orParts = `cs.required_action ILIKE $${idx} OR cs.court_room ILIKE $${idx}`;
@@ -578,8 +683,8 @@ router.get("/court-sessions/:id", async (req, res) => {
       FROM court_sessions cs
       LEFT JOIN cases ca ON ca.id = cs.case_id
       LEFT JOIN clients cl ON cl.id = ca.client_id
-      WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
-      [req.params.id, userId]
+      WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2 OR ($3::uuid IS NOT NULL AND ca.office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)]
     );
     if (!row) return res.status(404).json({ error: "Not found" });
     res.json({ data: row });
@@ -593,10 +698,10 @@ router.post("/court-sessions", async (req, res) => {
   try {
     const userId = req.user!.userId;
     if (req.body.case_id) {
-      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [req.body.case_id, userId, officeScope(req)]);
       if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
     }
-    const data = { ...req.body, user_id: userId };
+    const data = { ...req.body, user_id: userId, ...(req.user!.officeId ? { office_id: req.user!.officeId } : {}) };
     delete data.id;
     const row = await dbInsert("court_sessions", data);
     res.json({ data: row });
@@ -610,15 +715,15 @@ router.put("/court-sessions/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
     if (req.body.case_id) {
-      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.body.case_id, userId]);
+      const ca = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [req.body.case_id, userId, officeScope(req)]);
       if (!ca) return res.status(403).json({ error: "Forbidden — case not owned" });
     }
     // التحقق من الملكية: إما أن الجلسة باسم المستخدم، أو أن الملف المرتبط مملوك له
     const owned = await dbSelectOne(
       `SELECT cs.id FROM court_sessions cs
        LEFT JOIN cases ca ON ca.id = cs.case_id
-       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
-      [req.params.id, userId]
+       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2 OR ($3::uuid IS NOT NULL AND ca.office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)]
     );
     if (!owned) return res.status(404).json({ error: "Not found" });
     const data = { ...req.body };
@@ -639,8 +744,8 @@ router.delete("/court-sessions/:id", async (req, res) => {
     const owned = await dbSelectOne(
       `SELECT cs.id FROM court_sessions cs
        LEFT JOIN cases ca ON ca.id = cs.case_id
-       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2)`,
-      [req.params.id, userId]
+       WHERE cs.id = $1 AND (cs.user_id = $2 OR ca.assigned_to = $2 OR ($3::uuid IS NOT NULL AND ca.office_id = $3::uuid))`,
+      [req.params.id, userId, officeScope(req)]
     );
     if (!owned) return res.status(404).json({ error: "Not found" });
     const count = await dbDelete("court_sessions", { id: req.params.id });
@@ -657,7 +762,7 @@ router.get("/case-opponents", async (req, res) => {
     const userId = req.user!.userId;
     const { case_id } = req.query;
     if (!case_id) return res.status(400).json({ error: "case_id required" });
-    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [case_id, userId]);
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [case_id, userId, officeScope(req)]);
     if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
     const rows = await dbSelect(`SELECT * FROM case_opponents WHERE case_id = $1 ORDER BY sort_order`, [case_id]);
     res.json({ data: rows });
@@ -677,7 +782,7 @@ router.post("/case-opponents", async (req, res) => {
       if (!caseId) return res.status(400).json({ error: "case_id required" });
       const allSameCaseId = body.every((item: any) => item.case_id === caseId);
       if (!allSameCaseId) return res.status(400).json({ error: "All items must have the same case_id" });
-      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [caseId, userId]);
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [caseId, userId, officeScope(req)]);
       if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
       const results = [];
       for (const item of body) {
@@ -687,7 +792,7 @@ router.post("/case-opponents", async (req, res) => {
       }
       res.json({ data: results });
     } else {
-      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [body.case_id, userId]);
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [body.case_id, userId, officeScope(req)]);
       if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
       const data = { ...body };
       delete data.id;
@@ -737,8 +842,8 @@ router.put("/case-opponents/batch-link-clients", async (req, res) => {
 
     // 2. التحقق من ملكية الملف
     const caseRow = await dbSelectOne(
-      `SELECT id, client_id FROM cases WHERE id = $1 AND assigned_to = $2`,
-      [case_id, userId]
+      `SELECT id, client_id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`,
+      [case_id, userId, officeScope(req)]
     );
     if (!caseRow) return res.status(403).json({ error: "Forbidden" });
 
@@ -879,7 +984,7 @@ router.put("/case-opponents/batch-role", async (req, res) => {
 router.put("/case-opponents/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND (c.assigned_to = $2 OR ($3::uuid IS NOT NULL AND c.office_id = $3::uuid))`, [req.params.id, userId, officeScope(req)]);
     if (!opp) return res.status(403).json({ error: "Forbidden" });
     const data = { ...req.body };
     delete data.id;
@@ -895,7 +1000,7 @@ router.put("/case-opponents/:id", async (req, res) => {
 router.delete("/case-opponents/by-case/:caseId", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [req.params.caseId, userId]);
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [req.params.caseId, userId, officeScope(req)]);
     if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
     await dbQuery(`DELETE FROM case_opponents WHERE case_id = $1`, [req.params.caseId]);
     res.json({ success: true });
@@ -908,7 +1013,7 @@ router.delete("/case-opponents/by-case/:caseId", async (req, res) => {
 router.delete("/case-opponents/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    const opp = await dbSelectOne(`SELECT co.id FROM case_opponents co JOIN cases c ON c.id = co.case_id WHERE co.id = $1 AND (c.assigned_to = $2 OR ($3::uuid IS NOT NULL AND c.office_id = $3::uuid))`, [req.params.id, userId, officeScope(req)]);
     if (!opp) return res.status(403).json({ error: "Forbidden" });
     const count = await dbDelete("case_opponents", { id: req.params.id });
     if (count === 0) return res.status(404).json({ error: "Not found" });
@@ -924,7 +1029,7 @@ router.get("/case-procedures", async (req, res) => {
     const userId = req.user!.userId;
     const { case_id, limit: qLimit } = req.query;
     if (case_id) {
-      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [case_id, userId]);
+      const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [case_id, userId, officeScope(req)]);
       if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
       const rows = await dbSelect(
         `SELECT * FROM case_procedures WHERE case_id = $1 ORDER BY action_date DESC NULLS LAST, created_at DESC`,
@@ -937,10 +1042,10 @@ router.get("/case-procedures", async (req, res) => {
       `SELECT cp.*, json_build_object('title', c.title, 'case_number', c.case_number, 'court', c.court) as cases
        FROM case_procedures cp
        JOIN cases c ON c.id = cp.case_id
-       WHERE c.assigned_to = $1
+       WHERE (c.assigned_to = $1 OR ($3::uuid IS NOT NULL AND c.office_id = $3::uuid))
        ORDER BY cp.created_at DESC
        LIMIT $2`,
-      [userId, lim]
+      [userId, lim, officeScope(req)]
     );
     res.json({ data: rows });
   } catch (err: any) {
@@ -953,7 +1058,7 @@ router.post("/case-procedures", async (req, res) => {
   try {
     const userId = req.user!.userId;
     const body = req.body;
-    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`, [body.case_id, userId]);
+    const ownerCheck = await dbSelectOne(`SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [body.case_id, userId, officeScope(req)]);
     if (!ownerCheck) return res.status(403).json({ error: "Forbidden" });
     const data = { ...body };
     delete data.id;
@@ -968,7 +1073,7 @@ router.post("/case-procedures", async (req, res) => {
 router.put("/case-procedures/:id", async (req, res) => {
   try {
     const userId = req.user!.userId;
-    const proc = await dbSelectOne(`SELECT cp.id FROM case_procedures cp JOIN cases c ON c.id = cp.case_id WHERE cp.id = $1 AND c.assigned_to = $2`, [req.params.id, userId]);
+    const proc = await dbSelectOne(`SELECT cp.id FROM case_procedures cp JOIN cases c ON c.id = cp.case_id WHERE cp.id = $1 AND (c.assigned_to = $2 OR ($3::uuid IS NOT NULL AND c.office_id = $3::uuid))`, [req.params.id, userId, officeScope(req)]);
     if (!proc) return res.status(403).json({ error: "Forbidden" });
     const data = { ...req.body };
     delete data.id;
@@ -977,71 +1082,6 @@ router.put("/case-procedures/:id", async (req, res) => {
     res.json({ data: rows[0] });
   } catch (err: any) {
     console.error("[crud-cases]", err.message);
-    res.status(500).json({ error: "Internal error" });
-  }
-});
-
-router.get("/cases/by-court", async (req, res) => {
-  try {
-    const userId = req.user!.userId;
-
-    const { rows: totalRow } = await dbQuery(
-      `SELECT COUNT(*)::int AS total FROM cases WHERE assigned_to = $1 AND status = 'active' AND (is_archived IS NOT TRUE)`,
-      [userId]
-    );
-    const totalActive = totalRow[0]?.total || 0;
-
-    const { rows } = await dbQuery(
-      `SELECT
-         c.court,
-         COUNT(*)::int AS case_count,
-         MIN(ns.session_date) AS next_session_date
-       FROM cases c
-       LEFT JOIN LATERAL (
-         SELECT cs.session_date
-         FROM court_sessions cs
-         WHERE cs.case_id = c.id AND cs.session_date >= CURRENT_DATE
-         ORDER BY cs.session_date ASC
-         LIMIT 1
-       ) ns ON true
-       WHERE c.assigned_to = $1 AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
-       GROUP BY c.court
-       HAVING COUNT(*) >= 1
-       ORDER BY case_count DESC`,
-      [userId]
-    );
-
-    let typeBreakdown: Record<string, { case_type: string; count: number }[]> = {};
-
-    if (totalActive > 100) {
-      const { rows: typeRows } = await dbQuery(
-        `SELECT
-           c.court,
-           COALESCE(c.case_type, 'أخرى') AS case_type,
-           COUNT(*)::int AS type_count
-         FROM cases c
-         WHERE c.assigned_to = $1 AND c.status = 'active' AND (c.is_archived IS NOT TRUE)
-         GROUP BY c.court, c.case_type
-         ORDER BY c.court, type_count DESC`,
-        [userId]
-      );
-      for (const r of typeRows as any[]) {
-        const courtKey = r.court || '__none__';
-        if (!typeBreakdown[courtKey]) typeBreakdown[courtKey] = [];
-        typeBreakdown[courtKey].push({ case_type: r.case_type, count: r.type_count });
-      }
-    }
-
-    const courtSummaries = rows.map((r: any) => ({
-      court: r.court || null,
-      case_count: r.case_count,
-      next_session_date: r.next_session_date || null,
-      type_breakdown: typeBreakdown[r.court || '__none__'] || [],
-    }));
-
-    res.json({ data: courtSummaries, total_active: totalActive, show_types: totalActive > 100 });
-  } catch (err: any) {
-    console.error("[crud/cases/by-court]", err.message);
     res.status(500).json({ error: "Internal error" });
   }
 });
@@ -1076,8 +1116,7 @@ router.post("/cases/:id/join", async (req, res) => {
     }
 
     const mainCase = await dbSelectOne(
-      `SELECT id FROM cases WHERE id = $1 AND assigned_to = $2`,
-      [joinToCaseId, userId]
+      `SELECT id FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid))`, [joinToCaseId, userId, officeScope(req)]
     );
     if (!mainCase) return res.status(404).json({ error: "Main case not found" });
 

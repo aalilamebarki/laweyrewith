@@ -59,7 +59,7 @@ function buildBookmarkletCode(caseNumber: string): string {
 export const BookmarkletButton = ({ caseNumber }: BookmarkletButtonProps) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const bookmarkletCode = buildBookmarkletCode(caseNumber);
 

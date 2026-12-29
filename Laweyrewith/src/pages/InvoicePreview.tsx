@@ -95,7 +95,7 @@ const InvoicePreview = () => {
 
   const infoRows: { label: string; labelFr: string; value: string }[] = [];
   infoRows.push({ label: 'الموكل', labelFr: 'Client', value: clientName });
-  if (invoice.cases?.case_number) infoRows.push({ label: 'رقم الملف', labelFr: 'N° Dossier', value: displayCaseNumber(invoice.cases.case_number, isAr ? 'ar' : 'fr') });
+  if (invoice.cases?.case_number) infoRows.push({ label: 'رقم الملف', labelFr: 'N° Dossier', value: displayCaseNumber(invoice.cases.case_number, 'ar') });
   if (invoice.cases?.case_type || invoice.cases?.title) infoRows.push({ label: 'موضوع الملف', labelFr: 'Objet', value: invoice.cases?.case_type || invoice.cases?.title || '' });
 
   const legalText = `يشهد الأستاذ ${lawyerName} باستلام المبلغ المذكور أعلاه من السيد(ة) ${clientName}، وذلك رسم مستحقات الملف المشار إليه، ويعتبر هذا الوصل بمثابة إبراء ذمة نهائي بخصوص هذا الدفع.`;

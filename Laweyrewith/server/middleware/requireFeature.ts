@@ -1,10 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import { dbQuery } from "../lib/neonDb.js";
+import { isDevKey } from "../lib/devKey.js";
 
 export function requireFeature(feature: string) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const devKey = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
-    if (req.headers["x-dev-key"] === devKey) return next();
+    if (isDevKey(req.headers["x-dev-key"])) return next();
 
     try {
       const r = await dbQuery(

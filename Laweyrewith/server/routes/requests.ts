@@ -98,7 +98,11 @@ const DOCX_OPTIONS = {
 
 function computeSecuritySealServer(caseNumber: string, internalRef: string, date: string): string {
   const raw = [caseNumber, "0", internalRef || caseNumber, (date || "").slice(0, 10)].join("|");
-  const hex = crypto.createHash("sha256").update(raw, "utf8").digest("hex").toUpperCase();
+  // keyed with a server secret: the public verify page reveals the client's name, so a seal must not be
+  // computable from the case number and date alone. Seals issued before this change stay valid (stored rows).
+  const key = process.env.INTERNAL_SECRET || process.env.JWT_SECRET || "";
+  const hex = (key ? crypto.createHmac("sha256", key) : crypto.createHash("sha256"))
+    .update(raw, "utf8").digest("hex").toUpperCase();
   return hex.slice(0, 24).match(/.{4}/g)!.join("-");
 }
 
@@ -1635,7 +1639,6 @@ router.post("/generate", async (req, res) => {
             finalPrefill.internalRef || finalPrefill.caseNumber || "",
             finalPrefill.date || ""
           );
-          console.log("[footer-seal] seal:", seal);
 
           const qrBuf = await generateQrPng(seal);
           const verifyUrl = `${process.env.PUBLIC_URL || "https://avocat.ma"}/verify-request/${encodeURIComponent(seal)}`;

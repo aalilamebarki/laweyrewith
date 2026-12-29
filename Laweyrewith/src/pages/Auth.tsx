@@ -13,7 +13,7 @@ const Auth = () => {
   const { t, lang, setLang } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [tab, setTab] = useState<'login' | 'signup'>('login');
+  const [tab] = useState<'login' | 'signup'>('login');
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -130,31 +130,11 @@ const Auth = () => {
               </p>
             </div>
 
-            {/* Tab switch */}
-            <div className="grid grid-cols-2 p-1 mb-6 rounded-[6px] bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] text-xs font-semibold font-tabular">
-              <button
-                type="button"
-                onClick={() => setTab('login')}
-                className={`py-2 rounded-[4px] transition-all ${
-                  tab === 'login'
-                    ? 'bg-white dark:bg-[#1A1D20] text-[#1F5A4E] dark:text-[#98D2C3] shadow-sm'
-                    : 'text-[#5B6169] dark:text-[#8A929B] hover:text-[#16191D]'
-                }`}
-              >
-                {t('تسجيل الدخول', 'Connexion')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('signup')}
-                className={`py-2 rounded-[4px] transition-all ${
-                  tab === 'signup'
-                    ? 'bg-white dark:bg-[#1A1D20] text-[#1F5A4E] dark:text-[#98D2C3] shadow-sm'
-                    : 'text-[#5B6169] dark:text-[#8A929B] hover:text-[#16191D]'
-                }`}
-              >
-                {t('إنشاء حساب مكتب', 'Créer un compte')}
-              </button>
-            </div>
+            {/* Self sign-up is closed (decision D-011): team accounts are created by the office director.
+                The sign-up form below is kept, unreachable, in case ALLOW_PUBLIC_REGISTRATION is turned on again. */}
+            <p className="mb-6 text-xs text-center text-[#5B6169] dark:text-[#8A929B]">
+              {t('ليس لديك حساب؟ اطلب من مدير مكتبك إنشاءه لك من صفحة المستخدمين.', "Pas de compte ? Demandez au directeur de votre cabinet de le créer.")}
+            </p>
 
             {/* Login Form */}
             {tab === 'login' && (

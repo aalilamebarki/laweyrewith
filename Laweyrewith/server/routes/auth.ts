@@ -44,7 +44,15 @@ router.post("/login", async (req: Request, res: Response) => {
 
 // POST /api/auth/register
 router.post("/register", async (req: Request, res: Response) => {
+  // Accounts are created by the office director (team page) or by the setup wizard.
+  // Open self-registration gave any visitor an authenticated session; enable it only on purpose.
+  if (process.env.ALLOW_PUBLIC_REGISTRATION !== "true") {
+    return res.status(403).json({ error: "التسجيل مغلق. اطلب من مدير المكتب إنشاء حسابك / Inscription fermée" });
+  }
   const { email, password, fullName } = req.body;
+  if (typeof password !== "string" || password.length < 8) {
+    return res.status(400).json({ error: "كلمة المرور 8 أحرف على الأقل" });
+  }
   if (!email || !password) {
     return res.status(400).json({ error: "L'email et le mot de passe sont requis" });
   }
@@ -112,7 +120,7 @@ router.post("/forgot-password", async (req: Request, res: Response) => {
         { id: user.id },
         { reset_token: resetToken, reset_token_expires: expires }
       );
-      console.log(`[auth] Token de réinitialisation pour ${email} : ${resetToken}`);
+      // the token is never logged: logs are readable by anyone with server access
     }
 
     return res.json({
@@ -141,6 +149,9 @@ router.post("/reset-password", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Token invalide ou expiré" });
     }
 
+    if (typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({ error: "كلمة المرور 8 أحرف على الأقل" });
+    }
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
     await dbUpdate(
       "auth_users",
@@ -354,41 +365,6 @@ router.post("/invite", async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/auth/admin-create-user — for migrating existing Supabase users
-// Protected by X-Admin-Key header matching ADMIN_SEED_KEY env var
-router.post("/admin-create-user", async (req: Request, res: Response) => {
-  const adminKey = req.headers["x-admin-key"];
-  const expectedKey = process.env.ADMIN_SEED_KEY;
-
-  if (!expectedKey || adminKey !== expectedKey) {
-    return res.status(403).json({ error: "Forbidden" });
-  }
-
-  const { email, password, fullName, userId } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ error: "L'email et le mot de passe sont requis" });
-  }
-
-  try {
-    const hashed = await bcrypt.hash(password, SALT_ROUNDS);
-    const id = userId || crypto.randomUUID();
-
-    const result = await dbQuery(
-      `INSERT INTO auth_users (id, email, hashed_password, full_name)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (email) DO UPDATE SET hashed_password=$3, full_name=COALESCE($4, auth_users.full_name)
-       RETURNING id, email, full_name`,
-      [id, email.toLowerCase().trim(), hashed, fullName || null]
-    );
-
-    const newUser = result.rows[0];
-    const token = signToken({ userId: newUser.id, email: newUser.email });
-
-    return res.json({ success: true, userId: newUser.id, token });
-  } catch (err: any) {
-    console.error("[auth/admin-create-user]", err.message);
-    return res.status(500).json({ error: "Erreur interne du serveur" });
-  }
-});
+// (removed: /admin-create-user, a one-off Supabase migration endpoint that could reset any account's password)
 
 export default router;

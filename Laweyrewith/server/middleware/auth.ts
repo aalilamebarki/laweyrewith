@@ -67,3 +67,25 @@ export async function requireAuth(
     res.status(401).json({ error: "Unauthorized" });
   }
 }
+
+/** Roles that manage the office (users, licenses, office-wide operations). */
+export const MANAGER_ROLES = ["director", "admin"];
+
+/** Requires requireAuth before it: only directors (and the platform admin role) pass. */
+export function requireManager(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user || !MANAGER_ROLES.includes(req.user.role || "")) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  next();
+}
+
+/** A case is accessible to the user it is assigned to, and to members of the office it belongs to. */
+export async function canAccessCase(user: AuthUser, caseId: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(caseId)) return false;
+  const row = await dbSelectOne(
+    `SELECT 1 FROM cases WHERE id = $1 AND (assigned_to = $2 OR ($3::uuid IS NOT NULL AND office_id = $3::uuid)) LIMIT 1`,
+    [caseId, user.userId, user.officeId],
+  );
+  return !!row;
+}

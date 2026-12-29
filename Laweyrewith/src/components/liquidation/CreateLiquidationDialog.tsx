@@ -353,7 +353,7 @@ const CreateLiquidationDialog = ({ open, onOpenChange, onSaved, editStatement }:
                     options={availableCases.map(c => ({
                       value: c.id,
                       label: c.title,
-                      sublabel: c.case_number ? displayCaseNumber(c.case_number, isAr ? 'ar' : 'fr') : undefined,
+                      sublabel: c.case_number ? displayCaseNumber(c.case_number, lang) : undefined,
                     }))}
                     value={form.caseId}
                     onValueChange={v => {

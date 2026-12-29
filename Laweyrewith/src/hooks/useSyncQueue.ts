@@ -188,7 +188,6 @@ export const useSyncQueue = (): SyncQueueState => {
 
     const sessionData = { session: { access_token: getAuthToken() } };
     const accessToken = sessionData?.session?.access_token;
-    const userId = sessionData?.session?.user?.id;
 
     const promises = batchIds.map(async (caseId) => {
       try {
@@ -197,7 +196,7 @@ export const useSyncQueue = (): SyncQueueState => {
         await fetch(`${API_BASE}/sync/${caseId}`, {
           method: 'POST',
           headers: hdrs,
-          body: JSON.stringify({ accessToken, userId }),
+          body: JSON.stringify({ accessToken }),
         });
       } catch (err) {
         console.error(`Sync queue error for case ${caseId}:`, err);
