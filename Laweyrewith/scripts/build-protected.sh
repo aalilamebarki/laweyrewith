@@ -12,7 +12,7 @@
 #     ├── server-bundle/     ← سيرفر ملف واحد مُشوّش
 #     ├── package.json       ← حزم مبسطة
 #     ├── version.json       ← معلومات الإصدار
-#     ├── ecosystem.config.js
+#     ├── ecosystem.config.cjs
 #     ├── scripts/auto-update.sh
 #     └── .env.example
 
@@ -42,7 +42,7 @@ cp -r dist "$RELEASE_DIR/dist"
 
 # نسخ ملفات الإعداد
 cp version.json "$RELEASE_DIR/"
-cp ecosystem.config.js "$RELEASE_DIR/"
+cp ecosystem.config.cjs "$RELEASE_DIR/"
 cp .env.example "$RELEASE_DIR/" 2>/dev/null || true
 cp Dockerfile "$RELEASE_DIR/" 2>/dev/null || true
 cp docker-compose.yml "$RELEASE_DIR/" 2>/dev/null || true
@@ -132,7 +132,7 @@ const minimal = {
   type: 'module',
   scripts: {
     start: 'node server-bundle/index.js',
-    'start:pm2': 'pm2 start ecosystem.config.js',
+    'start:pm2': 'pm2 start ecosystem.config.cjs',
   },
   dependencies: {
     sharp: pkg.dependencies.sharp,
@@ -176,5 +176,5 @@ echo "   1. انسخ ${ARCHIVE_NAME} للسيرفر"
 echo "   2. tar xzf ${ARCHIVE_NAME}"
 echo "   3. npm install"
 echo "   4. انسخ .env.example → .env وعدّل"
-echo "   5. pm2 start ecosystem.config.js"
+echo "   5. pm2 start ecosystem.config.cjs"
 echo "═══════════════════════════════════════"

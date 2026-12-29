@@ -225,7 +225,7 @@ A comprehensive Arabic-language SaaS platform for Moroccan lawyers. Built with R
 │   ├── functions/     # Original Edge Functions (reference)
 │   └── migrations/    # Original SQL migrations (reference)
 ├── .env.example       # All required env vars with comments
-├── ecosystem.config.js  # PM2 config (production)
+├── ecosystem.config.cjs  # PM2 config (production)
 ├── (removed drizzle.config.ts)
 └── vite.config.ts
 ```

@@ -57,7 +57,7 @@ mkdir -p logs
 # تشغيل PM2
 echo "🚀 [6/7] تشغيل السيرفر بـ PM2..."
 pm2 delete mahamah-server 2>/dev/null || true
-pm2 start ecosystem.config.js --only mahamah-server
+pm2 start ecosystem.config.cjs --only mahamah-server
 pm2 save
 pm2 startup | tail -1 | bash || true
 
