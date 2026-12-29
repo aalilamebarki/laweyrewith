@@ -222,7 +222,7 @@ const LegalFeeCalculator = () => {
 
               {/* Claim Value */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <label className="block text-xs font-semibold text-[#16191D] dark:text-white font-tabular">
                     {t('٣. قيمة الطلب الإجمالي (الدرهم المغربي د.م.)', '3. Montant Réclamé en Principal (MAD)')}
                   </label>
@@ -236,10 +236,10 @@ const LegalFeeCalculator = () => {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     dir="ltr"
-                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 px-4 text-sm font-tabular text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
+                    className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 pl-20 pr-4 text-sm font-tabular text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
                     placeholder="مثال: 100000"
                   />
-                  <span className="absolute left-3 text-xs font-bold text-[#5B6169] dark:text-[#8A929B] font-tabular">
+                  <span className="pointer-events-none absolute left-3 text-xs font-bold text-[#5B6169] dark:text-[#8A929B] font-tabular">
                     د.م. MAD
                   </span>
                 </div>

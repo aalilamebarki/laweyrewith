@@ -668,7 +668,7 @@ const AIConsultation = () => {
         path="/ai-consultation"
       />
 
-      <div className="min-h-screen bg-background flex flex-col relative overflow-hidden pt-20">
+      <div className="min-h-screen bg-background flex flex-col relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full bg-primary/[0.03] blur-[120px]" />
           <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-legal-gold/[0.04] blur-[100px]" />

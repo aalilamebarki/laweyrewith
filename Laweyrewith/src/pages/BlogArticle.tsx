@@ -486,7 +486,7 @@ const BlogArticle = () => {
       <motion.div className="h-[3px] bg-gradient-to-l from-legal-gold to-legal-navy fixed top-0 left-0 right-0 z-[60]">
         <motion.div className="h-full bg-legal-navy" animate={{ width: ['0%', '60%', '30%', '80%'] }} transition={{ duration: 2, repeat: Infinity }} />
       </motion.div>
-      <div className="container mx-auto px-4 pt-28 max-w-3xl space-y-6">
+      <div className="container mx-auto px-4 pt-8 max-w-3xl space-y-6">
         <div className="h-5 bg-muted rounded-lg animate-pulse w-1/3" />
         <div className="h-12 bg-muted rounded-xl animate-pulse w-4/5" />
         <div className="h-8 bg-muted rounded-lg animate-pulse w-2/3" />
@@ -540,7 +540,7 @@ const BlogArticle = () => {
         <motion.div className="h-full bg-gradient-to-l from-legal-gold via-primary to-legal-emerald" style={{ width: progressWidth }} />
       </motion.div>
 
-      <div className={`min-h-screen bg-background transition-all duration-500 pt-20 ${focusMode ? 'focus-reading' : ''}`}>
+      <div className={`min-h-screen bg-background transition-all duration-500 ${focusMode ? 'focus-reading' : ''}`}>
 
         <div className="border-b border-border/15 bg-background/80 backdrop-blur-xl print:hidden">
           <div className="container mx-auto px-4 flex items-center justify-between h-10">

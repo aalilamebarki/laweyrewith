@@ -170,7 +170,7 @@ const HeroSection = () => {
                         <span className="w-2 h-2 rounded-full bg-[#A47E35]"></span>
                         {t('الأستاذ علي لمباركي', 'Me Ali Lembarki')}
                       </span>
-                      <span className="text-[#F6F4EF]/80 font-mono text-[11px] bg-black/30 px-2 py-0.5 rounded-[3px] border border-white/10">
+                      <span className="text-[#F6F4EF]/80 text-[11px] bg-black/30 px-2 py-0.5 rounded-[3px] border border-white/10">
                         {t('مقتطف توثيقي', 'Cabinet Juridique')}
                       </span>
                     </div>
