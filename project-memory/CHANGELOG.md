@@ -15,6 +15,13 @@
 
 ---
 
+## 2026-12-29 — تشغيل قاعدة قرارات محكمة النقض على السيرفر
+- **ماذا**: المالك شغّل "Deploy to CloudPanel" (run 52568997685: `better-sqlite3` ثُبّت، 809 حزمة، الموقع يرد)
+  ثم "Import Cassation decisions" (run 52569833608).
+- **التحقق**: على السيرفر: `data/cassation.db` = 327MB، `decisions on server: 29000` (فتح القاعدة بـ better-sqlite3 على ARM64 نجح).
+  نسخة مجموعة البيانات: `7090abd00cf7e2a4ce7d5a9b1b5debb5bee3e7aa` (2026-07-30).
+- **يتبقى**: لا شيء إلزامي. تحسينات اختيارية في `04-status-and-todo.md`.
+
 ## 2026-12-29 — قاعدة قرارات محكمة النقض (~29,000 قرار) وربطها بالكتابة، ومذكرة تعقيبية
 - **ماذا**:
   - `Laweyrewith/server/lib/arabicSearch.ts` (توحيد العربية للبحث)، `server/lib/cassationStore.ts` (بحث FTS5، مقتطفات، سياق للذكاء الاصطناعي)،
