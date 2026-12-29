@@ -9,6 +9,7 @@ import {
   ensurePgvectorExtension,
   EMBEDDING_DIM,
 } from "../lib/embeddingService.js";
+import * as cassationStore from "../lib/cassationStore.js";
 
 const router = Router();
 
@@ -280,6 +281,35 @@ router.post("/search", requireRagAccess, async (req: Request, res: Response) => 
       return res.status(400).json({ error: "Query must be at least 3 characters" });
     }
 
+    if (cassationStore.isAvailable()) {
+      const hits = cassationStore.searchRulings(query, {
+        chamber,
+        year: year ? Number(year) : undefined,
+        limit: Math.min(Number(resultLimit) || 15, 50),
+        excerptChars: 700,
+      });
+      return res.json({
+        results: hits.map((h) => ({
+          ruling_id: String(h.id),
+          ruling_number: h.decision_number,
+          file_number: h.docket_number,
+          ruling_date: h.date,
+          year: h.year,
+          chamber: h.chamber,
+          legal_branch: h.bench,
+          subject: null,
+          ai_summary: null,
+          matched_text: h.excerpt,
+          similarity: h.score,
+          pdf_url: null,
+          source_url: null,
+        })),
+        query,
+        totalMatches: hits.length,
+        attribution: cassationStore.CASSATION_ATTRIBUTION,
+      });
+    }
+
     const queryEmbedding = await generateEmbedding(query);
 
     const results = await semanticSearchDB(queryEmbedding, {
@@ -307,6 +337,37 @@ router.post("/search", requireRagAccess, async (req: Request, res: Response) => 
     res.status(500).json({ error: msg });
   }
 });
+
+/**
+ * Court of Cassation decisions for the AI: local full-text index (data/cassation.db, ~29k decisions)
+ * when present, otherwise the older semantic search in Neon. Never throws.
+ */
+async function findRulingsContext(
+  query: string,
+  limit = 5,
+): Promise<{ context: string; count: number; source: "local" | "semantic" | "none" }> {
+  if (!query.trim()) return { context: "", count: 0, source: "none" };
+  try {
+    if (cassationStore.isAvailable()) {
+      const hits = cassationStore.searchRulings(query, { limit });
+      if (!hits.length) return { context: "", count: 0, source: "local" };
+      const context =
+        `قرارات محكمة النقض المتوفرة (من قاعدة قرارات محكمة النقض، ${hits.length} قرار):\n` +
+        cassationStore.buildContext(hits) +
+        `\n\nقواعد الاستشهاد: لا تستشهد إلا بهذه القرارات، وانقل رقم القرار وتاريخه والغرفة حرفياً كما وردت أعلاه. ` +
+        `لا تنسب لأي قرار مضموناً غير موجود في مقتطفه. إن لم يكن أي منها مناسباً فلا تستشهد بأي قرار.`;
+      return { context, count: hits.length, source: "local" };
+    }
+    const queryEmbedding = await generateEmbedding(query);
+    const results = await semanticSearchDB(queryEmbedding, { limit, threshold: 0.35 });
+    return results.length
+      ? { context: buildRulingContext(results), count: results.length, source: "semantic" }
+      : { context: "", count: 0, source: "semantic" };
+  } catch (err: unknown) {
+    console.warn("[rag] rulings search failed, proceeding without context:", err instanceof Error ? err.message : err);
+    return { context: "", count: 0, source: "none" };
+  }
+}
 
 function buildRulingContext(
   searchResults: Awaited<ReturnType<typeof semanticSearchDB>>
@@ -362,20 +423,8 @@ router.post("/consult", requireRagAccess, async (req: Request, res: Response) =>
       .filter(Boolean)
       .join("\n");
 
-    let context = "";
-    try {
-      const queryEmbedding = await generateEmbedding(searchQuery);
-      const searchResults = await semanticSearchDB(queryEmbedding, {
-        limit: 5,
-        threshold: 0.35,
-      });
-      if (searchResults.length > 0) {
-        context = buildRulingContext(searchResults);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn("[rag] Semantic search failed, proceeding without context:", msg);
-    }
+    const rulings = await findRulingsContext([query, caseType].filter(Boolean).join(" "), 5);
+    const context = rulings.context;
 
     const fullUserMessage = conversationHistory
       ? `سياق المحادثة السابقة:\n${conversationHistory}\n\nالسؤال الحالي:\n${searchQuery}`
@@ -389,7 +438,7 @@ router.post("/consult", requireRagAccess, async (req: Request, res: Response) =>
 
     res.json({
       response: aiResponse,
-      relatedRulings: context ? context.split("---").filter((s) => s.trim().startsWith("قرار رقم")).length : 0,
+      relatedRulings: rulings.count,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -405,6 +454,22 @@ router.post("/rag-context", requireRagAccess, async (req: Request, res: Response
   try {
     const { query, limit = 5 } = req.body;
     if (!query) return res.status(400).json({ error: "Query required" });
+
+    if (cassationStore.isAvailable()) {
+      const hits = cassationStore.searchRulings(query, { limit: Math.min(Number(limit) || 5, 10) });
+      return res.json({
+        context: hits.length ? cassationStore.buildContext(hits) : "",
+        rulingCount: hits.length,
+        results: hits.map((h) => ({
+          ruling_number: h.decision_number,
+          ruling_date: h.date,
+          chamber: h.chamber,
+          subject: null,
+          similarity: h.score,
+        })),
+        attribution: cassationStore.CASSATION_ATTRIBUTION,
+      });
+    }
 
     const queryEmbedding = await generateEmbedding(query);
     const searchResults = await semanticSearchDB(queryEmbedding, {
@@ -468,20 +533,8 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
 
     if (!searchQuery && !brief) return res.status(400).json({ error: "Brief or query required" });
 
-    let context = "";
-    try {
-      const queryEmbedding = await generateEmbedding(searchQuery || brief || "");
-      const searchResults = await semanticSearchDB(queryEmbedding, {
-        limit: 5,
-        threshold: 0.35,
-      });
-      if (searchResults.length > 0) {
-        context = buildRulingContext(searchResults);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.warn("[rag] Doc search failed:", msg);
-    }
+    const rulings = await findRulingsContext(searchQuery || brief || "", 6);
+    const context = rulings.context;
 
     if (isStreamMode) {
       const lastUserMsg = messages[messages.length - 1]?.content || "";
@@ -497,7 +550,7 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
         : lastUserMsg;
 
       const systemContext = context
-        ? `قرارات محكمة النقض ذات الصلة (بحث دلالي آلي):\n${context}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`
+        ? `${context}\n\nاستخدم هذه القرارات كمراجع في صياغة الوثيقة عند الاقتضاء.`
         : "";
 
       const aiResponse = await generateAIResponse(
@@ -544,7 +597,7 @@ router.post("/generate-doc", requireRagAccess, async (req: Request, res: Respons
 
     res.json({
       document: aiResponse,
-      relatedRulings: context ? context.split("---").filter((s) => s.trim().startsWith("قرار")).length : 0,
+      relatedRulings: rulings.count,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -592,6 +645,7 @@ function chunkText(
 const CASE_AWARE_DOC_TYPES = [
   'opening_article',
   'response_memo',
+  'rejoinder_memo',
   'civil_claim_memo',
   'criminal_defense_memo',
   'free_instruction',
@@ -601,6 +655,7 @@ type CaseAwareDocType = typeof CASE_AWARE_DOC_TYPES[number];
 const CASE_AWARE_LABELS: Record<CaseAwareDocType, string> = {
   opening_article: 'مقال افتتاحي',
   response_memo: 'مذكرة جوابية',
+  rejoinder_memo: 'مذكرة تعقيبية',
   civil_claim_memo: 'مذكرة المطالب المدنية',
   criminal_defense_memo: 'مذكرة دفاع عن متهم',
   free_instruction: 'وثيقة قانونية',
@@ -609,7 +664,10 @@ const CASE_AWARE_LABELS: Record<CaseAwareDocType, string> = {
 function scopeRulesFor(docType: CaseAwareDocType, userInstruction?: string): string {
   const base = `أنت محامي مغربي متمرس تكتب بالعربية الفصحى القانونية الرصينة.
 سترى أدناه: 1) معطيات الملف، 2) نصوص الوثائق الممسوحة، 3) المذكرات السابقة في نفس الملف،
-4) تعليمات صارمة بحسب نوع الوثيقة المطلوبة. التزم بها حرفيا.`;
+4) تعليمات صارمة بحسب نوع الوثيقة المطلوبة. التزم بها حرفيا.
+5) إن وردت في السياق "قرارات محكمة النقض المتوفرة"، فاستشهد بالمناسب منها فقط داخل "legal_basis" بالصيغة:
+   "وحيث إن محكمة النقض قضت في قرارها عدد [رقم القرار] الصادر بتاريخ [التاريخ] في الملف عدد [رقم الملف] عن [الغرفة] بأن ..."
+   مع نقل الرقم والتاريخ والغرفة حرفياً، ودون نسبة أي مضمون غير وارد في مقتطف القرار. لا تخترع أي قرار.`;
 
   const rules: Record<CaseAwareDocType, string> = {
     opening_article: `
@@ -625,6 +683,14 @@ function scopeRulesFor(docType: CaseAwareDocType, userInstruction?: string): str
 - رد على كل دفع من دفوعه نقطة بنقطة بالترتيب نفسه.
 - استعمل وسائل الإثبات الموجودة في وثائق الملف لدحض ادعاءاته.
 - لا تكرر ما قلت في مذكراتك السابقة (الموجودة في "المذكرات السابقة")، بل ابن عليها وأحل إليها.`,
+
+    rejoinder_memo: `
+## نوع الوثيقة: مذكرة تعقيبية على المذكرة الجوابية للخصم
+- ⚠️ تقيد حصرا بما جاء في جواب الخصم (الموجود في "مذكرة الخصم" أو في الوثائق المرفقة). لا تفتح نقاشا جديدا ولا تغيّر الطلبات الأصلية.
+- حدد كل دفع أو وسيلة أو واقعة جديدة أثارها الخصم في جوابه، وعقّب عليها نقطة بنقطة بالترتيب نفسه.
+- بيّن ما سلّم به الخصم ضمنيا أو صراحة (ما لم ينازع فيه) واعتبره ثابتا.
+- لا تعد صياغة ما ورد في المقال الافتتاحي أو المذكرات السابقة (الموجودة في "المذكرات السابقة")، بل أحل إليه باختصار وابن عليه.
+- اختم بالتأكيد على الطلبات السابقة ("يؤكد العارض ما جاء في مقاله ومذكراته السابقة").`,
 
     civil_claim_memo: `
 ## نوع الوثيقة: مذكرة المطالب المدنية
@@ -826,10 +892,10 @@ router.post(
       }
 
       // ── Server-side scope guard for response_memo ─────────────
-      if (docType === 'response_memo' && !hasOpponentMemoText && !opponentMemoFoundInVault) {
+      if ((docType === 'response_memo' || docType === 'rejoinder_memo') && !hasOpponentMemoText && !opponentMemoFoundInVault) {
         return res.status(400).json({
           error:
-            'لا يمكن توليد مذكرة جوابية بدون نص مذكرة الخصم. الصق مذكرة الخصم في الحقل المخصص أو ارفعها إلى الخزانة الرقمية للملف ثم أعد المحاولة.',
+            `لا يمكن توليد ${CASE_AWARE_LABELS[docType]} بدون نص مذكرة الخصم. الصق مذكرة الخصم في الحقل المخصص أو ارفعها إلى الخزانة الرقمية للملف ثم أعد المحاولة.`,
           code: 'RESPONSE_MEMO_REQUIRES_OPPONENT_MEMO',
         });
       }
@@ -851,18 +917,14 @@ ${user_instruction ? `\nتعليمة المحامي:\n${user_instruction}\n` : '
       // 5. Optionally fetch related rulings via semantic search (best-effort)
       let rulingsContext = '';
       try {
+        // the disputed legal points are in the instruction and the opponent's memo, not in the doc label
         const seedQuery = [
+          user_instruction || '',
           caseRow.title,
           caseRow.case_type || caseRow.mahakim_case_type,
-          user_instruction || '',
-          CASE_AWARE_LABELS[docType],
+          hasOpponentMemoText ? String(opponent_memo).slice(0, 1500) : '',
         ].filter(Boolean).join(' ');
-        const emb = await generateEmbedding(seedQuery);
-        const results = await semanticSearchDB(emb, { limit: 3, threshold: 0.4 });
-        if (results.length > 0) {
-          rulingsContext = `قرارات محكمة النقض ذات الصلة:\n` + results.map((r: any, i: number) =>
-            `[قرار ${i + 1}] ${r.summary || r.content?.slice(0, 400) || ''}`).join('\n\n');
-        }
+        rulingsContext = (await findRulingsContext(seedQuery, 5)).context;
       } catch (err) {
         console.warn('[rag/case-aware] rulings search failed:', err);
       }
