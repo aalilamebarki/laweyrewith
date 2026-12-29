@@ -70,6 +70,12 @@ const DOC_TYPES: DocTypeOption[] = [
     caseRequired: true,
   },
   {
+    value: 'rejoinder_memo',
+    label: 'مذكرة تعقيبية',
+    description: 'التعقيب على المذكرة الجوابية للخصم — مقيدة بما أثاره',
+    caseRequired: true,
+  },
+  {
     value: 'civil_claim_memo',
     label: 'مذكرة المطالب المدنية',
     description: 'تقرأ المحضر، تحلل وسائل الإثبات والضرر، تؤسس على المتابعة',
@@ -571,8 +577,8 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
               />
             </div>
 
-            {/* Opponent memo — only for response_memo */}
-            {docType === 'response_memo' && (
+            {/* Opponent memo — response and rejoinder memos */}
+            {(docType === 'response_memo' || docType === 'rejoinder_memo') && (
               <div>
                 <Label>
                   مذكرة الخصم (اختياري — أو ارفعها في الخزانة الرقمية للملف)
@@ -585,7 +591,7 @@ export default function DocumentWizard({ prefill, onClose }: DocumentWizardProps
                   data-testid="input-opponent-memo"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  ⚠️ المذكرة الجوابية ستلتزم حصرا بنطاق ما أثاره الخصم.
+                  ⚠️ {docType === 'rejoinder_memo' ? 'المذكرة التعقيبية' : 'المذكرة الجوابية'} ستلتزم حصرا بنطاق ما أثاره الخصم.
                 </p>
               </div>
             )}

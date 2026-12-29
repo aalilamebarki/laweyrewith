@@ -41,6 +41,16 @@
 ### Workflows أخرى
 
 - `.github/workflows/probe-cassation.yml` (يدوي): يفحص هل يصل GitHub والسيرفر إلى بوابة محكمة النقض، ويطبع الصفحة مضغوطة base64 في السجل.
+- `.github/workflows/import-cassation.yml` (يدوي): ينزّل مجموعة بيانات قرارات محكمة النقض من Hugging Face، يبني `cassation.db`
+  **على GitHub** (~30 ثانية)، يفحصه، يضغطه (~100MB)، ينقله إلى السيرفر، ثم يستبدل `data/cassation.db` (~330MB) ذرّياً.
+  لا حاجة لإعادة تشغيل: `cassationStore.ts` يعيد فتح الملف عند تغيّر تاريخه. **يتطلب أن يكون "Deploy" قد شُغّل بعد إضافة `better-sqlite3`.**
+  أعد تشغيله عند تحديث مجموعة البيانات أو عند تغيير `arabicSearch.ts` (تغيير التوحيد يستلزم إعادة بناء الفهرس).
+
+## ملفات بيانات على السيرفر (خارج git، لا يستبدلها النشر)
+
+- `Laweyrewith/data/cassation.db`: قرارات محكمة النقض (SQLite). يمكن تغيير مكانه بالمتغير `CASSATION_DB_PATH`.
+- `Laweyrewith/data/licenses.json`, `Laweyrewith/uploads/`.
+- مكتبة `better-sqlite3` (native) تُثبَّت على السيرفر بـ `npm ci` وتنزّل نسختها المبنية لمعالج ARM64.
 
 ## متغيرات البيئة — `Laweyrewith/.env` على السيرفر فقط
 

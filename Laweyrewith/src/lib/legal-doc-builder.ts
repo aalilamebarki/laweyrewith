@@ -74,6 +74,7 @@ export interface WizardLetterheadInfo {
 export type DocType =
   | 'opening_article'
   | 'response_memo'
+  | 'rejoinder_memo'
   | 'civil_claim_memo'
   | 'criminal_defense_memo'
   | 'free_instruction'
@@ -93,7 +94,7 @@ export interface BuildDocInput {
   /** Free-form instruction from the lawyer (for free_instruction mode,
    *  or appended for any other mode as extra guidance). */
   user_instruction?: string;
-  /** Opponent's memo text (pasted) — used to scope response_memo. */
+  /** Opponent's memo text (pasted) — used to scope response_memo / rejoinder_memo. */
   opponent_memo?: string;
   /** When true, the backend stores the generated draft in
    *  generated_documents linked to case_id. */
@@ -111,6 +112,7 @@ export interface AiDraftedSections {
 export const DOC_TYPE_LABEL_AR: Record<DocType, string> = {
   opening_article: 'مقال افتتاحي',
   response_memo: 'مذكرة جوابية',
+  rejoinder_memo: 'مذكرة تعقيبية',
   civil_claim_memo: 'مذكرة المطالب المدنية',
   criminal_defense_memo: 'مذكرة دفاع عن متهم',
   free_instruction: 'وثيقة قانونية (تعليمة حرة)',
@@ -122,6 +124,7 @@ export const DOC_TYPE_LABEL_AR: Record<DocType, string> = {
 export const CASE_AWARE_DOC_TYPES: DocType[] = [
   'opening_article',
   'response_memo',
+  'rejoinder_memo',
   'civil_claim_memo',
   'criminal_defense_memo',
   'free_instruction',

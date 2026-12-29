@@ -1,0 +1,109 @@
+name: Import Cassation decisions
+
+# Manual. Downloads the open dataset of ~29,000 Court of Cassation decisions
+# (OpenDataMoroccanLaw/morocco-cassation-court-decisions, CC-BY-4.0), builds
+# data/cassation.db (SQLite + Arabic full-text index) ON GITHUB, then copies the
+# finished file to the server. The server only unpacks and swaps the file.
+# Run "Deploy to CloudPanel" first once, so better-sqlite3 is installed on the server.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: import-cassation
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Laweyrewith/package-lock.json
+
+      - name: Install dependencies
+        working-directory: Laweyrewith
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Download dataset from Hugging Face
+        run: |
+          URL="https://huggingface.co/datasets/OpenDataMoroccanLaw/morocco-cassation-court-decisions/resolve/main/data/train.jsonl"
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --retry 3 -o train.jsonl "$URL"; then break; fi
+            echo "Download failed (attempt $i), waiting before retry"; sleep 60
+          done
+          test -s train.jsonl
+          echo "Lines: $(wc -l < train.jsonl)  Size: $(du -h train.jsonl | cut -f1)"
+          curl -fsS https://huggingface.co/api/datasets/OpenDataMoroccanLaw/morocco-cassation-court-decisions \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); print('Dataset revision:', d.get('sha'), d.get('lastModified'))" || true
+
+      - name: Build cassation.db
+        working-directory: Laweyrewith
+        run: |
+          npx tsx scripts/build-cassation-db.ts ../train.jsonl ../cassation.db
+          ls -lh ../cassation.db
+
+      - name: Check the database
+        working-directory: Laweyrewith
+        env:
+          CASSATION_DB_PATH: ${{ github.workspace }}/cassation.db
+        run: |
+          cat > ./check-db.ts <<'EOF'
+          import { getStats, searchRulings } from "./server/lib/cassationStore.ts";
+          const s = getStats();
+          console.log("decisions:", s.count, s.byChamber);
+          if (s.count < 20000) throw new Error("Too few decisions: " + s.count);
+          const hits = searchRulings("التقادم المسؤولية التقصيرية", { limit: 3 });
+          if (!hits.length) throw new Error("Search returned nothing");
+          for (const h of hits) console.log(h.decision_number, h.date, h.chamber);
+          EOF
+          npx tsx ./check-db.ts && rm ./check-db.ts
+
+      - name: Compress
+        run: gzip -6 cassation.db && ls -lh cassation.db.gz
+
+      - name: Upload to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          source: "cassation.db.gz"
+          target: "/tmp/nibras-cassation"
+          overwrite: true
+
+      - name: Install on server
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          SITE_DIR: ${{ secrets.SERVER_SITE_DIR }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          envs: SITE_DIR
+          command_timeout: 15m
+          script: |
+            set -e
+            SITE_DIR="${SITE_DIR:-$(ls -d $HOME/htdocs/*/ 2>/dev/null | head -1)}"
+            APP_DIR="${SITE_DIR%/}/Laweyrewith"
+            cd "$APP_DIR"
+            if [ ! -d node_modules/better-sqlite3 ]; then
+              echo "::error::better-sqlite3 is not installed on the server. Run 'Deploy to CloudPanel' first, then this workflow again."
+              rm -rf /tmp/nibras-cassation; exit 1
+            fi
+            echo "Free disk space:"; df -h "$APP_DIR" | tail -1
+            mkdir -p data
+            nice -n 10 gunzip -c /tmp/nibras-cassation/cassation.db.gz > data/cassation.db.new
+            mv -f data/cassation.db.new data/cassation.db   # atomic swap; the server reopens the new file by itself
+            rm -rf /tmp/nibras-cassation
+            ls -lh data/cassation.db
+            export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            node -e "const D=require('better-sqlite3');const d=new D('data/cassation.db',{readonly:true});console.log('decisions on server:',d.prepare('select count(*) n from rulings').get().n)"

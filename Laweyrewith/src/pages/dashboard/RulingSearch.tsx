@@ -59,6 +59,7 @@ export default function RulingSearch() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [totalMatches, setTotalMatches] = useState(0);
+  const [attribution, setAttribution] = useState<string | null>(null);
   const [consultQuery, setConsultQuery] = useState("");
   const [consultResponse, setConsultResponse] = useState("");
   const [consulting, setConsulting] = useState(false);
@@ -94,6 +95,7 @@ export default function RulingSearch() {
       if (!res.ok) throw new Error(data.error);
       setResults(data.results || []);
       setTotalMatches(data.totalMatches || 0);
+      setAttribution(data.attribution || null);
       if (data.results?.length === 0) {
         toast.info(t('لم يتم العثور على قرارات مماثلة', 'Aucun arrêt similaire trouvé'));
       }
@@ -232,6 +234,11 @@ export default function RulingSearch() {
                   {t('النتائج', 'Résultats')} ({results.length} {t('من', 'sur')} {totalMatches} {t('قرار(ات) مطابق(ة)', 'arrêt(s) correspondant(s)')})
                 </h3>
               </div>
+              {attribution && (
+                <p className="text-xs text-muted-foreground">
+                  {t(attribution, 'Source : portail de la Cour de cassation (juriscassation.cspj.ma), via le jeu de données OpenDataMoroccanLaw – licence CC-BY-4.0')}
+                </p>
+              )}
               {results.map((result, idx) => (
                 <Card key={result.ruling_id} className="hover:shadow-md transition-shadow">
                   <CardContent className="p-4 space-y-3">

@@ -44,8 +44,14 @@
 - خزنة وثائق مع OCR (`vault.ts`, `ocr.ts`).
 - استشارة ذكية وتوليد مستندات مدعوم بالبحث في المصادر (RAG) — `server/routes/rag.ts`
   (`/api/rag/search`, `/consult`, `/rag-context`, `/generate-doc`).
-- قرارات محكمة النقض: جداول `cassation_rulings` و`cassation_chunks` (pgvector 768)، مسارات `server/routes/cassation.ts`،
-  وأداة جلب `server/lib/cassationScraper.ts` — **انظر الحالة الحقيقية في `04-status-and-todo.md`**.
+- **قرارات محكمة النقض (~29,000 قرار)**: ملف SQLite `Laweyrewith/data/cassation.db` مع فهرس FTS5 للعربية
+  (توحيد الحروف أ/إ/آ→ا، ة→ه، ى→ي، حذف "ال"…). يُبنى بـ `scripts/build-cassation-db.ts` من مجموعة بيانات Hugging Face
+  ويُنقل بالـ workflow `import-cassation.yml`. البحث في `server/lib/cassationStore.ts` (`searchRulings`, `buildContext`, `findByDecisionNumber`).
+  تستعمله: صفحة البحث في القرارات (`/api/rag/search`)، الاستشارة (`/consult`)، توليد الوثائق (`/generate-doc`, `/rag-context`)،
+  والمولّد المرتبط بالملف (مقال افتتاحي، مذكرة جوابية، **مذكرة تعقيبية**، مطالب مدنية، دفاع). كلها عبر `findRulingsContext()` في `rag.ts`،
+  التي ترجع إلى البحث الدلالي القديم في Neon (`cassation_chunks`) إن لم يوجد الملف.
+  الذكاء الاصطناعي مُلزم بالاستشهاد بهذه القرارات فقط، بنقل رقمها وتاريخها وغرفتها حرفياً.
+  الجداول القديمة `cassation_rulings`/`cassation_chunks` وأداة `cassationScraper.ts` باقية لكن غير مستعملة لهذا.
 - الموقع العام: الرئيسية، المقالات (`/blog`)، حاسبة الرسوم القضائية، الخريطة القضائية، النماذج، المستشار الذكي، تتبع الملف.
 - إشعارات Push (VAPID)، مزامنة Google Calendar.
 
