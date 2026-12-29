@@ -250,7 +250,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
             <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#004237] dark:text-[#98d2c3] tracking-tight">
               {isAr ? `مرحبا بك، ${userName}` : `Bonjour, ${userName}`}
             </h1>
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FAF3E0] dark:bg-amber-950/40 text-[#7A5911] dark:text-amber-300 border border-[#7A5911]/30 font-mono">
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#FAF3E0] dark:bg-amber-950/40 text-[#7A5911] dark:text-amber-300 border border-[#7A5911]/30">
               {isPartner
                 ? isAr ? 'لوحة الشريك' : 'Espace Associé'
                 : isAr ? 'بيانات المكتب الحية' : 'Données en direct'}
@@ -301,18 +301,18 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
       </div>
 
       {/* 2. FOUR METRIC STAT CARDS (100% REAL DATABASE METRICS) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Active Cases */}
         <div
           onClick={() => navigate('/dashboard/cases')}
-          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-4 flex flex-col justify-between shadow-xs hover:border-[#1f5a4e] transition-all cursor-pointer"
+          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-3 sm:p-4 flex flex-col justify-between min-w-0 shadow-xs hover:border-[#1f5a4e] transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span className="font-bold uppercase tracking-wider">{isAr ? 'الملفات الجارية بالديوان' : 'Dossiers en cours'}</span>
-            <FolderKanban className="h-4 w-4 text-[#004237] dark:text-[#98d2c3]" />
+          <div className="flex items-start justify-between gap-2 text-muted-foreground text-xs">
+            <span className="font-bold leading-snug ltr:uppercase ltr:tracking-wider">{isAr ? 'الملفات الجارية بالديوان' : 'Dossiers en cours'}</span>
+            <FolderKanban className="h-4 w-4 shrink-0 text-[#004237] dark:text-[#98d2c3]" />
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold font-serif text-[#004237] dark:text-[#98d2c3] tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold font-serif text-[#004237] dark:text-[#98d2c3] tabular-nums">
               {isLoading ? '...' : statsData?.activeCases ?? 0}
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'ملف نشط' : 'actifs'}</span>
@@ -331,14 +331,14 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
         {/* Card 2: Court Sessions */}
         <div
           onClick={() => navigate('/dashboard/court-sessions')}
-          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-4 flex flex-col justify-between shadow-xs hover:border-[#7a5911] transition-all cursor-pointer"
+          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-3 sm:p-4 flex flex-col justify-between min-w-0 shadow-xs hover:border-[#7a5911] transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span className="font-bold uppercase tracking-wider">{isAr ? 'الجلسات القضائية المقبلة' : 'Audiences programmées'}</span>
-            <Gavel className="h-4 w-4 text-[#7A5911]" />
+          <div className="flex items-start justify-between gap-2 text-muted-foreground text-xs">
+            <span className="font-bold leading-snug ltr:uppercase ltr:tracking-wider">{isAr ? 'الجلسات القضائية المقبلة' : 'Audiences programmées'}</span>
+            <Gavel className="h-4 w-4 shrink-0 text-[#7A5911]" />
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold font-serif text-foreground tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold font-serif text-foreground tabular-nums">
               {isLoading ? '...' : statsData?.upcomingSessionsCount ?? 0}
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'جلسة مبرمجة' : 'à venir'}</span>
@@ -356,17 +356,17 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
         {/* Card 3: Active Legal Deadlines */}
         <div
           onClick={() => navigate('/dashboard/legal-deadlines')}
-          className="bg-white dark:bg-card border border-[#7A5911]/40 rounded-lg p-4 flex flex-col justify-between shadow-xs relative overflow-hidden cursor-pointer hover:border-[#7A5911] transition-all"
+          className="bg-white dark:bg-card border border-[#7A5911]/40 rounded-lg p-3 sm:p-4 flex flex-col justify-between min-w-0 shadow-xs relative overflow-hidden cursor-pointer hover:border-[#7A5911] transition-all"
         >
           <div className="absolute top-0 inset-x-0 h-0.5 bg-[#A47E35]" />
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span className="font-bold uppercase tracking-wider text-[#7A5911] dark:text-amber-300">
+          <div className="flex items-start justify-between gap-2 text-muted-foreground text-xs">
+            <span className="font-bold leading-snug ltr:uppercase ltr:tracking-wider text-[#7A5911] dark:text-amber-300">
               {isAr ? 'الآجال القانونية النشطة' : 'Délais légaux actifs'}
             </span>
-            <Timer className="h-4 w-4 text-[#A47E35]" />
+            <Timer className="h-4 w-4 shrink-0 text-[#A47E35]" />
           </div>
           <div className="my-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold font-serif text-rose-600 dark:text-rose-400 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-bold font-serif text-rose-600 dark:text-rose-400 tabular-nums">
               {isLoading ? '...' : statsData?.activeDeadlines ?? 0}
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'أجل مفتوح' : 'en cours'}</span>
@@ -384,11 +384,11 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
         {/* Card 4: Outstanding Fees & Revenue */}
         <div
           onClick={() => navigate('/dashboard/billing')}
-          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-4 flex flex-col justify-between shadow-xs hover:border-[#1f5a4e] transition-all cursor-pointer"
+          className="bg-white dark:bg-card border border-[#bfc9c4] dark:border-border rounded-lg p-3 sm:p-4 flex flex-col justify-between min-w-0 shadow-xs hover:border-[#1f5a4e] transition-all cursor-pointer"
         >
-          <div className="flex items-center justify-between text-muted-foreground text-xs">
-            <span className="font-bold uppercase tracking-wider">{isAr ? 'مستحقات وأتعاب جارية' : 'Honoraires à recouvrer'}</span>
-            <CreditCard className="h-4 w-4 text-[#004237] dark:text-[#98d2c3]" />
+          <div className="flex items-start justify-between gap-2 text-muted-foreground text-xs">
+            <span className="font-bold leading-snug ltr:uppercase ltr:tracking-wider">{isAr ? 'مستحقات وأتعاب جارية' : 'Honoraires à recouvrer'}</span>
+            <CreditCard className="h-4 w-4 shrink-0 text-[#004237] dark:text-[#98d2c3]" />
           </div>
           <div className="my-2 flex items-baseline gap-1.5">
             <span dir="ltr" className="text-2xl font-bold font-serif text-foreground tabular-nums">
@@ -420,7 +420,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
                 <h2 className="font-serif text-base font-bold text-foreground">
                   {isAr ? 'جدول الجلسات القضائية المسجلة' : 'Rôle des audiences enregistrées'}
                 </h2>
-                <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                   {isAr ? `(${sessions.length} جلسات)` : `(${sessions.length} audiences)`}
                 </span>
               </div>

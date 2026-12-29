@@ -331,7 +331,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
   return (
     <>
       {/* Mobile Top Navbar */}
-      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-[#FAF9F5] dark:bg-[#1A1D20] border-b border-[#bfc9c4] dark:border-border flex items-center px-4 gap-3">
+      <div className="lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-[#FAF9F5] dark:bg-[#1A1D20] border-b border-[#bfc9c4] dark:border-border flex items-center px-2 sm:px-4 gap-1.5 sm:gap-3">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" data-testid="mobile-menu-btn">
@@ -346,11 +346,11 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           </SheetContent>
         </Sheet>
 
-        <Link to="/dashboard" className="flex items-center gap-2 shrink-0" onClick={() => clearLastRoute()}>
-          <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center">
+        <Link to="/dashboard" className="flex items-center gap-2 min-w-0" onClick={() => clearLastRoute()}>
+          <div className="h-7 w-7 shrink-0 rounded-md bg-primary flex items-center justify-center">
             <Scale className="h-3.5 w-3.5 text-primary-foreground" />
           </div>
-          <span className="font-bold text-sm text-foreground truncate whitespace-nowrap">نبراس | NIBRAS</span>
+          <span className="hidden min-[360px]:inline font-bold text-sm text-foreground truncate whitespace-nowrap">نبراس<span className="hidden sm:inline"> | NIBRAS</span></span>
         </Link>
 
         <div className="flex-1" />
@@ -368,7 +368,7 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           </SheetContent>
         </Sheet>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           <ThemeToggle />
           <LanguageSwitcher />
           <NotificationBell />

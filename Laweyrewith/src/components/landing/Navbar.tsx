@@ -14,6 +14,7 @@ const Navbar = () => {
   const navLinks = [
     { to: '/blog', label: t('المقالات', 'Articles') },
     { to: '/legal-fee-calculator', label: t('حاسبة الرسوم', 'Calculateur Taxes') },
+    { to: '/cassation', label: t('قرارات النقض', 'Arrêts de cassation') },
     { to: '/court-map', label: t('الخريطة القضائية', 'Carte Judiciaire') },
     { to: '/documents', label: t('النماذج والوثائق', 'Modèles & Actes') },
     { to: '/ai-consultation', label: t('المستشار الذكي', 'Assistant IA') },
@@ -82,12 +83,12 @@ const Navbar = () => {
             </SmartLink>
 
             {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-[#5B6169] dark:text-[#8A929B]">
+            <div className="hidden xl:flex items-center gap-5 text-[14px] font-medium text-[#5B6169] dark:text-[#8A929B]">
               {navLinks.map((link) => (
                 <SmartLink
                   key={link.to}
                   to={link.to}
-                  className={`py-1 transition-colors relative ${
+                  className={`py-1 whitespace-nowrap transition-colors relative ${
                     isActive(link.to)
                       ? 'text-[#1F5A4E] dark:text-[#98D2C3] font-semibold'
                       : 'hover:text-[#16191D] dark:hover:text-white'
@@ -154,7 +155,7 @@ const Navbar = () => {
 
             {/* Mobile Menu Toggle */}
             <button
-              className="p-2 rounded-[6px] border border-[#E3DFD6] dark:border-[#2A2E33] bg-[#FFFFFF] dark:bg-[#1A1D20] text-[#16191D] dark:text-white lg:hidden"
+              className="p-2 rounded-[6px] border border-[#E3DFD6] dark:border-[#2A2E33] bg-[#FFFFFF] dark:bg-[#1A1D20] text-[#16191D] dark:text-white xl:hidden"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle Navigation"
             >
@@ -173,7 +174,7 @@ const Navbar = () => {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden bg-[#F6F4EF] dark:bg-[#16191D] border-b border-[#E3DFD6] dark:border-[#2A2E33] overflow-hidden"
+            className="xl:hidden bg-[#F6F4EF] dark:bg-[#16191D] border-b border-[#E3DFD6] dark:border-[#2A2E33] overflow-hidden"
           >
             <div className="px-6 py-4 space-y-2">
               {navLinks.map((link) => (

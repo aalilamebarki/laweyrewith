@@ -30,3 +30,12 @@ export const publicPdfLimiter = rateLimit({
   legacyHeaders: false,
   message: 'Too many requests. Please try again later.',
 });
+
+/** Public Court of Cassation search/decision API: generous for people, limits scraping. */
+export const publicSearchLimiter = rateLimit({
+  windowMs,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please try again later.' },
+});
