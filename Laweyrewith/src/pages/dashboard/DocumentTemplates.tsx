@@ -567,7 +567,7 @@ const DocumentTemplates = () => {
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="ابحث في القوالب..."
+                placeholder={t("ابحث في القوالب...", "Rechercher dans les modèles...")}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="ps-9 text-sm h-9"
@@ -652,7 +652,7 @@ const DocumentTemplates = () => {
                   <label className="text-xs font-medium text-foreground">الموكل</label>
                   <Select value={selectedClientId} onValueChange={v => { setSelectedClientId(v); setSelectedCaseId(''); }}>
                     <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="اختر الموكل" />
+                      <SelectValue placeholder={t("اختر الموكل", "Choisir le client")} />
                     </SelectTrigger>
                     <SelectContent>
                       {clients.map(c => (
@@ -666,7 +666,7 @@ const DocumentTemplates = () => {
                   <label className="text-xs font-medium text-foreground">الملف (اختياري)</label>
                   <Select value={selectedCaseId} onValueChange={setSelectedCaseId}>
                     <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="اختر الملف" />
+                      <SelectValue placeholder={t("اختر الملف", "Choisir le dossier")} />
                     </SelectTrigger>
                     <SelectContent>
                       {clientCases.map(c => (
@@ -683,7 +683,7 @@ const DocumentTemplates = () => {
                 <label className="text-xs font-medium text-foreground">الترويسة (اختياري)</label>
                 <Select value={selectedLetterheadId} onValueChange={setSelectedLetterheadId}>
                   <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="اختر ترويسة المكتب" />
+                    <SelectValue placeholder={t("اختر ترويسة المكتب", "Choisir l'en-tête du cabinet")} />
                   </SelectTrigger>
                   <SelectContent>
                     {letterheads.map(lh => (
@@ -756,7 +756,7 @@ const DocumentTemplates = () => {
                   value={editorTitle}
                   onChange={e => setEditorTitle(e.target.value)}
                   className="text-lg font-bold border-0 p-0 h-auto focus-visible:ring-0 bg-transparent"
-                  placeholder="عنوان المستند"
+                  placeholder={t("عنوان المستند", "Titre du document")}
                 />
               </div>
             </div>
@@ -856,7 +856,7 @@ const DocumentTemplates = () => {
                   value={editorContent}
                   onChange={e => setEditorContent(e.target.value)}
                   className="min-h-[60vh] border-0 rounded-none focus-visible:ring-0 text-sm leading-relaxed resize-none font-[IBM_Plex_Sans_Arabic] p-6"
-                  placeholder="محتوى المستند..."
+                  placeholder={t("محتوى المستند...", "Contenu du document...")}
                 />
               ) : (
                 <ScrollArea className="h-[60vh]">
@@ -983,7 +983,7 @@ const DocumentTemplates = () => {
                 <Input
                   value={newTemplateName}
                   onChange={e => setNewTemplateName(e.target.value)}
-                  placeholder="مثال: مذكرة جوابية مدنية"
+                  placeholder={t("مثال: مذكرة جوابية مدنية", "Ex. : mémoire en réponse civil")}
                   className="text-sm"
                 />
               </div>
@@ -1006,7 +1006,7 @@ const DocumentTemplates = () => {
               <Input
                 value={newTemplateDescription}
                 onChange={e => setNewTemplateDescription(e.target.value)}
-                placeholder="وصف مختصر للقالب"
+                placeholder={t("وصف مختصر للقالب", "Brève description du modèle")}
                 className="text-sm"
               />
             </div>
@@ -1018,7 +1018,7 @@ const DocumentTemplates = () => {
               <Textarea
                 value={newTemplateContent}
                 onChange={e => setNewTemplateContent(e.target.value)}
-                placeholder="اكتب محتوى القالب هنا مع المتغيرات..."
+                placeholder={t("اكتب محتوى القالب هنا مع المتغيرات...", "Rédigez le contenu du modèle avec ses variables...")}
                 className="min-h-[300px] text-sm leading-relaxed"
               />
             </div>

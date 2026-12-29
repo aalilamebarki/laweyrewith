@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiPublicGet } from '@/lib/api';
+import { useLanguage } from '@/context/LanguageContext';
 
 const CATEGORIES = [
   'الكل', 'قضايا الأسرة', 'قضايا الكراء', 'قضايا الشغل', 'قضايا عقارية',
@@ -47,6 +48,7 @@ const AnimatedCard = ({ children, index }: { children: React.ReactNode; index: n
 };
 
 const Blog = () => {
+  const { t } = useLanguage();
   const [articles, setArticles] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -132,7 +134,7 @@ const Blog = () => {
                 <div className="relative">
                   <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input
-                    placeholder="ابحث عن موضوع قانوني..."
+                    placeholder={t("ابحث عن موضوع قانوني...", "Rechercher un sujet juridique...")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="ps-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg shadow-foreground/[0.03] focus:shadow-xl focus:border-primary/30 transition-all"

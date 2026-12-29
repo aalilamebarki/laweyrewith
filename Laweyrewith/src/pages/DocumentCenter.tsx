@@ -15,6 +15,7 @@ import {
 import { apiPublicGet } from '@/lib/api';
 import ThemeToggle from '@/components/ThemeToggle';
 import { getCleanExcerpt } from '@/lib/sanitize-content';
+import { useLanguage } from '@/context/LanguageContext';
 
 type DocStatus = 'official' | 'modified' | 'repealed';
 
@@ -86,6 +87,7 @@ const matchesFilter = (doc: unknown, activeFilter: string) => {
 };
 
 const DocumentCenter = () => {
+  const { t } = useLanguage();
   const [documents, setDocuments] = useState<unknown[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -157,7 +159,7 @@ const DocumentCenter = () => {
               <div className="relative max-w-lg mx-auto">
                 <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
-                  placeholder="ابحث بالمرجع أو العنوان..."
+                  placeholder={t("ابحث بالمرجع أو العنوان...", "Rechercher par référence ou titre...")}
                   value={search} onChange={(e) => setSearch(e.target.value)}
                   className="ps-12 h-13 text-base rounded-2xl border-border/40 bg-card shadow-lg"
                 />

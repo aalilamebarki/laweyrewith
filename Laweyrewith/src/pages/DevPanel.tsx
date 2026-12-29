@@ -15,6 +15,7 @@ import {
   ChevronRight, Home, Settings2,
 } from 'lucide-react';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 /** /api/admin/* requires a director's login (the developer key alone is no longer enough). */
 function adminFetch(url: string, init: RequestInit = {}) {
@@ -224,6 +225,7 @@ function ServerSection({ devKey }: { devKey: string }) {
 
 // ─── Release Section ──────────────────────────────────────────────────────────
 function ReleaseSection({ devKey }: { devKey: string }) {
+  const { t } = useLanguage();
   const [version, setVersion] = useState('');
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
@@ -273,18 +275,18 @@ function ReleaseSection({ devKey }: { devKey: string }) {
           </div>
           <div className="space-y-1">
             <Label className="text-xs text-zinc-400">عنوان الإصدار</Label>
-            <Input placeholder="تحسينات وإصلاحات" value={title} onChange={e => setTitle(e.target.value)}
+            <Input placeholder={t("تحسينات وإصلاحات", "Améliorations et corrections")} value={title} onChange={e => setTitle(e.target.value)}
               className="bg-zinc-800 border-zinc-600 text-white placeholder:text-zinc-500" />
           </div>
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-zinc-400">وصف مختصر</Label>
-          <Input placeholder="ما الجديد في هذا الإصدار..." value={desc} onChange={e => setDesc(e.target.value)}
+          <Input placeholder={t("ما الجديد في هذا الإصدار...", "Nouveautés de cette version...")} value={desc} onChange={e => setDesc(e.target.value)}
             className="bg-zinc-800 border-zinc-600 text-white placeholder:text-zinc-500" />
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-zinc-400">سجل التغييرات (سطر لكل تغيير)</Label>
-          <Textarea placeholder={"إضافة ميزة جديدة\nإصلاح مشكلة X\nتحسين الأداء"} value={changelog} onChange={e => setChangelog(e.target.value)} rows={3}
+          <Textarea placeholder={t("إضافة ميزة جديدة\nإصلاح مشكلة X\nتحسين الأداء", "Nouvelle fonctionnalité\nCorrection du problème X\nAmélioration des performances")} value={changelog} onChange={e => setChangelog(e.target.value)} rows={3}
             className="bg-zinc-800 border-zinc-600 text-white placeholder:text-zinc-500 resize-none" />
           <p className="text-[10px] text-amber-400/80 flex items-start gap-1 mt-1">
             <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
@@ -321,6 +323,7 @@ function ReleaseSection({ devKey }: { devKey: string }) {
 
 // ─── Dev Key Section ──────────────────────────────────────────────────────────
 function DevKeySection({ devKey, onKeyChanged }: { devKey: string; onKeyChanged: (k: string) => void }) {
+  const { t } = useLanguage();
   const [newKey, setNewKey] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
@@ -355,12 +358,12 @@ function DevKeySection({ devKey, onKeyChanged }: { devKey: string; onKeyChanged:
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label className="text-xs text-zinc-400">المفتاح الجديد</Label>
-          <Input type="password" dir="ltr" placeholder="الحد الأدنى 8 أحرف" value={newKey} onChange={e => setNewKey(e.target.value)}
+          <Input type="password" dir="ltr" placeholder={t("الحد الأدنى 8 أحرف", "8 caractères minimum")} value={newKey} onChange={e => setNewKey(e.target.value)}
             className="bg-zinc-800 border-zinc-600 text-white font-mono placeholder:text-zinc-500" />
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-zinc-400">تأكيد المفتاح</Label>
-          <Input type="password" dir="ltr" placeholder="أعد كتابة المفتاح" value={confirm} onChange={e => setConfirm(e.target.value)}
+          <Input type="password" dir="ltr" placeholder={t("أعد كتابة المفتاح", "Retapez la clé")} value={confirm} onChange={e => setConfirm(e.target.value)}
             className={`bg-zinc-800 border-zinc-600 text-white font-mono placeholder:text-zinc-500 ${confirm && newKey !== confirm ? 'border-red-500' : confirm && newKey === confirm ? 'border-emerald-500' : ''}`} />
           {confirm && newKey !== confirm && <p className="text-xs text-red-400">المفتاحان غير متطابقين</p>}
           {confirm && newKey === confirm && newKey.length >= 8 && <p className="text-xs text-emerald-400">✓ متطابقان</p>}
@@ -376,6 +379,7 @@ function DevKeySection({ devKey, onKeyChanged }: { devKey: string; onKeyChanged:
 
 // ─── License Section ──────────────────────────────────────────────────────────
 function LicenseSection() {
+  const { t } = useLanguage();
   const [licenses, setLicenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showGen, setShowGen] = useState(false);
@@ -448,7 +452,7 @@ function LicenseSection() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label className="text-xs text-zinc-400">اسم الحامل</Label>
-              <Input placeholder="مكتب المحامي..." value={holder} onChange={e => setHolder(e.target.value)}
+              <Input placeholder={t("مكتب المحامي...", "Cabinet de l'avocat...")} value={holder} onChange={e => setHolder(e.target.value)}
                 className="bg-zinc-900 border-zinc-600 text-white placeholder:text-zinc-500" />
             </div>
             <div className="space-y-1">

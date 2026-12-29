@@ -237,7 +237,7 @@ const LegalFeeCalculator = () => {
                     onChange={(e) => setAmount(e.target.value)}
                     dir="ltr"
                     className="w-full bg-[#F6F4EF] dark:bg-[#24282D] border border-[#E3DFD6] dark:border-[#2A2E33] rounded-[6px] h-11 pl-20 pr-4 text-sm font-tabular text-[#16191D] dark:text-white focus:outline-none focus:border-[#1F5A4E]"
-                    placeholder="مثال: 100000"
+                    placeholder={t("مثال: 100000", "Ex. : 100000")}
                   />
                   <span className="pointer-events-none absolute left-3 text-xs font-bold text-[#5B6169] dark:text-[#8A929B] font-tabular">
                     د.م. MAD

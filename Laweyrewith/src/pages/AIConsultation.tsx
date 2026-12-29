@@ -15,6 +15,7 @@ import ReactMarkdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import { toast } from 'sonner';
 import { getAuthToken } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface Message { role: 'user' | 'assistant'; content: string; }
 
@@ -449,6 +450,7 @@ const ThinkingAnimation = ({ intake, followUpQuestion }: { intake: CaseIntake; f
 };
 
 const AIConsultation = () => {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<'intake' | 'chat'>('intake');
   const [step, setStep] = useState(0);
   const [intake, setIntake] = useState<CaseIntake>({
@@ -601,7 +603,7 @@ const AIConsultation = () => {
           <div className="space-y-2">
             <Label className="text-xs">من هو الطرف الآخر؟ (اختياري)</Label>
             <Input value={intake.otherParty} onChange={e => setIntake(f => ({ ...f, otherParty: e.target.value }))}
-              placeholder="مثال: المكري / الزوج / المشغل..." className="h-11 rounded-xl" />
+              placeholder={t("مثال: المكري / الزوج / المشغل...", "Ex. : bailleur / conjoint / employeur...")} className="h-11 rounded-xl" />
           </div>
         </div>
       ),
@@ -614,14 +616,14 @@ const AIConsultation = () => {
             <Label className="text-sm font-semibold">اشرح الوقائع بالتفصيل *</Label>
             <p className="text-[11px] text-muted-foreground">كلما كانت التفاصيل أكثر، كانت الاستشارة أدق (30 حرف على الأقل)</p>
             <Textarea value={intake.facts} onChange={e => setIntake(f => ({ ...f, facts: e.target.value }))}
-              placeholder="اشرح ماذا حدث بالتفصيل..."
+              placeholder={t("اشرح ماذا حدث بالتفصيل...", "Expliquez en détail ce qui s'est passé...")}
               rows={6} className="min-h-[120px] rounded-xl" />
             <p className="text-[10px] text-muted-foreground text-left" dir="ltr">{intake.facts.length} / 30+</p>
           </div>
           <div className="space-y-2">
             <Label className="text-xs">التسلسل الزمني (اختياري)</Label>
             <Textarea value={intake.timeline} onChange={e => setIntake(f => ({ ...f, timeline: e.target.value }))}
-              placeholder="مثال: في يناير 2024 توصلت بالإنذار..." rows={3} className="rounded-xl" />
+              placeholder={t("مثال: في يناير 2024 توصلت بالإنذار...", "Ex. : en janvier 2024, j'ai reçu la mise en demeure...")} rows={3} className="rounded-xl" />
           </div>
         </div>
       ),
@@ -633,17 +635,17 @@ const AIConsultation = () => {
           <div className="space-y-2">
             <Label className="text-xs">هل قمت بأي إجراءات سابقة؟</Label>
             <Textarea value={intake.previousActions} onChange={e => setIntake(f => ({ ...f, previousActions: e.target.value }))}
-              placeholder="مثال: رفعت دعوى / أرسلت إنذارا..." rows={3} className="rounded-xl" />
+              placeholder={t("مثال: رفعت دعوى / أرسلت إنذارا...", "Ex. : j'ai intenté une action / envoyé une mise en demeure...")} rows={3} className="rounded-xl" />
           </div>
           <div className="space-y-2">
             <Label className="text-xs">ما هي الوثائق المتوفرة؟</Label>
             <Textarea value={intake.documents} onChange={e => setIntake(f => ({ ...f, documents: e.target.value }))}
-              placeholder="مثال: عقد الكراء، وصولات الأداء..." rows={2} className="rounded-xl" />
+              placeholder={t("مثال: عقد الكراء، وصولات الأداء...", "Ex. : contrat de bail, quittances de paiement...")} rows={2} className="rounded-xl" />
           </div>
           <div className="space-y-2">
             <Label className="text-xs">ما النتيجة المرجوة؟</Label>
             <Select value={intake.desiredOutcome} onValueChange={v => setIntake(f => ({ ...f, desiredOutcome: v }))}>
-              <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="اختر..." /></SelectTrigger>
+              <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder={t("اختر...", "Choisir...")} /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="معرفة حقوقي فقط">معرفة حقوقي فقط</SelectItem>
                 <SelectItem value="رفع دعوى قضائية">رفع دعوى قضائية</SelectItem>
@@ -828,7 +830,7 @@ const AIConsultation = () => {
 
                 <CardContent className="border-t border-border/15 p-4">
                   <div className="flex gap-2">
-                    <Textarea placeholder="اطرح سؤالا إضافيا..."
+                    <Textarea placeholder={t("اطرح سؤالا إضافيا...", "Posez une question complémentaire...")}
                       value={input} onChange={(e) => setInput(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                       className="min-h-[44px] max-h-32 resize-none rounded-xl" rows={1} />

@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { getAuthHeaders } from '@/lib/authClient';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface License {
   id: string;
@@ -42,6 +43,7 @@ const PLAN_LABELS: Record<string, string> = {
 };
 
 export default function LicenseManager() {
+  const { t } = useLanguage();
   const [licenses, setLicenses] = useState<License[]>([]);
   const [loading, setLoading] = useState(true);
   const [showGenerate, setShowGenerate] = useState(false);
@@ -192,7 +194,7 @@ export default function LicenseManager() {
       <div className="flex items-center gap-2 p-3 rounded-xl border bg-amber-50/50 border-amber-200/60">
         <Key className="h-4 w-4 text-amber-600 shrink-0" />
         <Input
-          placeholder="مفتاح ADMIN_SECRET (اتركه فارغا إذا لم يعين)"
+          placeholder={t("مفتاح ADMIN_SECRET (اتركه فارغا إذا لم يعين)", "Clé ADMIN_SECRET (laisser vide si non définie)")}
           value={adminSecret}
           onChange={e => { setAdminSecret(e.target.value); localStorage.setItem('admin_secret', e.target.value); }}
           className="h-8 text-xs border-amber-200 bg-white/60"
@@ -237,7 +239,7 @@ export default function LicenseManager() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label>اسم الجهة / المكتب *</Label>
-              <Input placeholder="مكتب الأستاذ..." value={holderName} onChange={e => setHolderName(e.target.value)} />
+              <Input placeholder={t("مكتب الأستاذ...", "Cabinet de Maître...")} value={holderName} onChange={e => setHolderName(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>الباقة</Label>
@@ -266,7 +268,7 @@ export default function LicenseManager() {
             <div className="space-y-1">
               <Label>بصمة السيرفر (اختياري — للربط بجهاز محدد)</Label>
               <Input
-                placeholder="اتركه فارغا لقبول أي جهاز"
+                placeholder={t("اتركه فارغا لقبول أي جهاز", "Laisser vide pour accepter tout appareil")}
                 value={fingerprint}
                 onChange={e => setFingerprint(e.target.value)}
                 dir="ltr"

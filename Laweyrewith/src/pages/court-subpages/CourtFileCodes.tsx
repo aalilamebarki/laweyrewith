@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import CourtSubpageLayout, { COURT_MAP_SUBPAGES } from '@/components/CourtSubpageLayout';
 import { useState, useMemo } from 'react';
+import { useLanguage } from '@/context/LanguageContext';
 
 const SITE_URL = 'https://www.mouhami-ma.com';
 const PAGE_URL = `${SITE_URL}/court-map/رموز-الملفات-القضائية`;
@@ -70,6 +71,7 @@ const CATEGORY_CONFIG = {
 type CategoryKey = keyof typeof CATEGORY_CONFIG;
 
 export default function CourtFileCodes() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryKey | 'all'>('all');
 
@@ -178,11 +180,10 @@ export default function CourtFileCodes() {
           <div className="relative">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="ابحث برمز الملف أو اسم القضية..."
+              placeholder={t("ابحث برمز الملف أو اسم القضية...", "Rechercher par code ou nom d'affaire...")}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="ps-10"
-              dir="rtl"
             />
           </div>
           <div className="flex flex-wrap gap-2">

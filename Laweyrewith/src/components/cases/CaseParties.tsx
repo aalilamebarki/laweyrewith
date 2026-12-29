@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { arabicAndThoseWith } from '@/lib/formatters';
+import { useLanguage } from '@/context/LanguageContext';
 
 export type Party = {
   id: string;
@@ -256,6 +257,7 @@ const PRESET_CATEGORIES = ['الكل', 'قضاء', 'دولة', 'محافظة ع�
 // مكون CaseParties
 // ═══════════════════════════════════════════════════════
 const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientName, clientRole, currentClientId, onClientPartyIdsChange }: Props) => {
+  const { t } = useLanguage();
   const caseCode = extractCode(caseNumber);
   const criminal = isCriminalCase(caseType);
   const activePartyTypes = getActivePartyTypes(caseType);
@@ -971,7 +973,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               <Search className="absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 className="ps-9 h-9 text-sm"
-                placeholder={`ابحث في ${parties.length} طرف...`}
+                placeholder={t(`ابحث في ${parties.length} طرف...`, `Rechercher parmi ${parties.length} parties...`)}
                 value={partiesSearch}
                 onChange={e => setPartiesSearch(e.target.value)}
               />
@@ -1309,7 +1311,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                     <Search className="absolute start-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
                       className="ps-8 h-8 text-sm"
-                      placeholder="ابحث عن طرف... (مثال: تأمين، محافظ، دولة)"
+                      placeholder={t("ابحث عن طرف... (مثال: تأمين، محافظ، دولة)", "Rechercher une partie... (ex. : assurance, conservateur, État)")}
                       value={presetSearch}
                       onChange={e => setPresetSearch(e.target.value)}
                     />
@@ -1406,7 +1408,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
             </div>
             <div className="space-y-2">
               <Label>الاسم الكامل *</Label>
-              <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder="أدخل اسم الطرف أو الجهة..." autoFocus />
+              <Input value={formName} onChange={e => setFormName(e.target.value)} placeholder={t("أدخل اسم الطرف أو الجهة...", "Nom de la partie ou de l'organisme...")} autoFocus />
             </div>
             <div className="space-y-2">
               <Label>رقم الهاتف</Label>
@@ -1414,7 +1416,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
             </div>
             <div className="space-y-2">
               <Label>العنوان</Label>
-              <Input value={formAddress} onChange={e => setFormAddress(e.target.value)} placeholder="العنوان..." />
+              <Input value={formAddress} onChange={e => setFormAddress(e.target.value)} placeholder={t("العنوان...", "Adresse...")} />
             </div>
           </div>
 
@@ -1512,7 +1514,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
                   <Input
                     value={clientFormName}
                     autoFocus
-                    placeholder="اسم الموكل... (سيظهر اقتراح إن وجد)"
+                    placeholder={t("اسم الموكل... (سيظهر اقتراح إن وجد)", "Nom du client... (une suggestion s'affichera s'il existe)")}
                     onChange={e => {
                       setClientFormName(e.target.value);
                       setShowClientDropdown(true);
@@ -1622,7 +1624,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               </div>
               <div className="space-y-1.5">
                 <Label>العنوان</Label>
-                <Input value={clientFormAddress} onChange={e => setClientFormAddress(e.target.value)} placeholder="العنوان..." />
+                <Input value={clientFormAddress} onChange={e => setClientFormAddress(e.target.value)} placeholder={t("العنوان...", "Adresse...")} />
               </div>
               {clientSearchMatches.length > 0 && (
                 <p className="text-[11px] text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 text-center">
@@ -1664,7 +1666,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               <Input
                 value={inlineClientEditForm.full_name}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, full_name: e.target.value }))}
-                placeholder="محمد بن أحمد..."
+                placeholder={t("محمد بن أحمد...", "Mohammed Ben Ahmed...")}
               />
             </div>
             <div className="space-y-1.5">
@@ -1706,7 +1708,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               <Input
                 value={inlineClientEditForm.address}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, address: e.target.value }))}
-                placeholder="حي..., مدينة..."
+                placeholder={t("حي..., مدينة...", "Quartier..., ville...")}
               />
             </div>
             <div className="space-y-1.5">
@@ -1714,7 +1716,7 @@ const CaseParties = ({ caseId, caseNumber, caseType, parties, onRefresh, clientN
               <Textarea
                 value={inlineClientEditForm.notes}
                 onChange={e => setInlineClientEditForm(f => ({ ...f, notes: e.target.value }))}
-                placeholder="ملاحظات إضافية..." rows={2}
+                placeholder={t("ملاحظات إضافية...", "Notes supplémentaires...")} rows={2}
               />
             </div>
           </div>

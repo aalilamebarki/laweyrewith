@@ -719,7 +719,7 @@ const Billing = () => {
               <Input
                 value={liqSearch}
                 onChange={e => setLiqSearch(e.target.value)}
-                placeholder="بحث برقم البيان أو الموكل أو ملف التنفيذ…"
+                placeholder={t("بحث برقم البيان أو الموكل أو ملف التنفيذ…", "Rechercher par n° de relevé, client ou dossier d'exécution…")}
                 className="h-9 text-sm max-w-md"
               />
               {liqSearch && (

@@ -947,7 +947,7 @@ export function CaseRequestsTab({ caseId }: Props) {
               ) : (
                 <Select value={letterheadId} onValueChange={setLetterheadId}>
                   <SelectTrigger className="h-9 text-sm">
-                    <SelectValue placeholder="اختر الترويسة..." />
+                    <SelectValue placeholder={t("اختر الترويسة...", "Choisir l'en-tête...")} />
                   </SelectTrigger>
                   <SelectContent>
                     {letterheads.map((lh) => (
@@ -974,7 +974,7 @@ export function CaseRequestsTab({ caseId }: Props) {
                     className={`h-8 text-sm ${!extras.clientAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
                     value={extras.clientAddress || ""}
                     onChange={(e) => setExtra("clientAddress", e.target.value)}
-                    placeholder="أدخل عنوان الموكل..."
+                    placeholder={t("أدخل عنوان الموكل...", "Adresse du client...")}
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -986,7 +986,7 @@ export function CaseRequestsTab({ caseId }: Props) {
                     className={`h-8 text-sm ${!extras.opponentAddress?.trim() ? "border-red-300 focus-visible:ring-red-400" : ""}`}
                     value={extras.opponentAddress || ""}
                     onChange={(e) => setExtra("opponentAddress", e.target.value)}
-                    placeholder="أدخل عنوان المدعى عليه..."
+                    placeholder={t("أدخل عنوان المدعى عليه...", "Adresse du défendeur...")}
                   />
                 </div>
               </div>

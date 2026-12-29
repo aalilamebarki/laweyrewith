@@ -187,7 +187,7 @@ export default function Documents() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && runSearch()}
-                placeholder="مثال: 4/2120/2026 أو محمد بنعلي"
+                placeholder={t("مثال: 4/2120/2026 أو محمد بنعلي", "Ex. : 4/2120/2026 ou Mohammed Benali")}
                 data-testid="input-case-search"
               />
               <Button onClick={runSearch} disabled={searching} data-testid="btn-search-cases">

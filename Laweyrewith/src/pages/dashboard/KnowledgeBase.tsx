@@ -718,7 +718,7 @@ const KnowledgeBase = () => {
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="بحث في التشريعات..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
+                    <Input placeholder={t("بحث في التشريعات...", "Rechercher dans la législation...")} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
                   </div>
                   <Select value={filterSubType} onValueChange={setFilterSubType}>
                     <SelectTrigger className="w-28 sm:w-40 text-sm"><SelectValue /></SelectTrigger>
@@ -730,7 +730,7 @@ const KnowledgeBase = () => {
                     </SelectContent>
                   </Select>
                   <Select value={filterCategory} onValueChange={setFilterCategory}>
-                    <SelectTrigger className="w-28 sm:w-36 text-sm hidden sm:flex"><SelectValue placeholder="التصنيف" /></SelectTrigger>
+                    <SelectTrigger className="w-28 sm:w-36 text-sm hidden sm:flex"><SelectValue placeholder={t("التصنيف", "Catégorie")} /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">كل التصنيفات</SelectItem>
                       {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -755,14 +755,14 @@ const KnowledgeBase = () => {
                         <div className="space-y-1">
                           <Label>التصنيف</Label>
                           <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-                            <SelectTrigger><SelectValue placeholder="اختر التصنيف" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder={t("اختر التصنيف", "Choisir la catégorie")} /></SelectTrigger>
                             <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
                       </div>
                       <div className="space-y-1">
                         <Label>العنوان *</Label>
-                        <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="مثال: قانون رقم 31.08 المتعلق بحماية المستهلك" />
+                        <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder={t("مثال: قانون رقم 31.08 المتعلق بحماية المستهلك", "Ex. : loi n° 31-08 relative à la protection du consommateur")} />
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1"><Label>رقم المرجع</Label><Input value={form.reference_number} onChange={e => setForm(f => ({ ...f, reference_number: e.target.value }))} placeholder="31.08" /></div>
@@ -772,13 +772,13 @@ const KnowledgeBase = () => {
                         <div className="space-y-1">
                           <Label>الغرفة</Label>
                           <Select value={form.court_chamber} onValueChange={v => setForm(f => ({ ...f, court_chamber: v }))}>
-                            <SelectTrigger><SelectValue placeholder="الغرفة" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder={t("الغرفة", "Chambre")} /></SelectTrigger>
                             <SelectContent>{COURT_CHAMBERS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
                           </Select>
                         </div>
                       )}
-                      <div className="space-y-1"><Label>المصدر</Label><Input value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} placeholder="مثال: الجريدة الرسمية عدد 7050" /></div>
-                      <div className="space-y-1"><Label>المحتوى *</Label><Textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} placeholder="الصق هنا النص القانوني كاملا..." rows={12} /></div>
+                      <div className="space-y-1"><Label>المصدر</Label><Input value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))} placeholder={t("مثال: الجريدة الرسمية عدد 7050", "Ex. : Bulletin officiel n° 7050")} /></div>
+                      <div className="space-y-1"><Label>المحتوى *</Label><Textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} placeholder={t("الصق هنا النص القانوني كاملا...", "Collez ici le texte juridique complet...")} rows={12} /></div>
                       <Button onClick={handleAddDocument} disabled={submitting} className="w-full">{submitting ? 'جاري الإضافة...' : 'إضافة المستند'}</Button>
                     </div>
                   </DialogContent>
@@ -796,17 +796,17 @@ const KnowledgeBase = () => {
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="بحث في القرارات القضائية..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
+                  <Input placeholder={t("بحث في القرارات القضائية...", "Rechercher dans la jurisprudence...")} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="ps-9 text-sm" />
                 </div>
                 <Select value={filterChamber} onValueChange={setFilterChamber}>
-                  <SelectTrigger className="w-32 sm:w-44 text-sm"><SelectValue placeholder="الغرفة" /></SelectTrigger>
+                  <SelectTrigger className="w-32 sm:w-44 text-sm"><SelectValue placeholder={t("الغرفة", "Chambre")} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">جميع الغرف</SelectItem>
                     {COURT_CHAMBERS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <Select value={filterCategory} onValueChange={setFilterCategory}>
-                  <SelectTrigger className="w-28 sm:w-36 text-sm hidden sm:flex"><SelectValue placeholder="التصنيف" /></SelectTrigger>
+                  <SelectTrigger className="w-28 sm:w-36 text-sm hidden sm:flex"><SelectValue placeholder={t("التصنيف", "Catégorie")} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">كل التصنيفات</SelectItem>
                     {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
