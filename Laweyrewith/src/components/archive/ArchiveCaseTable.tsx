@@ -94,7 +94,7 @@ const ArchiveCaseTable = ({
   emptyMessage, emptyIcon,
 }: ArchiveCaseTableProps) => {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const archiveMutation = useArchiveCase();
   const unarchiveMutation = useUnarchiveCase();
   const escalateMutation = useArchiveAndEscalate();

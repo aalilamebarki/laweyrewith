@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { dbQuery } from "../lib/neonDb.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, requireManager } from "../middleware/auth.js";
 import pg from "pg";
 
 const router = Router();
@@ -17,7 +17,7 @@ function generateOfflineExpiry(): string {
   return d.toISOString();
 }
 
-router.post("/activate", requireAuth, async (req, res) => {
+router.post("/activate", requireAuth, requireManager, async (req, res) => {
   const { license_key, holder_name } = req.body;
   if (!license_key) return res.status(400).json({ error: "license_key مطلوب" });
 
@@ -140,7 +140,7 @@ router.get("/status", async (_req, res) => {
   }
 });
 
-router.post("/test-db", requireAuth, async (req, res) => {
+router.post("/test-db", requireAuth, requireManager, async (req, res) => {
   const { database_url } = req.body;
   if (!database_url)
     return res.status(400).json({ error: "database_url مطلوب" });
@@ -174,7 +174,7 @@ router.post("/test-db", requireAuth, async (req, res) => {
   }
 });
 
-router.delete("/deactivate", requireAuth, async (req, res) => {
+router.delete("/deactivate", requireAuth, requireManager, async (req, res) => {
   try {
     await dbQuery(`UPDATE license_keys SET status='inactive'`);
     res.json({ success: true });

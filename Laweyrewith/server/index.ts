@@ -47,6 +47,7 @@ import { seedCaseTypeCodes } from "./lib/seedCaseTypeCodes.js";
 import vaultRouter from "./routes/vault.js";
 import ocrRouter from "./routes/ocr.js";
 import archiveRouter, { ensureArchiveSchema } from "./routes/archive.js";
+import { backfillOfficeIds } from "./lib/backfillOfficeIds.js";
 import updatesRouter from "./routes/updates.js";
 import { runSessionReminders, runFridaySessionAudit } from "./lib/sessionReminders.js";
 import { startNotificationListener } from "./lib/notificationListener.js";
@@ -57,7 +58,8 @@ import {
   queueStaleForResync,
   isMahakimSyncHours,
 } from "./lib/mahakimScheduler.js";
-import { requireAuth } from "./middleware/auth.js";
+import { requireAuth, requireManager } from "./middleware/auth.js";
+import { stripOwnershipFields } from "./middleware/stripOwnershipFields.js";
 import { requireFeature } from "./middleware/requireFeature.js";
 import { securityHeaders } from "./middleware/securityHeaders.js";
 import { shutdownPool, isDbAvailable } from "./lib/neonDb.js";
@@ -65,7 +67,7 @@ import {
   documentConversionLimiter,
   feeStatementSaveLimiter,
   publicPdfLimiter,
-  publicSearchLimiter,
+  publicSearchLimiter, authLimiter,
 } from "./middleware/rateLimiter.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -147,17 +149,23 @@ app.get("/api/health", (_req, res) => {
 // ── Global security headers ───────────────────────────────────────────────
 app.use(securityHeaders);
 
+// Ownership columns (office_id, user_id) are never taken from request bodies; routes that legitimately
+// handle accounts and offices (auth, setup, admin, users, license) are excluded.
+const OWNERSHIP_EXEMPT = /^\/(auth|setup|admin|users|license)(\/|$)/;
+app.use("/api", (req, res, next) => (OWNERSHIP_EXEMPT.test(req.path) ? next() : stripOwnershipFields(req, res, next)));
+
+app.use(["/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/auth/reset-password"], authLimiter);
 app.use("/api/auth", authRouter);
 app.use("/api/gcal", gcalRouter);
 app.use("/api/mahakim", mahakimRouter);
-app.use("/api/admin", requireAuth, adminRouter);
+app.use("/api/admin", requireAuth, requireManager, adminRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/courts", courtsRouter);
 app.use("/api/court-stats", courtStatsRouter);
 app.use("/api/cassation", requireFeature("cassation"), cassationRouter);
 // Public Court of Cassation pages (no login): search + full decisions, rate-limited per IP
 app.use("/api/public/cassation", publicSearchLimiter, cassationApiRouter);
-app.get("/api/verify-seal/:sealCode", async (req, res) => {
+app.get("/api/verify-seal/:sealCode", publicPdfLimiter, async (req, res) => {
   try {
     const { dbSelectOne } = await import("./lib/neonDb.js");
     const row = await dbSelectOne<any>(
@@ -169,23 +177,24 @@ app.get("/api/verify-seal/:sealCode", async (req, res) => {
     if (row) return res.json({ verified: true, seal: row });
     return res.json({ verified: false });
   } catch (err: any) {
-    return res.status(500).json({ error: err.message });
+    console.error("[verify-seal]", err.message);
+    return res.status(500).json({ error: "Internal error" });
   }
 });
 app.use("/api/requests", requireAuth, requestsRouter);
-app.use("/api/adala", adalaRouter);
+app.use("/api/adala", publicSearchLimiter, adalaRouter);
 app.use("/api/rag", requireFeature("ai"), ragRouter);
 app.use("/api/ai-settings", aiSettingsRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/global-search", searchRouter);
-app.use("/api/docx-to-pdf", docxToPdfRouter);
+app.use("/api/docx-to-pdf", documentConversionLimiter, requireAuth, docxToPdfRouter);
 
 // ── Document generation routes — require auth + rate limit ────────────────
 app.use("/api/html-to-pdf",  documentConversionLimiter, requireAuth, htmlToPdfRouter);
 app.use("/api/html-to-docx", documentConversionLimiter, requireAuth, htmlToDocxRouter);
 
-app.use("/api/translate-name", translateNameRouter);
+app.use("/api/translate-name", documentConversionLimiter, requireAuth, translateNameRouter);
 
 // ── Public PDF viewer routes (UUID-based) — rate limited only ─────────────
 app.use("/api/invoice-pdf",        publicPdfLimiter, invoicePdfRouter);
@@ -221,7 +230,7 @@ app.use("/api/crud", requireAuth, crudDocumentsRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/license", licenseRouter);
 app.use("/api/setup", setupRouter);
-app.use("/api/admin/licenses", licenseAdminRouter);
+app.use("/api/admin/licenses", requireAuth, requireManager, licenseAdminRouter);
 app.use("/api/mobile", mobileRouter);
 app.use("/api/custom-templates", requireAuth, customTemplatesRouter);
 app.use("/api/archive", requireAuth, archiveRouter);
@@ -253,37 +262,8 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   }
 });
 
-// ── Deploy Webhook (GitHub Actions → HTTPS → no SSH needed) ──
-app.post("/api/deploy-webhook", (req, res) => {
-  const secret = process.env.DEPLOY_SECRET || process.env.INTERNAL_SECRET || "";
-  const incoming = (req.headers["x-deploy-secret"] as string) || "";
-  if (!secret || incoming !== secret) {
-    return res.status(403).json({ error: "Forbidden" });
-  }
-  res.json({ status: "deploying", time: new Date().toISOString() });
-
-  const { exec } = require("child_process");
-  const appDir = path.resolve(__dirname, "..");
-  const cmd = [
-    `cd ${appDir}`,
-    `git pull origin main`,
-    `npm install --legacy-peer-deps`,
-    `npm run build`,
-    `pm2 reload mahamah-server || pm2 start ecosystem.config.cjs --only mahamah-server`,
-  ].join(" && ");
-
-  exec(cmd, { timeout: 300000 }, (err: any, stdout: string, stderr: string) => {
-    if (err) {
-      console.error("[deploy-webhook] ERROR:", err.message);
-      console.error(stderr);
-    } else {
-      console.log("[deploy-webhook] SUCCESS:", stdout.slice(-500));
-    }
-  });
-});
-
-const uploadsPath = path.resolve(__dirname, "../uploads");
-app.use("/uploads", express.static(uploadsPath));
+// The raw /uploads folder is no longer served: it holds case-vault documents and scans.
+// Files are served by their own routes (/api/uploads, /api/cases/:id/vault, the public PDF routes).
 
 const distPath = path.resolve(__dirname, "../dist");
 app.use(express.static(distPath));
@@ -296,6 +276,7 @@ const server = app.listen(PORT, async () => {
   console.log(`Mahakim API → https://www.mahakim.ma/middleware/api (AES-256-CBC)`);
 
   await ensureArchiveSchema();
+  backfillOfficeIds().catch(() => {});
   startNotificationListener();
   console.log(`Fuseau horaire : ${MOROCCO_TZ} (UTC+1)`);
 

@@ -158,7 +158,7 @@ function CourtCardHeader({
   onCourtFilter?: (court: string) => void;
   showTypes: boolean;
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <Card className={cn(

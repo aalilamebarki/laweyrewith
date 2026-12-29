@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { getAuthToken } from '@/lib/authClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -48,8 +49,11 @@ const UpdateNotifier = () => {
   const isDirector = role === 'director';
 
   const checkForUpdates = useCallback(async () => {
+    // director only (the route needs a director's token); other roles never see the banner
+    const token = getAuthToken();
+    if (!isDirector || !token) return;
     try {
-      const res = await fetch('/api/admin/update-check');
+      const res = await fetch('/api/admin/update-check', { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const data: UpdateInfo = await res.json();
         setUpdate(data);
@@ -58,7 +62,7 @@ const UpdateNotifier = () => {
         }
       }
     } catch {}
-  }, []);
+  }, [isDirector]);
 
   useEffect(() => {
     checkForUpdates();

@@ -19,7 +19,8 @@ const ALLOWED_ROLES = new Set(["director", "partner", "clerk", "trainee", "proce
 
 function requireVaultAccess(req: Request, res: Response, next: () => void) {
   const role = req.user?.role;
-  if (!role || !ALLOWED_ROLES.has(role)) {
+  // the queries below scope documents by office ("office_id IS NULL OR ..."): an office is required
+  if (!role || !ALLOWED_ROLES.has(role) || !req.user?.officeId) {
     res.status(403).json({ error: "غير مصرح" });
     return;
   }

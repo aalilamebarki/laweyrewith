@@ -257,7 +257,7 @@ const CreateInvoiceDialog = ({ open, onOpenChange, onCreated }: Props) => {
 
         await apiPost('/api/crud/invoice-receipts-audit', {
           invoice_id:         invoice.id,
-          invoice_number:     invoiceNumber,
+          invoice_number:     invoice.invoice_number ?? '',
           signature_uuid:     invoice.signature_uuid,
           security_seal:      seal,
           amount,

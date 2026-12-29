@@ -11,6 +11,18 @@ import {
 
 const router = Router();
 
+// Once setup is complete the wizard's write steps are closed: they create directors, offices and
+// licenses, and init-db connects to any database URL it is given.
+router.use(async (req, res, next) => {
+  if (req.method === "GET") return next();
+  try {
+    if (await isSystemSetup()) return res.status(403).json({ error: "النظام مهيأ مسبقا / Déjà configuré" });
+  } catch {
+    return res.status(503).json({ error: "Database unavailable" });
+  }
+  next();
+});
+
 /** GET /api/setup/status — هل النظام مهيأ؟ */
 router.get("/status", async (_req, res) => {
   try {
@@ -255,7 +267,7 @@ router.post("/create-admin", async (req, res) => {
   await dbQuery(
     `INSERT INTO user_roles (user_id, role, office_id)
      VALUES ($1,'director',$2)
-     ON CONFLICT (user_id) DO UPDATE SET role='director', office_id=$2`,
+     ON CONFLICT (user_id, role) DO UPDATE SET office_id=$2`,
     [userId, officeId]
   );
 

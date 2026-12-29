@@ -149,7 +149,7 @@ const CourtMap = () => {
     staleTime: 5 * 60 * 1000,
   });
 
-  const isLoggedIn = !!session?.user;
+  const isLoggedIn = !!session?.access_token;
 
   const { data: courtStats } = useQuery<CourtStats>({
     queryKey: ['court-stats'],

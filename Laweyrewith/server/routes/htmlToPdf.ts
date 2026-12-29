@@ -19,8 +19,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const router = express.Router();
 
-const CHROMIUM_PATH = process.env.CHROMIUM_PATH
-  || '/nix/store/qa9cnw4v5xkxyip6mb9kxqfq1z4x2dx1-chromium-138.0.7204.100/bin/chromium';
+// CHROMIUM_PATH if set and present; otherwise Playwright's own browser (undefined = its default)
+const CHROMIUM_PATH = process.env.CHROMIUM_PATH && fs.existsSync(process.env.CHROMIUM_PATH)
+  ? process.env.CHROMIUM_PATH
+  : undefined;
 
 let browserInstance: Browser | null = null;
 
@@ -104,6 +106,26 @@ router.post('/', async (req: express.Request, res: express.Response) => {
   try {
     const browser = await getBrowser();
     page = await browser.newPage();
+
+    // The HTML comes from the client: block local files and requests to this server's network
+    // (loopback, private ranges, cloud metadata). Inline data and public https resources still load.
+    await page.route('**/*', (route) => {
+      const url = route.request().url();
+      if (url.startsWith('data:') || url.startsWith('blob:') || url === 'about:blank') return route.continue();
+      try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+        const privateHost =
+          host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host === '0.0.0.0' ||
+          /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
+          host === '::1' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80') || !host.includes('.') && !host.includes(':');
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return route.abort();
+        if (privateHost) return route.abort();
+        return route.continue();
+      } catch {
+        return route.abort();
+      }
+    });
 
     // Set viewport to A4 width in pixels (794px ≈ 210mm at 96dpi)
     await page.setViewportSize({ width: 794, height: 1123 });

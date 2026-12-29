@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AnimatePresence } from "framer-motion";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { LanguageProvider } from "@/context/LanguageContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import RoleGuard from "@/components/RoleGuard";
+import { useAuth, type AppRole } from "@/hooks/useAuth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import PageTransition from "@/components/PageTransition";
 
@@ -164,7 +166,7 @@ const AnimatedRoutes = () => {
               </ProtectedRoute>
             }
           >
-            <Route index element={<DashboardHome />} />
+            <Route index element={<HomeByRole />} />
             <Route path="notifications" element={<NotificationsCenter />} />
             <Route path="cases" element={<Cases />} />
             <Route path="cases/:id" element={<CaseDetail />} />
@@ -174,14 +176,14 @@ const AnimatedRoutes = () => {
             <Route path="articles" element={<Articles />} />
             
             <Route path="analytics" element={<Analytics />} />
-            <Route path="settings" element={<SettingsPage />} />
+            <Route path="settings" element={<Only roles={["director", "partner"]}><SettingsPage /></Only>} />
             <Route path="profile" element={<Profile />} />
-            <Route path="users" element={<UserManagement />} />
-            <Route path="newsletter" element={<Newsletter />} />
+            <Route path="users" element={<Only roles={MANAGERS}><UserManagement /></Only>} />
+            <Route path="newsletter" element={<Only roles={["director", "content_writer"]}><Newsletter /></Only>} />
             <Route path="reports" element={<Reports />} />
-            <Route path="seo" element={<SeoSettings />} />
-            <Route path="licenses" element={<LicenseManager />} />
-            <Route path="audit-log" element={<AuditLog />} />
+            <Route path="seo" element={<Only roles={["director", "content_writer"]}><SeoSettings /></Only>} />
+            <Route path="licenses" element={<Only roles={MANAGERS}><LicenseManager /></Only>} />
+            <Route path="audit-log" element={<Only roles={MANAGERS}><AuditLog /></Only>} />
             <Route path="client-dashboard" element={<ClientDashboard />} />
             <Route path="knowledge-base" element={<KnowledgeBase />} />
             <Route path="documents" element={<Documents />} />
@@ -211,6 +213,20 @@ const AnimatedRoutes = () => {
       </PageTransition>
     </AnimatePresence>
   );
+};
+
+// Pages limited by role. The server enforces the same rules; this only avoids showing pages that would fail.
+const MANAGERS: AppRole[] = ["director"];
+const Only = ({ roles, children }: { roles: AppRole[]; children: ReactNode }) => {
+  const { loading } = useAuth();
+  if (loading) return null;
+  return <RoleGuard allowedRoles={roles} fallback={<Navigate to="/dashboard" replace />}>{children}</RoleGuard>;
+};
+/** A client account lands on its own space, not on the staff dashboard. */
+const HomeByRole = () => {
+  const { role, loading } = useAuth();
+  if (loading) return null;
+  return role === "client" ? <Navigate to="/dashboard/client-dashboard" replace /> : <DashboardHome />;
 };
 
 const App = () => {

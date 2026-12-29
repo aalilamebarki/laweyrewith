@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { isDevKey } from "../lib/devKey.js";
 import { exec } from "child_process";
 import { promisify } from "util";
 import fs from "fs";
@@ -198,6 +199,7 @@ function findEnvFile(): string | null {
 }
 
 function updateEnvKey(envPath: string, key: string, newValue: string): void {
+  if (/[\r\n]/.test(newValue) || !/^[A-Z_][A-Z0-9_]*$/.test(key)) throw new Error("invalid env value");
   let content = fs.readFileSync(envPath, "utf8");
   const regex = new RegExp(`^(${key}=)(.*)$`, "m");
   if (regex.test(content)) {
@@ -216,13 +218,13 @@ router.post("/change-dev-key", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "La clé actuelle et la nouvelle sont requises" });
   }
 
-  const DEV_KEY = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
-  if (current_key !== DEV_KEY) {
+  if (!isDevKey(current_key)) {
     return res.status(401).json({ error: "La clé actuelle est incorrecte" });
   }
 
-  if (new_key.trim().length < 8) {
-    return res.status(400).json({ error: "La nouvelle clé doit comporter au moins 8 caractères" });
+  // the value is written into .env: one line of safe characters only
+  if (typeof new_key !== "string" || !/^[A-Za-z0-9_\-]{16,128}$/.test(new_key.trim())) {
+    return res.status(400).json({ error: "La nouvelle clé doit comporter 16 à 128 caractères (lettres, chiffres, - ou _)" });
   }
 
   const envPath = findEnvFile();
@@ -302,8 +304,7 @@ router.post("/publish-release", async (req: Request, res: Response) => {
   try {
     const { dev_key, version, title, description, changelog } = req.body || {};
 
-    const DEV_KEY = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
-    if (!dev_key || dev_key !== DEV_KEY) {
+    if (!isDevKey(dev_key)) {
       return res.status(401).json({ error: "Clé développeur incorrecte" });
     }
 
@@ -372,10 +373,14 @@ router.delete("/releases/:version", async (req: Request, res: Response) => {
 });
 
 router.post("/deploy", async (req: Request, res: Response) => {
+  // Disabled (decision D-001): the server is updated only by the GitHub "Deploy" workflow (Run workflow),
+  // never by a git pull / npm install started from the web interface.
+  if (process.env.ALLOW_WEB_DEPLOY !== "true") {
+    return res.status(410).json({ error: "التحديث يتم عبر GitHub (زر Run workflow) / Mise à jour via GitHub uniquement" });
+  }
   const { license_key, dev_key } = req.body || {};
 
-  const DEV_KEY = process.env.DEV_KEY || "MHMT-DEV-MASTER-2026";
-  const isDevKeyValid = dev_key && dev_key === DEV_KEY;
+  const isDevKeyValid = isDevKey(dev_key);
 
   if (!isDevKeyValid && !license_key) {
     return res.status(400).json({ error: "La clé développeur ou la clé de licence est requise pour la mise à jour" });

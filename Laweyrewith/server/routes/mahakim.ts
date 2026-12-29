@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { requireAuth, requireManager, canAccessCase } from "../middleware/auth.js";
 import { CASE_CODE_MAP, getCategoryFromCode, COURT_HIERARCHY, isNotificationCode } from "../../src/lib/court-mapping.js";
 import {
   getAppealCourts,
@@ -1185,6 +1186,26 @@ export async function saveScraperResult(
 // ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/courts/appeal — قائمة محاكم الاستئناف
 // ═══════════════════════════════════════════════════════════════
+// ── Access control ──────────────────────────────────────────────────────────
+// Public (used by the public case-tracker page): court lists, preview of a portal lookup, portal status.
+// Everything else needs a login; per-case routes need access to that case; office-wide operations need a director.
+const PUBLIC_MAHAKIM = [/^\/courts\//, /^\/preview$/, /^\/status$/];
+const MANAGER_ONLY = [/^\/sync-all$/, /^\/sync-expired$/, /^\/sync-retry-failed$/, /^\/jobs$/];
+router.use(async (req: Request, res: Response, next) => {
+  if (PUBLIC_MAHAKIM.some((r) => r.test(req.path))) return next();
+  await requireAuth(req, res, async () => {
+    if (MANAGER_ONLY.some((r) => r.test(req.path))) return requireManager(req, res, next);
+    const m = req.path.match(/^\/(?:case|sync)\/([^/]+)/);
+    if (m && !(await canAccessCase(req.user!, m[1]))) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    // the session owner comes from the case (see saveScraperResult), never from the request body
+    if (req.body && typeof req.body === "object") delete req.body.userId;
+    next();
+  });
+});
+
 router.get("/courts/appeal", async (req: Request, res: Response) => {
   try {
     const mark = (req.query.mark as string) || "1101";
@@ -1674,9 +1695,14 @@ router.post("/sync-retry-failed", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/jobs — سجل مهام المزامنة
 // ═══════════════════════════════════════════════════════════════
-router.get("/jobs", async (_req: Request, res: Response) => {
+router.get("/jobs", async (req: Request, res: Response) => {
   try {
-    const jobs = await dbSelect("SELECT * FROM mahakim_sync_jobs ORDER BY created_at ASC");
+    const jobs = await dbSelect(
+      `SELECT j.* FROM mahakim_sync_jobs j JOIN cases c ON c.id = j.case_id
+       WHERE c.assigned_to = $1 OR ($2::uuid IS NOT NULL AND c.office_id = $2::uuid)
+       ORDER BY j.created_at ASC`,
+      [req.user!.userId, req.user!.officeId],
+    );
     return res.json(jobs);
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
@@ -1710,8 +1736,8 @@ router.post("/bookmarklet", async (req: Request, res: Response) => {
     }
 
     const existingCase = await dbSelectOne<any>(
-      "SELECT id FROM cases WHERE case_number=$1 LIMIT 1",
-      [caseNumber]
+      "SELECT id FROM cases WHERE case_number=$1 AND (assigned_to=$2 OR ($3::uuid IS NOT NULL AND office_id=$3::uuid)) LIMIT 1",
+      [caseNumber, req.user!.userId, req.user!.officeId]
     );
 
     if (!existingCase) {
@@ -1757,8 +1783,8 @@ router.post("/quick-import", async (req: Request, res: Response) => {
     }
 
     const existingCase = await dbSelectOne<any>(
-      "SELECT id FROM cases WHERE case_number=$1 LIMIT 1",
-      [caseNumber]
+      "SELECT id FROM cases WHERE case_number=$1 AND (assigned_to=$2 OR ($3::uuid IS NOT NULL AND office_id=$3::uuid)) LIMIT 1",
+      [caseNumber, req.user!.userId, req.user!.officeId]
     );
 
     if (!existingCase) {

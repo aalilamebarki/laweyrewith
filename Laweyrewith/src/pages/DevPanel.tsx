@@ -14,6 +14,15 @@ import {
   Plus, Trash2, Brain, Eye, EyeOff, Copy, Lock, LogOut, Server,
   ChevronRight, Home, Settings2,
 } from 'lucide-react';
+import { getAuthToken } from '@/lib/authClient';
+
+/** /api/admin/* requires a director's login (the developer key alone is no longer enough). */
+function adminFetch(url: string, init: RequestInit = {}) {
+  const token = getAuthToken();
+  const headers = new Headers(init.headers || {});
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return fetch(url, { ...init, headers });
+}
 
 const SESSION_KEY = 'x_dev_auth';
 
@@ -28,7 +37,7 @@ function DevAuthGate({ onAuth }: { onAuth: () => void }) {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/deploy/status', {
+      const res = await adminFetch('/api/admin/deploy/status', {
         headers: { 'x-dev-key': key.trim() },
       });
       if (res.ok) {
@@ -38,7 +47,7 @@ function DevAuthGate({ onAuth }: { onAuth: () => void }) {
         setError('المفتاح غير صحيح');
       }
     } catch {
-      const res2 = await fetch('/api/admin/change-dev-key', {
+      const res2 = await adminFetch('/api/admin/change-dev-key', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ current_key: key.trim(), new_key: key.trim() }),
@@ -110,7 +119,7 @@ function ServerSection({ devKey }: { devKey: string }) {
 
   const fetchStatus = async () => {
     try {
-      const res = await fetch('/api/admin/deploy/status');
+      const res = await adminFetch('/api/admin/deploy/status');
       if (res.ok) setServerInfo(await res.json());
     } catch {}
   };
@@ -120,7 +129,7 @@ function ServerSection({ devKey }: { devKey: string }) {
   const deploy = async () => {
     setDeploying(true); setDeployLog([]); setDeployResult(null); setShowLog(true);
     try {
-      const res = await fetch('/api/admin/deploy', {
+      const res = await adminFetch('/api/admin/deploy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dev_key: devKey }),
@@ -224,7 +233,7 @@ function ReleaseSection({ devKey }: { devKey: string }) {
 
   const fetchReleases = async () => {
     try {
-      const res = await fetch('/api/admin/releases');
+      const res = await adminFetch('/api/admin/releases');
       if (res.ok) { const d = await res.json(); setReleases(d.releases || []); }
     } catch {}
   };
@@ -235,7 +244,7 @@ function ReleaseSection({ devKey }: { devKey: string }) {
     if (!version.trim() || !title.trim()) { toast.error('الإصدار والعنوان مطلوبان'); return; }
     setPublishing(true);
     try {
-      const res = await fetch('/api/admin/publish-release', {
+      const res = await adminFetch('/api/admin/publish-release', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dev_key: devKey, version: version.trim(), title: title.trim(), description: desc.trim(), changelog: changelog.split('\n').map(l => l.trim()).filter(Boolean) }),
@@ -248,7 +257,7 @@ function ReleaseSection({ devKey }: { devKey: string }) {
   };
 
   const del = async (v: string) => {
-    await fetch(`/api/admin/releases/${encodeURIComponent(v)}`, { method: 'DELETE' });
+    await adminFetch(`/api/admin/releases/${encodeURIComponent(v)}`, { method: 'DELETE' });
     toast.success(`تم حذف v${v}`);
     fetchReleases();
   };
@@ -321,7 +330,7 @@ function DevKeySection({ devKey, onKeyChanged }: { devKey: string; onKeyChanged:
     if (newKey !== confirm) { toast.error('المفتاحان غير متطابقين'); return; }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/change-dev-key', {
+      const res = await adminFetch('/api/admin/change-dev-key', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ current_key: devKey, new_key: newKey.trim() }),
@@ -380,7 +389,7 @@ function LicenseSection() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/licenses');
+      const res = await adminFetch('/api/admin/licenses');
       if (res.ok) { const d = await res.json(); setLicenses(d.licenses || []); }
     } catch {} finally { setLoading(false); }
   };
@@ -391,7 +400,7 @@ function LicenseSection() {
     if (!holder.trim()) { toast.error('اسم الحامل مطلوب'); return; }
     setGenerating(true);
     try {
-      const res = await fetch('/api/admin/licenses/generate', {
+      const res = await adminFetch('/api/admin/licenses/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ holder_name: holder.trim(), plan, days_valid: parseInt(days), domain: domain.trim() }),
@@ -407,12 +416,12 @@ function LicenseSection() {
   };
 
   const revoke = async (key: string) => {
-    await fetch(`/api/admin/licenses/${encodeURIComponent(key)}/revoke`, { method: 'POST' });
+    await adminFetch(`/api/admin/licenses/${encodeURIComponent(key)}/revoke`, { method: 'POST' });
     toast.success('تم إلغاء الترخيص'); load();
   };
 
   const del = async (key: string) => {
-    await fetch(`/api/admin/licenses/${encodeURIComponent(key)}`, { method: 'DELETE' });
+    await adminFetch(`/api/admin/licenses/${encodeURIComponent(key)}`, { method: 'DELETE' });
     toast.success('تم الحذف'); load();
   };
 

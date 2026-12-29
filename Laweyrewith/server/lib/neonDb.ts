@@ -89,12 +89,28 @@ export async function dbSelectOne<T = Record<string, any>>(
   return rows[0] ?? null;
 }
 
+/**
+ * Column names in dbInsert/dbUpdate/dbUpsert/dbDelete come from object keys, often from request bodies.
+ * They are inserted into SQL as identifiers, so anything but a plain identifier is rejected.
+ */
+const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+function assertIdentifiers(keys: string[]): void {
+  for (const k of keys) {
+    if (!IDENTIFIER.test(k)) {
+      const err: any = new Error(`Invalid column name`);
+      err.status = 400;
+      throw err;
+    }
+  }
+}
+
 export async function dbInsert<T = Record<string, any>>(
   table: string,
   data: Record<string, any>
 ): Promise<T | null> {
   const keys = Object.keys(data).filter((k) => data[k] !== undefined);
   if (keys.length === 0) return null;
+  assertIdentifiers(keys);
   const cols = keys.map((k) => `"${k}"`).join(", ");
   const vals = keys.map((_, i) => `$${i + 1}`).join(", ");
   const values = keys.map((k) => data[k]);
@@ -112,6 +128,7 @@ export async function dbUpdate<T = Record<string, any>>(
 ): Promise<T[]> {
   const dataKeys = Object.keys(data).filter((k) => data[k] !== undefined);
   if (dataKeys.length === 0) return [];
+  assertIdentifiers([...dataKeys, ...Object.keys(where)]);
   let idx = 1;
   const setClauses = dataKeys.map((k) => `"${k}" = $${idx++}`).join(", ");
   const setValues = dataKeys.map((k) => data[k]);
@@ -130,6 +147,7 @@ export async function dbDelete(
   where: Record<string, any>
 ): Promise<number> {
   const keys = Object.keys(where);
+  assertIdentifiers(keys);
   let idx = 1;
   const whereClauses = keys.map((k) => `"${k}" = $${idx++}`).join(" AND ");
   const values = keys.map((k) => where[k]);
@@ -147,9 +165,11 @@ export async function dbUpsert<T = Record<string, any>>(
 ): Promise<T | null> {
   const keys = Object.keys(data).filter((k) => data[k] !== undefined);
   if (keys.length === 0) return null;
+  assertIdentifiers(keys);
   const cols = keys.map((k) => `"${k}"`).join(", ");
   const vals = keys.map((_, i) => `$${i + 1}`).join(", ");
   const values = keys.map((k) => data[k]);
+  assertIdentifiers(conflictCols);
   const conflict = conflictCols.map((c) => `"${c}"`).join(", ");
   const updateClauses = keys
     .filter((k) => !conflictCols.includes(k))
