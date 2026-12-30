@@ -58,6 +58,7 @@ import {
   queueStaleForResync,
   isMahakimSyncHours,
 } from "./lib/mahakimScheduler.js";
+import { completeCertificateChain } from "./lib/tlsChainFix.js";
 import { requireAuth, requireManager } from "./middleware/auth.js";
 import { stripOwnershipFields } from "./middleware/stripOwnershipFields.js";
 import { requireFeature } from "./middleware/requireFeature.js";
@@ -270,6 +271,15 @@ app.use(express.static(distPath));
 app.get("/{*path}", (_req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
 });
+
+// ─── Court portal (mahakim.ma) sends an incomplete certificate chain: complete it like a browser does ───
+// Without this, every sync fails with UNABLE_TO_VERIFY_LEAF_SIGNATURE (see server/lib/tlsChainFix.ts).
+const fixMahakimCertificate = () =>
+  completeCertificateChain("www.mahakim.ma")
+    .then((r) => console.log(`[tls] mahakim.ma: ${r.status}${r.added.length ? " +" + r.added.join(" | ") : ""}${r.reason ? " — " + r.reason : ""}`))
+    .catch((e) => console.warn("[tls] mahakim.ma:", e.message));
+fixMahakimCertificate();
+setInterval(fixMahakimCertificate, 12 * 60 * 60 * 1000);
 
 const server = app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
