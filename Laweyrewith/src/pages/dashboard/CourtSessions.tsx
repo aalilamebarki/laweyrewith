@@ -331,14 +331,14 @@ const CourtSessions = () => {
                       {formatSessionDate(s.session_date, lang, 'full')}
                     </TableCell>
                     <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
-                    <TableCell className="text-sm">{s.court_room || '—'}</TableCell>
-                    <TableCell className="text-sm font-medium">{s.cases?.clients?.full_name || '—'}</TableCell>
-                    <TableCell className="text-sm">{s.cases?.opposing_party || '—'}</TableCell>
-                    <TableCell className="text-sm case-number-ltr">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</TableCell>
-                    <TableCell className="text-sm">{s.cases?.court || '—'}</TableCell>
-                    <TableCell className="text-sm">{s.required_action || '—'}</TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">{s.court_room || '—'}</TableCell>
+                    <TableCell className="text-sm font-medium min-w-[150px]"><span className="line-clamp-2">{s.cases?.clients?.full_name || '—'}</span></TableCell>
+                    <TableCell className="text-sm min-w-[150px]"><span className="line-clamp-2">{s.cases?.opposing_party || '—'}</span></TableCell>
+                    <TableCell className="text-sm case-number-ltr whitespace-nowrap">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</TableCell>
+                    <TableCell className="text-sm min-w-[170px]"><span className="line-clamp-2">{s.cases?.court || '—'}</span></TableCell>
+                    <TableCell className="text-sm min-w-[240px]" title={s.required_action || ''}><span className="line-clamp-2">{s.required_action || '—'}</span></TableCell>
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{s.notes || '—'}</TableCell>
-                    <TableCell>{getSessionBadge(s.session_date)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{getSessionBadge(s.session_date)}</TableCell>
                     <TableCell>
                       <div className="flex gap-1" onClick={e => e.stopPropagation()}>
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditSession(s)}>

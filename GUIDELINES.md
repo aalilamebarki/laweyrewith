@@ -72,6 +72,8 @@ setValue(convertToArabicNumerals(e.target.value))
 - أيقونة داخل حقل (بحث، مسح، عين كلمة المرور): `start-3`/`end-3` و`ps-9`/`pe-9`، لا `left-`/`right-`/`pl-`/`pr-`.
   استثناء: حقل يحمل `dir="ltr"` → استعمل `rtl:`/`ltr:` بدل `ps`/`pe` (الخصائص المنطقية تُحسب باتجاه الحقل نفسه) ولا تضع `dir` على الحقل نفسه.
 - مكونات Radix (القوائم، التبويبات، المفاتيح) تأخذ الاتجاه من `DirectionProvider` في `LanguageContext`.
+- **الجداول على الهاتف**: لا تضع `touch-action: pan-x` (أو `touch-pan-x`) وحده على حاوية جدول: يمنع النزول بالصفحة حين
+  يبدأ الإصبع فوق الجدول. المكون `ui/table.tsx` يستعمل `pan-x pan-y`.
 - **النص الإرشادي داخل الحقل (placeholder) بلغتين دائماً**: `placeholder={t('ابحث...', 'Rechercher...')}`، لا `placeholder="ابحث..."`.
   ينطبق أيضاً على `SelectValue` و`SearchableSelect` و`RichTextEditor` (المحرر يتبع اتجاه الواجهة إن لم يُمرَّر `dir`).
 

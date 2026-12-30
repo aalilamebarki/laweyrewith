@@ -1069,7 +1069,7 @@ const Billing = () => {
                   <p className="text-xs mt-1">{t('billing.noEntriesHint')}</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto touch-pan-x">
+                <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">

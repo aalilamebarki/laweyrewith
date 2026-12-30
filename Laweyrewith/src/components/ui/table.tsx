@@ -5,8 +5,10 @@ import { cn } from "@/lib/utils";
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
     <div
-      className="relative w-full overflow-x-auto overflow-y-visible overscroll-x-contain touch-pan-x"
-      style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-x" }}
+      className="relative w-full overflow-x-auto overflow-y-visible overscroll-x-contain"
+      // pan-x AND pan-y: swipe the table sideways, and still scroll the page up/down with a finger on it
+      // ("pan-x" alone blocked vertical scrolling on phones whenever the finger started on a table)
+      style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-x pan-y" }}
     >
       <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
