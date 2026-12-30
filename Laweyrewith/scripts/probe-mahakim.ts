@@ -11,6 +11,7 @@ import { getAppealCourts, getFirstInstanceCourts } from "../server/lib/mahakim.t
 import { dbSelect } from "../server/lib/neonDb.ts";
 import { isMahakimSyncHours } from "../server/lib/mahakimScheduler.ts";
 import { callMahakimAPI, buildSearchPayload } from "../server/routes/mahakim.ts";
+import { completeCertificateChain } from "../server/lib/tlsChainFix.ts";
 
 const mask = (s: unknown) => String(s ?? "").replace(/\d{3,}/g, "###").slice(0, 300);
 const line = (t: string) => console.log(`\n===== ${t} =====`);
@@ -32,6 +33,9 @@ async function main() {
   console.log("UTC now:", new Date().toISOString());
   console.log("Morocco time:", new Date().toLocaleString("en-GB", { timeZone: "Africa/Casablanca" }));
   console.log("Inside portal sync hours (Mon-Fri 06:00-19:00 Morocco):", isMahakimSyncHours());
+
+  line("2a. Certificate chain (same fix the app applies at startup)");
+  console.log(JSON.stringify(await completeCertificateChain("www.mahakim.ma").catch((e) => ({ error: e.message }))));
 
   line("2. Reach the portal with the app's own code (court lists)");
   for (const mark of ["1101", "8201", "7101"]) {
