@@ -1,0 +1,54 @@
+name: Probe Mahakim sync
+
+# Manual, read-only check of the court-portal (mahakim.ma) sync. Changes nothing on the server.
+# Runs the app's own fetching code on the CloudPanel server (scripts/probe-mahakim.ts) and
+# summarises the sync history from the database. The log is public: the script masks numbers.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  from-github:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reach the portal from a GitHub runner (for comparison)
+        run: |
+          curl -sS -m 30 -o /dev/null -w 'github-runner home http=%{http_code} time=%{time_total}s\n' https://www.mahakim.ma/ || echo "github-runner: home unreachable"
+          curl -sS -m 30 -o /dev/null -w 'github-runner api http=%{http_code} time=%{time_total}s\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "github-runner: api unreachable"
+
+  from-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack the probe script
+        run: echo "PROBE_B64=$(base64 -w 0 Laweyrewith/scripts/probe-mahakim.ts)" >> "$GITHUB_ENV"
+
+      - name: Run the probe on the CloudPanel server
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          SITE_DIR: ${{ secrets.SERVER_SITE_DIR }}
+          PROBE_B64: ${{ env.PROBE_B64 }}
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          command_timeout: 10m
+          envs: SITE_DIR,PROBE_B64
+          script: |
+            set +e
+            APP_DIR="$SITE_DIR/Laweyrewith"
+            cd "$APP_DIR" || { echo "app folder not found"; exit 1; }
+            echo "===== 0. Network from the server ====="
+            curl -sS -m 30 -o /dev/null -w 'server home http=%{http_code} time=%{time_total}s ip=%{remote_ip}\n' https://www.mahakim.ma/ || echo "server: home unreachable"
+            curl -sS -m 30 -o /dev/null -w 'server api http=%{http_code} time=%{time_total}s\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "server: api unreachable"
+            echo "server public IP country: $(curl -sS -m 10 https://ipinfo.io/country 2>/dev/null || echo '?')"
+            mkdir -p scripts
+            echo "$PROBE_B64" | base64 -d > scripts/.probe-mahakim.ts
+            timeout 300 node --env-file=.env --import tsx/esm scripts/.probe-mahakim.ts 2>&1 | grep -v -E '^\[(db|neon|pg)' | sed -E 's/[0-9]{5,}/#####/g'
+            rm -f scripts/.probe-mahakim.ts
+            echo
+            echo "===== 6. Recent sync lines in the app log (numbers masked) ====="
+            pm2 logs mahamah-server --lines 2000 --nostream 2>/dev/null | grep -E 'mahakim|scheduler|\[sync\]|\[retry\]|auto-sync' | tail -40 | sed -E 's/[0-9]+\/[0-9]+\/[0-9]+/N\/N\/N/g; s/[0-9]{5,}/#####/g'
