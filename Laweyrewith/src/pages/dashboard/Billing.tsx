@@ -338,30 +338,30 @@ const Billing = () => {
         )}
         {activeTab === 'liquidation' && (
           <Button onClick={() => { setEditLiq(null); setLiqDialogOpen(true); }} className="gap-2 bg-amber-600 hover:bg-amber-700 text-white shadow-sm">
-            <Plus className="h-4 w-4" /> بيان تصفية
+            <Plus className="h-4 w-4" /> {t('بيان تصفية', 'Liquidation')}
           </Button>
         )}
       </div>
 
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={v => { setActiveTab(v); setSearch(''); }}>
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="invoices" className="gap-1.5 flex-1 sm:flex-none">
+        <TabsList className="grid grid-cols-2 h-auto gap-1 w-full sm:flex sm:w-auto sm:gap-0">
+          <TabsTrigger value="invoices" className="gap-1.5 py-2 sm:py-1.5 sm:flex-none">
             <Receipt className="h-4 w-4" />
             {t('billing.receipts')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{invoices.length}</Badge>
           </TabsTrigger>
-          <TabsTrigger value="fee-statements" className="gap-1.5 flex-1 sm:flex-none">
+          <TabsTrigger value="fee-statements" className="gap-1.5 py-2 sm:py-1.5 sm:flex-none">
             <FileText className="h-4 w-4" />
             {t('billing.feeStatements')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{statements.length}</Badge>
           </TabsTrigger>
-          <TabsTrigger value="liquidation" className="gap-1.5 flex-1 sm:flex-none">
+          <TabsTrigger value="liquidation" className="gap-1.5 py-2 sm:py-1.5 sm:flex-none">
             <Scale className="h-4 w-4" />
-            بيان التصفية
+            {t('بيان التصفية', 'Liquidation')}
             <Badge variant="secondary" className="text-[10px] h-4 px-1">{liqStatements.length}</Badge>
           </TabsTrigger>
-          <TabsTrigger value="accounting" className="gap-1.5 flex-1 sm:flex-none">
+          <TabsTrigger value="accounting" className="gap-1.5 py-2 sm:py-1.5 sm:flex-none">
             <BookOpen className="h-4 w-4" />
             {t('billing.ledger')}
           </TabsTrigger>
@@ -724,7 +724,7 @@ const Billing = () => {
               />
               {liqSearch && (
                 <Button variant="ghost" size="sm" onClick={() => setLiqSearch('')} className="h-9 text-xs">
-                  مسح
+                  {t('مسح', 'Effacer')}
                 </Button>
               )}
             </div>
@@ -741,10 +741,10 @@ const Billing = () => {
                 <div className="h-16 w-16 rounded-full bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center mb-4">
                   <Scale className="h-8 w-8 text-amber-600 opacity-60" />
                 </div>
-                <p className="font-medium text-sm">لا توجد بيانات تصفية</p>
-                <p className="text-xs mt-1">أنشئ أول بيان تصفية لتسوية الحساب مع الموكل</p>
+                <p className="font-medium text-sm">{t('لا توجد بيانات تصفية', 'Aucun état de liquidation')}</p>
+                <p className="text-xs mt-1">{t('أنشئ أول بيان تصفية لتسوية الحساب مع الموكل', 'Créez un premier état pour solder le compte du client')}</p>
                 <Button onClick={() => { setEditLiq(null); setLiqDialogOpen(true); }} size="sm" className="mt-4 gap-1.5 bg-amber-600 hover:bg-amber-700">
-                  <Plus className="h-3.5 w-3.5" /> بيان تصفية جديد
+                  <Plus className="h-3.5 w-3.5" /> {t('بيان تصفية جديد', 'Nouvel état de liquidation')}
                 </Button>
               </CardContent>
             </Card>
@@ -768,7 +768,7 @@ const Billing = () => {
                             <Scale className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                           </div>
                           <div>
-                            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">رقم البيان</p>
+                            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{t('رقم البيان', 'N° d\'état')}</p>
                             <p className="text-sm font-bold font-mono" dir="ltr">{ls.statement_number}</p>
                           </div>
                         </div>
@@ -790,23 +790,23 @@ const Billing = () => {
 
                     <div className="flex flex-wrap">
                       <div className="px-4 py-3 border-e border-border/60 text-center">
-                        <p className="text-[10px] text-muted-foreground">أتعاب الدفاع</p>
+                        <p className="text-[10px] text-muted-foreground">{t('أتعاب الدفاع', 'Honoraires')}</p>
                         <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.lawyer_fees))}</p>
                       </div>
                       <div className="px-4 py-3 border-e border-border/60 text-center">
-                        <p className="text-[10px] text-muted-foreground">المصاريف</p>
+                        <p className="text-[10px] text-muted-foreground">{t('المصاريف', 'Frais')}</p>
                         <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.court_fees) + Number(ls.travel_fees))}</p>
                       </div>
                       <div className="px-4 py-3 border-e border-border/60 text-center">
-                        <p className="text-[10px] text-muted-foreground">المجموع</p>
+                        <p className="text-[10px] text-muted-foreground">{t('المجموع', 'Total')}</p>
                         <p className="text-sm font-semibold text-amber-700 dark:text-amber-400" dir="ltr">{fmtMoney(Number(ls.total_amount))}</p>
                       </div>
                       <div className="px-4 py-3 border-e border-border/60 text-center">
-                        <p className="text-[10px] text-muted-foreground">الوديعة</p>
+                        <p className="text-[10px] text-muted-foreground">{t('الوديعة', 'Provision')}</p>
                         <p className="text-sm font-semibold" dir="ltr">{fmtMoney(Number(ls.deposit_amount))}</p>
                       </div>
                       <div className={`px-4 py-3 text-center flex-1 ${Number(ls.balance_to_client) < 0 ? 'bg-red-50 dark:bg-red-950/30' : 'bg-emerald-50 dark:bg-emerald-950/30'}`}>
-                        <p className={`text-[10px] font-medium ${Number(ls.balance_to_client) < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>المتبقي للموكل</p>
+                        <p className={`text-[10px] font-medium ${Number(ls.balance_to_client) < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>{t('المتبقي للموكل', 'Solde client')}</p>
                         <p className={`text-base font-extrabold ${Number(ls.balance_to_client) < 0 ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'}`} dir="ltr">{fmtMoney(Number(ls.balance_to_client))}</p>
                         <p className="text-[9px] text-muted-foreground">MAD</p>
                       </div>
@@ -814,7 +814,7 @@ const Billing = () => {
 
                     <div className="flex items-center gap-1 px-4 py-2 border-t border-border/60 bg-muted/10 flex-wrap">
                       <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" onClick={() => { setEditLiq(ls); setLiqDialogOpen(true); }}>
-                        <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">تعديل</span>
+                        <Pencil className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t('تعديل', 'Modifier')}</span>
                       </Button>
                       <Button
                         variant="ghost"
@@ -822,28 +822,28 @@ const Billing = () => {
                         className="h-7 gap-1.5 text-xs text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
                         onClick={() => window.open(`/api/liquidation/${ls.signature_uuid}`, '_blank')}
                       >
-                        <Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">معاينة</span>
+                        <Eye className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t('معاينة', 'Aperçu')}</span>
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
                         className="h-7 gap-1.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
                         onClick={async () => {
-                          if (!window.confirm(`حذف بيان التصفية رقم ${ls.statement_number}؟ لا يمكن التراجع.`)) return;
+                          if (!window.confirm(t(`حذف بيان التصفية رقم ${ls.statement_number}؟ لا يمكن التراجع.`, `Supprimer l'état n° ${ls.statement_number} ? Action irréversible.`))) return;
                           try {
                             const res = await fetch(`/api/crud/liquidation-statements/${ls.id}`, {
                               method: 'DELETE',
                               headers: { Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}` },
                             });
                             if (!res.ok) throw new Error('Delete failed');
-                            toast({ title: 'تم الحذف', description: `بيان ${ls.statement_number} حذف` });
+                            toast({ title: t('تم الحذف', 'Supprimé'), description: t(`بيان ${ls.statement_number} حذف`, `État ${ls.statement_number} supprimé`) });
                             refetchLiq();
                           } catch (err: unknown) {
                             toast({ title: t('billing.error'), description: err instanceof Error ? err.message : 'فشل الحذف', variant: 'destructive' });
                           }
                         }}
                       >
-                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">حذف</span>
+                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t('حذف', 'Supprimer')}</span>
                       </Button>
                       <Button
                         variant="ghost"
@@ -853,13 +853,13 @@ const Billing = () => {
                           const url = `${window.location.origin}/verify-liquidation/${ls.signature_uuid}`;
                           try {
                             await navigator.clipboard.writeText(url);
-                            toast({ title: 'تم النسخ', description: 'تم نسخ رابط النسخة العمومية' });
+                            toast({ title: t('تم النسخ', 'Copié'), description: t('تم نسخ رابط النسخة العمومية', 'Lien public copié') });
                           } catch {
                             window.prompt('انسخ الرابط:', url);
                           }
                         }}
                       >
-                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">رابط عمومي</span>
+                        <FileText className="h-3.5 w-3.5" /><span className="hidden sm:inline">{t('رابط عمومي', 'Lien public')}</span>
                       </Button>
                       <Button
                         variant="ghost"

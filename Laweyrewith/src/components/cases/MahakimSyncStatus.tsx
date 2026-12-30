@@ -29,6 +29,7 @@ import { CASE_CODE_MAP } from '@/lib/court-mapping';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { toLocalDate } from '@/lib/formatters';
 
 /**
  * هل رمز الملف من نوع جزائي/زجري (2000-4999)؟
@@ -417,7 +418,7 @@ const SyncResultSummary = ({ job }: { job: SyncJob }) => {
       {job.next_session_date && (
         <p className="text-[10px] text-emerald-600 dark:text-emerald-400">
           📅 الجلسة المقبلة:{' '}
-          {new Date(job.next_session_date + 'T00:00:00').toLocaleDateString('ar-MA', {
+          {toLocalDate(job.next_session_date).toLocaleDateString('ar-MA', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
           })}
         </p>
@@ -449,7 +450,7 @@ const CompletedSummary = ({
         {job.completed_at
           ? formatDistanceToNow(new Date(job.completed_at), { addSuffix: true, locale: ar })
           : '—'}
-        {job.next_session_date && ` · جلسة: ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString('ar-MA', { month: 'short', day: 'numeric' })}`}
+        {job.next_session_date && ` · جلسة: ${toLocalDate(job.next_session_date).toLocaleDateString('ar-MA', { month: 'short', day: 'numeric' })}`}
       </span>
       {expanded ? <ChevronUp className="h-3 w-3 shrink-0" /> : <ChevronDown className="h-3 w-3 shrink-0" />}
 

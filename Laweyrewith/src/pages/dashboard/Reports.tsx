@@ -196,7 +196,7 @@ const Reports = () => {
               <p>{t('لا توجد بيانات مالية لهذه السنة', 'Aucune donnée financière pour cette année')}</p>
             </div>
           ) : (
-            <div className="overflow-x-auto touch-pan-x">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

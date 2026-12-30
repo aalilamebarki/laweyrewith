@@ -1812,6 +1812,12 @@ router.post("/quick-import", async (req: Request, res: Response) => {
 // ═══════════════════════════════════════════════════════════════
 // GET /api/mahakim/status — حالة الاتصال بـ API محاكم
 // ═══════════════════════════════════════════════════════════════
+// حالة البوابة كما رآها المجدول آخر مرة — بدون أي طلب جديد إلى mahakim.ma
+router.get("/health", async (_req: Request, res: Response) => {
+  const { getMahakimHealth } = await import("../lib/mahakimScheduler.js");
+  res.json(getMahakimHealth());
+});
+
 router.get("/status", async (_req: Request, res: Response) => {
   try {
     const courts = await getAppealCourts("1101");

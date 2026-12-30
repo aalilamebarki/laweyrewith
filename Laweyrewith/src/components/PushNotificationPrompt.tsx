@@ -42,7 +42,7 @@ const PushNotificationPrompt = () => {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-4 start-4 end-4 sm:end-auto sm:start-4 sm:w-96 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
+    <div className="above-bottom-nav fixed bottom-4 start-4 end-4 sm:end-auto sm:start-4 sm:w-96 z-50 animate-in slide-in-from-bottom-4 fade-in duration-300">
       <div className="bg-card border border-border shadow-lg rounded-xl p-4 flex items-start gap-3">
         <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0">
           <Bell className="h-5 w-5 text-white" />

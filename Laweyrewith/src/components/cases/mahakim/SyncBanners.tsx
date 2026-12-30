@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import type { SyncJob } from '@/hooks/useMahakimSync';
 import { useLanguage } from '@/context/LanguageContext';
+import { toLocalDate } from '@/lib/formatters';
 
 interface SyncBannersProps {
   job: SyncJob | null;
@@ -24,8 +25,8 @@ export const SyncBanners = ({ job }: SyncBannersProps) => {
         const locale = lang === 'ar' ? 'ar-MA' : 'fr-MA';
         const nextDate = job.next_session_date
           ? lang === 'ar'
-            ? ` — الجلسة القادمة: ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
-            : ` — Prochaine audience : ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
+            ? ` — الجلسة القادمة: ${toLocalDate(job.next_session_date).toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
+            : ` — Prochaine audience : ${toLocalDate(job.next_session_date).toLocaleDateString(locale, { month: 'long', day: 'numeric' })}`
           : '';
         const msg = lang === 'ar'
           ? `تم استرداد بيانات الملف بنجاح ✅${nextDate}`

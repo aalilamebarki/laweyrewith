@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import NotificationBell from './NotificationBell';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeToggle from './ThemeToggle';
@@ -15,7 +15,7 @@ import {
   UserCog, Mail, FileBarChart, Globe, ScrollText,
   LogOut, Menu, Stamp, FileSignature, Home,
   ChevronDown, ListTodo, Shield, Search, Inbox,
-  Archive, BookOpen, Bell, Plus, Lock,
+  Archive, BookOpen, Bell, Plus, Lock, MoreHorizontal,
 } from 'lucide-react';
 import GlobalSearch from './GlobalSearch';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,6 @@ const menuGroups: MenuGroup[] = [
         label: 'nav.home',
         path: '/dashboard',
         roles: ['director', 'partner', 'clerk', 'content_writer', 'trainee', 'procedures_clerk', 'accountant'],
-        badge: { ar: 'اليوم', fr: "Aujourd'hui", cls: 'bg-primary/10 text-primary border border-primary/20' },
       },
       {
         icon: Bell,
@@ -77,7 +76,7 @@ const menuGroups: MenuGroup[] = [
   },
   {
     label: 'group.archive',
-    defaultOpen: false,
+    defaultOpen: true,
     items: [
       { icon: Gavel, label: 'nav.archivePrimary', path: '/dashboard/archive-primary', roles: ['director', 'partner', 'clerk'] },
       { icon: Scale, label: 'nav.archiveAppeal', path: '/dashboard/archive-appeal', roles: ['director', 'partner', 'clerk', 'procedures_clerk'] },
@@ -97,7 +96,7 @@ const menuGroups: MenuGroup[] = [
   },
   {
     label: 'group.content',
-    defaultOpen: false,
+    defaultOpen: true,
     items: [
       { icon: FileText, label: 'nav.articles', path: '/dashboard/articles', roles: ['director', 'partner', 'content_writer'], feature: 'articles' },
       { icon: BookOpen, label: 'nav.knowledge', path: '/dashboard/knowledge-base', roles: ['director', 'partner'] },
@@ -107,7 +106,7 @@ const menuGroups: MenuGroup[] = [
   },
   {
     label: 'group.adminAndAnalysis',
-    defaultOpen: false,
+    defaultOpen: true,
     items: [
       { icon: BarChart3, label: 'nav.analytics', path: '/dashboard/analytics', roles: ['director', 'partner'], feature: 'analytics' },
       { icon: FileBarChart, label: 'nav.reports', path: '/dashboard/reports', roles: ['director'], feature: 'reports' },
@@ -135,13 +134,13 @@ const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolea
       onClick={handleClick}
       data-testid={`nav-${item.path.replace('/dashboard/', '').replace('/', '-')}`}
       className={cn(
-        'group flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',
+        'group flex items-center justify-between h-9 px-3 rounded-md text-[13px] transition-colors duration-150',
         isActive
           ? 'bg-white dark:bg-card text-primary font-semibold border-s-2 border-primary shadow-xs'
-          : 'text-foreground/80 hover:bg-black/[0.03] dark:hover:bg-white/[0.04] hover:text-foreground'
+          : 'text-foreground/85 font-medium hover:bg-black/[0.04] dark:hover:bg-white/[0.05] hover:text-foreground'
       )}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <item.icon className={cn('h-4 w-4 shrink-0 transition-colors', isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} />
         <span className="truncate">{t(item.label)}</span>
       </div>
@@ -155,7 +154,7 @@ const NavItem = ({ item, isActive, onClick }: { item: MenuItem; isActive: boolea
 };
 
 const CollapsibleGroup = ({ group, location, role, features, onNavigate }: { group: MenuGroup; location: Location; role: AppRole | null; features: string[]; onNavigate?: () => void }) => {
-  const { t } = useLanguage();
+  const { t, dir } = useLanguage();
   const visibleItems = role
     ? group.items.filter(item =>
         item.roles.includes(role) &&
@@ -163,7 +162,12 @@ const CollapsibleGroup = ({ group, location, role, features, onNavigate }: { gro
       )
     : [];
   const isAnyActive = visibleItems.some(i => location.pathname === i.path);
-  const [open, setOpen] = useState(group.defaultOpen || isAnyActive);
+  const storeKey = `nav_group_closed:${group.label}`;
+  const [open, setOpenState] = useState(() => isAnyActive || localStorage.getItem(storeKey) !== '1');
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    try { v ? localStorage.removeItem(storeKey) : localStorage.setItem(storeKey, '1'); } catch { /* private mode */ }
+  };
 
   if (visibleItems.length === 0) return null;
 
@@ -178,13 +182,15 @@ const CollapsibleGroup = ({ group, location, role, features, onNavigate }: { gro
   }
 
   return (
-    <div className="mt-3.5 first:mt-0">
+    <div className="pt-3 first:pt-0">
       <button
-        className="w-full flex items-center justify-between px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 hover:text-foreground transition-colors"
+        type="button"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between h-7 px-3 text-[11px] font-semibold tracking-wide text-muted-foreground hover:text-foreground transition-colors"
         onClick={() => setOpen(!open)}
       >
         <span>{t(group.label)}</span>
-        <ChevronDown className={cn('h-3 w-3 text-muted-foreground/50 transition-transform duration-150', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground/60 transition-transform duration-150', !open && (dir === 'rtl' ? 'rotate-90' : '-rotate-90'))} />
       </button>
       {open && (
         <div className="mt-0.5 space-y-0.5">
@@ -247,7 +253,7 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
         <div className="p-3 pb-1 shrink-0">
           <Button
             onClick={() => {
-              navigate('/dashboard/cases');
+              navigate('/dashboard/cases?new=1');
               onNavigate?.();
             }}
             className="w-full h-9 flex items-center justify-center gap-2 bg-primary hover:bg-[#004237] text-primary-foreground font-semibold text-xs rounded-md shadow-xs transition-all"
@@ -266,8 +272,8 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
           ))}
 
           {visibleSettingsItems.length > 0 && (
-            <div className="mt-3.5 pt-2 border-t border-[#bfc9c4]/60 dark:border-border space-y-0.5">
-              <span className="block px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+            <div className="mt-3 pt-3 border-t border-[#bfc9c4]/60 dark:border-border space-y-0.5">
+              <span className="flex items-center h-7 px-3 text-[11px] font-semibold tracking-wide text-muted-foreground">
                 {t('nav.settings')}
               </span>
               {visibleSettingsItems.map(item => (
@@ -319,6 +325,86 @@ const SidebarContent = ({ onNavigate, syncIndicator }: { onNavigate?: () => void
         </div>
       </div>
     </div>
+  );
+};
+
+// ── Mobile bottom navigation ────────────────────────────────────────────────
+// The 4 most-used destinations of the current role, always one tap away on a phone,
+// plus "More" which opens the full menu. Order = priority; only items the role can see are used.
+const BOTTOM_PRIORITY: { path: string; short: { ar: string; fr: string } }[] = [
+  { path: '/dashboard', short: { ar: 'الرئيسية', fr: 'Accueil' } },
+  { path: '/dashboard/cases', short: { ar: 'الملفات', fr: 'Dossiers' } },
+  { path: '/dashboard/court-sessions', short: { ar: 'الجلسات', fr: 'Audiences' } },
+  { path: '/dashboard/billing', short: { ar: 'المالية', fr: 'Finance' } },
+  { path: '/dashboard/legal-deadlines', short: { ar: 'الآجال', fr: 'Délais' } },
+  { path: '/dashboard/tasks', short: { ar: 'المهام', fr: 'Tâches' } },
+  { path: '/dashboard/articles', short: { ar: 'المقالات', fr: 'Articles' } },
+  { path: '/dashboard/legal-requests', short: { ar: 'الطلبات', fr: 'Requêtes' } },
+  { path: '/dashboard/liquidation-statements', short: { ar: 'التصفية', fr: 'Liquidation' } },
+  { path: '/dashboard/newsletter', short: { ar: 'النشرة', fr: 'Newsletter' } },
+  { path: '/dashboard/notifications', short: { ar: 'الإشعارات', fr: 'Alertes' } },
+  { path: '/dashboard/profile', short: { ar: 'حسابي', fr: 'Profil' } },
+];
+
+const MobileBottomNav = ({ onMore }: { onMore: () => void }) => {
+  const location = useLocation();
+  const { role } = useAuth();
+  const { lang } = useLanguage();
+  const { features } = useLicense();
+
+  useEffect(() => {
+    document.documentElement.classList.add('has-bottom-nav');
+    return () => document.documentElement.classList.remove('has-bottom-nav');
+  }, []);
+
+  if (!role) return null;
+  const allItems = [...menuGroups.flatMap(g => g.items), ...settingsItems];
+  const visible = BOTTOM_PRIORITY
+    .map(p => ({ p, item: allItems.find(i => i.path === p.path) }))
+    .filter(({ item }) => item && item.roles.includes(role) && (!item.feature || features.includes(item.feature)))
+    .slice(0, 4);
+
+  const isActive = (path: string) =>
+    path === '/dashboard' ? location.pathname === '/dashboard' : location.pathname === path || location.pathname.startsWith(path + '/');
+
+  return (
+    <nav
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FAF9F5]/95 dark:bg-[#1A1D20]/95 backdrop-blur border-t border-[#bfc9c4] dark:border-border pb-[env(safe-area-inset-bottom)]"
+      aria-label={lang === 'ar' ? 'التنقل السريع' : 'Navigation rapide'}
+      data-testid="bottom-nav"
+    >
+      <div className="grid h-16" style={{ gridTemplateColumns: `repeat(${visible.length + 1}, minmax(0, 1fr))` }}>
+        {visible.map(({ p, item }) => {
+          const active = isActive(p.path);
+          const Icon = item!.icon;
+          return (
+            <Link
+              key={p.path}
+              to={p.path}
+              onClick={() => { if (p.path === '/dashboard') clearLastRoute(); }}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {active && <span className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-primary" />}
+              <Icon className="h-5 w-5" />
+              <span className="truncate max-w-full px-1">{p.short[lang]}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onMore}
+          className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="bottom-nav-more"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+          <span>{lang === 'ar' ? 'المزيد' : 'Plus'}</span>
+        </button>
+      </div>
+    </nav>
   );
 };
 
@@ -374,6 +460,8 @@ const DashboardSidebar = ({ syncIndicator }: { syncIndicator?: React.ReactNode }
           <NotificationBell />
         </div>
       </div>
+
+      <MobileBottomNav onMore={() => setOpen(true)} />
 
       {/* Desktop Persistent Sidebar */}
       <aside className="hidden lg:flex w-[248px] bg-[#FAF9F5] dark:bg-[#1A1D20] flex-col h-screen sticky top-0 shrink-0 border-e border-[#bfc9c4] dark:border-border z-30 select-none">
