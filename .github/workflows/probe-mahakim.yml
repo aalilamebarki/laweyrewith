@@ -15,6 +15,9 @@ jobs:
         run: |
           curl -sS -m 30 -o /dev/null -w 'github-runner home http=%{http_code} time=%{time_total}s\n' https://www.mahakim.ma/ || echo "github-runner: home unreachable"
           curl -sS -m 30 -o /dev/null -w 'github-runner api http=%{http_code} time=%{time_total}s\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "github-runner: api unreachable"
+          echo "--- certificate chain sent by the portal ---"
+          echo | openssl s_client -connect www.mahakim.ma:443 -servername www.mahakim.ma -showcerts 2>/dev/null | grep -E '^ *[0-9] s:|^ *i:|Verify return code' || echo "openssl: no answer"
+          curl -sS -k -m 30 -o /dev/null -w 'api WITHOUT certificate check: http=%{http_code}\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "api unreachable even without certificate check"
 
   from-server:
     runs-on: ubuntu-latest
@@ -39,11 +42,19 @@ jobs:
           envs: SITE_DIR,PROBE_B64
           script: |
             set +e
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+            SITE_DIR="${SITE_DIR:-$(ls -d $HOME/htdocs/*/ 2>/dev/null | head -1)}"
+            SITE_DIR="${SITE_DIR%/}"
             APP_DIR="$SITE_DIR/Laweyrewith"
             cd "$APP_DIR" || { echo "app folder not found"; exit 1; }
             echo "===== 0. Network from the server ====="
             curl -sS -m 30 -o /dev/null -w 'server home http=%{http_code} time=%{time_total}s ip=%{remote_ip}\n' https://www.mahakim.ma/ || echo "server: home unreachable"
             curl -sS -m 30 -o /dev/null -w 'server api http=%{http_code} time=%{time_total}s\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "server: api unreachable"
+            echo "--- certificate chain sent by the portal ---"
+            echo | openssl s_client -connect www.mahakim.ma:443 -servername www.mahakim.ma -showcerts 2>/dev/null | grep -E '^ *[0-9] s:|^ *i:|Verify return code' || echo "openssl: no answer"
+            curl -sS -k -m 30 -o /dev/null -w 'api WITHOUT certificate check: http=%{http_code}\n' -H 'Authorization: Bearer test' 'https://www.mahakim.ma/middleware/api/SuiviDossiers/ListeJuridictions2Instance?CodeD=x' || echo "api unreachable even without certificate check"
+            echo "node version: $(node -v 2>/dev/null)"
             echo "server public IP country: $(curl -sS -m 10 https://ipinfo.io/country 2>/dev/null || echo '?')"
             mkdir -p scripts
             echo "$PROBE_B64" | base64 -d > scripts/.probe-mahakim.ts
