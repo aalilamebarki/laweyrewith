@@ -363,3 +363,13 @@ export function removeArabicDiacritics(text: string | null | undefined): string 
 }
 
 export const stripTashkeel = removeArabicDiacritics;
+
+/**
+ * A DATE column as a local Date at midnight. The API may send "YYYY-MM-DD" or a full ISO
+ * timestamp ("2026-12-20T00:00:00.000Z"); only the date part is used (same rule as formatSessionDate).
+ * Returns an Invalid Date (never throws) when the value is empty or unreadable.
+ */
+export const toLocalDate = (value: string | Date | null | undefined): Date => {
+  if (value instanceof Date) return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  return new Date(String(value || '').split('T')[0] + 'T00:00:00');
+};

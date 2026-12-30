@@ -289,7 +289,7 @@ const Clients = () => {
 
       <Card className="hidden md:block">
         <CardContent className="p-0">
-          <div className="overflow-x-auto touch-pan-x">
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

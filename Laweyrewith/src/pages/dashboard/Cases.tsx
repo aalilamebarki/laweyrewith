@@ -154,6 +154,13 @@ const Cases = () => {
   const loading = casesLoading || clientsLoading;
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  // "?new=1" (sidebar button "New case") opens the creation form directly
+  const wantsNew = searchParams.get('new') === '1';
+  useEffect(() => {
+    if (!wantsNew) return;
+    setDialogOpen(true);
+    setSearchParams(prev => { const p = new URLSearchParams(prev); p.delete('new'); return p; }, { replace: true });
+  }, [wantsNew, setSearchParams]);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [editingCase, setEditingCase] = useState<unknown>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -361,10 +368,10 @@ const Cases = () => {
   };
 
   const statusStats = [
-    { key: 'active', label: t('نشط', 'Actif'), color: 'text-emerald-600 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-400' },
-    { key: 'pending', label: t('معلق', 'En attente'), color: 'text-amber-600 bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-400' },
-    { key: 'appealed', label: t('استئناف', 'En appel'), color: 'text-blue-600 bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800 dark:text-blue-400' },
-    { key: 'closed', label: t('مغلق', 'Clôturé'), color: 'text-slate-500 bg-slate-50 border-slate-200 dark:bg-slate-800/40 dark:border-slate-700 dark:text-slate-400' },
+    { key: 'active', label: t('نشط', 'Actif'), color: 'bg-emerald-600' },
+    { key: 'pending', label: t('معلق', 'En attente'), color: 'bg-amber-500' },
+    { key: 'appealed', label: t('استئناف', 'En appel'), color: 'bg-sky-600' },
+    { key: 'closed', label: t('مغلق', 'Clôturé'), color: 'bg-slate-400' },
   ];
 
   const groupByOptions: { value: GroupByField; label: string }[] = [
@@ -425,30 +432,37 @@ const Cases = () => {
         }
       />
 
-      {/* شريط الإحصائيات */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {statusStats.map(({ key, label, color }) => (
-          <button
-            key={key}
-            onClick={() => setFilterStatus(filterStatus === key ? '' : key)}
-            className={cn(
-              'flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all duration-150 cursor-pointer',
-              color,
-              filterStatus === key ? 'ring-2 ring-offset-1 ring-current scale-[1.02]' : 'hover:scale-[1.01] hover:shadow-sm'
-            )}
-          >
-            <span className="text-xl font-bold tabular-nums">
-              {stats ? stats[key as keyof typeof stats] : <Loader2 className="h-4 w-4 animate-spin mx-auto" />}
-            </span>
-            <span className="text-[11px] font-medium mt-0.5">{label}</span>
-          </button>
-        ))}
+      {/* شريط الإحصائيات — يعمل أيضا كفلتر للحالة */}
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label={t('تصفية حسب الحالة', 'Filtrer par statut')}>
+        {statusStats.map(({ key, label, color }) => {
+          const selected = filterStatus === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => setFilterStatus(selected ? '' : key)}
+              className={cn(
+                'flex flex-col items-start gap-1 rounded-lg border bg-card px-3 py-2.5 text-start transition-colors',
+                selected ? 'border-primary ring-1 ring-primary bg-primary/[0.04]' : 'border-border hover:border-foreground/25'
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-muted-foreground">
+                <span className={cn('h-2 w-2 rounded-full shrink-0', color)} />
+                <span className="truncate">{label}</span>
+              </span>
+              <span className="text-lg sm:text-xl font-bold tabular-nums text-foreground leading-none">
+                {stats ? stats[key as keyof typeof stats] : <Loader2 className="h-4 w-4 animate-spin" />}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* شريط البحث والفلاتر الأساسية */}
       <div className="flex flex-col gap-2">
-        <div className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
+        <div className="grid grid-cols-[1fr_auto] sm:flex sm:flex-row gap-2">
+          <div className="relative col-span-2 sm:col-span-1 sm:flex-1">
             <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder={t('بحث بالعنوان أو رقم الملف أو الموكل...', 'Rechercher par titre, n° de dossier ou client...')}
@@ -743,7 +757,7 @@ const Cases = () => {
       ) : (
       <>
       {/* Mobile cards */}
-      <div className="md:hidden space-y-2.5">
+      <div className="md:hidden space-y-2">
         {loading ? (
           <div className="space-y-2.5">
             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}
@@ -780,59 +794,33 @@ const Cases = () => {
               return (
                 <div
                   key={c.id}
+                  role="link"
+                  tabIndex={0}
                   className={cn(
-                    "group relative rounded-xl border bg-card shadow-sm overflow-hidden cursor-pointer",
-                    "border-s-4 transition-all duration-200",
-                    "hover:shadow-md hover:-translate-y-[1px] active:translate-y-0",
+                    'rounded-lg border bg-card cursor-pointer border-s-[3px] transition-colors active:bg-muted/40',
                     accentClass,
                     isSelected && 'ring-2 ring-primary/30'
                   )}
                   onClick={() => navigate(`/dashboard/cases/${c.id}`)}
+                  onKeyDown={e => { if (e.key === 'Enter') navigate(`/dashboard/cases/${c.id}`); }}
                 >
-                  <div className="flex items-center justify-between px-3 pt-2.5 pb-2 border-b border-border/40 bg-muted/20">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <div onClick={e => { e.stopPropagation(); toggleSelectCase(c.id); }}>
-                        <Checkbox checked={isSelected} className="h-3.5 w-3.5" />
-                      </div>
-                      <Scale className="h-3 w-3 text-muted-foreground shrink-0" />
-                      {caseNum ? (
-                        <span className="text-xs font-mono font-semibold text-foreground tracking-wider case-number-ltr">{caseNum}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground italic">{t('بدون رقم', 'Sans numéro')}</span>
-                      )}
+                  <div className="flex items-start gap-3 px-3.5 pt-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-foreground leading-snug line-clamp-2">{clientName}</p>
+                      <p className="text-[13px] text-muted-foreground leading-snug mt-0.5 truncate">
+                        <span className="text-rose-600/90 dark:text-rose-400 font-medium">{t('ضد', 'c/')}</span> {opposing}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-0.5 shrink-0" onClick={e => e.stopPropagation()}>
-                      {needsPartyAssign(c) && (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-primary hover:bg-primary/10" onClick={(e) => openAssignParties(e, c)}>
-                          <UserPlus className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg hover:bg-muted" onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-7 w-7 p-0 rounded-lg text-destructive hover:bg-destructive/10" onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <ChevronLeft className="h-4 w-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors me-0.5" />
-                    </div>
-                  </div>
-
-                  <div className="px-3 py-2.5 space-y-1.5">
-                    <div className="flex items-start gap-1.5">
-                      <span className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded px-1 py-0.5 shrink-0 mt-0.5 leading-tight">{t('للـ', 'Pour')}</span>
-                      <p className="text-sm font-bold text-foreground leading-snug">{clientName}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-px bg-border/60" />
-                      <span className="text-[9px] font-bold text-rose-500 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded px-1.5 py-0.5 leading-tight shrink-0">{t('ضد', 'Contre')}</span>
-                      <div className="flex-1 h-px bg-border/60" />
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-snug truncate ps-1">{opposing}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 px-3 pb-2.5 flex-wrap">
                     <StatusBadge status={c.status} />
-                    {c.case_type && <Badge variant="secondary" className="text-[10px] h-5 px-1.5">{c.case_type}</Badge>}
+                  </div>
+
+                  <div className="px-3.5 mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    {caseNum ? (
+                      <span className="font-mono font-semibold text-foreground/80 case-number-ltr">{caseNum}</span>
+                    ) : (
+                      <span className="italic">{t('بدون رقم', 'Sans numéro')}</span>
+                    )}
+                    {c.court && (<><span aria-hidden>·</span><span className="truncate max-w-[60%]">{c.court}</span></>)}
                     {isPendingScrape(c) && (
                       <Badge variant="outline" className="text-[10px] h-5 px-1.5 gap-1 border-amber-300 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20">
                         <Loader2 className="h-2.5 w-2.5 animate-spin" /> {t('مزامنة', 'Sync.')}
@@ -843,12 +831,26 @@ const Cases = () => {
                         <AlertCircle className="h-2.5 w-2.5" /> {t('فشل المزامنة', 'Échec sync.')}
                       </Badge>
                     )}
-                    {c.court && (
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground ms-auto">
-                        <MapPin className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate max-w-[130px]">{c.court}</span>
-                      </div>
-                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 mt-1.5 px-1.5 pb-1.5" onClick={e => e.stopPropagation()}>
+                    <label className="flex items-center gap-2 h-9 px-2 text-xs text-muted-foreground cursor-pointer">
+                      <Checkbox checked={isSelected} onCheckedChange={() => toggleSelectCase(c.id)} className="h-4 w-4" />
+                      {t('تحديد', 'Sélection')}
+                    </label>
+                    <div className="flex items-center">
+                      {needsPartyAssign(c) && (
+                        <Button size="icon" variant="ghost" className="h-9 w-9 text-primary" aria-label={t('ربط الأطراف', 'Lier les parties')} onClick={(e) => openAssignParties(e, c)}>
+                          <UserPlus className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <Button size="icon" variant="ghost" className="h-9 w-9" aria-label={t('تعديل', 'Modifier')} onClick={(e) => { e.stopPropagation(); openEdit(c); }}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-9 w-9 text-destructive hover:text-destructive" aria-label={t('حذف', 'Supprimer')} onClick={(e) => { e.stopPropagation(); openDelete(c); }}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               );
@@ -861,7 +863,7 @@ const Cases = () => {
       {/* Desktop table */}
       <Card className="hidden md:block">
         <CardContent className="p-0">
-          <div className="overflow-x-auto touch-pan-x">
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

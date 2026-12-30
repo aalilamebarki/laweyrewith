@@ -10,6 +10,7 @@ import { Shield, ChevronRight, AlertTriangle, Clock } from 'lucide-react';
 import { differenceInDays, format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
+import { toLocalDate } from '@/lib/formatters';
 
 interface DeadlineRow {
   id: string;
@@ -34,7 +35,7 @@ const UpcomingDeadlinesWidget = () => {
   const inSevenDays = format(addDays(new Date(), 7), 'yyyy-MM-dd');
 
   const getUrgencyInfo = (dateStr: string): UrgencyInfo => {
-    const days = differenceInDays(new Date(dateStr + 'T00:00:00'), new Date());
+    const days = differenceInDays(toLocalDate(dateStr), new Date());
     if (days === 0) return { label: t('اليوم', "Aujourd'hui"), cls: 'bg-red-600 text-white border-transparent', dotCls: 'bg-red-500' };
     if (days === 1) return { label: t('غدا', 'Demain'), cls: 'bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/30 dark:text-orange-400', dotCls: 'bg-orange-500' };
     if (days <= 3) return { label: lang === 'ar' ? `${days} أيام` : `${days} jours`, cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400', dotCls: 'bg-amber-500' };
@@ -52,7 +53,7 @@ const UpcomingDeadlinesWidget = () => {
   });
 
   const criticalCount = deadlines.filter(d => {
-    const days = differenceInDays(new Date(d.deadline_date + 'T00:00:00'), new Date());
+    const days = differenceInDays(toLocalDate(d.deadline_date), new Date());
     return days <= 1;
   }).length;
 
@@ -98,7 +99,7 @@ const UpcomingDeadlinesWidget = () => {
           <div className="space-y-1.5">
             {deadlines.map((d) => {
               const urgency = getUrgencyInfo(d.deadline_date);
-              const days = differenceInDays(new Date(d.deadline_date + 'T00:00:00'), new Date());
+              const days = differenceInDays(toLocalDate(d.deadline_date), new Date());
               const caseRef = d.cases as { title: string; case_number: string | null } | null;
               return (
                 <div

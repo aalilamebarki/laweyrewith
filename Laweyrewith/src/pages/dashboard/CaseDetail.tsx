@@ -67,6 +67,9 @@ const InfoRow = ({
   </div>
 );
 
+// Case tabs: on phones a 4-column grid (icon above a short label) so every tab is visible without sideways scrolling.
+const TAB_CLS = 'relative shrink-0 flex-col sm:flex-row gap-1 py-2 px-1 sm:px-2.5 text-[11px] sm:text-xs leading-tight whitespace-normal sm:whitespace-nowrap text-center';
+
 const CaseDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -664,41 +667,41 @@ const CaseDetail = () => {
 
       {/* ── Tabs ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <div className="overflow-x-auto -mx-1 px-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-          <TabsList className="flex h-auto w-max min-w-full gap-0">
-            <TabsTrigger value="info" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <MapPin className="h-3.5 w-3.5 hidden sm:block" />
+        <div className="sm:overflow-x-auto sm:-mx-1 sm:px-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <TabsList className="grid grid-cols-4 h-auto w-full gap-1 p-1 sm:flex sm:w-max sm:min-w-full sm:gap-0">
+            <TabsTrigger value="info" className={TAB_CLS}>
+              <MapPin className="h-3.5 w-3.5" />
               {t('التفاصيل', 'Détails')}
             </TabsTrigger>
-            <TabsTrigger value="parties" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <Scale className="h-3.5 w-3.5 hidden sm:block" />
-              {t('الأطراف', 'Parties')} {opponents.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{opponents.length}</Badge>}
+            <TabsTrigger value="parties" className={TAB_CLS}>
+              <Scale className="h-3.5 w-3.5" />
+              {t('الأطراف', 'Parties')} {opponents.length > 0 && <Badge className="sm:ms-1 h-4 px-1 text-[10px] absolute top-0.5 end-0.5 sm:static">{opponents.length}</Badge>}
             </TabsTrigger>
             {!isNotificationCase && (
-              <TabsTrigger value="sessions" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-                <CalendarDays className="h-3.5 w-3.5 hidden sm:block" />
-                {t('الجلسات', 'Audiences')} {sessions.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{sessions.length}</Badge>}
+              <TabsTrigger value="sessions" className={TAB_CLS}>
+                <CalendarDays className="h-3.5 w-3.5" />
+                {t('الجلسات', 'Audiences')} {sessions.length > 0 && <Badge className="sm:ms-1 h-4 px-1 text-[10px] absolute top-0.5 end-0.5 sm:static">{sessions.length}</Badge>}
               </TabsTrigger>
             )}
-            <TabsTrigger value="procedures" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
-              {t('محاكم', 'Mahakim')} {procedures.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{procedures.length}</Badge>}
+            <TabsTrigger value="procedures" className={TAB_CLS}>
+              <ClipboardList className="h-3.5 w-3.5" />
+              {t('محاكم', 'Mahakim')} {procedures.length > 0 && <Badge className="sm:ms-1 h-4 px-1 text-[10px] absolute top-0.5 end-0.5 sm:static">{procedures.length}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="documents" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap hidden md:flex">
+            <TabsTrigger value="documents" className={cn(TAB_CLS, "hidden md:flex")}>
               <FileText className="h-3.5 w-3.5" />
-              {t('المستندات', 'Documents')} {documents.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{documents.length}</Badge>}
+              {t('المستندات', 'Documents')} {documents.length > 0 && <Badge className="sm:ms-1 h-4 px-1 text-[10px] absolute top-0.5 end-0.5 sm:static">{documents.length}</Badge>}
             </TabsTrigger>
-            <TabsTrigger value="requests" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <ClipboardList className="h-3.5 w-3.5 hidden sm:block" />
+            <TabsTrigger value="requests" className={TAB_CLS}>
+              <ClipboardList className="h-3.5 w-3.5" />
               {t('الطلبات', 'Demandes')}
             </TabsTrigger>
-            <TabsTrigger value="vault" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <Lock className="h-3.5 w-3.5 hidden sm:block" />
+            <TabsTrigger value="vault" className={TAB_CLS}>
+              <Lock className="h-3.5 w-3.5" />
               {t('الخزنة الرقمية', 'Coffre-fort')}
             </TabsTrigger>
-            <TabsTrigger value="joined" className="shrink-0 text-xs py-2 px-2.5 gap-1 whitespace-nowrap">
-              <Link2 className="h-3.5 w-3.5 hidden sm:block" />
-              {t('ملفات منضمة', 'Dossiers liés')} {joinedCases.length > 0 && <Badge className="ms-1 h-4 px-1 text-[10px]">{joinedCases.length}</Badge>}
+            <TabsTrigger value="joined" className={TAB_CLS}>
+              <Link2 className="h-3.5 w-3.5" />
+              {t('ملفات منضمة', 'Dossiers liés')} {joinedCases.length > 0 && <Badge className="sm:ms-1 h-4 px-1 text-[10px] absolute top-0.5 end-0.5 sm:static">{joinedCases.length}</Badge>}
             </TabsTrigger>
           </TabsList>
         </div>

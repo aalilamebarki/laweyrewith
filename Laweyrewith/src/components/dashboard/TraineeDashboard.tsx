@@ -13,7 +13,7 @@ import {
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
-import { displayCaseNumber } from '@/lib/formatters';
+import { displayCaseNumber, toLocalDate } from '@/lib/formatters';
 
 interface CaseRow {
   id: string;
@@ -97,7 +97,7 @@ const TraineeDashboard = () => {
   const overdueTasks = myTasks.filter(t => t.status === 'overdue');
 
   const getSessionLabel = (dateStr: string) => {
-    const d = new Date(dateStr + 'T00:00:00');
+    const d = toLocalDate(dateStr);
     if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
     if (isTomorrow(d)) return { text: t('غدا', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
@@ -213,7 +213,7 @@ const TraineeDashboard = () => {
               <div className="space-y-2">
                 {upcomingSessions.map(s => {
                   const label = getSessionLabel(s.session_date);
-                  const day = new Date(s.session_date + 'T00:00:00');
+                  const day = toLocalDate(s.session_date);
                   const urgent = isToday(day);
                   return (
                     <div

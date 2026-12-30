@@ -18,7 +18,7 @@ import {
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import UpcomingDeadlinesWidget from '@/components/dashboard/widgets/UpcomingDeadlinesWidget';
-import { displayCaseNumber } from '@/lib/formatters';
+import { displayCaseNumber, toLocalDate } from '@/lib/formatters';
 
 interface StatsData {
   activeCases: number;
@@ -156,7 +156,7 @@ const ClerkDashboard = () => {
   const overdueTasks = myTasks.filter(tk => tk.status === 'overdue');
 
   const getSessionLabel = (dateStr: string) => {
-    const d = new Date(dateStr + 'T00:00:00');
+    const d = toLocalDate(dateStr);
     if (isToday(d))    return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-orange-600 text-white border-transparent' };
     if (isTomorrow(d)) return { text: t('غدا', 'Demain'),  cls: 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-700' };
     const diff = differenceInDays(d, new Date());
@@ -299,7 +299,7 @@ const ClerkDashboard = () => {
               <div className="space-y-2">
                 {upcomingSessions.map(s => {
                   const label = getSessionLabel(s.session_date);
-                  const day = new Date(s.session_date + 'T00:00:00');
+                  const day = toLocalDate(s.session_date);
                   const urgent = isToday(day);
                   return (
                     <div

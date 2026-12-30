@@ -131,7 +131,10 @@ const CourtSessions = () => {
     const s = session as SessionRecord;
     setEditingSession(s);
     setSelectedCaseId(s.case_id);
-    setSessionDate(new Date(s.session_date + 'T00:00:00'));
+    // The API sends "YYYY-MM-DD" or a full ISO timestamp: keep the date part only (as formatSessionDate does).
+    // Appending a time to an ISO string gave an Invalid Date and crashed the page on "edit session".
+    const d = new Date(String(s.session_date || '').split('T')[0] + 'T00:00:00');
+    setSessionDate(isNaN(d.getTime()) ? undefined : d);
     setRequiredAction(s.required_action || '');
     setNotes(s.notes || '');
     setSessionTime(s.session_time || '');
@@ -280,6 +283,8 @@ const CourtSessions = () => {
     }
   }, [sessions, exportDate, t]);
 
+  const fmtTime = (v?: string | null) => (v ? v.slice(0, 5) : '—');
+
   const renderPagedTable = () => (
     <Card>
       <CardHeader className="pb-3">
@@ -291,69 +296,124 @@ const CourtSessions = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <Table className="min-w-[960px]">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-start">{t('التاريخ', 'Date')}</TableHead>
-                <TableHead className="text-start">{t('الساعة', 'Heure')}</TableHead>
-                <TableHead className="text-start">{t('القاعة', 'Salle')}</TableHead>
-                <TableHead className="text-start">{t('الموكل', 'Client')}</TableHead>
-                <TableHead className="text-start">{t('الخصم', 'Partie adverse')}</TableHead>
-                <TableHead className="text-start">{t('رقم الملف', 'N° de dossier')}</TableHead>
-                <TableHead className="text-start">{t('المحكمة', 'Tribunal')}</TableHead>
-                <TableHead className="text-start">{t('الإجراء المطلوب', 'Action requise')}</TableHead>
-                <TableHead className="text-start">{t('ملاحظات', 'Notes')}</TableHead>
-                <TableHead className="text-start">{t('الحالة', 'Statut')}</TableHead>
-                <TableHead className="text-start w-[80px]">{t('الإجراءات', 'Actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pagedLoading ? (
-                [...Array(5)].map((_, i) => (
-                  <TableRow key={i}>
-                    {[...Array(11)].map((_, j) => (
-                      <TableCell key={j}><div className="h-4 bg-muted/60 rounded animate-pulse" /></TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : pagedSessions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={11} className="text-center py-12">
-                    <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/40 mb-2" />
-                    <p className="text-muted-foreground">{filterDate ? t('لا توجد جلسات في هذا التاريخ', 'Aucune audience à cette date') : debouncedSearch ? t('لا توجد جلسات مطابقة', 'Aucune audience correspondante') : t('لا توجد جلسات حاليا', 'Aucune audience pour le moment')}</p>
-                    <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>{t('إضافة جلسة', 'Ajouter une audience')}</Button>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                pagedSessions.map(s => (
-                  <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
-                    <TableCell className="text-sm whitespace-nowrap">
-                      {formatSessionDate(s.session_date, lang, 'full')}
-                    </TableCell>
-                    <TableCell className="text-sm font-medium" dir="ltr">{s.session_time || '—'}</TableCell>
-                    <TableCell className="text-sm whitespace-nowrap">{s.court_room || '—'}</TableCell>
-                    <TableCell className="text-sm font-medium min-w-[150px]"><span className="line-clamp-2">{s.cases?.clients?.full_name || '—'}</span></TableCell>
-                    <TableCell className="text-sm min-w-[150px]"><span className="line-clamp-2">{s.cases?.opposing_party || '—'}</span></TableCell>
-                    <TableCell className="text-sm case-number-ltr whitespace-nowrap">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</TableCell>
-                    <TableCell className="text-sm min-w-[170px]"><span className="line-clamp-2">{s.cases?.court || '—'}</span></TableCell>
-                    <TableCell className="text-sm min-w-[240px]" title={s.required_action || ''}><span className="line-clamp-2">{s.required_action || '—'}</span></TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{s.notes || '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap">{getSessionBadge(s.session_date)}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1" onClick={e => e.stopPropagation()}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditSession(s)}>
-                          <Pencil className="h-3.5 w-3.5" />
+        {pagedLoading ? (
+          <div className="divide-y divide-border">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="px-4 py-4 space-y-2">
+                <div className="h-4 w-1/3 bg-muted/60 rounded animate-pulse" />
+                <div className="h-3 w-2/3 bg-muted/50 rounded animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : pagedSessions.length === 0 ? (
+          <div className="text-center py-12 px-4">
+            <FolderOpen className="h-10 w-10 mx-auto text-muted-foreground/40 mb-2" />
+            <p className="text-muted-foreground">{filterDate ? t('لا توجد جلسات في هذا التاريخ', 'Aucune audience à cette date') : debouncedSearch ? t('لا توجد جلسات مطابقة', 'Aucune audience correspondante') : t('لا توجد جلسات حاليا', 'Aucune audience pour le moment')}</p>
+            <Button variant="outline" className="mt-3" size="sm" onClick={openAddSession}>{t('إضافة جلسة', 'Ajouter une audience')}</Button>
+          </div>
+        ) : (
+          <>
+            {/* Phone: one readable card per session (no sideways scrolling) */}
+            <ul className="md:hidden divide-y divide-border">
+              {pagedSessions.map(s => (
+                <li key={s.id}>
+                  <div
+                    role="link"
+                    tabIndex={0}
+                    onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}
+                    onKeyDown={e => { if (e.key === 'Enter') navigate(`/dashboard/cases/${s.case_id}`); }}
+                    className="px-4 py-3.5 active:bg-muted/50 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground">
+                          {formatSessionDate(s.session_date, lang, 'full')}
+                          <span className="text-muted-foreground font-normal"> · </span>
+                          <span dir="ltr" className="tabular-nums">{fmtTime(s.session_time)}</span>
+                        </p>
+                        <p className="text-sm text-foreground/90 mt-1 truncate">
+                          {s.cases?.clients?.full_name || '—'}
+                          {s.cases?.opposing_party && <span className="text-muted-foreground"> {t('ضد', 'c/')} {s.cases.opposing_party}</span>}
+                        </p>
+                      </div>
+                      <div className="shrink-0">{getSessionBadge(s.session_date)}</div>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                      <span className="case-number-ltr">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</span>
+                      <span>·</span>
+                      <span>{s.cases?.court || '—'}</span>
+                      {s.court_room && <><span>·</span><span>{s.court_room}</span></>}
+                    </p>
+                    <div className="mt-2 flex items-end justify-between gap-2">
+                      <p className="text-sm text-foreground/85 line-clamp-2 min-w-0">
+                        <span className="text-muted-foreground">{t('الإجراء:', 'Action :')} </span>{s.required_action || '—'}
+                      </p>
+                      <div className="flex gap-1 shrink-0 -me-2" onClick={e => e.stopPropagation()}>
+                        <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={t('تعديل', 'Modifier')} onClick={() => openEditSession(s)}>
+                          <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={(e) => handleDeleteSession(s.id, e)}>
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:text-destructive" aria-label={t('حذف', 'Supprimer')} onClick={(e) => handleDeleteSession(s.id, e)}>
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* Tablet / desktop: compact table, related fields grouped in one column */}
+            <div className="hidden md:block">
+              <Table className="min-w-[860px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-start">{t('التاريخ والساعة', 'Date et heure')}</TableHead>
+                    <TableHead className="text-start">{t('الموكل والملف', 'Client et dossier')}</TableHead>
+                    <TableHead className="text-start">{t('الخصم', 'Partie adverse')}</TableHead>
+                    <TableHead className="text-start">{t('المحكمة والقاعة', 'Tribunal et salle')}</TableHead>
+                    <TableHead className="text-start">{t('الإجراء المطلوب', 'Action requise')}</TableHead>
+                    <TableHead className="text-start">{t('الحالة', 'Statut')}</TableHead>
+                    <TableHead className="text-start w-[84px]"><span className="sr-only">{t('الإجراءات', 'Actions')}</span></TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody>
+                  {pagedSessions.map(s => (
+                    <TableRow key={s.id} className="cursor-pointer hover:bg-muted/50 align-top" onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}>
+                      <TableCell className="whitespace-nowrap">
+                        <p className="text-sm font-medium">{formatSessionDate(s.session_date, lang, 'full')}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums mt-0.5" dir="ltr">{fmtTime(s.session_time)}</p>
+                      </TableCell>
+                      <TableCell className="min-w-[170px]">
+                        <p className="text-sm font-medium line-clamp-1">{s.cases?.clients?.full_name || '—'}</p>
+                        <p className="text-xs text-muted-foreground case-number-ltr mt-0.5">{displayCaseNumber(s.cases?.case_number, lang) || '—'}</p>
+                      </TableCell>
+                      <TableCell className="text-sm min-w-[140px]"><span className="line-clamp-2">{s.cases?.opposing_party || '—'}</span></TableCell>
+                      <TableCell className="min-w-[170px]">
+                        <p className="text-sm line-clamp-1">{s.cases?.court || '—'}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{s.court_room || '—'}</p>
+                      </TableCell>
+                      <TableCell className="min-w-[200px]" title={[s.required_action, s.notes].filter(Boolean).join(' — ')}>
+                        <p className="text-sm line-clamp-2">{s.required_action || '—'}</p>
+                        {s.notes && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{s.notes}</p>}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{getSessionBadge(s.session_date)}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1" onClick={e => e.stopPropagation()}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t('تعديل', 'Modifier')} onClick={() => openEditSession(s)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" aria-label={t('حذف', 'Supprimer')} onClick={(e) => handleDeleteSession(s.id, e)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </>
+        )}
         {!pagedLoading && pagedSessions.length > 0 && (
           <div className="px-4">
             <PaginationBar

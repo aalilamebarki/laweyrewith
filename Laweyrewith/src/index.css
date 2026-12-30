@@ -918,7 +918,10 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ── Touch-friendly minimum tap target ── */
 @media (hover: none) and (pointer: coarse) {
-  button, a, [role="button"] {
+  /* Buttons only. Checkboxes / radios / switches are Radix <button>s too: forcing them to 44x44
+     drew big empty squares; their tap area comes from the surrounding <label>. Links are left
+     to their layout (a 44px min-height on block links inflated list rows on phones). */
+  button:not([role="checkbox"]):not([role="radio"]):not([role="switch"]), [role="button"] {
     min-height: 44px;
     min-width: 44px;
   }
@@ -1060,4 +1063,14 @@ button, a, input, select, textarea {
 .flex.overflow-x-auto > *,
 .inline-flex.overflow-x-auto > * {
   flex-shrink: 0;
+}
+
+/* ── Mobile bottom navigation: keep toasts and bottom prompts above the bar ── */
+@media (max-width: 1023px) {
+  html.has-bottom-nav .above-bottom-nav {
+    bottom: calc(4.5rem + env(safe-area-inset-bottom)) !important;
+  }
+  html.has-bottom-nav [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom)) !important;
+  }
 }

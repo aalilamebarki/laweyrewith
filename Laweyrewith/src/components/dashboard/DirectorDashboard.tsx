@@ -291,7 +291,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
           </button>
 
           <button
-            onClick={() => navigate('/dashboard/cases')}
+            onClick={() => navigate('/dashboard/cases?new=1')}
             className="h-9 px-4 bg-[#1f5a4e] hover:bg-[#004237] text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs"
           >
             <Plus className="h-4 w-4" />
@@ -317,7 +317,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'ملف نشط' : 'actifs'}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[#29543A] dark:text-emerald-400 font-medium">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#29543A] dark:text-emerald-400 font-medium">
             <TrendingUp className="h-3.5 w-3.5" />
             <span className="font-mono tabular-nums font-bold">+{statsData?.newCasesThisMonth ?? 0}</span>
             <span>
@@ -343,7 +343,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'جلسة مبرمجة' : 'à venir'}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[#7A5911] dark:text-amber-400 font-medium">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#7A5911] dark:text-amber-400 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-[#7A5911]" />
             <span>
               {isAr
@@ -371,7 +371,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'أجل مفتوح' : 'en cours'}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-[#7A5911] dark:text-amber-300 font-medium">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#7A5911] dark:text-amber-300 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-[#A47E35]" />
             <span>
               {isAr
@@ -396,7 +396,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
             </span>
             <span className="text-xs text-muted-foreground">{isAr ? 'درهم' : 'MAD'}</span>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <span>{isAr ? 'محصل فعليا:' : 'Encaissé :'}</span>
             <span dir="ltr" className="font-mono font-semibold text-[#1f5a4e] dark:text-[#98d2c3] tabular-nums">
               {formatNumber(statsData?.paidTotal ?? 0)}
@@ -444,7 +444,7 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
               <div className="divide-y divide-[#bfc9c4]/60 dark:divide-border text-xs">
                 {sessions.map((s) => {
                   const isScheduled = s.status === 'scheduled';
-                  const timeStr = s.session_time ? String(s.session_time).slice(0, 5) : '10:00';
+                  const timeStr = s.session_time ? String(s.session_time).slice(0, 5) : '—';
                   const dateStr = formatSessionDate(s.session_date, lang, 'numeric');
                   const statusLabel = isScheduled
                     ? isAr ? 'جلسة مقبلة مبرمجة' : 'Programmée'
@@ -457,11 +457,11 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
                     <div
                       key={s.id}
                       onClick={() => navigate(`/dashboard/cases/${s.case_id}`)}
-                      className="p-4 hover:bg-[#FAF9F5] dark:hover:bg-muted/30 transition-colors flex items-start justify-between gap-4 cursor-pointer"
+                      className="p-3.5 sm:p-4 hover:bg-[#FAF9F5] dark:hover:bg-muted/30 transition-colors flex items-start justify-between gap-4 cursor-pointer"
                     >
                       <div className="flex items-start gap-3.5 min-w-0 flex-1">
                         {/* Date & Time Box */}
-                        <div className="px-2.5 py-1.5 bg-[#FAF9F5] dark:bg-muted border border-[#bfc9c4] dark:border-border rounded text-center shrink-0 min-w-[78px]">
+                        <div className="px-2 sm:px-2.5 py-1.5 bg-[#FAF9F5] dark:bg-muted border border-[#bfc9c4] dark:border-border rounded text-center shrink-0 min-w-[72px] sm:min-w-[78px]">
                           <span className="block font-mono font-bold text-xs text-[#004237] dark:text-[#98d2c3] tabular-nums">
                             {dateStr}
                           </span>
@@ -506,8 +506,8 @@ export default function DirectorDashboard({ isPartner = false }: DirectorDashboa
                         </div>
                       </div>
 
-                      {/* Status Pill & Action */}
-                      <div className="flex flex-col items-end gap-2 shrink-0">
+                      {/* Status Pill & Action (the whole row already opens the case on phones) */}
+                      <div className="hidden sm:flex flex-col items-end gap-2 shrink-0">
                         <span className={cn('px-2.5 py-0.5 rounded text-[11px] font-semibold', statusCls)}>
                           {statusLabel}
                         </span>

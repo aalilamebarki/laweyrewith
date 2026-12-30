@@ -225,7 +225,7 @@ const Finance = () => {
               <p className="text-xs mt-1">{t('سيتم تسجيل القيود تلقائيا عند إنشاء الوصولات والمذكرات', 'Les écritures seront enregistrées automatiquement lors de la création des reçus et notes')}</p>
             </div>
           ) : (
-            <div className="overflow-x-auto touch-pan-x">
+            <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">

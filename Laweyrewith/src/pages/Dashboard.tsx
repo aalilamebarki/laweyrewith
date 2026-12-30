@@ -8,6 +8,7 @@ import UpdateNotifier from '@/components/UpdateNotifier';
 import NotificationBell from '@/components/NotificationBell';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import ThemeToggle from '@/components/ThemeToggle';
+import MahakimHealthBadge from '@/components/MahakimHealthBadge';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { SyncFailureNotifier } from '@/components/SyncFailureNotifier';
 import { useAuth } from '@/hooks/useAuth';
@@ -32,7 +33,7 @@ const PageLoader = () => {
 
 const DashboardInner = () => {
   const { role, user, loading } = useAuth();
-  const { t, lang, dir } = useLanguage();
+  const { t, dir } = useLanguage();
   const syncState = useSyncQueue();
   const { open, openWizard, closeWizard } = useSetupWizard();
   const { pageTitle } = usePageTitle();
@@ -59,7 +60,7 @@ const DashboardInner = () => {
       <div className="min-h-screen bg-[#F6F4EF] dark:bg-[#121416] flex" dir={dir}>
         <DashboardSidebar syncIndicator={<SyncIndicator state={syncState} compact />} />
 
-        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 lg:pt-0 flex flex-col bg-[#F6F4EF] dark:bg-[#121416]" dir={dir}>
+        <main className="flex-1 overflow-x-hidden overflow-y-auto min-w-0 pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 flex flex-col bg-[#F6F4EF] dark:bg-[#121416]" dir={dir}>
           {/* Top Bar for Desktop */}
           <header className="hidden lg:flex h-14 shrink-0 items-center justify-between px-6 border-b border-[#bfc9c4] dark:border-border bg-[#FAF9F5] dark:bg-[#1A1D20] sticky top-0 z-30 select-none">
             {/* Start: Breadcrumb Navigation */}
@@ -74,16 +75,7 @@ const DashboardInner = () => {
 
             {/* End: Mahakim Connection Badge + Action Cluster */}
             <div className="flex items-center gap-2.5 shrink-0">
-              {/* Mahakim Real-time Status Badge */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F0F6F2] dark:bg-emerald-950/30 border border-[#3D7A55]/30">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3D7A55] opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3D7A55]" />
-                </span>
-                <span className="text-[11px] font-medium text-[#29543A] dark:text-emerald-400">
-                  {lang === 'ar' ? 'بوابة محاكم: متصل ومحدث' : 'Portail Mahakim : Connecté'}
-                </span>
-              </div>
+              <MahakimHealthBadge />
 
               <div className="h-4 w-px bg-[#bfc9c4] dark:bg-border mx-1" />
 

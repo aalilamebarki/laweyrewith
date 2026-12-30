@@ -123,13 +123,23 @@ function retryDelay(retryCount: number): number {
 }
 
 // ─── ping التحقق من إتاحة API ─────────────────────────────────────────────────
+// آخر نتيجة فحص حقيقية لبوابة محاكم (تُعرض في شريط لوحة التحكم بدل شارة "متصل" ثابتة).
+// لا يُجرى أي طلب إضافي للبوابة من أجلها: تُحدَّث فقط حين يفحص المجدول البوابة كل 5 دقائق.
+let lastPing: { at: string; alive: boolean } | null = null;
+export function getMahakimHealth() {
+  return { lastPing, syncHours: isMahakimSyncHours() };
+}
+
 async function pingMahakim(): Promise<boolean> {
+  let alive = false;
   try {
     const courts = await getAppealCourts("1101");
-    return Array.isArray(courts) && courts.length > 0;
+    alive = Array.isArray(courts) && courts.length > 0;
   } catch {
-    return false;
+    alive = false;
   }
+  lastPing = { at: new Date().toISOString(), alive };
+  return alive;
 }
 
 // ─── إنشاء مهمة مزامنة جديدة (auto-queue) ────────────────────────────────────

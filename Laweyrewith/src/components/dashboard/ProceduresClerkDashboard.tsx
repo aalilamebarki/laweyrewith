@@ -15,7 +15,7 @@ import { CalendarDays, ClipboardList, ChevronRight, Clock, ListChecks, Plus, Pen
 import { format, isToday, isTomorrow, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
-import { displayCaseNumber, formatSessionDate } from '@/lib/formatters';
+import { displayCaseNumber, formatSessionDate, toLocalDate } from '@/lib/formatters';
 
 interface ProcedureRow {
   id: string;
@@ -178,7 +178,7 @@ const ProceduresClerkDashboard = () => {
   };
 
   const getSessionLabel = (dateStr: string) => {
-    const d = new Date(dateStr + 'T00:00:00');
+    const d = toLocalDate(dateStr);
     if (isToday(d)) return { text: t('اليوم', "Aujourd'hui"), cls: 'bg-blue-600 text-white border-transparent' };
     if (isTomorrow(d)) return { text: t('غدا', 'Demain'), cls: 'bg-amber-100 text-amber-700 border-amber-300' };
     const diff = differenceInDays(d, new Date());
@@ -285,7 +285,7 @@ const ProceduresClerkDashboard = () => {
               <div className="space-y-2">
                 {upcomingSessions.map((s: SessionRow) => {
                   const label = getSessionLabel(s.session_date);
-                  const day = new Date(s.session_date + 'T00:00:00');
+                  const day = toLocalDate(s.session_date);
                   return (
                     <div key={s.id} className="flex items-center gap-3 p-2.5 rounded-xl border border-border/60 hover:bg-accent/40 transition-all">
                       <div className="shrink-0 h-10 w-10 rounded-xl bg-muted/60 flex flex-col items-center justify-center border border-border/60">

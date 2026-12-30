@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAuthToken } from '@/lib/authClient';
+import { toLocalDate } from '@/lib/formatters';
 
 // ── أنواع ─────────────────────────────────────────────────────────────────────
 export type ErrorType = 'NETWORK' | 'NOT_FOUND' | 'COURT' | 'UNKNOWN' | null;
@@ -120,7 +121,7 @@ export const useMahakimSync = (
         stopPolling();
         setSyncing(false);
         const extra = job.next_session_date
-          ? ` — الجلسة المقبلة: ${new Date(job.next_session_date + 'T00:00:00').toLocaleDateString('ar-MA', { month: 'long', day: 'numeric' })}`
+          ? ` — الجلسة المقبلة: ${toLocalDate(job.next_session_date).toLocaleDateString('ar-MA', { month: 'long', day: 'numeric' })}`
           : '';
         toast.success(`تم جلب بيانات الملف بنجاح ✅${extra}`);
         queryClient.invalidateQueries({ queryKey: ['court_sessions'] });
